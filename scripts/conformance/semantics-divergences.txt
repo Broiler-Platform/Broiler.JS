@@ -34,12 +34,6 @@ broiler-js js-ff4 semantics/scopes/ff4/0002
 broiler-js js-ff5 semantics/scopes/ff5/0004
 
 # Broiler.VM, revision 42's first run: 4 differences.
-reason vm-ab1: row AB1: Broiler.VM keeps the arguments object for a block function named arguments, where the pinned edition's FunctionDeclarationInstantiation, which makes no var binding for arguments, sets the arguments binding to the function when the declaration is evaluated (Broiler.JS's bundle sjl-15-001's correspondence-broiler-js.md, row AB1, probe V028); test262's annexB/language/function-code/block-decl-func-skip-arguments.js at ccaac100 asserts Broiler.VM's answer, an earlier edition's reading; a correction of Broiler.VM across both engines, which SJL-15.3, its lowering on the model's alias decision, answers (JSD-0088; the row is not yet among the corrections its bundle sjl-15-001's rule lists by row)
-reason vm-lb1: row LB1: Broiler.VM's binder refuses continue naming an outer label of a loop's label set (Broiler.VM's bundle sjl-15-001's correspondence, row LB1; bundle sjl-13-001's row D30, JSD-0083's hand-off H20); a correction of Broiler.VM, class F of its bundle sjl-15-001's rule, which SJL-15.3 makes from the model's jump targets (JSD-0088's decision D-handoffs)
-broiler-vm vm-ab1 semantics/annex-b/ab1/0005
-broiler-vm vm-lb1 semantics/jumps/lb1/0001
-broiler-vm vm-lb1 semantics/jumps/lb1/0002
-broiler-vm vm-lb1 semantics/jumps/lb1/0003
 
 # Broiler.JS, the vectors revision 43 adds (eval code a direct eval at a Script's top level evaluates): 28 differences.
 reason js-ee1-eval: row EE1: in eval code, Broiler.JS leaves the row unchecked and accepts the eval code: its compiler's checks of the row skip direct-eval code (Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs:397, FastCompiler.VisitMemberExpression.cs:25 and FastCompiler.VisitIdentifier.cs:344 at 6fda6ca4), and DirectEvalSupport's validator checks the eval code's own top level and no method or function in it (bundle sjl-15-001's correspondence-broiler-js.md, row EE1, finding J1); a correction of Broiler.JS, class T of its bundle sjl-15-001's rule (corrections/class-t.tsv), which SJL-15.5, its compiler on the model, answers by the model's refusal at the parse of the eval code
@@ -86,3 +80,20 @@ broiler-js js-ee0054 semantics/expressions/ee0054/0005
 # Broiler.JS, the vectors revision 44 adds: 1 difference.
 reason js-de3-eval: row DE3: in eval code a direct eval at a Script's top level evaluates, Broiler.JS accepts a var of the eval code that eval code's own direct eval evaluates against the let of that name in the calling eval code, which the specification refuses by EvalDeclarationInstantiation's step 3.d.i.2.a.i (catalogue row EA0007), as probe V046 showed in an indirect eval's code (bundle sjl-15-001's correspondence-broiler-js.md, row DE3, probe V046); the row's class across both engines, which reads (its emphasis left out) "correction of Broiler.JS for a `var` of eval code against a lexical declaration of the eval code that called it (V046; C1's row EA0007)", class C1 of its bundle sjl-15-001's rule (corrections.tsv, row EA0007), which SJL-15.5, its compiler on the model, answers by the model's conflicts with the caller's lexical names in the inherited context
 broiler-js js-de3-eval semantics/scopes/ea0007/0005
+
+# Revision 45, 2026-12-03: Broiler.VM's SJL-15.3 window 1, its lowering on the model, has merged
+# (Broiler-Platform/Broiler.VM#240, 7661ae1e), with its evidence, bundle sjl-15-001's window-1 records
+# (Broiler-Platform/Broiler.VM#241, 82990052), and this revision retires every broiler-vm line, 4, under the rule above
+# (decision D61), with the 2 reasons they leave with no vector (vm-ab1 and vm-lb1): semantics/annex-b/ab1/0005 (row
+# AB1) and semantics/jumps/lb1/0001, 0002 and 0003 (row LB1, JSD-0083's hand-off H20), the four changes that bundle's
+# part E lists in its class C1, "a vector whose verdict is difference or classified-divergence at the base and match
+# after, listed with its row of the correspondence; a divergence field that no longer holds is retired by the next
+# corpus revision (decision D61, the route the syntax vectors took)" (Broiler.VM's
+# docs/evidence/sjl-15-001/decision-rule-area.md at 82990052). Each matches, its divergence no longer holding, in
+# Broiler.VM's run at its origin/main 82990052 on revision 44, and no other vector's verdict there moves. The heading
+# above that held them, "Broiler.VM, revision 42's first run: 4 differences.", is left as written. Broiler.JS's 34
+# lines stay: each still holds in its runs at origin/main b79b764b, under TZ=UTC and TZ=America/New_York, and their
+# record is SJL-15.5. The lines retired are listed, with their reasons, in
+# docs/evidence/corpus-revision-45/retired-divergences-revision-45.tsv. No vector's out, per-engine field or script
+# changes: the three lb1 vectors, whose only divergence field is retired, are normative again, and
+# semantics/annex-b/ab1/0005 stays impl-defined, with its per-engine fields.

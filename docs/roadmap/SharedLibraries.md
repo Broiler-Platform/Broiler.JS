@@ -5007,6 +5007,30 @@ which admits the version through its allow-list `src/tests/Broiler.VM.Architectu
 classification of the listed changes is Broiler.VM's. No decision's text changes. Every clause is unmet, and none of it
 is accepted. No second holder exists to review it.
 
+*(Noted 2026-12-03, at corpus revision 45.)* The note above reads "Next: Broiler.VM's tools commit and pin commit, which
+bundle `sjl-15-001`'s README in Broiler.VM, at `d384611f`, lists as "this family's tools commit and pin commit", the tools
+commit first, which is Broiler.VM's to record; then the pin commit (its decision D-pin), which admits the version through
+its allow-list `src/tests/Broiler.VM.Architecture.Tests/admitted-packages.json` (Broiler.VM's `Directory.Packages.props`
+pins the four packages at `0.1.0-preview.11` at `d384611f`), and whose classification of the listed changes is
+Broiler.VM's." Both have merged in Broiler.VM: its tools commit as `0ef50e22` (Broiler-Platform/Broiler.VM#237), and its
+pin commit as `61a9c37f` (Broiler-Platform/Broiler.VM#239), which admits `0.1.0-preview.13` and moves Broiler.VM's vectors
+pin to corpus revision 44 at `cc69a455`, whose `conformance/vectors` is the tree of revision 44's merge `8b1fa311`.
+Broiler.VM's SJL-15.3 window 1, its lowering on the model, then merged as `7661ae1e` (Broiler-Platform/Broiler.VM#240),
+its first parent the pin commit, and its evidence, bundle `sjl-15-001`'s window-1 records, as `82990052`
+(Broiler-Platform/Broiler.VM#241). In Broiler.VM's words (that bundle's README at `82990052`, "The readings, part by
+part"): "Parts E and G are judged at window 1 alone, their populations and configurations naming window 1 only ... Parts
+A, B, C, D, F, H, I and J are read "MET on the retained runs of window 1, limited to them", and each one's verdict waits
+for window 2's runs (PR-1). Part S is read on B4 and the census only; its control and its `SliceSourcePrograms` rows wait
+for window 2 (PR-2)."; its table reads parts E and G "**MET**"; and "Nothing here is declared met or accepted" (its "What
+waits for window 2"). Part E's class C1 lists Broiler.VM's `semantics` divergence lines that window 1 corrects, "for the
+next corpus revision to retire (R0:221)"; corpus revision 45 retires them (`conformance/vectors/REVISIONS.md`, its row
+45), by decision D61's route, and, under the owner's answer 35d of 2026-12-01 ("Broiler.JS's correspondence row is
+corrected at its next records change"), corrects this engine's column's row AB1 and its finding J6 on probes V029 and
+V030 by a dated note in bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s `correspondence-broiler-js.md`. It
+touches nothing in `Broiler.ECMAScript.Frontend*`. Next: Broiler.VM's vectors pin move to revision 45, Broiler.VM's to
+record, before window 2's branch; then window 2, SJL-15.4, Broiler.VM's; this repository's next SJL-15 code is SJL-15.5.
+No decision's text changes. Every clause is unmet, and none of it is accepted. No second holder exists to review it.
+
 ## Invariants
 
 1. **No edge between the engines, in either direction.** No shared project references a
