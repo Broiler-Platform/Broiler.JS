@@ -130,3 +130,34 @@ run of the rule, and neither moved a class of the rule's tables but as `correcti
   but for LB1's and PN1's rows", which named as corrections rows of class T in which no difference was observed. SL1's
   cells read "(none: Broiler.VM only)" and "Engine policy (Broiler.VM's)": Broiler.VM's file leaves SL1's Broiler.JS cell
   to this column, as it leaves no other SL row's. J1 gained the clause on the validator.
+
+*(Noted 2026-12-03, at corpus revision 45, under the owner's answer 35d of 2026-12-01; the row and the finding above are
+left as written.)* **Row AB1 and finding J6 on probes V029 and V030.** Broiler.VM's SJL-15.3 window 1 found, at its
+rehearsal, that the Broiler.VM answers this column records for V029 and V030 come from the probes' order, not from
+Broiler.VM's Annex B, and the owner's answer 35d ("Note in this bundle": "Dated note in sjl-15-001's records at W1-9.
+Broiler.JS's correspondence row is corrected at its next records change.") sends the correction here. This change, corpus
+revision 45, is that records change. Broiler.VM's bundle `sjl-15-001` records the finding in its README at `82990052`
+(Broiler-Platform/Broiler.VM#241), "Reading PR-26's V029 and V030 (answer 35d)": "Row AB1's eval-code cases V029 and
+V030, recorded in Broiler.JS's `correspondence.md` as a Broiler.VM defect, answer `undefined` when run alone at both the
+base and the after commit, the pinned edition's answer, and `function` only when run in one realm after V023, which
+creates a global `g`, where the edition also gives `function`. So no defect of this family shows and PR-26 does not move:
+no row AB1 input is listed for them." Broiler.VM ran the probes as one program ([`probes/README.md`](probes/README.md),
+"What was run": its conformance root's `--test262` mode, [`run_probes.sh`](probes/run_probes.sh)), so V029 and V030
+ran after V023, `{ function g() { return 1; } } g()` in global code, whose Annex B alias makes `g` a global function; in
+that realm `typeof g` in V029's function and in V030's strict code reads that global, and the pinned edition answers
+`"function"` there too. Broiler.JS ran one process per probe, so its `"undefined"` is the answer of a fresh realm. The
+rehearsal ran the same harness on V029 alone, V030 alone and V023, V029 and V030 together, at Broiler.VM's window-1 base
+`61a9c37f` (Broiler-Platform/Broiler.VM#239) and at its window branch's `e995ee00`: alone, each answers `"undefined"`;
+after V023, each answers `"function"`, at both commits. Those runs are the rehearsal's and are retained in neither
+repository. So row AB1's probes cell is read without "aliases a block function under a `let` of its name in an enclosing
+block (V029) and in strict eval code (V030)", and its class cell's "**Correction of Broiler.VM** for the three inputs V028
+to V030 show" reads "**Correction of Broiler.VM** for the input V028 shows"; V028, the block function named `arguments`,
+stays as recorded, the pinned edition against test262 at `ccaac100`. J6, "**J6. Broiler.VM's Annex B differs in three
+inputs of eval code** (AB1), one of which, the block function named `arguments`, is the pinned edition against test262 at
+`ccaac100`, and the only one a Script shows", reads: Broiler.VM's Annex B differs in one input of eval code (AB1), the
+block function named `arguments`, the pinned edition against test262 at `ccaac100`, which a Script shows too; V029 and
+V030 show no difference. [`probes/answers.tsv`](probes/answers.tsv)'s Broiler.VM column and the probes README's "What
+they show", which say the same of V029 and V030, are a retained run and its reading, and are left as written; this note
+is their correction too. Corpus revision 44's vectors of V029's and V030's inputs, `semantics/annex-b/ab1/0012` and
+`0013`, already matched on both engines. No class of the rule's tables moves: V029 and V030 were never in a correction
+list of this bundle.
