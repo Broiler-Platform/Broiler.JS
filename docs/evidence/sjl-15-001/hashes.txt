@@ -3,7 +3,7 @@ c618357fe96d185511b338bbfae4a473285758d220ad82640643083844b2a8c1  ./corrections.
 4a7a6b9ce1defd5cd538116f7997b612623cef5f089e68556cfffebb1d1efd33  ./corrections/class-e.tsv
 5e184fb9ac9b8b0c7e2e2a2d4ccaec1f711d6f69b26ba3417f9aad8be454e848  ./corrections/class-t.tsv
 2cb6fb64be1aecbf94569ee2c020374416a0f557b6666c3976779f5760b0f3ed  ./corrections/corrections.tsv
-221e4a8367556a8dfebb2c1b4e670e804dc256948d007bb7d338dbd3bfbcc7e4  ./correspondence-broiler-js.md
+d09bb657ba9ea85db13005b7662aa75f861af858ada2df4d696424b3e85d3dd0  ./correspondence-broiler-js.md
 28921ea017580b8d0aa93e13db0cdaff110b0920700b1330437b97afbbb27110  ./decision-rule-revised-2026-11-17.md
 61f73147e40ca4c8e59a3508239e92562449a95b2ce0efec08c7b6439adb0f12  ./decision-rule.md
 abebcbc3d35313210b3b48b4923f213b71eac997b469aa9fa523fb61d9bf852a  ./dispositions.md

@@ -160,4 +160,19 @@ V030 show no difference. [`probes/answers.tsv`](probes/answers.tsv)'s Broiler.VM
 they show", which say the same of V029 and V030, are a retained run and its reading, and are left as written; this note
 is their correction too. Corpus revision 44's vectors of V029's and V030's inputs, `semantics/annex-b/ab1/0012` and
 `0013`, already matched on both engines. No class of the rule's tables moves: V029 and V030 were never in a correction
-list of this bundle.
+list of this bundle. *(Added 2026-12-03, after review of this note.)* The rest of both cells reads as follows. The class
+cell's parenthetical, "(the blocking sets of `ScanAnnexB` hold no intermediate block's lexical names, Broiler.VM's AB1
+cell; V028 is the pinned edition against test262, and the vector says so)", is read without "the blocking sets of
+`ScanAnnexB` hold no intermediate block's lexical names, Broiler.VM's AB1 cell": that clause gave the cause of V029's
+recorded answer, a `let` of the alias's name in an intermediate block, which V028's input, a block function named
+`arguments`, does not have, and no run shows it. The probes cell's "as Scripts, the vectors show V028's answer and not
+the other two, and no `semantics` vector holds V029's or V030's input in eval code yet (next, decision D-js-revisions'
+note of 2026-11-17)" reads "as Scripts, the vectors show V028's answer"; the rest is superseded, corpus revision 44's
+`semantics/annex-b/ab1/0012` and `0013` holding V029's and V030's inputs in eval code, out `"undefined"`. The README's
+"at both the base and the after commit" names the rehearsal's commits, the base `61a9c37f` and the window branch's head
+`e995ee00`, not window 1's after commit `7661ae1e` (Broiler-Platform/Broiler.VM#240), whose engine code differs from
+`e995ee00`'s (`git diff --stat e995ee00 7661ae1e -- src ':!src/tests'` lists three files, `BinderChecks.cs` among
+them). At `7661ae1e`, and at `82990052`, whose `src/` differs from it only in one Markdown file, the same answer shows
+in `ab1/0012` and `0013`, which match in bundle `sjl-15-001`'s run at the after commit on revision 44
+(`after/vectors.tsv.gz` at `82990052`) and in Broiler.VM's runs at `82990052` on revisions 44 and 45 taken for corpus
+revision 45.
