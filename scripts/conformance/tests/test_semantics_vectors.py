@@ -147,6 +147,31 @@ class GeneratorTests(unittest.TestCase):
             produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
         self.assertEqual(revision_43, produced)
 
+    def test_with_revision_44_s_divergences_it_writes_revision_44_byte_for_byte(self) -> None:
+        # The same convention for revision 45, which retires lines of the divergences file and changes no vector the
+        # generator builds: revision 44's files (commit 0a23c33a, as main b79b764b holds them), each by its SHA-256,
+        # are what every vector the generator builds writes with revision 44's divergences file, read from a
+        # byte-for-byte copy beside this test, checked by its SHA-256 at b79b764b (the file of revision 44's merge,
+        # 8b1fa311), not from scripts/conformance/semantics-divergences.txt, which later revisions change.
+        divergences = Path(__file__).resolve().parent / "semantics-divergences-revision-44.txt"
+        self.assertEqual("8507a77243c8e2689360486c032467064577d446ee3e826529c8d1e381faba7e",
+                         hashlib.sha256(divergences.read_bytes()).hexdigest())
+        revision_44 = {
+            "annex-b": "39b05c8fda40956626e9cf01417c3aa3c1c1448f67f2f1d658c1c438d2156200",
+            "arguments": "b4d627782a5f18c558af75716a9203cc2f25fdf70022f510424dd778b7e4fedf",
+            "expressions": "477795a8d00d40e3893206cae9cd31eebc87eedfbae2826e72d63ace6844a71d",
+            "jumps": "ec3efba152744420ee4081a57acfb29dee4b6306518115ffab61a279e829da3b",
+            "named-evaluation": "e9a16243430851c79ad94e894d39e90442660ff4bb2638f757487957c24217c5",
+            "private-names": "9776c18397f2014016e44d2fa67599f93a94b63434e8ebe54a36e12728167d5a",
+            "scopes": "2aa290c733558e0f1df3e081cf7d90f2a74473eb3c701490bf8a3893a362472b",
+            "super": "80bcb22549c1c5b84a467ded13a469c0391c7107c5c415cbcc82a4c4da15616a",
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            generator.write_files(generator.identifiers(generator.build()), Path(scratch),
+                                  generator.read_divergences(divergences))
+            produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
+        self.assertEqual(revision_44, produced)
+
     def test_every_semantics_row_is_covered_or_named_with_its_reason(self) -> None:
         cases = generator.build()
         rows = generator.semantics_rows()
