@@ -1,0 +1,1 @@
+function f() { var e = eval; return e('typeof arguments'); } f(1)

@@ -1,0 +1,1 @@
+var r = 0; class C { static { L: { r = 1; break L; } } } r

@@ -5031,6 +5031,110 @@ touches nothing in `Broiler.ECMAScript.Frontend*`. Next: Broiler.VM's vectors pi
 record, before window 2's branch; then window 2, SJL-15.4, Broiler.VM's; this repository's next SJL-15 code is SJL-15.5.
 No decision's text changes. Every clause is unmet, and none of it is accepted. No second holder exists to review it.
 
+**SJL-15.5's decisions and readings before its base, of 2026-12-03 to 2026-12-06**, each taken as recommended under the
+owner's direction of 2026-10-18 ("Please do all recommended decisions and skip waiting for review") and recorded with the
+alternative not taken; each is the session's, flagged for the owner, who may rule otherwise. They were taken before any
+run of bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s rule at SJL-15.5 and, but where a row says so, before any
+scratch comparison of its change. The owner's own answers on SJL-15.5 are recorded in that bundle: those that admit or
+read something of the rule in its dated rule files of 2026-12-03 to 2026-12-08, the rest in its README's note of
+2026-12-08, quoted. A reading changed after an SJL-15.5 run or scratch comparison is seen is the owner's.
+
+| Decision | Taken | Not taken, and why |
+|---|---|---|
+| PR-155-1 | **SJL-15.5 split around window 2**: reading, drafting and the scratch code commits of its local branch beside window 2, in window 2's idle gaps; its base, runs and merge after window 2's evidence merges | (a) All of it after window 2: leaves window 2's idle gaps unused for the largest code item left. (b) Base and merge during window 2: one machine for both families' locked runs (Broiler.VM's bundle `sjl-15-001`, its machine clause), and a Frontend change window 2 might need would have to land first as a model commit |
+| PR-155-2 | *Withdrawn into the owner's answer 41a*, which chose how the base runs are taken | - |
+| PR-155-3 | **No product path under `Broiler.ECMAScript/` outside its `docs/` changes in SJL-15.5's merge**; a library change lands first as a model commit; the records under `Broiler.ECMAScript/docs/` wait for the evidence; checked against the merge base | A `Frontend*` change inside SJL-15.5's merge: no model commit (the rule's definition), and the library commit's clauses would not be the after tree's (D-js-last-model-commit) |
+| PR-155-4 | **The compiler parses with the library's `SyntaxParser.Parse` itself**, the model requested | Through the bridge: part I forbids any compiler reference to it |
+| PR-155-5 | **Out of `Broiler.JavaScript.Parser/Bridge/`, to a home the compiler may call: the request builder, the regular-expression validator, the message table (with the texts it lacks), the parse-thread hop, and the refusal with its place**; a changed text is class M, a moved place listed by row | Kept in the bridge: part I |
+| PR-155-6 | **The obsolete parser facade and `FreeNameScan`'s facade request the model by a per-request flag**; module analysis, dynamic functions and the token chains do not move | (a) The shared request turns the model on for every caller: it moves module analysis, `CheckDynamicFunction` and the token chains, none on the deletion list. (b) The facade as today, class E left empty: reads the rule's "after SJL-15.5, the library" as not applying |
+| PR-155-7 | **`ForLoopPreparation`'s work moves into the lowering, and the type goes**, with the owner's answer 41c | Keep it for the tool: a dead path naming a bridged type, which part I forbids |
+| PR-155-8 | **`FreeNameScan` becomes an obsolete facade over the model**, each public member answering as today, as answer 41g reads the kept surface | Keep its walker: `dispositions.md` deletes the walk |
+| PR-155-9 | **`BJS0002` stays in the root's `NoWarn`**, with dated notes where "until SJL-15.5" is written (the root's `Directory.Build.props`, `ObsoleteMarks.cs`, `docs/public-api.md`); `Directory.Build.props` listed in the merge's product diff | Lift it but for the tool: it changes the build inputs of the tool parts B and C build byte-unchanged |
+| PR-155-10 | **Module analysis keeps its own parse, unmoved** | Onto the module record: on no list, and its request key would change |
+| PR-155-11 | **The portable compiler unchanged** | The model on there: on no list |
+| PR-155-12 | **A direct project reference from the compiler to the Frontend**, which it already reaches through the parser's | Leave it implicit |
+| PR-155-13 | **Part J's harness is the one `docs/roadmap/Measurement.md` names** (no `Broiler.JS/docs/roadmap/Measurement.md` exists), as bundle `sjl-14-001`'s part I read it | An owner question about a path at no ref |
+| PR-155-14 | **Part H's second seeds**: bundle `sjl-14-001`'s part J's session as corrected for the owner's answer 14, unchanged, run a second time over a list of the `semantics` vectors' scripts in that bundle's list format, with its count and bound; filed by the dated rule file of 2026-12-03 (`b`) | (a) One merged list: a format or corpus line the session may not read. (b) A session changed to read the vectors: no longer that bundle's session |
+| PR-155-15 | **Part D's population gains `DirectEvalStrictnessAndHeritageTests`**, added since the list was written and on a fact the model moves (row FF6), by the dated rule file of 2026-12-03 (`b`), written before the base exists; `Issue966InertEvalTimingTests` and `TokenChainFacadeTests` read and left out, with reasons | (a) The population as written at `6fda6ca4`. (b) An owner question before any run |
+| PR-155-16 | **One local branch for SJL-15.5's code, unpushed until its review, with a bundle after each commit** | Push work in progress: it takes the one branch the records need |
+| PR-155-17 | **The records SJL-15.5 files before its base land by their own docs-only merge**, paths limited so that CI's build jobs skip | As the code branch's first commit: they would land with the after commit, after the runs they govern |
+| PR-155-18 | **An independent verifier retakes each locked run** | None |
+| PR-155-19 | **The after commit's changelog lists every C1 difference by row and each part A C1 path with its variant**, from a local test262 run of the branch before the merge | By row only: bundle `sjl-14-001`'s record was revised in review to list paths |
+| PR-155-20 | **SJL-15.5's gated scratch steps run only in window 2's idle gaps between its development runs**, never inside its spike, rehearsal or held and locked runs, one at a time through the machine's one lock and launched by window 2's orchestrator, under the disk rules of its run scripts; agreed by the session that orchestrates window 2 on 2026-12-03 | The literal reading of "between window-2 stages", which leaves the port almost no gap; first come, first served |
+| PR-155-21 | **A move of eval code's `var` against the calling code's lexical names** (a destructuring catch parameter's name this engine refused and the pinned step does not; a nested `var` it did not refuse) **is read as row EA0007's** (C1 by `corrections.tsv`, T by `class-t.tsv`) where the move is that row's | A conditional owner question for them, as a move no row reaches |
+| PR-155-22 | **Every dated rule file filed before SJL-15.5's base was fixed and its SHA-256 logged before SJL-15.5's first scratch run**, and is filed byte-identical, saying so | (a) An early docs-only merge of them before that run: stronger, but a merge and a Broiler.VM catch-up inside window 2. (b) Written after the scratch comparisons: each would then be the owner's |
+| PR-155-23 | **The record of the IL compiler's move names the portable compiler's own parameter and local maps**; whether invariant 3 is closed is read at the exit reading, with this point listed | Write "closed" now, reading those maps as storage |
+| PR-155-24 | **During window 2's hold, drafting from notes only**, and reads of the local branch only between window 2's locked runs | None during the hold |
+| PR-155-25 | **Part C's comparison: `scripts/compliance/compare_parse_corpus.py`'s `acceptance` for outcomes, with a classifier by row and a per-input comparison of the dump hashes in bundle `sjl-14-001`'s form**, committed before any run; a reading of the rule's comparison line, whose named script compares no dumps across commits | An owner question on how the line reads |
+| PR-155-26 | **The per-part readings of the evidence written and logged before the first locked base run** | Taken after runs exist: then the owner's |
+| PR-155-27 | **A disk projection before the base runs**, with a recovery order needing no owner | Start with no projection |
+
+*(Noted 2026-12-08; written on 2026-12-07, after SJL-15.5's scratch steps and comparisons of its local branch were seen,
+and before any run of the rule, and completed on 2026-12-08 with the owner's answer 59c of 2026-12-07 and the dated
+rule file of 2026-12-08. The rows above are as written on 2026-12-03, before SJL-15.5's first scratch run; this note
+records what happened under three of them and changes none. Where it could be read as changing a reading, that
+reading is the owner's, as the paragraph above says.)*
+- **PR-155-20.** SJL-15.5's gated scratch steps ran in window 2's idle gaps, one at a time through the machine's one
+  lock, except as SJL-15.5's own logs record: during window 2's rehearsal, three of its steps (the manifest step, the
+  manifest check and the second post-step) waited for the lock behind SJL-15.5's steps (two gated steps of commit 2's
+  candidate and one development check); and one gated step of commit 2's candidate, which held the lock and was waiting
+  at the idle gate when window 2 raised its push-pending flag, archived and built after the flag. Nothing from that step
+  was committed, and every step of commit 2 is taken again. The owner read it as a departure from this decision
+  (SJL-15.5's reading P4-3), in the owner's answer 59c of 2026-12-07, quoted verbatim as the session's record holds
+  it:
+  - 59c (reading P4-3, SJL-15.5; asked with 59a). Q: commit 2's e-eval-neg held the lock and waited at the idle gate when window 2's push-pending flag appeared, then built and ran after the flag, before window 2's push; nothing committed; every step of commit 2 is retaken. How should decision PR-155-20's note read it?
+    Chosen: "A departure, recorded (Recommended)" - the note under PR-155-20 names it as a departure (a step that started its work after window 2's flag); no result from it is used.
+    Not taken: "Already running, within the decision".
+  So the step is recorded as a departure from PR-155-20: a step that started its work after window 2's flag; no
+  result from it is used.
+- **PR-155-22.** The first three dated rule files (2026-12-03, 2026-12-03b, 2026-12-03c) were fixed and their SHA-256
+  logged before SJL-15.5's first scratch run. The later four carry the owner's answers given after runs were seen:
+  the text of 2026-12-04 after the reference run at the base `783e5759` and before the first scratch step of SJL-15.5's
+  code; those of 2026-12-04b, 2026-12-05 and 2026-12-06 after scratch steps of SJL-15.5's local branch. Each was fixed
+  and its SHA-256 logged, with the time, before the code step it names, and each says what had been seen. The scratch lists
+  of expected differences that the later files name (the predeclared list and its three addenda) are filed beside
+  them, byte-identical. A ninth revision, the dated rule file of 2026-12-08, carries the owner's answer 59a of
+  2026-12-07; it was written at this records change, after SJL-15.5's scratch steps were seen and before any run of the
+  rule, as it says, and its SHA-256 was logged, with the time, before it was filed.
+- **PR-155-25.** Part C's comparison is filed with a reading aid for the library's codes (`tools/part-c/codes-aid/`),
+  which the classifier needs to read a difference by row. It was written and hashed after the reference run at
+  `783e5759` and before SJL-15.5's first commit; it reads and decides no class.
+
+*(Noted 2026-12-08, at SJL-15.5's records before its base, observing Broiler.VM's merges since corpus revision 45.)* The
+note above reads "Next: Broiler.VM's vectors pin move to revision 45, Broiler.VM's to record, before window 2's branch;
+then window 2, SJL-15.4, Broiler.VM's; this repository's next SJL-15 code is SJL-15.5." Each has since merged in
+Broiler.VM, and this note observes them, after window 1's merges the note above names (its lowering on the model,
+`7661ae1e`, Broiler-Platform/Broiler.VM#240, and its evidence, `82990052`, Broiler-Platform/Broiler.VM#241):
+- **The vectors pin move**, Broiler-Platform/Broiler.VM#242, merged as `2e41affbd2bcb20e09823f260764af64671596b1`, its
+  first parent `82990052`. It moves Broiler.VM's vectors pin to corpus revision 45 at this repository's
+  `783e57592d09ac4410a169de6300fb8b7c9e7400` (Broiler-Platform/Broiler.JS#1156), whose retirement of Broiler.VM's
+  `semantics` divergence lines the note above records.
+- **Window 2, SJL-15.4, Broiler.VM's**: its code merge, Broiler-Platform/Broiler.VM#243, merged as the true merge
+  `4e86bdb4a11eee0899967b8c73d12bd502d8df5c`, its first parent `2e41affb` (#242), whose subject reads "SJL-15.4, window
+  2: Broiler.VM's slice path parses with the shared library and reads its tree and semantic model, and its own
+  tokenizer, parser and tree are deleted"; it reads the published `0.1.0-preview.13` Frontend, with no second pin, and
+  touches nothing in this repository's `Broiler.ECMAScript.Frontend*`. Its evidence, bundle `sjl-15-001`'s window-2
+  records, merged as the true merge `e781732b8535e9a94ce62de82ce5de11a1816be8` (Broiler-Platform/Broiler.VM#244), its
+  first parent `c95834e9` and its second the evidence branch's head `24414f59`, whose subject reads "SJL-15: bundle
+  sjl-15-001's window-2 evidence, each part read over both windows (parts J and S NOT MET, no speed claim)"; in
+  Broiler.VM's words (that bundle's README at `e781732b`, its section of 2026-12-08, "Window 2: the owner's answers 63a
+  to 63c, part S read NOT MET over both windows"): "Stage W2-9c reads part S on answers 63a and 63b: **part S is read
+  NOT MET on the retained runs of both windows**. With it, every part of the rule is read over both windows." Its
+  reading of part J, in the same section's table: "**read NOT MET on the retained runs of both windows** (answer 62b);
+  no speed claim". It lists no divergence line of this repository's corpus for a revision to retire. Between the two
+  merges Broiler.VM's `main` also took `c95834e9273c3e484a43c24a4ca54cc1267fdaa5`, the owner's own direct push,
+  observed here only; nothing is read from it. The hold Broiler.VM kept on its default branch from window 2's push to
+  that merge has ended.
+
+So the words "then window 2, SJL-15.4, Broiler.VM's" no longer name what comes next: window 2 has merged, with its
+evidence. **Next: SJL-15.5**, this repository's: its records before its base (this change: the dated rule files written
+and logged before SJL-15.5's base, part C's comparison scripts, part H's second seeds, part J's protocol note, and the
+decisions PR-155-1 to PR-155-27 above), then its cut-over, one merge whose first parent is the base commit (bundle
+[`sjl-15-001`](../evidence/sjl-15-001/README.md)'s rule, "The commits, named before they exist"), its base runs taken
+after that merge from a clean archive of its first parent, as the owner's answer 41a of 2026-12-03 chose, and its after
+runs. Broiler.VM catches up on this repository's merges since `783e5759` after SJL-15.5's evidence, docs-only. No
+decision's text changes. Every clause is unmet, and none of it is accepted. No second holder exists to review it.
+
 ## Invariants
 
 1. **No edge between the engines, in either direction.** No shared project references a

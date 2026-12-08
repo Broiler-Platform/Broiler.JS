@@ -1,0 +1,54 @@
+# SJL-15.5 A-0 item 10: SHA-256 (sha256sum format, paths relative to this folder) of the part C comparison draft, the
+# predeclared list and every dated rule-file text, logged before any SJL-15.5 scratch run (A-2's reference run included).
+# Taken after the verifier's findings were weighed and the holding ones fixed. Heads at the time: Broiler.JS origin/main
+# 783e57592d09ac4410a169de6300fb8b7c9e7400, Broiler.VM origin/main 2e41affbd2bcb20e09823f260764af64671596b1 (fetched, unmoved).
+# UTC time: 2026-12-03T19:14:11Z
+## item 2: part C's classifier and dump-hash comparison (PR-155-25); its notes
+6477d52f87ca398e98859bfdbb654c35fa81f91a00bd0e01d45386840c2c9a8b  part-c/classify_c.py
+ce23493a7870bdbc5b060c35d34935733ff99aaf3933cd83e04669c28d8f0d7f  part-c/notes.md
+## item 7: the predeclared list and the tables it names (item 6's correspondence table beside it)
+0cde59d397a0ff77c2e0d1ab9fa742fce4d6bae82c1cc2595097d6210965740f  list/predeclared.md
+02de9d0b70f3388147e6a9c8b88c807d5d061183b9178d5c80440288748324e1  list/rows.tsv
+e2aad698a276b6f31fb1a6831128b9d25d78ddd96bab6f7d126e901e8a185cf4  list/part-c-p-moves.tsv
+3b0e6c7d0acfc221df8b22f90f555abadd6900b7a9958a8e24509fef52c871b0  list/part-e.tsv
+012049f37bf43a8fe8810b9182320c1af7e651df1ce4d2a7d6eb69e21d1f408b  list/probes.tsv
+e1d3606683a2adbb8de5749208c8e9e4c37c39a64babe595753381175c414fef  fix/probe-msgs.tsv
+375b807b0a4cff2053e57bc319442473bd0238df4742de9b154170766f8c1b1f  list/work/a2r-mapped.tsv
+e989ee0841c8ea1151297584729254eec9d3a0c39948309d4a60de19e1a1db4c  corr/correspondence.tsv
+## item 8: the dated rule-file texts (assembled: body + decision-rule.md quoted whole, blob 0ea0ace2) and their bodies
+626c8a134ae953e11b426f25a10ee4df6608f295274955c26b6438fc0cd8eedc  texts/decision-rule-revised-2026-12-03.md
+5daa66329699310644630cf727e660203b1f4cb27543dbcfe6cf6c1e2cbd4922  texts/decision-rule-revised-2026-12-03b.md
+220378ad596dd32801b68c672d7b80d3845916506899c06daedbb0528ce15499  texts/src/body-2026-12-03.md
+890cee8810dcfe8187599c5c8b901b4eb45c4bbe7432d01cefda52d9b2f1ee1d  texts/src/body-2026-12-03b.md
+61f73147e40ca4c8e59a3508239e92562449a95b2ce0efec08c7b6439adb0f12  fix/decision-rule.md
+## not dated texts: part-d/pr-155-15-text.md is the source draft of 12-03b's matter 1, not filed
+# requote of answers 41c-41g to the exact text shown to the owner (session, s155/a0q/requote.py): 2026-12-03T19:16:25Z
+fc6eb39f1c15592de6df5cb52bcf215813e23ed882c01ffafc9fd88f141d1d33  a0/texts/decision-rule-revised-2026-12-03.md
+9bca64bded754396cbd13b680f532c815d5ae7ff5b08c2fd26b1384f866bdbbf  a0/texts/src/body-2026-12-03.md
+## answer 42a (Q-155-13), stage A-2 step 0: the dated text 2026-12-03c and its body (assembled by texts/scripts/assemble.py, unchanged, with fix/decision-rule.md), fixed before any SJL-15.5 scratch run
+# UTC time: 2026-12-03T22:14:48Z
+c9321be1e0b87ad26f9c9440736e3e2e0c77886518205a07e19d9249035a2fd4  texts/decision-rule-revised-2026-12-03c.md
+fff3e8850490f2601d49e883a7818f73929c75898eb3e74c07170486c8c86132  texts/src/body-2026-12-03c.md
+## answers 44a and 44b (Q-155-14, Q-155-15), stage A-3 step 0: the dated text 2026-12-04 and its body (assembled by texts/scripts/assemble.py, unchanged, with fix/decision-rule.md), fixed after A-2's reference run was seen and before A-3's first commit, build or scratch comparison
+# UTC time: 2026-12-04T11:18:25Z
+be5c360684588d847a975cc65fc55041cbd64356cda59c6093cdda6caea87b90  texts/decision-rule-revised-2026-12-04.md
+471c2532ff980d355d6bce9ad89a3d49be8ffd187f33bcd2073595e265272f8f  texts/src/body-2026-12-04.md
+## answers 44a and 44b (Q-155-14, Q-155-15), stage A-3 step 0, review fix 1: the dated text 2026-12-04 and its body rewritten after the step's review (counts bullet restated and labelled, 'by this item', the readings left unconfirmed listed with 'among them', I-b's Not taken and 12-03c's weaker-evidence statement noted), before A-3's first commit, build or scratch comparison; these lines supersede the two of 2026-12-04T11:18:25Z (that text and body kept as s155/a3/step0/fix1/superseded/*.v1.md); assembled by texts/scripts/assemble.py, unchanged, with fix/decision-rule.md
+# UTC time: 2026-12-04T11:27:19Z
+e1ef476967e4ce9913b2ac128a1fcbb8b2aa307996ae62441655631e68e31215  texts/decision-rule-revised-2026-12-04.md
+52bb6dd82ad8c40e2a955c158e7d50e24c92f4c64cb0bd70be0feb5f0b34d39c  texts/src/body-2026-12-04.md
+## answers 46a and 48a to 48d (Q-155-16 to Q-155-20), stage A-3 part 2 step 0: the dated text 2026-12-04b and its body (assembled by texts/scripts/assemble.py, unchanged, sha256 962a62cf..., with fix/decision-rule.md), and the companion list list/predeclared-addendum-2026-12-04b.tsv, written after A-2's reference run, A-3 step 0's text and A-3 part 1's commit 1 (9b31b903) and its gated steps a-e were seen, fixed before commit 1a and before any run of part I; from here on the hashed predeclared list is list/predeclared.md with this addendum. sha256sum -c of the earlier texts' current entries (12-03 fc6eb39f/9bca64bd, 12-03b, 12-03c, 12-04 e1ef4769/52bb6dd8), predeclared.md, decision-rule.md and assemble.py: all OK just before (s155/a3/text-b/earlier-current-check.txt)
+# UTC time: 2026-12-04T23:18:07Z
+4fa6af5b06cd9ffd64691f34a94ef3c66957ca99049f4dd2cf5756299e67e0f5  texts/decision-rule-revised-2026-12-04b.md
+fa583dc24cb8b7c5f89cfa58ea5660dac4c5200d3574281e8934427e775a2895  texts/src/body-2026-12-04b.md
+d7e5d019030cf42613b16ee75b864fdb07dba94d849f8ed2d43253f05670fb8d  list/predeclared-addendum-2026-12-04b.tsv
+## answers 50a to 50c (Q-155-21 to Q-155-23), stage A-3 part 3 step 0: the dated text 2026-12-05 and its body (assembled by texts/scripts/assemble.py, unchanged, sha256 962a62cf..., with fix/decision-rule.md), and the second companion list list/predeclared-addendum-2026-12-05.tsv, written after commits 1a (a7c25740) and 1b (503df57a), their gated steps a-e and commit 2's candidate e44f57f7 step a were seen, fixed before commit 1c and before any run of part I; from here on the hashed predeclared list is list/predeclared.md with the addenda of 2026-12-04b and 2026-12-05. sha256sum -c of the earlier texts' current entries (12-03 fc6eb39f/9bca64bd, 12-03b, 12-03c, 12-04 e1ef4769/52bb6dd8, 12-04b 4fa6af5b/fa583dc2/d7e5d019), predeclared.md, decision-rule.md and assemble.py: all OK just before (s155/a3/text-c/earlier-current-check.txt)
+# UTC time: 2026-12-05T10:11:49Z
+3c376afe502e60a4a95c8e213db432616f5eb54fe27ba1c7fc71837ae1b709ab  texts/decision-rule-revised-2026-12-05.md
+fa9d4234a4eb48977fb97a54673306a4b8f2bdd9df1f306fb8a053772ac4ce6b  texts/src/body-2026-12-05.md
+b5b5ea498f3a34b6cc12e08158a1abed70b6281dd62185f8c01edc76cc9f4857  list/predeclared-addendum-2026-12-05.tsv
+## answers 53a and 53b (Q-155-24, Q-155-25), stage A-3 part 4 step 0: the dated text 2026-12-06 (the rule's eighth revision) and its body (assembled by texts/scripts/assemble.py, unchanged, sha256 962a62cf..., with fix/decision-rule.md), and the third companion list list/predeclared-addendum-2026-12-06.tsv, written after commit 1c (38c38f8f) and its gated steps a-e, commit 2's candidate 358fec68 steps a-d (a3/c2b) and commit 3's development checks (dev4-dev6) were seen, fixed before commit 2's rebuilt candidate and before any run of part I; from here on the hashed predeclared list is list/predeclared.md with the addenda of 2026-12-04b, 2026-12-05 and 2026-12-06. sha256sum -c of the earlier texts' current entries (12-03 fc6eb39f/9bca64bd, 12-03b, 12-03c, 12-04 e1ef4769/52bb6dd8, 12-04b 4fa6af5b/fa583dc2/d7e5d019, 12-05 3c376afe/fa9d4234/b5b5ea49), predeclared.md, decision-rule.md and assemble.py: all OK just before (s155/a3/text-d/earlier-current-check.txt)
+# UTC time: 2026-12-06T21:31:42Z
+11db640903dc2f6238d81275c3053487c960c592d26c637524c4420ab3fb96dd  texts/decision-rule-revised-2026-12-06.md
+4686f090cdd1ad5de841b13dc9cecaaef19f2b0534f1970d4b942d388d7901da  texts/src/body-2026-12-06.md
+8a46d0be98d3a9d9b4da22efa27d6c8355619b5638cff03a61553603a712a8eb  list/predeclared-addendum-2026-12-06.tsv

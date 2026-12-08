@@ -1,0 +1,1 @@
+function f(g) { { function g() { return 3; } } return typeof g; } f(1)

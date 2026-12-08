@@ -1,0 +1,1 @@
+eval('var f = function () {}; f.name')

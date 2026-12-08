@@ -1,0 +1,1 @@
+eval('function f(a = super()) {}')

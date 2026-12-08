@@ -1,0 +1,1 @@
+var n = 0; L: for (var i = 0; i < 3; i++) { if (i) continue L; n++; } n

@@ -1,0 +1,1 @@
+var x = 'outer'; function f() { eval('var x = "inner"'); return x; } f()

@@ -1,0 +1,1 @@
+class C { x = function () { return arguments.length; }; } new C().x(1, 2)

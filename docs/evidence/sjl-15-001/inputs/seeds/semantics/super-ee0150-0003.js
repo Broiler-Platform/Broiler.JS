@@ -1,0 +1,1 @@
+eval('async function f(a = super.x) {}')

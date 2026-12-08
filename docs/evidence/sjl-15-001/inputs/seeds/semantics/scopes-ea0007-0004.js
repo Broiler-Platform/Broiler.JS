@@ -1,0 +1,1 @@
+var r; try { throw 1; } catch (x) { eval('var x = 2;'); r = x; } r
