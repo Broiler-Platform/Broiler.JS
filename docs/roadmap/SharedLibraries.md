@@ -5080,7 +5080,7 @@ reading is the owner's, as the paragraph above says.)*
   candidate and one development check); and one gated step of commit 2's candidate, which held the lock and was waiting
   at the idle gate when window 2 raised its push-pending flag, archived and built after the flag. Nothing from that step
   was committed, and every step of commit 2 is taken again. The owner read it as a departure from this decision
-  (SJL-15.5's departure P4-3), in the owner's answer 59c of 2026-12-07, quoted verbatim as the session's record holds
+  (SJL-15.5's reading P4-3), in the owner's answer 59c of 2026-12-07, quoted verbatim as the session's record holds
   it:
   - 59c (reading P4-3, SJL-15.5; asked with 59a). Q: commit 2's e-eval-neg held the lock and waited at the idle gate when window 2's push-pending flag appeared, then built and ran after the flag, before window 2's push; nothing committed; every step of commit 2 is retaken. How should decision PR-155-20's note read it?
     Chosen: "A departure, recorded (Recommended)" - the note under PR-155-20 names it as a departure (a step that started its work after window 2's flag); no result from it is used.

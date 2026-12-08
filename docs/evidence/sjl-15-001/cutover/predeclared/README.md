@@ -24,7 +24,11 @@ so the list's links resolve. The dated rule file of 2026-12-08 names the second 
 are `hashes-log/a0-hashes.txt` (the log decision PR-155-22 names), `a0-texts-hashes.txt`, `a0-list-hashes.txt`,
 `a0-part-c-hashes.txt` and `a0-drafts-hashes.txt` (the first, superseded versions and the drafts' log of 2026-12-03) and
 `a3-aid-hashes.txt` (part C's codes reading aid, 2026-12-04); paths inside them are relative to the folders they were
-taken in.
+taken in. `b0-hashes.txt` (added 2026-12-08, after this folder was first filed) is the session's log of the dated rule
+file of 2026-12-08, taken at stage B-0 when that text was fixed (2026-12-08T08:29:20Z), so that it can be checked
+against its log as the earlier seven can against `a0-hashes.txt`.
 
-Each file's SHA-256 equals the one its dated file or log names. Nothing here is a run of the rule, and nothing is
-declared met or accepted.
+Each list file's SHA-256 equals the one its dated file or log names. The hash logs themselves are not each named by an
+earlier log: `a0-hashes.txt` and `a0-texts-hashes.txt` equal values the session recorded before this filing (on
+2026-12-07 and 2026-12-04), and the other five were hashed at filing, as found, unchanged since the stages that wrote
+them. Nothing here is a run of the rule, and nothing is declared met or accepted.

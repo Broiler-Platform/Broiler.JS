@@ -1323,7 +1323,10 @@ the exact words the owner was shown before it was first used and is filed as re-
 in the form its review fixed before any commit of SJL-15.5 (the earlier logged form superseded); the next four were
 fixed after the scratch steps each names. The text of 2026-12-08 carries the owner's answer 59a; it was written at this
 filing, after SJL-15.5's scratch steps were seen, as it says, and fixed and logged before it was added here; no scratch
-step or run was taken between its logging and this filing.
+step or run was taken between its logging and this filing. *(Added 2026-12-08, after the first commit of this records
+change:)* the session's log of the text of 2026-12-08 is filed as
+[`cutover/predeclared/hashes-log/b0-hashes.txt`](cutover/predeclared/hashes-log/b0-hashes.txt), so that the file can
+be checked against its log as the first seven can against `hashes-log/a0-hashes.txt`.
 
 **Disclosures, the session's, none changing a filed text:**
 - The text of 2026-12-04b says "eight" window-1 probe items (in its "What it does not admit" and "What it decides"
@@ -1336,6 +1339,25 @@ step or run was taken between its logging and this filing.
   before the text was fixed, which the text's list of what was seen does not name.
 - Part C's codes reading aid (`tools/part-c/codes-aid/`) was written and hashed after A-2's reference run at
   `783e5759` and before SJL-15.5's first commit; it is a reading aid (it decides no class) and is filed unchanged.
+
+*Added 2026-12-08, after the first commit of this records change, on its review; none changes a filed text:*
+- The text of 2026-12-08 quotes part C's MET line as `decision-rule.md` has it, and its item 1 ("Part C admits, besides
+  the differences in C1, E, T and M, exactly these two") and item 4 ("the classes E, T, C1 and M") name the same four.
+  The revision of 2026-12-03 (its item 2) had already widened the MET line to "every difference is in C1, E, T or M, or
+  in rev-pass-absent, and is listed", and the text of 2026-12-08 leaves the earlier revisions standing but where its
+  item 1 says. Read item 1's "besides the differences in C1, E, T and M" as "besides those the MET line as revised on
+  2026-12-03 admits (C1, E, T, M and rev-pass-absent)"; the text of 2026-12-08 narrows nothing of that revision.
+- The text of 2026-12-08 carries, beyond answer 59a's chosen text, paragraphs it labels the session's reading: where
+  the deleted check stands; the reading of ECMA-262 15.5.1 and 15.8.1; and how part C's hashed classifier and its MET
+  line read the two variants, which admits a listed difference only where its base outcome is `refused` "with the type
+  and message the base gives above" (`Broiler.JavaScript.Runtime.JSException:SyntaxError`, `Duplicate parameter name
+  not allowed in this context`) and its after outcome `accepted`. Answer 59a's chosen text says "refused at the base,
+  accepted after" and names no type or message, so that condition is the session's, written after SJL-15.5's scratch
+  steps were seen. These readings are named here for the owner, who may overturn them; this note decides none of them.
+- The text of 2026-12-08's list of what was seen before it was written does not name two things read at the stage that
+  wrote it, before the text was fixed: Broiler.VM's window-2 evidence at `e781732b` (that repository's bundle
+  `sjl-15-001` README and its JSD-0088), and the session's paper drafts of this records change, written on 2026-12-07.
+  Neither is a run of this rule.
 
 **The owner's answers on SJL-15.5 that no dated file carries**, quoted from the session's record (each the owner's own,
 given before any SJL-15.5 run unless it says otherwise):

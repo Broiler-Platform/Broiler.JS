@@ -1,0 +1,4 @@
+# SJL-15.5 B-0: the dated rule-file text of the owner's answer 59a (Q-155-26), assembled by a0/texts/scripts/assemble.py (unchanged, sha256 962a62cf...) with a0/fix/decision-rule.md (61f73147...), fixed before git add and before any run of the rule
+# UTC time: 2026-12-08T08:29:20Z
+8665f7c331d80bc8d1d51378c60b54af27354f72c342112521b1da68abb3664d  texts/decision-rule-revised-2026-12-08.md
+cab1e1c09a100b3d667c0b4534bdff14ad2fa5ff078647d6e4cf34b97a8e7aea  texts/src/body-2026-12-08.md
