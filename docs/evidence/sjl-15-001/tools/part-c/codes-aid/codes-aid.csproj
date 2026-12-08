@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SJL-15.5 A-3, the codes reading aid (scratch, outside any repository tree): the shared library's diagnostic codes
+       for corpus input variants, with the request SJL-15.5's commit 1 gives the compiler's own parse (model on). Built
+       against the published packages only; Manifest.cs is bundle sjl-12-001's tool's file at 783e5759 (blob 30479190). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>codes-aid</AssemblyName>
+    <RootNamespace>ParseCorpus</RootNamespace>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Broiler.ECMAScript.Frontend" Version="0.1.0-preview.13" />
+    <PackageReference Include="Broiler.Unicode.Algorithms" Version="0.1.0-preview.6" />
+    <PackageReference Include="Broiler.Unicode.Generation" Version="0.1.0-preview.6" />
+    <PackageReference Include="Broiler.Regex" Version="0.1.0-preview.6" />
+  </ItemGroup>
+</Project>

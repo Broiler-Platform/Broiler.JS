@@ -1,0 +1,1 @@
+class C { m() { return this.#y; } }

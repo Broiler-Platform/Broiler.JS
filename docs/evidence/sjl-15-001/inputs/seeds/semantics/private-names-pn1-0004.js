@@ -1,0 +1,1 @@
+var r = ''; class C { m() { try { eval("r += 'a'; this.#y"); } catch (e) { r += e.name; } return r; } } new C().m()

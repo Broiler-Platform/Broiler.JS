@@ -1,0 +1,1 @@
+var o = { ['c' + 1]: function () {} }; o.c1.name

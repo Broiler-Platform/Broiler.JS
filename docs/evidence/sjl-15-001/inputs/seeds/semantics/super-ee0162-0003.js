@@ -1,0 +1,1 @@
+({ m() { return eval('super.constructor') === Object; } }).m()

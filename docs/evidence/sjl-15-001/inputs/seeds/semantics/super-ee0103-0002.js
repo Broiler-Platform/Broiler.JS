@@ -1,0 +1,1 @@
+function* g() { super.x; }

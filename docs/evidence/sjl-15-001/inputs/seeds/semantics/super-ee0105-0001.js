@@ -1,0 +1,1 @@
+function* g() { class B {} class C extends B { constructor() { super(); this.v = 5; } } yield new C().v; } g().next().value

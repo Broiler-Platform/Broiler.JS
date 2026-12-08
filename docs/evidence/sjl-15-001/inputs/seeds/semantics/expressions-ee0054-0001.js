@@ -1,0 +1,1 @@
+var o = {}; for (o.p in { a: 1 }) ; o.p

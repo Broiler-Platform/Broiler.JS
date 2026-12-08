@@ -1,0 +1,1 @@
+function f() { var n = 0; L: for (var i = 0; i < 3; i++) { n++; continue L; } return n; } f()

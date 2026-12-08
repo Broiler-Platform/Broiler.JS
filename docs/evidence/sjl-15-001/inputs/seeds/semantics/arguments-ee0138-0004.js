@@ -1,0 +1,1 @@
+eval('class C { static { arguments; } }')

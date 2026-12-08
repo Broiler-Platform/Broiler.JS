@@ -1,0 +1,1 @@
+class C { x = function () {}; } new C().x.name

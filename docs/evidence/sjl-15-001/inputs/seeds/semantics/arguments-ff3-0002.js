@@ -1,0 +1,1 @@
+function f(a) { 'use strict'; arguments[0] = 2; return a; } f(1)

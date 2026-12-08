@@ -1,0 +1,1 @@
+function f(o) { with (o) { return typeof y; } } f({ y: 1 })
