@@ -1,4 +1,4 @@
-# Bundle SJL-15-001's B-1 step d (Broiler.JS), dated 2026-12-11, written after SJL-15.5's lost B-1 runs were seen and before the redo's reference run: window 1's probe sets recorded as lost and not taken at B-1's step d, and the rows admitted in them recorded as not read, as the owner's answer 89a of 2026-12-11 names, and nothing wider
+# Bundle SJL-15-001's B-1 step d (Broiler.JS), dated 2026-12-11, written after SJL-15.5's lost B-1 runs were seen and before the redo's reference run: window 1's probe sets recorded as lost and not taken at B-1's step d, and the rows admitted in them recorded as not read, as the owner's answer 89a of 2026-12-11 names, and nothing wider; amended for the owner's answer 102a of 2026-12-11 (3a's eight y04 snippets run at step d; nothing else of window 1 changes)
 
 **Written:** 2026-12-11, at milestone SJL-15 (work package SJL-15.5), read at Broiler.JS
 `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d` (`main`, Broiler-Platform/Broiler.JS#1157, which is A-2's base `783e5759` plus
@@ -10,7 +10,16 @@ sections 1 and 2; `3beedd4f` is Broiler.JS commit `3beedd4f28f95bf7bad064f1fd99c
 B-1c2s), after the loss, after the records rebuild under the owner's answer 85a, and after the owner's answers 87a to
 90a; its draft was written before the owner's answers 91a to 99a, and it was fixed after they were given and seen
 (stage RB-1b's fixing filled its citations and removed its status paragraph; no reading changed, and answer 95a's
-"no window-1 name or text" is the reading its item "What step d keeps" already took). It is written **before the redo's reference run** at `783e5759` and before any gated step of the redo. None of
+"no window-1 name or text" is the reading its item "What step d keeps" already took). It was **amended** [S] on
+2026-12-11 at stage RB-2c, after the owner's answers 100a to 103a were given and seen and after RB-2b's 3a design, its
+snippets and their predicted answers were seen, for answer 102a only (the section "The amendment for answer 102a";
+the sentences it touches in "What changed", "What it does not admit", "How it reads" and "What it decides" say so
+where they stand); its text before the amendment (SHA-256 `5dded9db74f00707375f99382465bd9324e4ccab8875cfc3aaa42c1c77ddfc5f`) was
+fixed by this text's own rule ("When it was fixed"): it was committed, with the package hash lists that log its SHA-256,
+to the session's backup branch at `972566af` (Broiler.JS commit `972566afb09796df98a6528b9375f3dc32fd311a`,
+2026-12-11T13:47:29Z, the records backup of answers 100a to 103a). This amendment supersedes it in place before any
+redo run; its bytes stay at `972566af` and in the stage records' pre-amendment copy (`rb2a/work/pre-rb2c-102a/`), and
+the amended text is fixed and logged as that paragraph says, superseding it, before the redo's reference run. It is written **before the redo's reference run** at `783e5759` and before any gated step of the redo. None of
 those runs is a run of this bundle's rule: the rule reads "**No run is taken before the base it names exists**"
 (`decision-rule.md:81-83`), and SJL-15.5's base commit does not exist. Seen before it was written, besides those runs:
 the revisions of 2026-12-03 to 2026-12-08 and what each says it saw; SJL-15.5's predeclared list with its addenda of
@@ -61,6 +70,9 @@ It is read with the answer given with it on the lost answers' words (88a), whose
 ~~~~~text
 88a (Q-155-45). "Words carry, lost re-asked (Recommended)": 74a, 76a, 77a and 83a carry as their surviving words read; a lost text (78a/78b, and 80a outside step c) is not applied from a summary: where it would govern, the merged 35c ("rerun once, then ask") applies and the case comes to the owner. 79a's re-filing applies only if window 1 is taken at step d (moot under 89a). Not taken: "All carry as reconstructed"; "None carries; re-ask each".
 ~~~~~
+
+This text is amended by the owner's answer 102a for y04 alone (the section "The amendment for answer 102a", which
+quotes it).
 
 Everything this file says beyond those words (which sets and rows it names, what "not read" means, and what it does
 not admit) is the session's reading of 89a, labelled where it stands, and the owner may overturn it. It changes no rule
@@ -174,7 +186,11 @@ rows that admit answers in them cannot be read against any run.
    session's reading:* a new B-1 probe or snippet is written from the correspondence rows, the predeclared list and the
    redo's designs; none is a re-writing of a window-1 program from its surviving name or text (89a's option not taken,
    "Re-write the sets on paper"), none carries a window-1 probe's name, and `y04-eval-read-nested-gated.js`'s surviving
-   text is not taken at step d, as a window-1 probe or as a new B-1 probe. This reading is of step d only: it decides
+   text is not taken at step d, as a window-1 probe or as a new B-1 probe. **Amended for answer 102a:** the owner
+   reversed this reading for y04 alone; y04's surviving text, two runs of it through eval and five edits of it run at
+   step d as 3a's snippets `3a-01` to `3a-08`,
+   with y04's name, as the section "The amendment for answer 102a" says; for every other window-1
+   name and text the reading stands. This reading is of step d only: it decides
    nothing about the development checks' snippets (the redo's D1/D2 checks), which belong to the 3a design. The new
    B-1 probes and snippets are listed with their SHA-256 in the redo's stage records before the reference run, and the
    reference run takes them as it takes the vectors and the bundle's probes.
@@ -184,6 +200,8 @@ rows that admit answers in them cannot be read against any run.
 - Any move: it admits no row, no class and no answer, and widens nothing in the predeclared list or its addenda.
 - Any reading of a window-1 answer by another route: a window-1 program that reappears (a copy, a re-writing) is not
   taken at step d under this text; whether it may be is the owner's (89a's option not taken, "Hold for a copy").
+  **Amended for answer 102a:** the owner has decided it for y04's surviving text alone, as 3a's eight snippets; for
+  every other window-1 program it stands.
 - Any change to the flagged differences: K14's entry ("**no row**; expected no move", predeclared list section 7)
   stands for every probe, vector and test the redo's steps do take.
 
@@ -194,7 +212,10 @@ rows that admit answers in them cannot be read against any run.
 - **Consequences named, not decided** (*the session's reading*): the session's reading (u) of 2026-12-06 (window-1
   moves seen in development checks, `k01`, `k02`, `k07`, `w12`, "measured at commit 3's gated steps") and K14's
   window-1 probes (the predeclared list's section 7: "q01, q02, q04; x02, x05-x08, y03, y04, y06; z01-z14") can no
-  longer be measured at step d. This text says nothing of how their rows are checked otherwise; any move a gated step
+  longer be measured at step d (**amended for answer 102a:** y04's surviving text, two runs of it through eval and five
+  edits of it run at step d as
+  3a's snippets `3a-01` to `3a-08`; they are 3a's snippets, not the lost probe file, whose bytes are not proven, and
+  not a window-1 probe set). This text says nothing of how their rows are checked otherwise; any move a gated step
   shows outside the list is still Q-155-7.
 - **It is written after runs were seen.** The lost B-1 runs, and A-2's and A-3's before them, were seen before it was
   written; it says so, and **whether that makes it weaker evidence is left to the owner**.
@@ -203,8 +224,59 @@ rows that admit answers in them cannot be read against any run.
 
 - **It decides** B-1's step d population from its logging on (the redo's stages and every later B-1 stage): the
   engine-level vectors, this bundle's probes, and new B-1 probes and snippets hashed before any run; and that 48b's eight items and 79a's four rows are recorded as not read.
+- **It records** (amended for answer 102a) that 3a's eight y04 snippets `3a-01` to `3a-08` join the step-d snippet set
+  before RB-4, as named, and nothing else of window 1 changes.
 - **It does not change** this bundle's rule, its classes, its tables or its predeclared list, and adds no row to the
   corrections.
 - **It does not decide** how the redo's commits are designed, how step c is read (the owner's answer 90a), or whether
   window 1's sets may return; and it takes no reading of any part and declares nothing met.
-- **The alternatives not taken** in answer 89a are the owner's, quoted above.
+- **The alternatives not taken** in answers 89a and 102a are the owner's, quoted above and below.
+
+## The amendment for answer 102a [S]
+
+**Whose decision.** Answer 102a of 2026-12-11 to Q-155-59, an answer of the owner's own, asked with Q-155-58 and
+Q-155-60 after RB-2b's 3a package and its fix round were seen, and answered at or before 2026-12-11T13:46:41Z. The
+records file holds the answer line only, quoted here as it holds it; **that text is this amendment's decision**:
+
+[RECORDS 972566af:sjl155-records/common-rules-1118-reconstructed.md L950] (SHA-256 `0f15d9265fcd9f4a6f659596d7efff2645c3f327056a0de1b5873bd827509436`; `972566af` is Broiler.JS commit `972566afb09796df98a6528b9375f3dc32fd311a` on the same backup branch, the records backup of answers 100a to 103a; in its section "Records after the loss", original records)
+
+~~~~~text
+102a (Q-155-59). "Yes, as named (Recommended)": 3a's eight y04 snippets (3a-01 to 3a-08) join the step-d snippet set before RB-4, as named; this reverses the 89a dated text's step-d reading for y04 alone (one named program, its source named). Not taken: "Re-derive from the words"; "Development checks only".
+~~~~~
+
+**What it changes.** y04's surviving text (`y04-eval-read-nested-gated.js`'s program as the session transcript quotes
+it at L1024; SHA-256 of the text `844df8c1f2ae6ff5264dd0913873145f213352285f9ba131256afc240783c1c0`; byte-equality with
+the lost probe file cannot be proven), two runs of it through eval and five edits of it run at B-1's step d as 3a's
+snippets `3a-01` to `3a-08`, by
+94a's rule for snippets hashed before RB-4: at each step d, the reference's included, each output compared like any
+row. They are the files of RB-2b's `snippets-3a/` that `MANIFEST-y04-conditional.sha256` lists, as named:
+
+| Snippet | What it runs | SHA-256 |
+|---|---|---|
+| `3a-01-y04.js` | y04's surviving text, run as a Script | `55e730e90d544ada91f42c2a2862bc220209575dce488da46be2297891b5f52f` |
+| `3a-02-y04-indirect.js` | the text as global code of an indirect eval (diag-11's description) | `9da6b9542fbbab2e3db5cbffe7a6f5cc89d35ed24b4fe5c90031e0c7f67bed35` |
+| `3a-03-y04-direct-top.js` | the text by a direct eval at a Script's top level (diag-18's) | `279318380de11d89c723f3fc1c236bb5d4f50b6b51331090ab50dc2e7b36853d` |
+| `3a-04-y04-args.js` | `f(7, 8)`, the first read naming the binding it reached (diag-16's) | `5c9b55f32dfcfd956d0792cc809534fd29c8e1b541f4a66228069fcca9f3b10b` |
+| `3a-05-y04-outer-reads.js` | the outer arrow reads `typeof arguments` itself before its block (diag-01/12's) | `830f7463e3d5c6729ba9b72a25348e6081e0f6f002a0b9eb324965c4eeff33d3` |
+| `3a-06-y04-h-plain.js` | `h` without its block function (diag-02/13's) | `0439debfd106a2dece8a9ed0c54adce419df67911b8ad9c6cdc448a5f8c864d2` |
+| `3a-07-y04-eval-in-h.js` | the eval in `h` instead of `g` (diag-03/14's) | `37596dce5202ec5577eb192505ebaa39a1f8bdbc0d9d73932024e93ec90d0d3e` |
+| `3a-08-y04-g-no-eval.js` | `g` reads without eval (diag-04/15's) | `6a10f1ffcf05d2a7042684f4cf228079a351e4697755f8aaefbc1dd4d368814b` |
+
+`3a-01` is the text itself; `3a-02` and `3a-03` run the same text through an indirect and a direct eval; `3a-04` to
+`3a-08` are edits of it written from the y04 diagnostics' one-line descriptions (the diagnostics' own texts are lost).
+They carry y04's name. *The session's reading:* this is the owner's reversal, "for y04 alone (one named program, its
+source named)", of item 3's reading above ("none carries a window-1 probe's name", y04's text "not taken at step d") and
+of "What it does not admit"'s "whether it may be is the owner's"; it is not a window-1 probe set taken back.
+
+**What it does not change.** Nothing else of window 1: no window-1 probe set is taken at step d; no other window-1
+program, copy or re-writing runs; the rows recorded as not read (48b's eight items, 79a's four, and the readings named
+with them) stay not read; 89a's options not taken ("Hold for a copy", "Re-write the sets on paper") stay not taken for
+every other window-1 program; K14's entry stands. It admits no move and no answer: seven of the eight are predicted
+to move against commit 2 (`3a-06` unmoved; RB-2b's design-3a.md 5.2), and those seven are among the 29 predicted moves
+that answer 101a (Q-155-58, "Ask at the stop") admits none of, so a move of one at a step d is read as 94a, 98a and
+101a say. It does not itself hash the eight into the step-d snippet manifest; that is the
+session's step on RB-2b's files before RB-4.
+
+**It is written after runs were seen**, as the rest of this text is, and after RB-2b's predictions for these eight
+were seen; whether that makes it weaker evidence is left to the owner. The alternatives not taken in answer 102a
+("Re-derive from the words"; "Development checks only") are the owner's, quoted above.

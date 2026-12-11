@@ -1,12 +1,15 @@
 // SJL-15.5 B-1 redo: new B-1 probes (answer 89a), written 2026-12-11 at stage RB-1b, paper, before any run.
 // Run as bundle sjl-15-001's probes are: prelude.js + one tt(id, source) line + epilogue.js per probe, by
 // run_probes.sh with PROGRAM=probes-b1.js (the stage scripts' run_b1_probes). Expected answers: expected.tsv.
+// [S] 2026-12-11, RB-2c: de3-param-initialiser-var-arguments added by answer 100a (Q-155-57) at the edition's
+// answer "SyntaxError" (node 22 answers "2"; manifest.tsv). Every other probe's expected answer is node 22's.
 tt("de3-indirect-block-let", "__reached = true; var r = 'none'; { let a; try { eval('var a;'); } catch (e) { r = e.name; } } r");
 tt("de3-indirect-nested-direct", "__reached = true; let b; var r = 'none'; try { eval(\"eval('var b;')\"); } catch (e) { r = e.name; } r");
 tt("de3-indirect-no-conflict", "__reached = true; let c; eval('var d = 4;'); typeof d");
 tt("de3-function-indirect-inner-ok", "__reached = true; function f() { let g; return (0, eval)(\"let h; var r = 'ok'; try { eval('var g;'); } catch (e) { r = e.name; } r\"); } f()");
 tt("de3-function-indirect-inner-conflict", "__reached = true; function f() { let g; return (0, eval)(\"let h; var r = 'ok'; try { eval('var h;'); } catch (e) { r = e.name; } r\"); } f()");
 tt("de3-catch-simple-in-function", "__reached = true; function f() { try { throw 1; } catch (x) { eval('var x = 3;'); return x; } } f()");
+tt("de3-param-initialiser-var-arguments", "__reached = true; var r; try { r = String((function (a = eval('var arguments; 2')) { return a; })()); } catch (e) { r = e.name; } r");
 tt("de3-paren-eval-reads-local", "__reached = true; function f() { var x = 'local'; return (eval)('x'); } f()");
 tt("de3-paren-paren-eval-declares", "__reached = true; function f() { ((eval))('var y = 2;'); return typeof y; } f()");
 tt("de3-paren-eval-strict", "__reached = true; function f() { 'use strict'; (eval)('var z = 3;'); return typeof z; } f()");

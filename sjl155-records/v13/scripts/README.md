@@ -1,6 +1,6 @@
 # v13 scripts: SJL-15.5 B-1 redo (stage RB-1, written on paper)
 
-These scripts implement `../spec-v13.md` (sha256 `2369037e76df8713df1dfe3f9b07618891631251f06422bc8c2290113f1a757a`, after RB-1b's fixer; RB-1b's text, after its update to answers 91a-99a, was `eb0d9188c6acefd6a6e3be3a7720f813b074d2918b7f96f8c143fef3cdebc2f5`; the reconciliation
+These scripts implement `../spec-v13.md` (sha256 `91ccd1c5f6979be2ecf52e94c13f3e8a88c0d7860e734a6f15609f8e35c786be`, after the v13 fixer that followed RB-3's smoke; RB-1b's fixer's text was `2369037e76df8713df1dfe3f9b07618891631251f06422bc8c2290113f1a757a`; RB-1b's text, after its update to answers 91a-99a, was `eb0d9188c6acefd6a6e3be3a7720f813b074d2918b7f96f8c143fef3cdebc2f5`; the reconciliation
 fixer's text was `2a4026a1a2500a3951b692c2e02b55e6d0449532efda43e967ee44e0ceaec773`; the questions writer's text was `9368183648341dc7ba1557fea980ad818ae9d45c5eeb593c855aabe98d2ef79c`;
 the v13 fixer's text was
 `3113ed6a4068afcdec25e7e672feead292360aef5e657bb3f9891a632a2c0b44`; RB-1's fixed text was
@@ -41,6 +41,94 @@ confined self-test was taken the same way, under `../selftest/fixer-rb1b/` (buil
 run-time fake-shaped trailers removed after the run), transcript kept as `../work/rb1b-fix-harness/harness.out`; that
 run is the fixer's check, not RB-3's pass.
 
+**The v13 fixer after RB-3's smoke (2026-12-11, on the smoke verifier's problems).** RB-3 took the self-test and the
+dotnet smoke with the v13 list `f47884eb66786f30b02b959c7240fbfc3b3d691112a53907c757f02929f9c576` (kept as
+`../work/list-f47884eb.txt`; superseded). `run-v13.sh`'s stop-servers line had run `dotnet build-server shutdown` in the
+session's own environment (telemetry on, `TMPDIR=/tmp`): it queued telemetry files for `dc.services.visualstudio.com`
+under `/root/.dotnet`, wrote `/root/.cache/deviceid` and the MachineId caches, and made `/tmp/NuGetScratchroot`. Set:
+one function, `lib-v13.sh` `dotnet_env <folder>` (with `dotnet_tmp <label>` = `$BUILD/.tmp-<label>`), gives every dotnet
+invocation the one environment of spec 1.2 item 4: `PATH`/`DOTNET_ROOT` to `DOTNET_ROOT_DIR`,
+`DOTNET_CLI_TELEMETRY_OPTOUT=1`, `DOTNET_NOLOGO=1`, `DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, `MSBUILDDISABLENODEREUSE=1`,
+`DOTNET_CLI_USE_MSBUILD_SERVER=0`, `UseSharedCompilation=false`, `TMPDIR=<folder>`, `NUGET_SCRATCH=<folder>/NuGetScratch`,
+`TZ=UTC`, and `LANG`, `LANGUAGE`, `LC_*`, `BROILER_*` unset; a folder not under `$BUILD` is refused. It is used by
+`run-v13.sh`'s stop-servers (the run's label, so the folder run-step's dotnet used), by every dotnet call of
+`run-step-v13.sh` (`clean()` is now `dotnet_env "$DTMP"`: the builds and `dotnet test` gain `TZ=UTC`, the locale unset,
+`DOTNET_SKIP_FIRST_TIME_EXPERIENCE` and `NUGET_SCRATCH`; the tools, `run_probes.sh`, the snippets and `run_test262.py`
+gain the last two), and by the machine record's sdk line (`machine_record <title> <folder>`; before, it ran in the
+session's environment ahead of run-step's exports). `bash lib-v13.sh dotnet-env <label> <command...>` gives a by-hand
+gated command (a retaken smoke) the same environment. The audit of every other dotnet, npm, node and git call found no
+other one outside it: no script runs npm (Terser was installed once by hand, step 2); node runs only inside
+`run_test262.py` (already under `clean()`, now with the dotnet environment and `--suite-root`, so its download paths
+are never taken); git calls read the repositories, write only `$REPO`/`$WT` objects and refs and the bundle under
+`$S/b1`, and reach the network only in `backup-v13.sh`'s `ls-remote`, `fetch` and `push` of the backup branch (86a, spec
+5.5, between runs). Self-test cases 2h-2j (a session-shaped caller; the fake dotnet records stop-servers' environment)
+and 16a2-16a3 (run-step's build, stop-servers and the sdk line in one environment). Pre-fix copies under
+`../work/pre-fix-stopservers/`; edit scripts under `../work/fix1-edit/`. The confined self-test was taken the same way as
+before, in a run folder under `../selftest/fix1-harness/` that was deleted after the run (its builder `mk.sh`, its
+transcript `harness.out` and a `README.txt` are kept in `../work/fix1-harness/`): the fixer's check, not RB-3's pass.
+Under 87a the self-test is taken again for the new list before RB-4; whether smoke-1 stands is the session's decision
+(spec 7.1).
+
+**v13 fix 2 (2026-12-11, on the verifier's problems after fix 1).** The self-test retaken with the list
+`1a4c754b0aa559984faec7520883858103dc79085fa9b3a686cae5ad4ef4e2c5` (kept as `../work/list-1a4c754b.txt`; superseded)
+left its fake dotnet's whole-environment dumps in the kept run folder, the session's tokens and a user address variable
+among them (the session deleted those files); and `dotnet_env` still handed the rest of the session's environment,
+tokens included, to every dotnet call, with `TMP` and `TEMP` left at the session's. Set (spec 1.2 item 4):
+- `lib-v13.sh` `dotnet_env <folder> [--node]` starts its command under `env -i` with an allowlist only: `HOME`, `USER`,
+  `LOGNAME`, `SHELL`, the proxy (`HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, each also in lower case) and the CA files
+  (`SSL_CERT_FILE`, `SSL_CERT_DIR`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`) when set, by name
+  (`DOTNET_PASS_NAMES`); `PATH` rebuilt as `DOTNET_ROOT_DIR:/usr/local/bin:/usr/bin:/bin`, plus `NODE_BIN`'s folder with
+  `--node`; the v13 settings, now with `TMP` and `TEMP` equal to `TMPDIR`. No token, key, credential, address or
+  session variable reaches a build, a test, node or NuGet; `NODE_OPTIONS` and `NODE_PATH` no longer reach node either
+  (step e's node runs locally and needs neither).
+- `run-step-v13.sh`: step e's `run_test262.py` runs as `clean --node` (Terser and the reference engine); the step's
+  global export adds `TMP` and `TEMP`. Checked by name against what the callers run: `run_probes.sh` needs bash,
+  timeout, env, python3 and dotnet, and `run_test262.py` python3, dotnet and node (it runs git only with
+  `--prioritize-fragile`, which run-step never passes): all on the rebuilt `PATH`; on this machine python3 resolves to
+  the same `/usr/local/bin/python3` as before. run-step's own git, `check-step-v13.py`, `classify_c.py` and
+  `compare_parse_corpus.py` calls ran outside `clean()`, unchanged (fix 3 clears the python ones, below).
+- `selftest-v13.sh`: the fake dotnet records an allowlist of names and values only (no whole-environment dump); the
+  fake `run_test262.py` finds the run folder from its own path; `FAKE_TEST_TOKEN` with a fake value is set for the run;
+  cases 2k, 16a4, 18n and section 20 (spec 7 items 2, 16, 18, 20).
+
+Pre-fix copies under `../work/pre-fix-env2/`; the edit script under `../work/fix2-edit/`; the confined harness's builder,
+transcript and README under `../work/fix2-harness/` (its run folder deleted after the run). The self-test is taken again
+for the new list before RB-4 (87a).
+
+**v13 fix 3 (2026-12-11, on fix 2's verifier's one problem).** Twelve direct python3 calls in `run-step-v13.sh` ran
+with the session's whole environment, tokens included: `check-step-v13.py` (seven), two inline `python3 -c`, and the
+code of a repository tree, `compare_parse_corpus.py` from the candidate tree and the pinned `classify_c.py` under
+`$TREE/.partc`. The list `24ef011ff3ba6ccd31b2fab10e47e86600e76fcce95c2ccd5f1014b06cd3932e` (kept as
+`../work/list-24ef011f.txt`) is superseded. Set (spec 1.2 item 4):
+- `lib-v13.sh` `clean_env <folder|-> [NAME=VALUE...] <command...>`: `dotnet_env`'s `env -i` without the dotnet
+  settings, the proxy or the CA files. It passes `HOME`, `USER`, `LOGNAME` and `SHELL` when set, by name
+  (`CLEAN_PASS_NAMES`), sets `PATH=/usr/local/bin:/usr/bin:/bin` and `TZ=UTC`, and with a folder (which must lie
+  strictly under `$BUILD`, as for `dotnet_env`; made if missing) `TMPDIR`, `TMP` and `TEMP` all that folder; `-` sets
+  none of the three. Nothing else passes. By hand: `bash lib-v13.sh clean-env <label|-> <command...>`.
+- `run-step-v13.sh`: `pyclean()` (`clean_env "$DTMP"`, defined beside `DTMP`) runs every python3 call of the step:
+  step a's `compare_parse_corpus.py`, step b's `classify_c.py` (four calls), the two inline `python3 -c`, and the seven
+  `check-step-v13.py` calls. `run_test262.py` stays in `clean --node`. Only git runs outside both (it runs no code of a
+  tree), with the step's exported `TMPDIR`, `TMP`, `TEMP` and `NUGET_SCRATCH`.
+- The other v13 scripts' python3 calls run in `clean_env -` too: `lib-v13.sh`'s `listed_by` (an inline `python3 -c`),
+  `live` and the machine record's process line; `prestart-v13.sh`'s two `check-step-v13.py` calls and its gate scan;
+  `run-v13.sh`'s gate scans; `wrap-v13.sh`'s process-tree snapshot. The one exception is `run-v13.sh`'s
+  `procs-v13.py measure`, which starts the step itself (wrap, run-step) and so passes on the step's interface (spec
+  1.3); every python call inside the step is cleared on its own. None of these scripts reads a variable: checked by
+  name, no `os.environ`, `getenv` or `tempfile` in `check-step-v13.py`, in `procs-v13.py`'s scans, or in
+  `compare_parse_corpus.py` and `classify_c.py` at `PARTC_COMMIT` (their imports read with `git show`); everything they
+  need is an argument, so no variable had to be passed by name.
+- `selftest-v13.sh`: 2l takes `clean_env` by hand with a python recorder (allowlisted values, whether
+  `FAKE_TEST_TOKEN` is set, a count of other names; a control call outside it) and its refusals; the fixture's fake
+  `compare_parse_corpus.py` and `classify_c.py` add one line per call to `fake/planted.log` (whether `FAKE_TEST_TOKEN`
+  is set, its name only) and 18o checks steps a and b ran them without it, with a by-hand control call of each that
+  sees it; 20a counts their calls and excludes every control kind; section 21 reads the stage scripts and finds no
+  python3 call outside `clean_env`, `pyclean` or `clean --node` but `procs-v13.py measure`, with a control copy that
+  holds a bare call (spec 7 items 2, 18, 20 and the new 21).
+
+Pre-fix copies under `../work/pre-fix-env3/`; the edit scripts under `../work/fix3-edit/`; the confined harness's
+builder, transcript and README under `../work/fix3-harness/` (its run folder deleted after the run). The self-test is
+taken again for the new list before RB-4 (87a).
+
 Nothing here is hashed into a list. The session does that.
 
 ## Before RB-3 (the session's steps; none is taken by this stage)
@@ -68,7 +156,10 @@ Nothing here is hashed into a list. The session does that.
    HELD** (prestart refuses every `ref-*` launch until it, `B1_PROBES` and `B1_SNIPPETS` are listed and of their form).
 5. **v13 list.** Build `$V13/scripts-sha256-v13.txt` with `sha256sum` over the absolute paths of every file in this
    folder, `admit-v13.tsv` and `terser-digest-v13.txt` included, and nothing else. Its sha256 is `B1_LIST_SHA256`.
-   Record it in the records and the backup.
+   Record it in the records and the backup. (Rebuilt by the v13 fixer after RB-3's smoke; the earlier list `f47884eb`
+   is superseded and kept as `../work/list-f47884eb.txt`. Rebuilt again by v13 fix 2; `1a4c754b` is superseded and
+   kept as `../work/list-1a4c754b.txt`. Rebuilt again by v13 fix 3; `24ef011f` is superseded and kept as
+   `../work/list-24ef011f.txt`.)
 6. **Self-test.** Run `B1_LIST_SHA256=<that sum> bash selftest-v13.sh`, after the owner's answers and with nothing gated
    on the machine (it refuses otherwise). Its transcript is `$V13/selftest/selftest-v13.out`, with `SELFTEST-LIST`
    lines naming the list it passed for; hash it into the cont list and the backup.
@@ -105,10 +196,10 @@ Nothing here is hashed into a list. The session does that.
 | File | What it does |
 |---|---|
 | `config-v13.sh` | The single configuration file, sourced by every shell script: all paths (spec 0.2), pins (0.3), floors and constants (4.5-4.7, 2.1, 2.5). It also has self-test mode: only with `V13_SELFTEST=1` and a root under `$V13/selftest/` are paths rebased and fake `df`/loadavg/`/proc` honoured. |
-| `lib-v13.sh` | `v13c`, `hc`, `dep`, `cont_record`, `cont_check`, `live`, `confine`, `machine_record`, `archsize_line`, `stepc_decide`, `freeze_at` (the frozen blobs with 97a's 12-08 rule), `docs_hops` (docs-only commits between a step and its previous commit: 3a and 3b only, no step input touched; rc 2 for a merge id off its listed sum). Each can also be run directly (`bash lib-v13.sh v13c <path>` and so on). |
+| `lib-v13.sh` | `v13c`, `hc`, `dep`, `cont_record`, `cont_check`, `live`, `confine`, `dotnet_env` and `dotnet_tmp` (the one dotnet environment, spec 1.2 item 4: `env -i` with an allowlist, `--node` for step e's runner), `clean_env` (the cleared environment of every python3 call but `procs-v13.py measure`: `env -i`, `HOME`/`USER`/`LOGNAME`/`SHELL`, the system `PATH`, `TZ=UTC`, the label's folder or none), `machine_record`, `archsize_line`, `stepc_decide`, `freeze_at` (the frozen blobs with 97a's 12-08 rule), `docs_hops` (docs-only commits between a step and its previous commit: 3a and 3b only, no step input touched; rc 2 for a merge id off its listed sum). Each can also be run directly (`bash lib-v13.sh v13c <path>` and so on). |
 | `procs-v13.py` | Process scans for `live()` (prestart) and the gate. Also `measure`, which gives a command's rc, wall time and maxrss for `runs.tsv`. |
 | `launch-v13.sh` | `--pin-check`, and the detached launch. |
-| `run-v13.sh` | The lock, idle gate, `gate.log`, `gated.txt`, `commands.log`, `runs.tsv` and `stop-servers`. |
+| `run-v13.sh` | The lock, idle gate, `gate.log`, `gated.txt`, `commands.log`, `runs.tsv` and `stop-servers` (its dotnet in `dotnet_env` with the run's label). |
 | `wrap-v13.sh` | The script check (exit 7), disk sampler and watchdog (87/90), and `watchdog.txt` with its flag line. |
 | `prestart-v13.sh` | The checks before every launch (4.4). |
 | `run-step-v13.sh` | One gated step: the common head (1.2), steps a, b, c, d and e, dev, the 35c paths, and step c's timing rule. |
@@ -143,9 +234,9 @@ run folder.
 | 1.2.1 environment interface, B1_LIST_SHA256 (91) | `run-step-v13.sh` head |
 | 1.2.2 archive, floors 8192+tree / 8192 (88), `archive.txt` | `run-step-v13.sh` "disk projection and the archive" |
 | 1.2.3 suite: `/dev/shm` ≥ `SHM_SUITE_NEED_MIB` (90), tar sum (91), `suite.log` | `run-step-v13.sh` "the suite" |
-| 1.2.4 build, its environment, 35c second build, exit 5, `build-warnings.txt`, reading (o)'s warning stop (92a) | `run-step-v13.sh` `build_once` and the following block; the "reading (o)'s warning stop" block after the check; `check-step-v13.py warnings` |
+| 1.2.4 build, its environment (`lib-v13.sh` `dotnet_env`, every dotnet call; `clean_env`, every python3 call, run-step's `pyclean`), 35c second build, exit 5, `build-warnings.txt`, reading (o)'s warning stop (92a) | `run-step-v13.sh` `build_once` and the following block; the "reading (o)'s warning stop" block after the check; `check-step-v13.py warnings` |
 | 1.2.5 freeze re-read (91), the 12-08 file before the merge (97a) | `lib-v13.sh` `freeze_at`, read by `run-step-v13.sh`, `commit-candidate-v13.sh` and `merge-v13.sh` |
-| 1.2.6 machine record | `lib-v13.sh` `machine_record`; `logs/machine-before.txt`, `machine-after.txt` |
+| 1.2.6 machine record | `lib-v13.sh` `machine_record` (the sdk line in `dotnet_env`); `logs/machine-before.txt`, `machine-after.txt` |
 | 1.2 items 7-9 commit id (`NOT_MADE_IDS`), previous folders (`WORK_BASE_RULE`, docs-only commits: `DOCS_HOP_IDS`, `STEP_INPUT_PATHS`), folders that must not exist | `run-step-v13.sh` head (`commit-id.txt`, the previous folder's `commit-id.txt` and `lib-v13.sh` `docs_hops`, `verify_folder`, `step_prev_dir` with the label map; `A3_PREV=ref` needs the parent `WORK_BASE`); `launch-v13.sh`, `prestart-v13.sh`, `wrap-v13.sh` |
 | 1.2 item 10 output confinement | `config-v13.sh` `CONFINE_ROOTS`; `lib-v13.sh` `confine` (launch, wrap, run-step, commit-candidate); `confine()` in `check-step-v13.py`, `check-ref-v13.py`, `devcheck-v13.py`, `devcmp-v13.py`, `mk-admit-v13.py` |
 | 1.3 environment interface | `run-step-v13.sh` (`env.txt`); `launch-v13.sh` start line. `B1_COMMIT_ID` is optional and must equal the folder's `commit-id.txt`. |
@@ -169,7 +260,7 @@ run folder.
 | 3 hashing, `MANIFEST.sha256` | Session (`sha256sum`); checked by `launch-v13.sh --pin-check` |
 | 3 retake (N-13) | `check-ref-v13.py retake` (labels `refv-<step>` into `$REF-verify`) |
 | 4.1 launcher | `launch-v13.sh` |
-| 4.2 lock, gate (STALL, SCAN-ERROR), stop-servers, commands.log, runs.tsv; the machine's only gated lock (91a) | `run-v13.sh`; `procs-v13.py gate`, `measure`; `config-v13.sh` (91a's comment) |
+| 4.2 lock, gate (STALL, SCAN-ERROR), stop-servers (in the dotnet environment), commands.log, runs.tsv; the machine's only gated lock (91a) | `run-v13.sh`; `lib-v13.sh` `dotnet_env`, `dotnet_tmp`; `procs-v13.py gate`, `measure`; `config-v13.sh` (91a's comment) |
 | 4.3 gated.txt | `run-v13.sh` (written after HELD+PASS, `none` after exit). `running-stages.txt` is read only (`prestart-v13.sh`). |
 | 4.4 prestart, live() (ix), RB-4's inputs (label `ref-*`) | `prestart-v13.sh` (`manifest_ok`, `snippets_named`, `stepc-admit-check`); `lib-v13.sh` `live` → `procs-v13.py live` |
 | 4.5 wrap, clobber guard, sampler, watchdog (descendant tree, unreadable figures), watchdog.txt, flag, hashes last | `wrap-v13.sh`; `procs-v13.py tree` |
@@ -187,8 +278,8 @@ run folder.
 | 6.2 V13CHECK, the hc() fix | `lib-v13.sh` `v13c` (one FAIL form), `v13run`, `hc` (HASHCHECK-REFUSED, rc 2, for a v13-list path by any spelling or a relative path); `config-v13.sh` refuses a copy |
 | 6.3 cont list, HASHCHECK, append-only, listed once, listed before | `lib-v13.sh` `hc`, `cont_record`, `cont_check`, `listed_by` |
 | 6.4 DEPARTURE, refusing backdated lines | `lib-v13.sh` `dep` |
-| 7 self-test items 1-19 | `selftest-v13.sh` sections "== 1." to "== 19." (item 6 also has `6l`/`6m` for `mk-admit`, `6s` for step d's snippet rows, `6f2` for 98a's allow file, `6l3`/`6l4` for 99a, `6t` for 93a, `6u` for the B-1 probes at the reference, `6v` for 92a's warning stop; 16 and 18 run run-step to its end with a fake dotnet, 16p-16r 93a's list, 16s prestart's RB-4 inputs, 16t/16u a set listed too late, 16v the warning stop end to end, 16x a commit id not made; 17 the confinement; 19 the merge, the 12-08 rule and docs-only commits); an EXIT/INT/TERM trap removes section 14's trailer copies and section 17's probe path on any exit |
-| 7.1 dotnet smoke | not a script of this folder: launched by hand through `run-v13.sh` and `wrap-v13.sh` at RB-3 |
+| 7 self-test items 1-21 | `selftest-v13.sh` sections "== 1." to "== 21." (item 6 also has `6l`/`6m` for `mk-admit`, `6s` for step d's snippet rows, `6f2` for 98a's allow file, `6l3`/`6l4` for 99a, `6t` for 93a, `6u` for the B-1 probes at the reference, `6v` for 92a's warning stop; 2h-2k stop-servers' dotnet environment, `dotnet_env`'s refusals and its allowlist (2k: the planted `FAKE_TEST_TOKEN`, a control call); 2l `clean_env` by hand, its refusals and a control call; 16 and 18 run run-step to its end with a fake dotnet (16a2-16a3 its build, stop-servers and the sdk line in one environment; 16a4 the allowlist at the build and the tests; 18n at step e's runner; 18o the candidate tree's `compare_parse_corpus.py` and the pinned `classify_c.py` without the planted name, with control calls), 16p-16r 93a's list, 16s prestart's RB-4 inputs, 16t/16u a set listed too late, 16v the warning stop end to end, 16x a commit id not made; 17 the confinement; 19 the merge, the 12-08 rule and docs-only commits; 20 no planted value in any recorded call or any file of the run folder; 21 no python3 call of the stage scripts outside the cleared environment but `procs-v13.py measure`, with a control copy); an EXIT/INT/TERM trap removes section 14's trailer copies and section 17's probe path on any exit |
+| 7.1 dotnet smoke | not a script of this folder: launched by hand through `run-v13.sh` and `wrap-v13.sh` at RB-3; a retaken smoke runs its dotnet commands through `bash lib-v13.sh dotnet-env <label> ...` |
 | 8 N-1 … N-21 | N-2 `config-v13.sh` / `run-v13.sh`; N-3 4.7 codes; N-4 `run_b`; N-6 `CONSUMPTION_MIB`; N-7 label `d`; N-8 e runner failure vs list STOP, warnings a stop from commit 1 (92a, N-27); N-9 terser; N-11/N-12 step c block; N-13 `check-ref-v13.py retake`; N-14 no 73b code; N-15 `commit-candidate-v13.sh`; N-16 `run_b` `classify` per entry; N-17 `cleanup-v13.sh --plan`; N-18 `BUILD-35C`; N-19 `commit-id.txt`; N-20 `WORK_BASE_RULE`/`MERGE_RULE`, `merge-v13.sh`; N-21 e messages INFO; N-22 `confine`; N-23 `docs_hops`; N-24 the step-c list's form; N-25 `freeze_at`'s id rule; N-26 a B-1 probe with no reading; N-27 `check-step-v13.py warnings`; N-28 `REFDIFF` at the reference; N-29 `STEPC_ADMIT_MSG`; N-30 `prestart-v13.sh`'s `ref-*` block |
 
 ## Choices these scripts make that the spec does not state (for review)

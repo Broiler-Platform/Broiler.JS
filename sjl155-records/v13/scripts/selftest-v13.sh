@@ -19,6 +19,20 @@
 # RB-1b fixer: 6u (the B-1 probes read at the reference, recorded), 6v (reading (o)'s warning stop, 92a), 16s-16x
 # (RB-4's inputs checked by prestart before the lock; B1_SNIPPETS and the step-c list listed too late; a new build warning
 # stops a commit's step; a commit id recorded as not made), 19o (91) and 19p-19q (docs-only hops: a step input, an id).
+# v13 fixer after RB-3's smoke: the fake dotnet records the environment of its last call of each kind; 2h-2j check that
+# run-v13.sh's stop-servers runs in lib-v13.sh's dotnet_env (not the caller's environment), 16a2-16a3 that run-step's
+# build, stop-servers and the machine record's sdk line share it.
+# v13 fix 2: the fake dotnet records an allowlist of names and values only (never the whole environment); a planted
+# FAKE_TEST_TOKEN with a fake value is set for the whole run: 2k, 16a4 and 18n check that dotnet_env's 'env -i'
+# allowlist keeps it (and every name outside the allowlist) from stop-servers, the build, the tests and step e's runner,
+# with TMP and TEMP equal to TMPDIR; 20a that no recorded call saw it; 20b that no file of the run folder holds its value.
+# v13 fix 3: every python3 call of the stage scripts runs in lib-v13.sh clean_env ('env -i', HOME, USER, LOGNAME, SHELL,
+# PATH=/usr/local/bin:/usr/bin:/bin, TZ=UTC, TMPDIR/TMP/TEMP the label's folder): 2l takes clean_env by hand (a python
+# recorder that writes only allowlisted values, whether FAKE_TEST_TOKEN is set and a count of other names), with a
+# control call outside it; the fixture's fake compare_parse_corpus.py and classify_c.py add one line per call to
+# fake/planted.log (whether FAKE_TEST_TOKEN is set, its name only), and 18o checks that steps a and b ran them without
+# it, with a by-hand control call of each outside clean_env that sees it; 21 reads the stage scripts and finds no python3
+# call outside clean_env, pyclean or dotnet_env but procs-v13.py measure (with a control copy holding a bare call).
 # Section 17 checks the output confinement; section 14 the backup's hygiene on real
 # inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
 # path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
@@ -79,7 +93,27 @@ cat > "$ROOT/fake/dotnet" <<'EOF'
 # the self-test's dotnet: build passes (or fails the next <n> times, fake/build-fails), test copies a fixture trx; the
 # parse-corpus tool copies a fixture report (fake/corpus/<fake/corpus-scenario>/), the codes aid writes empty codes
 d=$(dirname "$0"); echo "fake dotnet $*" >> "$d/dotnet.log"
+# the environment of the last call of each kind (2h-2k, 16a2-16a4: the dotnet environment, spec 1.2 item 4, 4.2), an
+# allowlist only, never the whole environment (v13 fix 2): the values of DOTNET_*, MSBUILD*, UseSharedCompilation,
+# TMPDIR, TMP, TEMP, NUGET_* and TZ; PATH's first element; the names alone of LANG, LANGUAGE, LC_*, BROILER_* and
+# FAKE_TEST_*; the number of other names outside dotnet_env's allowlist (no name, no value). planted.log: one line per
+# call, its kind and whether FAKE_TEST_TOKEN is set (its name only). --control: a call outside dotnet_env (2k).
+case "${1:-}" in build-server) en=build-server ;; build) en=build ;; test) en=test ;; --version) en=version ;; --control) en=control ;; *) en=other ;; esac
+o=0
+{ for v in $(compgen -e | LC_ALL=C sort); do
+    case $v in
+      DOTNET_*|MSBUILD*|UseSharedCompilation|TMPDIR|TMP|TEMP|NUGET_*|TZ) printf '%s=%s\n' "$v" "${!v}" ;;
+      LANG|LANGUAGE|LC_*|BROILER_*|FAKE_TEST_*) printf 'name %s\n' "$v" ;;
+      PATH|PWD|SHLVL|OLDPWD|_|HOME|USER|LOGNAME|SHELL|HTTPS_PROXY|HTTP_PROXY|NO_PROXY|https_proxy|http_proxy|no_proxy) ;;
+      SSL_CERT_FILE|SSL_CERT_DIR|NODE_EXTRA_CA_CERTS|REQUESTS_CA_BUNDLE|CURL_CA_BUNDLE) ;;
+      *) o=$((o + 1)) ;;
+    esac
+  done
+  printf 'PATH1=%s\n' "${PATH%%:*}"; printf 'others %s\n' "$o"
+} > "$d/env-$en.txt"
+printf '%s %s\n' "$en" "$([ -n "${FAKE_TEST_TOKEN+x}" ] && echo present || echo absent)" >> "$d/planted.log"
 case "${1:-}" in
+  --control) exit 0 ;;
   *.dll) dll=$(basename "$1"); shift
          case "$dll" in
            parse-corpus.dll) out=""; dump=0
@@ -109,6 +143,10 @@ EOF
 chmod +x "$ROOT/fake/df" "$ROOT/fake/dotnet"
 echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
 export V13_SELFTEST=1 V13_SELFTEST_ROOT=$ROOT DF_CMD_OVERRIDE=$ROOT/fake/df LOADAVG_FILE_OVERRIDE=$ROOT/fake/loadavg PROC_ROOT_OVERRIDE=$ROOT/fakeproc
+# a planted token-named variable with a fake value, set for the whole run (v13 fix 2): no recorded dotnet or runner call
+# may see it (2k, 16a4, 18n, 20a), and no file of the run folder may hold its value (20b). The value is built here at run
+# time and never printed.
+PLANTED=planted-xyz-$$; export FAKE_TEST_TOKEN=$PLANTED
 
 # ---- the throwaway repositories ---------------------------------------------------------------------------------------
 R=$ROOT/repo; mkdir -p "$R"; G init -q "$R"
@@ -130,6 +168,17 @@ for x in corrections class-e class-t; do printf 'id\tx\n' > "$E15/corrections/$x
 cat > "$PC/classify_c.py" <<'EOF'
 import gzip, os, sys
 # the self-test's classify_c.py: <records> <manifest> <base c> <after c> <base d1> <after d1> <out> --codes <f> ...
+# v13 fix 3: one line per call in <run>/fake/planted.log (the run folder found from this file's place: the first folder
+# above it holding fake/dotnet), "classify absent|present": whether FAKE_TEST_TOKEN is set, its name only, nothing else
+# of the environment. --control (18o): a by-hand call outside clean_env, "classify-control ...", and nothing more.
+root = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isfile(os.path.join(root, "fake", "dotnet")) and root != "/":
+    root = os.path.dirname(root)
+kind = "classify-control" if "--control" in sys.argv[1:] else "classify"
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("%s %s\n" % (kind, "present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+if kind != "classify":
+    sys.exit(0)
 a = sys.argv[1:]
 for p in a[2:6] + [a[a.index("--codes") + 1]]:
     if not os.path.isfile(p):
@@ -141,16 +190,38 @@ open(os.path.join(a[6], "unclassified.tsv"), "w").write("entry\tid\tvariant\tkin
 print("fake classify_c: no differences")
 EOF
 cat > "$R/scripts/compliance/compare_parse_corpus.py" <<'EOF'
-import sys
+import os, sys
+# the self-test's compare_parse_corpus.py (code of the candidate tree). v13 fix 3: one line per call in
+# <run>/fake/planted.log, "compare absent|present" (whether FAKE_TEST_TOKEN is set, its name only); --control (18o): a
+# by-hand call outside clean_env, "compare-control ...", and nothing more.
+root = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isfile(os.path.join(root, "fake", "dotnet")) and root != "/":
+    root = os.path.dirname(root)
+kind = "compare-control" if "--control" in sys.argv[1:] else "compare"
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("%s %s\n" % (kind, "present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+if kind != "compare":
+    sys.exit(0)
 a = sys.argv[1:]
 open(a[a.index("--output") + 1], "w").write("{\"selftest\": true}\n")
 print("fake compare_parse_corpus: a cross-check that decides nothing")
 EOF
 cat > "$R/scripts/compliance/run_test262.py" <<'EOF'
 import json, os, shutil, sys
-# the self-test's run_test262.py: copies fake/e/<fake/e-scenario>/test262.json to --output; rc 1 when a result failed
+# the self-test's run_test262.py: copies fake/e/<fake/e-scenario>/test262.json to --output; rc 1 when a result failed.
+# The run folder is read from this file's place in the archived tree (<root>/build/<label>/scripts/compliance/), not
+# from the environment: dotnet_env passes no V13_SELFTEST_ROOT (v13 fix 2). fake/env-runner.txt (18n): TMPDIR, TMP,
+# TEMP, TZ and PATH's last element (node's folder under 'clean --node'); planted.log: FAKE_TEST_TOKEN set or not (name).
 a = sys.argv[1:]
-root = os.environ["V13_SELFTEST_ROOT"]
+root = os.path.abspath(__file__)
+for _ in range(5):
+    root = os.path.dirname(root)
+with open(os.path.join(root, "fake", "env-runner.txt"), "w") as f:
+    for v in ("TMPDIR", "TMP", "TEMP", "TZ"):
+        f.write("%s=%s\n" % (v, os.environ.get(v, "unset")))
+    f.write("PATHLAST=%s\n" % os.environ.get("PATH", "").split(":")[-1])
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("runner %s\n" % ("present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
 sc = open(os.path.join(root, "fake", "e-scenario")).read().strip()
 src = os.path.join(root, "fake", "e", sc, "test262.json")
 shutil.copyfile(src, a[a.index("--output") + 1])
@@ -290,6 +361,66 @@ t "2d a heavy process gives procs=node" yes "$(has 'gate L4 WAIT load1=0.50 proc
 t "2e a stop-servers line per run" 4 "$(grep -c 'stop-servers: done, remaining:' "$GL")"
 t "2f gated.txt reads none after the runs" yes "$(has '^none ' "$LG/gated.txt")"
 t "2g runs.tsv has four rows" 4 "$(grep -c . "$LG/runs.tsv")"
+# stop-servers' dotnet in the dotnet environment (lib-v13.sh dotnet_env), never the caller's: a run started with a
+# session-shaped environment (RB-3's smoke-1: telemetry on, TMPDIR=/tmp; here a TMPDIR under the run folder)
+mkdir -p "$ROOT/session-tmp"; rm -f "$ROOT/fake/env-build-server.txt"
+env LANG=C.UTF-8 LANGUAGE=en LC_ALL=C.UTF-8 LC_CTYPE=C.UTF-8 BROILER_SELFTEST_X=1 TZ=Europe/Berlin TMPDIR="$ROOT/session-tmp" \
+  NUGET_SCRATCH="$ROOT/session-tmp/ns" DOTNET_CLI_TELEMETRY_OPTOUT=0 DOTNET_NOLOGO=0 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=0 \
+  bash "$HERE/run-v13.sh" L5 -- true > /dev/null 2>&1 || true
+E5=$ROOT/env-stop-L5.txt; cp "$ROOT/fake/env-build-server.txt" "$E5" 2>/dev/null || : > "$E5"
+xl() { if grep -qxF -- "$1" "$2"; then echo yes; else echo no; fi; }
+t "2h stop-servers ran the fake dotnet (its environment recorded)" yes "$([ -s "$E5" ] && echo yes || echo no)"
+t "2h stop-servers: DOTNET_CLI_TELEMETRY_OPTOUT=1" yes "$(xl DOTNET_CLI_TELEMETRY_OPTOUT=1 "$E5")"
+t "2h stop-servers: DOTNET_NOLOGO=1" yes "$(xl DOTNET_NOLOGO=1 "$E5")"
+t "2h stop-servers: DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1" yes "$(xl DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 "$E5")"
+t "2h stop-servers: TMPDIR is BUILD/.tmp-<label>" yes "$(xl "TMPDIR=$ROOT/build/.tmp-L5" "$E5")"
+t "2h stop-servers: NUGET_SCRATCH under it" yes "$(xl "NUGET_SCRATCH=$ROOT/build/.tmp-L5/NuGetScratch" "$E5")"
+t "2h stop-servers: TZ=UTC" yes "$(xl TZ=UTC "$E5")"
+t "2h stop-servers: no LANG, LANGUAGE, LC_* or BROILER_* variable" no "$(has '^name (LANG|LANGUAGE|LC_[A-Za-z_]+|BROILER_[A-Za-z0-9_]+)$' "$E5")"
+t "2h stop-servers: DOTNET_ROOT and the three build-server settings as run-step's" 4 "$(grep -cxF -e "DOTNET_ROOT=$ROOT/fake" -e MSBUILDDISABLENODEREUSE=1 -e DOTNET_CLI_USE_MSBUILD_SERVER=0 -e UseSharedCompilation=false "$E5")"
+t "2h stop-servers: PATH led by the dotnet folder" yes "$(xl "PATH1=$ROOT/fake" "$E5")"
+t "2i nothing written in the caller's TMPDIR" 0 "$(find "$ROOT/session-tmp" -mindepth 1 | wc -l)"
+t "2i the label's dotnet folder and its NuGet scratch made under BUILD" yes "$([ -d "$ROOT/build/.tmp-L5/NuGetScratch" ] && echo yes || echo no)"
+t "2i the run's stop-servers line" yes "$(has 'stop-servers: done, remaining:' <(tail -1 "$GL"))"
+t "2j dotnet_env refuses a folder outside BUILD (2)" 2 "$(rc_of bash -c '. "$1"; dotnet_env "$2" true' st "$L" "$ROOT/notbuild")"
+t "2j dotnet_env refuses a .. part (2)" 2 "$(rc_of bash -c '. "$1"; dotnet_env "$2" true' st "$L" "$ROOT/build/../notbuild2")"
+t "2j neither folder made" no "$([ -e "$ROOT/notbuild" ] || [ -e "$ROOT/notbuild2" ] && echo yes || echo no)"
+t "2j lib-v13.sh dotnet-env refuses a label with a / (2)" 2 "$(rc_of bash "$L" dotnet-env a/b true)"
+# v13 fix 2: dotnet_env starts its command under 'env -i' with an allowlist; the fake dotnet records allowlisted names
+# only. The control call (the fake dotnet outside dotnet_env) shows the recorder sees the planted name when it is set.
+t "2k stop-servers: TMP and TEMP equal TMPDIR" 2 "$(grep -cxF -e "TMP=$ROOT/build/.tmp-L5" -e "TEMP=$ROOT/build/.tmp-L5" "$E5")"
+t "2k stop-servers: the planted token-named variable is absent (its name)" no "$(has '^name FAKE_TEST_TOKEN$' "$E5")"
+t "2k stop-servers: no variable outside dotnet_env's allowlist (count)" yes "$(xl 'others 0' "$E5")"
+"$ROOT/fake/dotnet" --control > /dev/null 2>&1 || true
+t "2k control: outside dotnet_env the recorder sees the planted name" yes "$(has '^name FAKE_TEST_TOKEN$' "$ROOT/fake/env-control.txt")"
+t "2k control: outside dotnet_env other names are counted" yes "$(has '^others [1-9][0-9]*$' "$ROOT/fake/env-control.txt")"
+t "2k lib-v13.sh dotnet-env (by hand): the planted name absent, TMP and TEMP the label's folder" yes "$(bash "$L" dotnet-env L6 "$ROOT/fake/dotnet" --version > /dev/null 2>&1 && ! grep -qx 'name FAKE_TEST_TOKEN' "$ROOT/fake/env-version.txt" && grep -qxF "TMP=$ROOT/build/.tmp-L6" "$ROOT/fake/env-version.txt" && grep -qxF "TEMP=$ROOT/build/.tmp-L6" "$ROOT/fake/env-version.txt" && grep -qx 'others 0' "$ROOT/fake/env-version.txt" && echo yes || echo no)"
+rm -f "$ROOT/fake/env-version.txt"
+t "2k dotnet_env --node refuses when NODE_BIN is not on the PATH (2)" 2 "$(rc_of bash -c '. "$1"; NODE_BIN=no-such-node-selftest; dotnet_env "$2" --node true' st "$L" "$ROOT/build/.tmp-L7")"
+# v13 fix 3: clean_env, the cleared environment of every python3 call. The recorder writes the values of TMPDIR, TMP,
+# TEMP, TZ and PATH, whether FAKE_TEST_TOKEN is set (its name only) and the number of names outside clean_env's set
+# (HOME, USER, LOGNAME, SHELL, PATH, TZ, TMPDIR, TMP, TEMP, and LC_CTYPE, which python3 sets itself in the C locale);
+# never another name or value.
+PYREC='import os, sys
+k = ("HOME", "USER", "LOGNAME", "SHELL", "PATH", "TZ", "TMPDIR", "TMP", "TEMP", "LC_CTYPE")
+with open(sys.argv[1], "w") as f:
+    for v in ("TMPDIR", "TMP", "TEMP", "TZ", "PATH"):
+        f.write("%s=%s\n" % (v, os.environ.get(v, "unset")))
+    f.write("token %s\n" % ("present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+    f.write("others %d\n" % sum(1 for n in os.environ if n not in k))'
+EC=$ROOT/fake/env-clean.txt
+t "2l lib-v13.sh clean-env (by hand) runs python3 (rc 0)" 0 "$(rc_of bash "$L" clean-env L8 python3 -I -B -c "$PYREC" "$EC")"
+t "2l clean_env: the planted token-named variable is absent (its name)" yes "$(xl 'token absent' "$EC")"
+t "2l clean_env: no name outside its set (count)" yes "$(xl 'others 0' "$EC")"
+t "2l clean_env: TMPDIR, TMP and TEMP the label's folder" 3 "$(grep -cxF -e "TMPDIR=$ROOT/build/.tmp-L8" -e "TMP=$ROOT/build/.tmp-L8" -e "TEMP=$ROOT/build/.tmp-L8" "$EC" || true)"
+t "2l clean_env: TZ=UTC, PATH=/usr/local/bin:/usr/bin:/bin" 2 "$(grep -cxF -e TZ=UTC -e PATH=/usr/local/bin:/usr/bin:/bin "$EC" || true)"
+t "2l clean-env - : no TMPDIR, TMP or TEMP, the planted name absent" yes "$(bash "$L" clean-env - python3 -I -B -c "$PYREC" "$EC" > /dev/null 2>&1 && grep -qx 'TMPDIR=unset' "$EC" && grep -qx 'TMP=unset' "$EC" && grep -qx 'TEMP=unset' "$EC" && grep -qx 'token absent' "$EC" && grep -qx 'others 0' "$EC" && echo yes || echo no)"
+t "2l control: outside clean_env the recorder sees the planted name and other names" yes "$(python3 -I -B -c "$PYREC" "$EC" > /dev/null 2>&1 && grep -qx 'token present' "$EC" && grep -qE '^others [1-9][0-9]*$' "$EC" && echo yes || echo no)"
+rm -f "$EC"
+t "2l clean_env refuses a folder outside BUILD (2)" 2 "$(rc_of bash -c '. "$1"; clean_env "$2" true' st "$L" "$ROOT/notbuild3")"
+t "2l clean_env refuses a .. part (2)" 2 "$(rc_of bash -c '. "$1"; clean_env "$2" true' st "$L" "$ROOT/build/../notbuild4")"
+t "2l clean_env refuses no command (2)" 2 "$(rc_of bash -c '. "$1"; clean_env -' st "$L")"
+t "2l neither refused folder made" no "$([ -e "$ROOT/notbuild3" ] || [ -e "$ROOT/notbuild4" ] && echo yes || echo no)"
 
 echo "== 3. live()"
 bash -c 'sleep 30; :' "$HERE/launch-v13.sh" & child=$!
@@ -943,6 +1074,19 @@ echo pass > "$ROOT/fake/scenario"
 t "16a the reference's step c to its end (rc 0)" 0 "$(WR ref-c c "$C1" "$S/ref/c")"
 t "16a its hashes.txt checks after wrap" 0 "$(cd "$S/ref/c" && rc_of sha256sum -c --quiet hashes.txt)"
 t "16a hashes.txt covers disk.log, watchdog.txt and the exit file" 3 "$(grep -cE '  \./logs/(disk\.log|watchdog\.txt|ref-c\.exit\.txt)$' "$S/ref/c/hashes.txt")"
+# the dotnet environment (spec 1.2 item 4, 4.2): run-step's build, stop-servers (2h, label L5) and the machine record's
+# sdk line (the last --version call: ref-c's machine-after) carry the same assignments, the label's folder apart
+EB=$ROOT/env-build-ref-c.txt; cp "$ROOT/fake/env-build.txt" "$EB" 2>/dev/null || : > "$EB"
+EV=$ROOT/env-version-ref-c.txt; cp "$ROOT/fake/env-version.txt" "$EV" 2>/dev/null || : > "$EV"
+dnv() { grep -E '^((DOTNET_[A-Z_]+|MSBUILD[A-Z_]*|UseSharedCompilation|NUGET_[A-Z_]+|TMPDIR|TMP|TEMP|TZ|PATH1)=|name |others )' "$1" | sed "s|/\.tmp-$2|/.tmp-<label>|g" | LC_ALL=C sort; }
+t "16a2 run-step's build ran in the dotnet environment of its label" yes "$(xl "TMPDIR=$ROOT/build/.tmp-ref-c" "$EB")"
+t "16a2 run-step's build and stop-servers' shutdown: one environment (label apart)" yes "$([ -s "$EB" ] && [ -s "$E5" ] && [ "$(dnv "$EB" ref-c)" = "$(dnv "$E5" L5)" ] && echo yes || echo no)"
+t "16a3 the machine record's sdk line read in the same environment" yes "$([ -s "$EV" ] && [ "$(dnv "$EV" ref-c)" = "$(dnv "$E5" L5)" ] && echo yes || echo no)"
+t "16a3 machine-before.txt's sdk line" yes "$(has '^sdk: 10\.0\.100-selftest$' "$S/ref/c/logs/machine-before.txt")"
+t "16a4 run-step's build: TMP and TEMP equal TMPDIR" 2 "$(grep -cxF -e "TMP=$ROOT/build/.tmp-ref-c" -e "TEMP=$ROOT/build/.tmp-ref-c" "$EB")"
+t "16a4 run-step's build: the planted token-named variable is absent (its name)" no "$(has '^name FAKE_TEST_TOKEN$' "$EB")"
+t "16a4 run-step's build: no variable outside dotnet_env's allowlist (count)" yes "$(xl 'others 0' "$EB")"
+t "16a4 run-step's dotnet test: the planted name absent, TMP and TEMP the label's folder" yes "$(f=$ROOT/fake/env-test.txt; [ -s "$f" ] && ! grep -qx 'name FAKE_TEST_TOKEN' "$f" && grep -qxF "TMP=$ROOT/build/.tmp-ref-c" "$f" && grep -qxF "TEMP=$ROOT/build/.tmp-ref-c" "$f" && grep -qx 'others 0' "$f" && echo yes || echo no)"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 idfile x1 1 "$CAND"; echo ftp > "$ROOT/fake/scenario"
 t "16b commit 1 (90a): timing fail, rerun passes: the stage continues (rc 0)" 0 "$(A3_PREV=ref WR x1-c c "$CAND" "$S/b1/x1/c")"
@@ -1137,6 +1281,17 @@ t "18d the cross-check is written beside, deciding nothing" yes "$([ -f "$S/b1/x
 bash "$HERE/cleanup-v13.sh" > /dev/null
 t "18e commit x6's step b (codes aid, classify_c with P and K codes, part C rows; rc 0)" 0 "$(A3_PREV=ref WR x6-b b "$X6" "$S/b1/x6/b")"
 t "18e both classify_c runs finished" yes "$([ -f "$S/b1/x6/b/classify-ref/unclassified.tsv" ] && [ -f "$S/b1/x6/b/classify-ref-k/differences.tsv.gz" ] && echo yes || echo no)"
+# v13 fix 3: the code of a repository tree runs in clean_env (run-step's pyclean): the candidate tree's
+# compare_parse_corpus.py (18d) and the pinned classify_c.py (18e) recorded whether the planted name was set
+PL18=$ROOT/fake/planted.log
+t "18o step a's compare_parse_corpus.py (the candidate tree's) ran and recorded its call" yes "$(has '^compare ' "$PL18")"
+t "18o compare_parse_corpus.py: the planted token-named variable absent in every call (by name)" 0 "$(grep -c '^compare present$' "$PL18" || true)"
+t "18o step b's classify_c.py (the pinned tool) ran twice or more" yes "$([ "$(grep -c '^classify ' "$PL18" || true)" -ge 2 ] && echo yes || echo no)"
+t "18o classify_c.py: the planted token-named variable absent in every call (by name)" 0 "$(grep -c '^classify present$' "$PL18" || true)"
+python3 -I -B "$R/scripts/compliance/compare_parse_corpus.py" --control > /dev/null 2>&1 || true
+python3 -I -B "$PC/classify_c.py" --control > /dev/null 2>&1 || true
+t "18o control: the fake compare_parse_corpus.py outside clean_env sees the planted name" yes "$(has '^compare-control present$' "$PL18")"
+t "18o control: the fake classify_c.py outside clean_env sees the planted name" yes "$(has '^classify-control present$' "$PL18")"
 t "18e the part C rows line" yes "$(has '^# part C rows \(--classify-ref-k, entries K\): 0 classified moves' "$S/b1/x6/b/check-step.txt")"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 t "18f commit x6's step e-eval-neg (rc 0)" 0 "$(A3_PREV=ref WR x6-e e-eval-neg "$X6" "$S/b1/x6/e-eval-neg")"
@@ -1146,6 +1301,13 @@ t "18g step a with an unlisted move stops (10)" 10 "$(A3_PREV=ref WR x7-a a "$X7
 t "18g the STOP line" yes "$(has '^STOP a a\|P\|J1\|strict ref=accepted\|-\|- now=refused\|X\|m \(not in the list\)' "$S/b1/x7/a/check-step.txt")"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 t "18h step e with passed -> failed stops (10)" 10 "$(A3_PREV=ref WR x7-e e-eval-neg "$X7" "$S/b1/x7/e-eval-neg")"
+# v13 fix 2: step e's runner (run_test262.py) under 'clean --node': the label's folder for TMPDIR, TMP and TEMP, node's
+# folder last on its PATH, and no planted variable
+ER=$ROOT/fake/env-runner.txt
+t "18n step e's runner: TMPDIR, TMP and TEMP the label's folder" 3 "$(grep -cxF -e "TMPDIR=$ROOT/build/.tmp-x7-e" -e "TMP=$ROOT/build/.tmp-x7-e" -e "TEMP=$ROOT/build/.tmp-x7-e" "$ER" 2>/dev/null || true)"
+t "18n step e's runner: TZ=UTC" yes "$(xl TZ=UTC "$ER")"
+t "18n step e's runner: node's folder last on its PATH (clean --node)" yes "$(xl "PATHLAST=$(dirname "$(command -v node)")" "$ER")"
+t "18n step e's runner: the planted token-named variable is absent (its name)" yes "$(has '^runner absent$' <(grep '^runner ' "$ROOT/fake/planted.log" | tail -1))"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 echo base > "$ROOT/fake/corpus-scenario"; echo base > "$ROOT/fake/e-scenario"
 unset SELFTEST_STOP_AFTER_HEAD_ENV SELFTEST_STEPS_ALL_ENV
@@ -1302,6 +1464,42 @@ echo "== 15. syntax"
 for f in "$HERE"/*.sh; do t "15 bash -n $(basename "$f")" 0 "$(rc_of bash -n "$f")"; done
 mkdir -p "$ROOT/pyc"
 for f in "$HERE"/*.py; do cp "$f" "$ROOT/pyc/"; t "15 py_compile $(basename "$f") (a copy)" 0 "$(rc_of python3 -I -m py_compile "$ROOT/pyc/$(basename "$f")")"; done
+
+echo "== 20. no planted secret reached a call or a file (v13 fix 2)"
+PL=$ROOT/fake/planted.log
+t "20a calls recorded by the fake dotnet, the fake runner, compare and classify (at least 20)" yes "$([ "$(grep -vEc '^([a-z]+-)?control ' "$PL" || true)" -ge 20 ] && echo yes || echo no)"
+t "20a the planted token-named variable is absent in every recorded call (by name)" 0 "$(grep -vE '^([a-z]+-)?control ' "$PL" | grep -c ' present$' || true)"
+t "20a the runner's calls are among them" yes "$(has '^runner ' "$PL")"
+t "20b no file of the run folder holds the planted value" 0 "$(grep -rlF -- "$PLANTED" "$ROOT" 2>/dev/null | wc -l)"
+t "20b the control check: the value is findable when written (a scratch file, removed at once)" 1 "$(printf '%s\n' "$PLANTED" > "$ROOT/fake/plant-probe.txt"; n=$(grep -rlF -- "$PLANTED" "$ROOT" 2>/dev/null | wc -l); rm -f "$ROOT/fake/plant-probe.txt"; echo "$n")"
+
+echo "== 21. every python3 call of the stage scripts in the cleared environment (v13 fix 3)"
+# A python3 call (python3 followed by a flag, on a line that is not a comment) must follow 'clean_env <folder|-> ',
+# 'pyclean ' or 'clean --node ' on its line; the one exception is run-v13.sh's procs-v13.py measure, which starts the
+# step itself. pycalls prints "calls <n>" and one "BARE <file>:<line>" per call outside them.
+pycalls() {
+  python3 -I -B - "$@" <<'PY'
+import re, sys
+n = 0
+for p in sys.argv[1:]:
+    for i, line in enumerate(open(p, encoding="utf-8"), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        for m in re.finditer(r"(?<![\w./-])python3 -", line):
+            n += 1
+            if re.search(r"(clean_env \S+ |pyclean |clean --node )$", line[:m.start()]) or 'procs-v13.py" measure' in line:
+                continue
+            print("BARE %s:%d" % (p, i))
+print("calls %d" % n)
+PY
+}
+STAGE=(); for f in "$HERE"/*.sh; do [ "$(basename "$f")" = selftest-v13.sh ] || STAGE+=("$f"); done
+pycalls "${STAGE[@]}" > "$ROOT/pycalls21.txt"
+t "21 python3 calls found in the stage scripts (at least 20)" yes "$([ "$(sed -n 's/^calls //p' "$ROOT/pycalls21.txt")" -ge 20 ] && echo yes || echo no)"
+t "21 no python3 call outside clean_env, pyclean or dotnet_env --node (procs-v13.py measure excepted)" 0 "$(grep -c '^BARE ' "$ROOT/pycalls21.txt" || true)"
+t "21 run-step's compare_parse_corpus.py and classify_c.py calls run through pyclean" 2 "$(grep -cE 'pyclean python3 -I (scripts/compliance/compare_parse_corpus\.py|"\$TREE/\.partc/classify_c\.py")' "$HERE/run-step-v13.sh" || true)"
+mkdir -p "$ROOT/pyc21"; cp "$HERE/run-step-v13.sh" "$ROOT/pyc21/run-step-copy.sh"; printf '%s\n' '  python3 -I "$TREE/x.py" --planted-bare-call' >> "$ROOT/pyc21/run-step-copy.sh"
+t "21 control: a bare call planted in a copy of run-step is found" 1 "$(pycalls "$ROOT/pyc21/run-step-copy.sh" | grep -c '^BARE ' || true)"
 
 if list_check && [ "$(sha256sum "$REAL_LIST" | cut -d' ' -f1)" = "$REAL_B1" ]; then echo "SELFTEST-LIST end $REAL_LIST $REAL_B1 $(grep -c . "$REAL_LIST") OK"
 else echo "SELFTEST-LIST end $REAL_LIST FAIL (the list or a listed file changed during the self-test)"; FAILN=$((FAILN + 1)); fi

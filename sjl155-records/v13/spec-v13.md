@@ -41,6 +41,35 @@ step-c admission, new); 2.6 (`B1PROBE_RULE=manifest`, 99a; `SNIPPETS_RULE=dev-an
 (91a); 5.4 and 5.8 (`MERGE_RULE=after-commit-2`, 97a: `merge-v13.sh`, new); 7 (items 6, 16 and the new 19); 8; 9 (every
 question answered); 10. Each answer's own words are in RECORDS "Records after the loss", answers 91 to 99.*
 
+*Fixed on 2026-12-11 by the v13 fixer after RB-3's dotnet smoke (`s155/rb3-report.md`, the smoke verifier's problems),
+before RB-4; pre-fix text `work/pre-fix-stopservers/spec-v13.md`. `run-v13.sh`'s stop-servers line had run
+`dotnet build-server shutdown` in the session's own environment (telemetry on, `TMPDIR=/tmp`): it wrote
+`/root/.cache/deviceid`, three MachineId/IsDockerContainer caches and four queued telemetry files under `/root/.dotnet`
+(addressed to `dc.services.visualstudio.com`, not NuGet's host) and `/tmp/NuGetScratchroot`. Changed: one dotnet
+environment, `lib-v13.sh` `dotnet_env`, for every dotnet invocation of the scripts (1.2 item 4), stop-servers in it
+(4.2), the machine record's sdk line in it (1.2 item 6), 7.1's command environment and NuGet's own writes recorded,
+and the self-test's items 2 and 16 (the environment a fake dotnet records). A new v13 list follows (6.1); the list
+`f47884eb` the self-test and the smoke were taken with is superseded.*
+
+*Fixed again on 2026-12-11 by v13 fix 2 (on the verifier's problems in `s155/v13-fix1-report.md`), before RB-4;
+pre-fix text `work/pre-fix-env2/spec-v13.md`. The self-test's fake dotnet had written its whole calling environment
+into the kept run folder, the session's tokens, a user address variable and other secrets with it (the session
+deleted those files), and `dotnet_env` still passed the rest of the session's environment, tokens included, to every
+dotnet call, with `TMP` and `TEMP` left at the session's. Changed: `dotnet_env` starts its command under `env -i`
+with an explicit allowlist, `TMP` and `TEMP` equal to `TMPDIR`, and node's folder on `PATH` only for step e's runner
+(1.2 item 4); the self-test's fake dotnet records an allowlist of names and values only, never the whole environment,
+and a planted token-named variable is checked absent from every recorded call and its value from every file of the
+run folder (7 items 2, 16, 18 and the new 20). A new v13 list follows (6.1); the list `1a4c754b` is superseded.*
+
+*Fixed again on 2026-12-11 by v13 fix 3 (on the verifier's one problem in `s155/v13-fix2-report.md`), before RB-4;
+pre-fix text `work/pre-fix-env3/spec-v13.md`. Twelve python3 calls of `run-step-v13.sh` still ran with the session's
+whole environment, tokens included, among them the code of a repository tree (`compare_parse_corpus.py` from the
+candidate tree, the pinned `classify_c.py`). Changed: one cleared environment, `lib-v13.sh` `clean_env`, for every
+python3 call of the scripts but `procs-v13.py measure`, which starts the step itself (1.2 item 4); the self-test's fake
+`compare_parse_corpus.py` and `classify_c.py` record whether the planted name is set, and the stage scripts are read for
+a python3 call outside the cleared environment (7 items 2, 18, 20 and the new 21). A new v13 list follows (6.1); the
+list `24ef011f` is superseded.*
+
 ## 0. Conventions
 
 ### 0.1 Source tags (every statement carries one or more)
@@ -120,7 +149,45 @@ docs/evidence/sjl-15-001/decision-rule-revised-2026-12-06.md L12-20].
 4. **Build** [NEW v13; the v12 build command is lost]: `dotnet build -c Release --disable-build-servers -nologo` of the
    projects the step needs, inside `$BUILD`, environment as `run_probes.sh` sets it (`DOTNET_CLI_TELEMETRY_OPTOUT=1`,
    `DOTNET_NOLOGO=1`) plus `MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false`
-   [VM-REF lib-w2.sh L16]. A failed build is kept and built once more in the same tree (35c); failing twice is exit 5
+   [VM-REF lib-w2.sh L16]. **The dotnet environment** [NEW v13, v13 fixer after RB-3's smoke]: every dotnet invocation
+   of the scripts, direct or through a tool (the builds, `dotnet test`, the step-a tool, the codes aid, the vectors,
+   `run_probes.sh`, the snippets, `run_test262.py`; the machine record's sdk line, item 6; `run-v13.sh`'s stop-servers,
+   4.2), runs through one function, `lib-v13.sh` `dotnet_env <folder> [--node]`, and so in exactly one environment,
+   which it starts with `env -i` and an explicit allowlist [v13 fix 2], so nothing else of the session's environment
+   (no token, key, credential, address or session variable) reaches a build, a test, node or NuGet:
+   - passed from the caller when set, by name: `HOME`, `USER`, `LOGNAME`, `SHELL`, the proxy (`HTTPS_PROXY`,
+     `HTTP_PROXY`, `NO_PROXY`, each also in lower case) and the CA files (`SSL_CERT_FILE`, `SSL_CERT_DIR`,
+     `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`), which the package restore needs to reach its source;
+   - `PATH` rebuilt: `DOTNET_ROOT_DIR`, then `/usr/local/bin:/usr/bin:/bin` (python3, git, bash, timeout, env: what
+     `run_probes.sh` and `run_test262.py` call besides dotnet), then, with `--node` only (step e's `run_test262.py`,
+     for Terser and the reference engine), the folder of `NODE_BIN` as the caller's `PATH` finds it (rc 2 when it is
+     not found);
+   - set: `DOTNET_ROOT` to `DOTNET_ROOT_DIR`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`, `DOTNET_NOLOGO=1`,
+     `DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, the three above, `TMPDIR`, `TMP` and `TEMP` all `<folder>`,
+     `NUGET_SCRATCH=<folder>/NuGetScratch` (NuGet's scratch, else `<TMPDIR>/NuGetScratch<user>`), `TZ=UTC`.
+
+   Nothing else passes: `LANG`, `LANGUAGE`, every `LC_*` and `BROILER_*` are absent (run_probes.sh's `clean()`) unless
+   the call names one in its own `NAME=VALUE` list (step d's `BROILER_VECTORS_REPORT`, the probes' `PROGRAM` and
+   `PROBE_SECONDS`). The folder is `$BUILD/.tmp-<label>` (`dotnet_tmp <label>`), and `dotnet_env` refuses (rc 2) one
+   not strictly under `$BUILD`. So dotnet, MSBuild and NuGet write no scratch under `/tmp`, queue no telemetry and
+   write no first-run files; NuGet's restore keeps its own folders (7.1).
+
+   **The python environment** [v13 fix 3]: every python3 call of the scripts runs through `lib-v13.sh`
+   `clean_env <folder|->`, the same `env -i` without the dotnet settings, the proxy or the CA files: `HOME`, `USER`,
+   `LOGNAME` and `SHELL` passed when set, by name; `PATH=/usr/local/bin:/usr/bin:/bin`; `TZ=UTC`; with a folder (strictly
+   under `$BUILD`, refused otherwise, rc 2) `TMPDIR`, `TMP` and `TEMP` all that folder, with `-` none of them; nothing
+   else. In `run-step-v13.sh` it is `pyclean()`, `clean_env $BUILD/.tmp-<label>`, and runs the code of a repository
+   tree, step a's `compare_parse_corpus.py` from the candidate tree and step b's pinned `classify_c.py` under
+   `$TREE/.partc` (step e's `run_test262.py` runs in `dotnet_env --node`, as cleared), and v13's own: the seven
+   `check-step-v13.py` calls and the two inline `python3 -c`. The other scripts' python3 calls run in `clean_env -`:
+   `listed_by`'s inline `python3 -c`, `live()`, the machine record's process line, prestart's two `check-step-v13.py`
+   calls and gate scan, the gate's scans in `run-v13.sh`, wrap's process-tree snapshot. The one exception is
+   `run-v13.sh`'s `procs-v13.py measure`, which starts the step itself and so passes on its environment interface
+   (1.3); every python call inside the step is cleared on its own. None of these programs reads a variable (checked by
+   name: no `os.environ`, `getenv` or `tempfile` use in `check-step-v13.py`, `procs-v13.py`'s scans, or
+   `compare_parse_corpus.py` and `classify_c.py` at `PARTC_COMMIT`); all they need is an argument, so no variable is
+   passed beyond the four. So no token, key, credential, address, proxy or session variable reaches python. git, which
+   runs no code of a tree, runs outside both with the step's exported `TMPDIR`, `TMP`, `TEMP` and `NUGET_SCRATCH`. A failed build is kept and built once more in the same tree (35c); failing twice is exit 5
    and a stop to the owner [VM-REF lib-w2.sh L117-122; MERGED VM@731c0afc README L1350-1355 (35c)]. The build's
    warning lines are kept as `build-warnings.txt` (sorted, folder-normalised) [VM-REF lib-w2.sh L124]. **Reading (o)'s
    warning stop, from commit 1** [RECORDS "Records after the loss", 92a: "reading (o)'s warning stop applies from commit
@@ -146,7 +213,7 @@ docs/evidence/sjl-15-001/decision-rule-revised-2026-12-06.md L12-20].
    `frozen OK`, `frozen absent-at-reference`, `frozen absent-before-the-merge` and `frozen FAIL`. [97a; the id rule is
    NEW v13: ancestry alone would let a 3a made without the merge pass, which 97a's "required after" does not allow.]
 6. **Machine record** before and after the step (`machine-before.txt`, `machine-after.txt`: time, `/proc/loadavg`,
-   nproc, sdk version, OS, `df -m /home/user` and `/dev/shm`, matching processes) [VM-REF
+   nproc, sdk version (read in the dotnet environment of item 4, the step's folder), OS, `df -m /home/user` and `/dev/shm`, matching processes) [VM-REF
    docs/evidence/sjl-15-001/first-takings/after/gate/w17-after.machine.txt].
 7. **The commit's id** [NEW v13]: outside the reference and the development checks, the commit folder's
    `commit-id.txt` (one line, `<brief id> TAB <commit40>`, written and cont-listed before the commit's first gated step)
@@ -628,6 +695,10 @@ summary line), `check-step.rc`.
   wait is hashed with the step.
 - After the command: `<UTC> stop-servers: done, remaining: <list>` (`dotnet build-server shutdown`, then the matching
   processes still alive listed, never killed by name) [VM-REF same gate.log files; TRANSCRIPT L165 "no pkill/killall"].
+  The shutdown runs in the dotnet environment of 1.2 item 4 with the run's label (`dotnet_env $BUILD/.tmp-<label>`,
+  the folder run-step's dotnet used), never in the session's environment [NEW v13, v13 fixer: RB-3's smoke-1 ran it
+  with telemetry on and `TMPDIR=/tmp`, which queued telemetry files under `/root/.dotnet`, wrote
+  `/root/.cache/deviceid` and made `/tmp/NuGetScratchroot`].
 - `commands.log` and `runs.tsv` (`<label>\trc=<n>\twall=<s>\tmaxrss=<MB>\tstarted=..\tended=..`) [VM-REF
   first-takings/after/gate/commands.log, runs.tsv].
 - **One gated run at a time** follows from the one lock; the machine rule (nothing else on the machine) from the gate
@@ -1008,6 +1079,24 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
 2. **Lock and gate**: two `run-v13.sh` invocations with a `sleep` command: the second logs `lock WAIT` and `HELD` only
    after the first's exit; fake loadavg 1.50 then 0.90 gives `gate WAIT` then `PASS ... checks=<n>` with the right n;
    a fake heavy process gives `procs=<name>`; the waits computed from `gate.log` alone; `stop-servers` line present.
+   [v13 fixer:] a run started with a session-shaped environment (`LANG`, `LANGUAGE`, `LC_*`, `BROILER_*`, another
+   `TZ`, telemetry and logo on, `TMPDIR` and `NUGET_SCRATCH` elsewhere): the fake dotnet records stop-servers'
+   environment, which has telemetry off, `DOTNET_NOLOGO=1`, `DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1`, `DOTNET_ROOT` and
+   the three build-server settings, `TMPDIR=$BUILD/.tmp-<label>` with `NUGET_SCRATCH` under it, `TZ=UTC`, no locale
+   or `BROILER_*` variable and `PATH` led by the dotnet folder; nothing is written in the caller's `TMPDIR` (2h, 2i);
+   `dotnet_env` refuses a folder outside `$BUILD` (2j). [v13 fix 2:] the fake dotnet records an allowlist only, never
+   the whole environment: the values of `DOTNET_*`, `MSBUILD*`, `UseSharedCompilation`, `TMPDIR`, `TMP`, `TEMP`,
+   `NUGET_*` and `TZ`, `PATH`'s first element, the names alone of `LANG`, `LANGUAGE`, `LC_*`, `BROILER_*` and
+   `FAKE_TEST_*`, and a count of the names outside `dotnet_env`'s allowlist; `FAKE_TEST_TOKEN`, with a fake value made
+   at run time and never printed, is set for the whole run. Stop-servers' environment has `TMP` and `TEMP` equal to
+   `TMPDIR`, no `FAKE_TEST_TOKEN` and no name outside the allowlist, while a control call of the fake outside
+   `dotnet_env` sees both; the by-hand `lib-v13.sh dotnet-env` the same; `--node` with `NODE_BIN` not on the `PATH`
+   refused (2) (2k). [v13 fix 3:] `clean_env` by hand (`lib-v13.sh clean-env`) runs a python recorder that writes the
+   values of `TMPDIR`, `TMP`, `TEMP`, `TZ` and `PATH`, whether `FAKE_TEST_TOKEN` is set and a count of the names
+   outside `clean_env`'s set (and `LC_CTYPE`, which python3 sets itself): with a label the label's folder for all
+   three, `TZ=UTC`, `PATH=/usr/local/bin:/usr/bin:/bin`, the planted name absent, no other name; with `-` none of the
+   three; a control call outside it sees the planted name and other names; a folder outside `$BUILD`, a `..` part and
+   no command refused (2), nothing made (2l).
 3. **`live()`**: a process started by the caller whose argv names `launch-v13.sh` is excluded; one started outside
    the caller's tree (via a separate `setsid` started before, from the test's own parent) is found.
 4. **Prestart**: `running-stages` with zero, one matching, one other and two rows; `gated.txt` not `none`; each refused
@@ -1079,7 +1168,10 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     the timing test (6), a wrong `B1_COMMIT_ID` (2), a test failing at the reference (10, `REFERENCE-35C`), a build
     passing only at its 35c second build (6), and step d's refusals (no `B1_PROBES`; listed after RB-4's first HELD;
     no dynamic-function probe; no `B1_SNIPPETS` under `SNIPPETS_RULE=dev-and-d`: 91), step d asking for no snippet
-    set under `dev-only`, and `A3_PREV=ref` refused while `WORK_BASE` is unset (2). [RB-1b:] commit 1's step c reading
+    set under `dev-only`, and `A3_PREV=ref` refused while `WORK_BASE` is unset (2). [v13 fixer:] run-step's build
+    and stop-servers' shutdown run in one environment, the label's folder apart (16a2), and the machine record's sdk
+    line is read in it (16a3). [v13 fix 2:] run-step's build and its `dotnet test` have `TMP` and `TEMP` equal to
+    `TMPDIR`, no `FAKE_TEST_TOKEN` and no name outside the allowlist (16a4). [RB-1b:] commit 1's step c reading
     93a's list (its `STEPC_ADMIT` line), the admitted failure end to end (rc 0, the NOTE), the same failure at 1a (10),
     and commit 1's step c without the list or with the list off its listed sum (91) (16b, 16p-16r). [RB-1b fixer:]
     `B1_SNIPPETS` listed after RB-4's first HELD (91, 16t); prestart at a reference launch refusing (91) without
@@ -1107,7 +1199,13 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     which RB-4 never passes), the pinned blob required without it (10), a population that differs (10), a changed
     answer not at its hashes (2) and at its hashes (10, its MISMATCH line); `--pa-blob` with a `--ref` outside
     `$V13/selftest` refused (2, a `PA-BLOB-REFUSED` line, nothing written): `check-ref-v13.py` honours `--pa-blob`
-    only when both `--ref` and `--out` resolve under `$V13/selftest` [reconciliation fixer].
+    only when both `--ref` and `--out` resolve under `$V13/selftest` [reconciliation fixer]. [v13 fix 2:] the fake
+    `run_test262.py` finds the run folder from its own place in the archived tree (no `V13_SELFTEST_ROOT` reaches it
+    through `env -i`) and records `TMPDIR`, `TMP`, `TEMP`, `TZ` and `PATH`'s last element: at step e the label's folder
+    for all three, `TZ=UTC`, node's folder last (`clean --node`), and no `FAKE_TEST_TOKEN` (18n). [v13 fix 3:] the
+    fixture's fake `compare_parse_corpus.py` (the candidate tree's) and `classify_c.py` (the pinned tool) add one line
+    per call to `fake/planted.log`, whether `FAKE_TEST_TOKEN` is set (its name only): step a's and step b's calls are
+    there (classify twice or more) and none saw it, while a by-hand control call of each outside `clean_env` does (18o).
 19. **The merge after commit 2, the 12-08 file, docs-only commits** [RB-1b; answer 97a; 5.8, 1.2 items 5 and 8]: in the
     throwaway repository a docs-only "main" (a late frozen file standing for the 12-08 file, at
     `refs/heads/selftest-main`) and one with a path outside `docs/`. `freeze_at`: absent before the merge at commit 1
@@ -1129,6 +1227,16 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     argument lists were checked on paper against 18345e2b by RB-1's verifier), step d to its end (`run_probes.sh`, the
     vectors report and snippets under the real `BroilerJS.dll`), and `check-ref facts` against the real 89 probes and
     blob `8df1d114`; RB-4's own run is their first exercise, and its verifier's retake (N-13) their check.
+20. **No planted secret in a call or a file** [v13 fix 2]: the fake dotnet and the fake runner each add one line per
+    call to `fake/planted.log` (the call's kind and whether `FAKE_TEST_TOKEN` was set: its name only): at least 20
+    calls, the runner's among them, and none saw it (20a); `grep -rlF` of the planted value over the run folder finds
+    no file, and finds the one scratch file it is written to as a control, removed at once (20b). [v13 fix 3:] the fake
+    `compare_parse_corpus.py` and `classify_c.py` add their lines too, and 20a leaves out every control kind.
+21. **Every python3 call in the cleared environment** [v13 fix 3]: the stage scripts (every `.sh` but the self-test)
+    are read: a python3 call (`python3` and a flag, on a line that is not a comment) must follow `clean_env <folder|->`,
+    `pyclean` or `clean --node` on its line, `procs-v13.py measure` excepted: at least 20 calls, none outside them;
+    run-step's `compare_parse_corpus.py` and `classify_c.py` calls through `pyclean`; and a copy of run-step with a bare
+    call planted gives one finding (the control).
 
 Also added to items 1-14 [NEW v13]: v13c's FAIL form, unset list and unlisted file; `hc` refusing relative and
 non-canonical spellings; a path listed twice; `listed-by`; prestart refusing an unlisted `A3_ALLOW` and a leftover
@@ -1157,11 +1265,26 @@ specified smoke, after the self-test passes and before RB-4, and only through th
   `TMPDIR=$BUILD/smoke-1/.tmp`, created inside the command as run-step creates its `$BUILD/.tmp-<label>`, so dotnet,
   MSBuild and NuGet write no scratch under `/tmp`, and the clean `TZ=UTC`/`LANG`/`LC_*`/`BROILER_*` environment): `dotnet --version`, then `dotnet build
   Broiler.JS/Broiler.JavaScript -c Release -nologo --disable-build-servers`, then `dotnet build-server shutdown`; package
-  restore uses whatever source RB-4's builds use (no new host). Output: the three commands' logs and rcs in
+  restore uses whatever source RB-4's builds use (no new host). [v13 fixer:] run-step's environment is now
+  `lib-v13.sh` `dotnet_env` (1.2 item 4), which adds `DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1` and
+  `NUGET_SCRATCH=<TMPDIR>/NuGetScratch` and puts `TMPDIR` at `$BUILD/.tmp-<label>`; a smoke taken after this fix runs
+  each dotnet command as `bash $V13/scripts/lib-v13.sh dotnet-env <label> dotnet ...` (the same function, since v13
+  fix 2 also its `env -i` allowlist, so no token or credential of the session reaches the smoke's dotnet; folder
+  `$BUILD/.tmp-<label>`, the one `run-v13.sh`'s stop-servers then uses), or writes the same assignments out in its
+  command line. `run-v13.sh`'s stop-servers after the smoke runs in that environment too (4.2). **Writes outside
+  `$BUILD` that the restore itself makes** are recorded, not refused: the package folder `/root/.nuget/packages`, NuGet's
+  `http-cache` and `Migrations` under `/root/.local/share/NuGet`, and `/root/.nuget/NuGet/NuGet.Config`; the network
+  is the restore's source only (smoke-1: nuget.org through the session's proxy). Output: the three commands' logs and rcs in
   `$S/b1/smoke-1`, hashed by wrap; then `cleanup-v13.sh`.
 - **Reading**: rc 0 and an sdk version recorded; any other result stops before RB-4 and is brought to the session (a
   machine fault, not a comparison). It compares nothing and decides no step. Its command line, the `TMPDIR` setting
   included, is written into the stage's notes and cont-listed before it runs.
+- **smoke-1's record** [v13 fixer]: smoke-1 (RB-3, 16:17-16:19Z, rc 0, sdk 10.0.405) was taken with the v13 list
+  `f47884eb`, whose `run-v13.sh` ran stop-servers in the session's environment; its writes outside `$BUILD`
+  (`/root/.cache/deviceid`, `/root/.dotnet/{MachineId.v1,10.0.405_MachineId,10.0.405_IsDockerContainer}.dotnetUserLevelCache`,
+  four `/root/.dotnet/TelemetryStorageService/20261211161905_*.trn` files the session deleted, `/tmp/NuGetScratchroot`)
+  are the session's to record. Whether smoke-1 stands for the fixed list or is taken again is the session's decision
+  (the smoke's own command is unchanged by this fix; its stop-servers is what changed).
 
 ---
 

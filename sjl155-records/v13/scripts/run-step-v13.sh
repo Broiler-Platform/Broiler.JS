@@ -55,6 +55,8 @@ fi
 [ -z "${A3_ALLOW:-}" ] || { [[ "$A3_ALLOW" == /* ]] && [ -f "$A3_ALLOW" ]; } || stopx 2 "A3_ALLOW must be an absolute path to a file"
 case "$SNIPPETS_RULE" in dev-and-d|dev-only) ;; *) stopx 2 "SNIPPETS_RULE=$SNIPPETS_RULE: dev-and-d or dev-only" ;; esac
 TREE=$BUILD/$LABEL
+DTMP=$(dotnet_tmp "$LABEL") || stopx 2 "label $LABEL: letters, digits, . _ - only"   # every dotnet invocation's TMPDIR (lib-v13.sh dotnet_env)
+pyclean() { clean_env "$DTMP" "$@"; }   # every python3 call of this script: lib-v13.sh clean_env (spec 1.2 item 4; v13 fix 3)
 [ "$STEP" != dev ] || { [[ "${B1_LABEL:-}" =~ ^c[0-9a-z]+-dev[1-9]$ ]] && [ "$LABEL" = "dev-$B1_LABEL" ]; } || stopx 2 "a development check needs B1_LABEL=c<id>-dev<k> and the label dev-<B1_LABEL>"
 {
   echo "label=$LABEL step=$STEP commit=$COMMIT out=$OUT tree=$TREE reference-mode=$REFMODE"
@@ -139,7 +141,7 @@ fi
 # ---- A3_ALLOW: hashed before the commit's first gated step (spec 2.2), proved from cont-recorded.txt --------------
 if [ -n "${A3_ALLOW:-}" ]; then
   hc "$A3_ALLOW" 2>/dev/null || stopx 91 "A3_ALLOW $A3_ALLOW: HASHCHECK FAIL"
-  python3 -I "$HERE/check-step-v13.py" allow-check --allow "$A3_ALLOW" >> "$ST" 2>&1 || stopx 91 "A3_ALLOW $A3_ALLOW is not of the allow file's form (answer 98a; spec 2.2; see run-step.log)"
+  pyclean python3 -I "$HERE/check-step-v13.py" allow-check --allow "$A3_ALLOW" >> "$ST" 2>&1 || stopx 91 "A3_ALLOW $A3_ALLOW is not of the allow file's form (answer 98a; spec 2.2; see run-step.log)"
   first=$(awk -v cd="$CD/" '$2=="start" { for (i=3;i<=NF;i++) if (index($i, "out=" cd) == 1) { print $1; exit } }' "$LOGS/launch-events.log" 2>/dev/null || true)
   first=${first:-$(utc)}
   when=$(listed_by "$A3_ALLOW" "$first") || stopx 91 "A3_ALLOW $A3_ALLOW was not in a recorded cont list by the commit's first launch ($first)"
@@ -157,7 +159,7 @@ note "archsize $AS; free $FB; projected low $PLOW"
 [ "$FB" -ge $((FLOOR_ARCHIVE + AMIB)) ] || stopx 88 "free $FB under $FLOOR_ARCHIVE + $AMIB before the archive"
 [ ! -e "$TREE" ] || stopx 3 "$TREE exists"
 mkdir -p "$TREE"
-machine_record "$LABEL before" > "$L/machine-before.txt" 2>&1 || true
+machine_record "$LABEL before" "$DTMP" > "$L/machine-before.txt" 2>&1 || true
 git -C "$REPO" archive --format=tar "$COMMIT" | tar -xf - -C "$TREE" || stopx 3 "the archive failed"
 FA=$(free_mib "$HOME_FS")
 {
@@ -191,18 +193,27 @@ case "$STEP" in a|b|e-*)
 esac
 
 if [ "${V13_SELFTEST_ACTIVE:-0}" = 1 ] && [ "${SELFTEST_STOP_AFTER_HEAD:-0}" = 1 ]; then
-  note "self-test: stopped after the common head"; machine_record "$LABEL after" > "$L/machine-after.txt" 2>&1 || true; exit 0
+  note "self-test: stopped after the common head"; machine_record "$LABEL after" "$DTMP" > "$L/machine-after.txt" 2>&1 || true; exit 0
 fi
 
 # ---- dotnet, the clean environment, the build (1.2 item 4) ----------------------------------------------------------
-export PATH=$DOTNET_ROOT_DIR:$PATH DOTNET_ROOT=$DOTNET_ROOT_DIR DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
-  MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
-export TMPDIR=$BUILD/.tmp-$LABEL; mkdir -p "$TMPDIR"
-clean() { # TZ=UTC, LANG, LANGUAGE, every LC_* and BROILER_* unset (run_probes.sh's clean(); the tool's refusal)
-  local u=() v
-  for v in $(compgen -e); do case $v in LANG|LANGUAGE|LC_*|BROILER_*) u+=(-u "$v") ;; esac; done
-  env ${u[@]+"${u[@]}"} TZ=UTC "$@"
-}
+# Every dotnet invocation below, direct or through a tool (run_probes.sh, run_test262.py), runs through clean(), which is
+# lib-v13.sh dotnet_env with this label's folder: 'env -i' with an allowlist (HOME, USER, LOGNAME, SHELL, the proxy and
+# CA variables when set), PATH rebuilt ($DOTNET_ROOT_DIR, /usr/local/bin:/usr/bin:/bin; node's folder for step e's
+# run_test262.py only, 'clean --node'), DOTNET_ROOT=$DOTNET_ROOT_DIR, DOTNET_CLI_TELEMETRY_OPTOUT=1, DOTNET_NOLOGO=1,
+# DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1, MSBUILDDISABLENODEREUSE=1, DOTNET_CLI_USE_MSBUILD_SERVER=0,
+# UseSharedCompilation=false, TMPDIR, TMP and TEMP = $BUILD/.tmp-<label>, NUGET_SCRATCH=<TMPDIR>/NuGetScratch, TZ=UTC;
+# nothing else (no LANG, LANGUAGE, LC_* or BROILER_* but a NAME=VALUE the call names; no token or credential).
+# run_probes.sh needs bash, timeout, env, python3 and dotnet; run_test262.py python3, dotnet and node: all on that PATH.
+# run-v13.sh's stop-servers runs in the same environment for the same label.
+# Every python3 call of this script runs through pyclean() (v13 fix 3, defined at DTMP above), lib-v13.sh clean_env:
+# 'env -i' with HOME, USER, LOGNAME and SHELL when set, PATH=/usr/local/bin:/usr/bin:/bin, TZ=UTC, and TMPDIR, TMP and
+# TEMP = $BUILD/.tmp-<label>; no dotnet setting, proxy, CA file, token or credential. So the code of a repository tree
+# (step a's compare_parse_corpus.py from the candidate tree, step b's pinned classify_c.py) and v13's own
+# (check-step-v13.py, the two inline python3 -c) see none of the session's environment; all they read is their
+# arguments (spec 1.2 item 4). git runs outside both (it runs no code of a tree) with the exported folder below.
+export TMPDIR=$DTMP TMP=$DTMP TEMP=$DTMP NUGET_SCRATCH=$DTMP/NuGetScratch; mkdir -p "$NUGET_SCRATCH"
+clean() { dotnet_env "$DTMP" "$@"; }
 DLL=$TREE/Broiler.JS/Broiler.JavaScript/bin/Release/$TFM/BroilerJS.dll
 build_list() { # the projects each step needs
   case "$STEP" in
@@ -217,9 +228,9 @@ build_once() { # build_once <log>
   local p rc=0
   for p in $(build_list); do
     case "$p" in
-      TOOL) (cd "$TREE" && dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj) >> "$1" 2>&1 || rc=1 ;;
-      AID) (cd "$TREE" && dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" "$TREE/.partc/codes-aid/codes-aid.csproj") >> "$1" 2>&1 || rc=1 ;;
-      *) (cd "$TREE" && dotnet build "$p" -c Release -nologo --disable-build-servers) >> "$1" 2>&1 || rc=1 ;;
+      TOOL) (cd "$TREE" && clean dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj) >> "$1" 2>&1 || rc=1 ;;
+      AID) (cd "$TREE" && clean dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" "$TREE/.partc/codes-aid/codes-aid.csproj") >> "$1" 2>&1 || rc=1 ;;
+      *) (cd "$TREE" && clean dotnet build "$p" -c Release -nologo --disable-build-servers) >> "$1" 2>&1 || rc=1 ;;
     esac
   done
   return $rc
@@ -250,8 +261,8 @@ AIDDLL=$TREE/.art/bin/codes-aid/release/codes-aid.dll
 test_proj() { # test_proj <out> <project dir> [filter]: trx into <out>/trx/<project>.trx; rc 0/1 is an answer
   local o=$1 p=$2 f=${3:-} n rc=0
   n=$(basename "$p"); mkdir -p "$o/trx"
-  if [ -n "$f" ]; then (cd "$TREE" && dotnet test "$p" -c Release --no-build --nologo --filter "$f" --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?
-  else (cd "$TREE" && dotnet test "$p" -c Release --no-build --nologo --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?; fi
+  if [ -n "$f" ]; then (cd "$TREE" && clean dotnet test "$p" -c Release --no-build --nologo --filter "$f" --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?
+  else (cd "$TREE" && clean dotnet test "$p" -c Release --no-build --nologo --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?; fi
   echo "$n rc=$rc" >> "$o/tests.rc"
   [ -f "$o/trx/$n.trx" ] && { [ "$rc" = 0 ] || [ "$rc" = 1 ]; }
 }
@@ -259,7 +270,7 @@ run_a() {
   local o=$1
   (cd "$TREE" && clean dotnet "$TOOL" --manifest "$MANIFEST_PATH" --test262 "$SUITE_ROOT" --out "$o/parse-corpus-c.tsv.gz") > "$o/a.tool.txt" 2>&1 || return 1
   if [ "$REFMODE" = 0 ]; then # PR-155-25's cross-check, written beside, deciding nothing
-    (cd "$TREE" && python3 -I scripts/compliance/compare_parse_corpus.py acceptance --base "$REF/a/parse-corpus-c.tsv.gz" --after "$o/parse-corpus-c.tsv.gz" \
+    (cd "$TREE" && pyclean python3 -I scripts/compliance/compare_parse_corpus.py acceptance --base "$REF/a/parse-corpus-c.tsv.gz" --after "$o/parse-corpus-c.tsv.gz" \
       --manifest "$MANIFEST_PATH" --output "$o/acceptance-vs-ref.json") > "$o/acceptance-vs-ref.txt" 2>&1 || echo "rc=$? (a cross-check; decides nothing)" >> "$o/acceptance-vs-ref.txt"
   fi
 }
@@ -271,7 +282,7 @@ records_root() { # records_root <commit> <dir>: the base commit's records classi
   done
 }
 classify() { # classify <records> <base c> <base d1> <out dir> <codes file>: classify_c.py once
-  (cd "$TREE" && python3 -I "$TREE/.partc/classify_c.py" "$1" "$MANIFEST_PATH" "$2" "$A/parse-corpus-c.tsv.gz" \
+  (cd "$TREE" && pyclean python3 -I "$TREE/.partc/classify_c.py" "$1" "$MANIFEST_PATH" "$2" "$A/parse-corpus-c.tsv.gz" \
      "$3" "$o/parse-corpus-d1.tsv.gz" "$4" --codes "$5" --rev-pass-absent "$TREE/.partc/rev-pass-absent.md" "$REV_PASS_ABSENT_SHA256") > "$4.txt" 2>&1
 }
 run_b() {
@@ -289,7 +300,7 @@ run_b() {
   [ -f "$A/parse-corpus-c.tsv.gz" ] && (cd "$A" && sha256sum -c --quiet hashes.txt) || { echo "this commit's step a ($A) is missing or not at its hashes"; return 1; }
   [ "$(sed -n 's/^commit //p' "$A/archive.txt")" = "$COMMIT" ] || { echo "this commit's step a ($A) was not taken at $COMMIT"; return 1; }
   ids=$o/codes-ids.tsv
-  python3 -I -c '
+  pyclean python3 -I -c '
 import gzip, sys
 seen = []
 for line in gzip.open(sys.argv[1], "rt", encoding="utf-8"):
@@ -319,7 +330,7 @@ run_c() {
   for p in Broiler.JS/Broiler.JavaScript.Compiler.Tests Broiler.JS/Broiler.JavaScript.Parser.Tests Broiler.JS/Broiler.JavaScript.Integration.Tests; do
     test_proj "$o" "$p" || return 1
   done
-  python3 -I "$HERE/check-step-v13.py" timing --dir "$o" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN"
+  pyclean python3 -I "$HERE/check-step-v13.py" timing --dir "$o" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN"
 }
 run_b1_probes() { # run_b1_probes <out folder>: B1_PROBES through run_probes.sh with PROGRAM= (89a's new probes)
   local o=$1 st=$TREE/.b1probes
@@ -327,8 +338,8 @@ run_b1_probes() { # run_b1_probes <out folder>: B1_PROBES through run_probes.sh 
   cp "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" "$TREE/docs/evidence/sjl-15-001/probes/prelude.js" "$TREE/docs/evidence/sjl-15-001/probes/epilogue.js" "$st/" || return 1
   cp "$B1_PROBES/probes-b1.js" "$st/probes-b1.js" || return 1
   { printf 'id\texpected\n'; awk -F'\t' '!/^#/ && $1!="id" && NF>=2 {print $1 "\t" $2}' "$B1_PROBES/expected.tsv"; } > "$st/probes.tsv"
-  PROGRAM=probes-b1.js PROBE_SECONDS=$PROBE_SECONDS bash "$st/run_probes.sh" js "$DLL" "$o/probes-b1" > "$o/probes-b1.run.txt" 2>&1 || return 1
-  python3 -I -c '
+  clean PROGRAM=probes-b1.js PROBE_SECONDS=$PROBE_SECONDS bash "$st/run_probes.sh" js "$DLL" "$o/probes-b1" > "$o/probes-b1.run.txt" 2>&1 || return 1
+  pyclean python3 -I -c '
 import sys
 ans = dict(l.rstrip("\n").split("\t", 1) for l in open(sys.argv[1], encoding="utf-8") if "\t" in l)
 print("# folder " + sys.argv[3])
@@ -367,15 +378,14 @@ b1_probes_check() { # 89a; 12-04b item 4 (dynamic functions measured by the B-1 
   echo "B1_PROBES dynamic-function probes: $nd" >> "$OUT/env.txt"
 }
 run_d() {
-  local o=$1 u=() v rc=0
-  for v in $(compgen -e); do case $v in LANG|LANGUAGE|LC_*|BROILER_*) u+=(-u "$v") ;; esac; done
+  local o=$1 rc=0
   mkdir -p "$o/trx"
-  (cd "$TREE" && env ${u[@]+"${u[@]}"} TZ=UTC BROILER_VECTORS_REPORT="$o/engine-vectors.tsv" dotnet test Broiler.JS/Broiler.JavaScript.Vectors.Tests -c Release --no-build --nologo \
+  (cd "$TREE" && clean BROILER_VECTORS_REPORT="$o/engine-vectors.tsv" dotnet test Broiler.JS/Broiler.JavaScript.Vectors.Tests -c Release --no-build --nologo \
      --filter Category=EngineCorpus --results-directory "$o/trx" --logger "trx;LogFileName=vectors.trx") > "$o/vectors.out.txt" 2>&1 || rc=$?
   echo "vectors rc=$rc (the report decides; a missing or incomplete report is a run failure)" >> "$o/tests.rc"
   mv "$o/trx" "$o/vectors-trx" || return 1
   [ -f "$o/engine-vectors.tsv" ] || return 1
-  PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
+  clean PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
   run_b1_probes "$o" || return 1
   # SNIPPETS_RULE=dev-and-d (the strict default, 89a's sentence): the snippet set also runs at step d, compared as rows
   [ "$SNIPPETS_RULE" != dev-and-d ] || run_snippets "$B1_SNIPPETS" "$o"
@@ -383,7 +393,7 @@ run_d() {
 run_e() {
   local o=$1 sub rc=0
   case "$STEP" in e-eval-neg*) sub=$E_SUBSET_eval ;; e-annexb-neg*) sub=$E_SUBSET_annexb ;; e-class-neg*) sub=$E_SUBSET_class ;; esac
-  (cd "$TREE" && clean python3 -I scripts/compliance/run_test262.py --all-script-host-verifiable --subset "$sub" --include-negative \
+  (cd "$TREE" && clean --node python3 -I scripts/compliance/run_test262.py --all-script-host-verifiable --subset "$sub" --include-negative \
      --suite-ref "$TEST262_REF" --suite-root "$SUITE_ROOT" --broiler-dll "$DLL" --minifier terser --terser-module "$TERSER_DIR/node_modules/terser" \
      --output "$o/test262.json" --no-summary-stdout) > "$o/run_test262.out.txt" 2>&1 || rc=$?
   echo "run_test262 rc=$rc (0 all passed, 1 failures among the verdicts; anything else a runner failure)" > "$o/run_test262.rc"
@@ -409,7 +419,7 @@ run_dev() {
   [ -n "${B1_DEV_SNIPPETS:-}" ] || stopx 91 "B1_DEV_SNIPPETS with a MANIFEST.sha256 is required"
   snippets_check "$B1_DEV_SNIPPETS" B1_DEV_SNIPPETS
   run_snippets "$B1_DEV_SNIPPETS" "$o"
-  PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
+  clean PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
   if [ -n "${B1_PROBES:-}" ]; then before_rb4 "$B1_PROBES" B1_PROBES; run_b1_probes "$o" || return 1; fi
 }
 kind=$STEP; case "$STEP" in e-*) kind=e ;; esac
@@ -423,7 +433,7 @@ if [ "$kind" = c ] && [ "$REFMODE" = 0 ] && { [ "$CID" = "$STEPC_ADMIT_COMMIT" ]
   sfirst=$(rb4_first_held)
   [ -n "$sfirst" ] || stopx 91 "the step-c list: no RB-4 'lock ref-* HELD' line in $LOGS/gate.log"
   swhen=$(listed_by "$STEPC_ADMIT_LIST" "$sfirst") || stopx 91 "$STEPC_ADMIT_LIST was not in a recorded cont list by RB-4's first HELD $sfirst (93a: hashed before the reference run)"
-  python3 -I "$HERE/check-step-v13.py" stepc-admit-check --stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" \
+  pyclean python3 -I "$HERE/check-step-v13.py" stepc-admit-check --stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" \
     --stepc-admit-commit "$STEPC_ADMIT_COMMIT" --stepc-admit-msg "$STEPC_ADMIT_MSG" >> "$ST" 2>&1 || stopx 91 "$STEPC_ADMIT_LIST is not answer 93a's one row (see run-step.log)"
   echo "STEPC_ADMIT $STEPC_ADMIT_LIST $(sha "$STEPC_ADMIT_LIST") in the cont list recorded at $swhen, by RB-4's first HELD $sfirst; commit $CID" >> "$OUT/env.txt"
   STEPC_ARGS=(--stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" --stepc-admit-commit "$STEPC_ADMIT_COMMIT" --stepc-admit-msg "$STEPC_ADMIT_MSG" --commit-id "$CID")
@@ -447,11 +457,11 @@ check() { # check <step label> <folder> [extra args]: rows, comparison, check-st
   else args+=(--ref "$refd" --prev "$prevd"); [ "$PREVDIR" != "$REF" ] || args+=(--prev-is-ref); fi
   args+=(${STEPC_ARGS[@]+"${STEPC_ARGS[@]}"})
   local rc=0
-  python3 -I "$HERE/check-step-v13.py" check "${args[@]}" "$@" >> "$ST" 2>&1 || rc=$?
+  pyclean python3 -I "$HERE/check-step-v13.py" check "${args[@]}" "$@" >> "$ST" 2>&1 || rc=$?
   return $rc
 }
 finish() { # finish <rc>: the machine record; wrap-v13.sh writes the folder's hashes.txt after this script exits
-  machine_record "$LABEL after" > "$L/machine-after.txt" 2>&1 || true
+  machine_record "$LABEL after" "$DTMP" > "$L/machine-after.txt" 2>&1 || true
   note "END rc=$1"; exit "$1"
 }
 seal35() { cp "$OUT/archive.txt" "$C35/archive.txt"; hash_folder "$C35"; }   # the rerun's folder: same tree, same commit
@@ -508,7 +518,7 @@ fi
 # timing rule: check-step-v13.py warnings writes warnings-check.txt and, on a stop, its WARNSTOP lines and a last SUMMARY
 # with rc=10 into check-step.txt and check-step.rc.
 if [ "$REFMODE" = 0 ]; then
-  wrc=0; python3 -I "$HERE/check-step-v13.py" warnings --step "$STEP" --dir "$OUT" --ref "$REF/$STEP" >> "$ST" 2>&1 || wrc=$?
+  wrc=0; pyclean python3 -I "$HERE/check-step-v13.py" warnings --step "$STEP" --dir "$OUT" --ref "$REF/$STEP" >> "$ST" 2>&1 || wrc=$?
   case "$wrc" in
     0) ;;
     10) note "a build warning the reference does not have (reading (o), answer 92a): a stop (warnings-check.txt)"; finish 10 ;;
@@ -522,7 +532,7 @@ if [ "$REFMODE" = 1 ]; then
     mkdir -p "$C35"
     skip=1; [ "$kind" = b ] && skip=2
     rerun_tests "$OUT/check-stops.tsv" "$skip"
-    [ "$kind" != c ] || python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
+    [ "$kind" != c ] || pyclean python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
     c2=0; check "$STEP-35c" "$C35" --rerun-keys-only --overlay-base "$OUT" --expect-keys "$OUT/check-stops.tsv" || c2=$?
     echo "REFERENCE-35C $STEP: a test does not pass at the reference; rerun once on the same binaries into $C35 (rerun check rc $c2); RB-4 stops to the owner (conditional NEXT_Q, reference step $STEP)" >> "$OUT/check-step.txt"
     seal35; finish 10
@@ -533,11 +543,11 @@ if [ "$kind" != c ] || [ "$crc" = 0 ]; then finish "$crc"; fi
 
 # ---- step c's timing rule (spec 2.5; answer 90a; 35c) ----------------------------------------------------------------
 TKEY="c|$TIMING_PROJECT|$TIMING_FQN"
-cls=$(python3 -I "$HERE/check-step-v13.py" stepc-class --stops "$OUT/check-stops.tsv" --timing-key "$TKEY")
+cls=$(pyclean python3 -I "$HERE/check-step-v13.py" stepc-class --stops "$OUT/check-stops.tsv" --timing-key "$TKEY")
 mkdir -p "$C35"
 note "step c: $cls"
 rerun_tests "$OUT/check-stops.tsv" 1
-python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
+pyclean python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
 # the rerun's rows overlaid on the first taking's: c-35c/rows.tsv is the whole population with the rerun's answers
 # (what the label map's c -> c-35c hands the next commit), c-35c/rerun-rows.tsv the rerun alone; every stopped key
 # must be answered by the rerun, else rc 20 (a run failure of the rerun)

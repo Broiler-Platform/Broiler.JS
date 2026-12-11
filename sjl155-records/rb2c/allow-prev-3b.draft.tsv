@@ -1,0 +1,20 @@
+# DRAFT [S], RB-2c 2026-12-11: commit 3b's allow file against commit 3a (answer 98a; v13 spec 2.2): step, key,
+# previous answer, new answer, design reference. Not a filed allow file, and under the records' present rule NO ROW
+# IS FILED: 98a allows a move against the previous commit only when its new answer is admitted against the reference
+# and the reviewed design predicted it, in an allow file written before the commit's first gated step; no record admits
+# a snippet answer against the reference (94a: 'a snippet a commit is designed to move stops that step and comes to
+# the owner as Q-155-7 (the list names no snippet)'), and 101a's form ('Ask at the stop') is followed. The three rows
+# below are CONDITIONAL: drafted so that a later owner answer admitting them against the reference can be filed as
+# they stand. 79a's four rows (w06, y03 in two sets, w15) and its allow file b1/c3b/allow-prev.txt are NOT READ
+# (89a: window 1 not taken at step d; its admitted rows recorded as not read). Previous answers are this design's
+# inference and are replaced by 3a's observed rows (b1/c3a/d) before any file is frozen; a difference goes back to
+# review. Steps a, b, c and e: no row (design-3b.md section 9). Output sums are of v13's row text
+# '<name> => <value>\n# exit=0\n'.
+# [S] Revised 2026-12-11 by RB-2c's review fixer: fields 3 and 4 hold the bare v13 answers ('sha256:<hex>', as
+# check-step-v13.py's load_allow and its lookup compare them exactly); the readable answers moved to field 5. The
+# 3b-04 row is dropped (the base already reads the with object: unmoved) and 3b-14 (the captured-with shape) drafted in
+# its place. Pre-fix copy: rb2c/work/pre-fix-rb2c/allow-prev-3b.draft.tsv.
+# CONDITIONAL (toward; a later owner admission against the reference needed): designed moves of design-3b.md 7.3
+d	d|snippet|3b-02-eval-call-under-with-this	sha256:10d7ff0d2055949fe7a5aefded46b616eb60b649ca019af9053a2a144bce9986	sha256:afa2b6db1f4f7eb817e0321b1d241898f8e33c35c3a2b9dad86612b605da27d7	design-3b.md 7.3 (false:undefined -> true:fn; RS2 With: eval callee with a With entry)
+d	d|snippet|3b-08-eval-declares-undefined	sha256:26bc4aa6ddcb0afd86662d767c5b8d6de00ba2fd29dee7e69dfb65fca6caf100	sha256:01e90b26992ad93b07f1d5233f1c13eab438f0f5ffcf747eff423731bf1271da	design-3b.md 7.3 (undefined -> number; the fold from the model, M5 restored, M6 revised)
+d	d|snippet|3b-14-arrow-eval-arguments-captured-with	sha256:80ab619050d49be19ccfdd1ecc3b40552d418e89f926674eb57b94537ce5d976	sha256:0d996fd7bd37861dc65c1209e26363f9a053cecf771f383c435a629b5a26afc0	design-3b.md 7.3 (object -> number, previous answer an inference; RS2 With: eval code's Inherited arguments, M3, M7)

@@ -58,7 +58,7 @@ num() { [[ "${1:-}" =~ ^[0-9]+$ ]]; }
 # while that start time still matches, so a pid recycled during the grace period is never taken for the run's. A
 # group is the run's while its leader (pid = pgid) has the start time recorded for it, or is gone: no new process can
 # take a pgid that live members of the old group still carry.
-snapshot() { python3 -I "$HERE/procs-v13.py" tree --root-pid "$1" --proc /proc 2>/dev/null || true; }
+snapshot() { clean_env - python3 -I "$HERE/procs-v13.py" tree --root-pid "$1" --proc /proc 2>/dev/null || true; }
 stime() { # stime <pid>: the start time of <pid>, empty when no such pid lives
   local s f; { read -r s < "/proc/$1/stat"; } 2>/dev/null || return 0
   read -ra f <<< "${s##*) }"; echo "${f[19]:-}"

@@ -4,8 +4,11 @@
 #                              | cont-record | cont-check | live [<root pid>] | utc | listed-by <abs path> <UTC>
 #                              | confine <abs path> <what> | freeze_at <repo> <commit40> [<id>]
 #                              | docs_hops <repo> <from40> <to40> <commit id>
+#                              | dotnet-env <label> [--node] <command...> | clean-env <label|-> <command...>
 # V13CHECK: a v13-list file checked against the v13 list (reading (iii)); HASHCHECK: any other file checked against the
 # cont list; hc() refuses a v13-list path (the "hc() fix"); dep() refuses a backdated DEPARTURE (spec 6.4).
+# dotnet_env: the one environment every dotnet invocation of the v13 scripts runs in (spec 1.2 item 4, 4.2, 7.1);
+# clean_env: the cleared environment every python3 call runs in but procs-v13.py measure (spec 1.2 item 4; v13 fix 3).
 set -euo pipefail
 # shellcheck source=config-v13.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/config-v13.sh"
@@ -20,6 +23,79 @@ actions() { mkdir -p "$(dirname "$ACTIONS_LOG")"; printf '%s\n' "$*" >> "$ACTION
 # free MiB on a filesystem, through DF_CMD (a fake only in self-test mode, config-v13.sh)
 free_mib() { "$DF_CMD" -mP "$1" | awk 'NR==2{print $4}'; }   # -P: one line per filesystem, never wrapped
 load1() { cut -d' ' -f1 < "$LOADAVG_FILE"; }
+
+# --- the dotnet environment (spec 1.2 item 4, 4.2, 7.1) --------------------------------------------------------------
+# Every dotnet invocation of these scripts (run-step's builds, tests, tools, probes, snippets and test262 runner; the
+# machine record's sdk line; run-v13.sh's stop-servers) goes through dotnet_env, which starts the command under 'env -i'
+# with an allowlist only, so nothing else of the session's environment reaches it (no token, key, credential, address
+# or session variable reaches a build, a test, node or NuGet):
+#   - passed from the caller when set, by name (DOTNET_PASS_NAMES): HOME, USER, LOGNAME, SHELL; the proxy (HTTPS_PROXY,
+#     HTTP_PROXY, NO_PROXY, in both cases) and the CA files (SSL_CERT_FILE, SSL_CERT_DIR, NODE_EXTRA_CA_CERTS,
+#     REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE), which the package restore needs to reach its feed;
+#   - PATH rebuilt: $DOTNET_ROOT_DIR, then /usr/local/bin:/usr/bin:/bin (python3, git, bash, timeout, env), then, with
+#     --node only (step e's run_test262.py: Terser and the reference engine), the folder of $NODE_BIN as the caller's
+#     PATH finds it;
+#   - set (DOTNET_ASSIGN): DOTNET_ROOT, telemetry off (no deviceid, MachineId or queued TelemetryStorageService files,
+#     no host but the restore's), no first-run experience, no node reuse, no MSBuild server, no shared compilation;
+#     TMPDIR, TMP and TEMP all the folder under $BUILD, NuGet's scratch NUGET_SCRATCH=<folder>/NuGetScratch; TZ=UTC.
+# So LANG, LANGUAGE, every LC_* and BROILER_* are absent (run_probes.sh's clean()) unless a caller names one in the
+# command's own NAME=VALUE list (run-step's BROILER_VECTORS_REPORT, PROGRAM, PROBE_SECONDS). Package restore keeps
+# NuGet's own folders under HOME (the package folder, its http-cache, NuGet.Config), as the restore needs them (spec 7.1).
+DOTNET_PASS_NAMES="HOME USER LOGNAME SHELL HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy SSL_CERT_FILE SSL_CERT_DIR NODE_EXTRA_CA_CERTS REQUESTS_CA_BUNDLE CURL_CA_BUNDLE"
+DOTNET_SYS_PATH=/usr/local/bin:/usr/bin:/bin
+dotnet_tmp() { # dotnet_tmp <label>: the run's dotnet folder, $BUILD/.tmp-<label> (run-step's TMPDIR; stop-servers' too)
+  [[ "${1:-}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "dotnet_tmp: label '${1:-}': letters, digits, . _ - only" >&2; return 2; }
+  printf '%s/.tmp-%s\n' "$BUILD" "$1"
+}
+dotnet_assign() { # dotnet_assign <tmpdir>: DOTNET_ASSIGN, the NAME=VALUE list dotnet_env sets (PATH and the passed names apart)
+  DOTNET_ASSIGN=("DOTNET_ROOT=$DOTNET_ROOT_DIR" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+    MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
+    "TMPDIR=$1" "TMP=$1" "TEMP=$1" "NUGET_SCRATCH=$1/NuGetScratch" TZ=UTC)
+}
+dotnet_env() { # dotnet_env <tmpdir> [--node] [NAME=VALUE...] <command...>: the command in the dotnet environment;
+  # <tmpdir> must lie strictly under $BUILD (lexically, no ".." part) and is created with its NuGetScratch folder; rc 2
+  # if refused (or, with --node, when $NODE_BIN is not found on the caller's PATH)
+  local t=${1:-} keep=() v p=$DOTNET_ROOT_DIR:$DOTNET_SYS_PATH nb; shift || true
+  case "/$t/" in */../*|*/./*) echo "dotnet_env: refused, $t has a . or .. part" >&2; return 2 ;; esac
+  case "$t" in "${BUILD%/}"/?*) ;; *) echo "dotnet_env: refused, $t is not under $BUILD" >&2; return 2 ;; esac
+  if [ "${1:-}" = --node ]; then
+    shift
+    nb=$(command -v -- "$NODE_BIN" 2>/dev/null || true)
+    [[ "$nb" == /* ]] || { echo "dotnet_env: --node, but $NODE_BIN is not on the caller's PATH" >&2; return 2; }
+    p=$p:$(dirname "$nb")
+  fi
+  [ $# -gt 0 ] || { echo "dotnet_env: no command" >&2; return 2; }
+  mkdir -p "$t/NuGetScratch" || return 2
+  dotnet_assign "$t"
+  for v in $DOTNET_PASS_NAMES; do [ -z "${!v+x}" ] || keep+=("$v=${!v}"); done
+  env -i ${keep[@]+"${keep[@]}"} "PATH=$p" "${DOTNET_ASSIGN[@]}" "$@"
+}
+
+# --- the cleared environment for python (spec 1.2 item 4; v13 fix 3) -------------------------------------------------
+# clean_env: dotnet_env's 'env -i' without the dotnet settings, the proxy or the CA files. Every python3 call of the v13
+# scripts runs in it: the code of a repository tree (run-step's compare_parse_corpus.py from the candidate tree, the
+# pinned classify_c.py under $TREE/.partc; run_test262.py runs in dotnet_env --node, which is as cleared) and v13's own
+# (check-step-v13.py, the inline python3 -c of run-step and listed_by, procs-v13.py's scans). The one exception is
+# run-v13.sh's 'procs-v13.py measure', which starts the step itself (wrap-v13.sh, run-step-v13.sh), whose environment
+# interface (spec 1.3) it must pass on; every python call of the step is cleared on its own. Passed by name when set:
+# HOME, USER, LOGNAME, SHELL (CLEAN_PASS_NAMES); PATH=$DOTNET_SYS_PATH (/usr/local/bin:/usr/bin:/bin, python3 there);
+# TZ=UTC; with a folder (not "-"), TMPDIR, TMP and TEMP all that folder, which must lie strictly under $BUILD as for
+# dotnet_env (made if missing). Nothing else: no token, key, credential, address, proxy, LANG/LC_* or session variable.
+# None of these scripts reads a variable (checked by name: no os.environ, getenv or tempfile use in check-step-v13.py,
+# procs-v13.py's scans, compare_parse_corpus.py or classify_c.py at PARTC_COMMIT); everything they need is an argument.
+CLEAN_PASS_NAMES="HOME USER LOGNAME SHELL"
+clean_env() { # clean_env <tmpdir|-> [NAME=VALUE...] <command...>: the command in the cleared environment; rc 2 if refused
+  local t=${1:-} keep=() v a=(TZ=UTC); shift || true
+  if [ "$t" != - ]; then
+    case "/$t/" in */../*|*/./*) echo "clean_env: refused, $t has a . or .. part" >&2; return 2 ;; esac
+    case "$t" in "${BUILD%/}"/?*) ;; *) echo "clean_env: refused, $t is not under $BUILD (or -)" >&2; return 2 ;; esac
+    mkdir -p "$t" || return 2
+    a+=("TMPDIR=$t" "TMP=$t" "TEMP=$t")
+  fi
+  [ $# -gt 0 ] || { echo "clean_env: no command" >&2; return 2; }
+  for v in $CLEAN_PASS_NAMES; do [ -z "${!v+x}" ] || keep+=("$v=${!v}"); done
+  env -i ${keep[@]+"${keep[@]}"} "PATH=$DOTNET_SYS_PATH" "${a[@]}" "$@"
+}
 
 # --- output confinement (spec 1.2 item 10) ---------------------------------------------------------------------------
 # confine <path> <what>: rc 0 when <path> is absolute and resolves strictly under one of CONFINE_ROOTS with no symbolic
@@ -111,7 +187,7 @@ listed_by() { # listed_by <abs path> <UTC>: the earliest cont-recorded time <= U
   # covers the path's listing at its current sum and still hashes to the recorded sum; prints it, rc 0; rc 1 if none.
   # The proof comes from cont-recorded.txt (written by launch-v13.sh at each launch), not from a batch header's text.
   [ -f "$CONT" ] && [ -f "$LOGS/cont-recorded.txt" ] && [ -f "$1" ] || return 1
-  python3 -I -c '
+  clean_env - python3 -I -c '
 import hashlib, sys
 cont, rec, path, limit, want = sys.argv[1:6]
 data = open(cont, "rb").read()
@@ -154,20 +230,20 @@ dep() { # dep <event UTC> <what> <why> <alternative not taken>
 }
 
 # --- live() (spec 4.4, reading (ix)) ---------------------------------------------------------------------------------
-live() { python3 -I "$V13_SCRIPTS/procs-v13.py" live --root-pid "${1:-$$}" --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT"; }
+live() { clean_env - python3 -I "$V13_SCRIPTS/procs-v13.py" live --root-pid "${1:-$$}" --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT"; }
 
 # --- the machine record (spec 1.2 item 6; VM-REF w17-after.machine.txt) ----------------------------------------------
-machine_record() { # machine_record <title>
+machine_record() { # machine_record <title> <dotnet tmpdir>: the sdk line is read in the dotnet environment (dotnet_env)
   echo "=== $1"
   echo "time: $(utc)"
   echo "loadavg: $(cat "$LOADAVG_FILE")"
   echo "nproc: $(nproc)"
-  echo "sdk: $( [ -x "$DOTNET_BIN" ] && "$DOTNET_BIN" --version 2>/dev/null || echo none)"
+  echo "sdk: $( [ -x "$DOTNET_BIN" ] && dotnet_env "${2:-}" "$DOTNET_BIN" --version 2>/dev/null || echo none)"
   echo "os: $( . /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}" || echo unknown)"
   echo "kernel: $(uname -srm)"
   echo "disk-home: $(free_mib "$HOME_FS") MiB free ($HOME_FS)"
   echo "disk-shm: $(free_mib "$SHM_FS") MiB free ($SHM_FS)"
-  echo "procs-matching: $(python3 -I "$V13_SCRIPTS/procs-v13.py" gate --root-pid $$ --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT" || true)"
+  echo "procs-matching: $(clean_env - python3 -I "$V13_SCRIPTS/procs-v13.py" gate --root-pid $$ --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT" || true)"
 }
 
 # --- step c's timing rule, the decision (spec 2.5 items 1-4; answer 90a) ----------------------------------------------
@@ -258,6 +334,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     cont-record) cont_record ;;
     cont-check) cont_check ;;
     listed-by) listed_by "$@" ;;
-    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops ..." >&2; exit 2 ;;
+    dotnet-env) dt=$(dotnet_tmp "${1:-}") || exit 2; shift; dotnet_env "$dt" "$@" ;;
+    clean-env) if [ "${1:-}" = - ]; then shift; clean_env - "$@"; else dt=$(dotnet_tmp "${1:-}") || exit 2; shift; clean_env "$dt" "$@"; fi ;;
+    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops|dotnet-env|clean-env ..." >&2; exit 2 ;;
   esac
 fi

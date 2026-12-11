@@ -9,3 +9,11 @@
 - 2026-12-11T11:59:01Z Q-155-57 answered 100a (add the pinned probe). RB-2b fix round wv4c83kln running.
 - 2026-12-11T13:46:41Z answers 101a-103a recorded; NEXT_Q Q-155-61; RB-2c next.
 - 2026-12-11T13:47:23Z RB-2c (3b design + 100a probe + 102a dated-text amendment) launched as whqg2486h (wf_bcc3d889-343).
+- 2026-12-11T15:01:20Z Q-155-61 answered 104a. RB-2c done (verifier small items). Next: RB-2 close-out + pre-RB-3 hash assembly workflow.
+- 2026-12-11T15:02:02Z RB-2 close-out + RB-3 preparation (admit table, terser, trailers, step-c list, snippet sets, probes, v13 list, cont batch, real self-test) launched as w929g7ibn (wf_8a3697ea-164). No gated step.
+- 2026-12-11T15:28:40Z RB-3 prep done (self-test 469/0, list f47884eb, cont 135b10cd). Session readings (x)-(xiv). Next: probes-86 batch, then RB-3 smoke (gated).
+- 2026-12-11T16:06:16Z RB-3 end: probes-86 + gated dotnet smoke launched as w2qzo75ny (wf_2739def0-fff). Nothing else runs on the machine during the smoke.
+- 2026-12-11T16:28:53Z RB-3 smoke passed; telemetry departure found and contained; v13 stop-servers fix wo614jpv6 running.
+- 2026-12-11T18:43:47Z env-dump leak found by fix-1 verifier; files deleted; fix 2 whwy2ya6y running.
+- 2026-12-11T19:04:47Z fix 2 verified bar one gap; fix 3 w5ogds950 running.
+- 2026-12-11T20:41:54Z fix 3 verified (list 62c97c31). Backup, then RB-4 (smoke-2 + reference runs + verifier retakes).

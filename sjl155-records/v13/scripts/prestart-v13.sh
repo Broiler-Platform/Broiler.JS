@@ -57,7 +57,7 @@ if pc=$(bash "$HERE/launch-v13.sh" --pin-check 2>&1); then note "pin-check: OK $
 else bad "pin-check: $(echo "$pc" | tail -3 | tr '\n' ';')"; code=91; fi
 
 # the gate's own scan, noted (the gate has no ceiling; a process it would wait on is worth seeing now)
-gs=$(python3 -I "$HERE/procs-v13.py" gate --root-pid $$ --scripts "$HERE" --proc "$PROC_ROOT" 2>&1 || true)
+gs=$(clean_env - python3 -I "$HERE/procs-v13.py" gate --root-pid $$ --scripts "$HERE" --proc "$PROC_ROOT" 2>&1 || true)
 note "gate scan now: ${gs:-?} (load1 $(load1))"
 
 # the cont list
@@ -69,7 +69,7 @@ if [ -n "${A3_ALLOW:-}" ]; then
     note "A3_ALLOW=$A3_ALLOW sha256 $(sha "$A3_ALLOW")"
     if hc "$A3_ALLOW" 2>/dev/null; then note "A3_ALLOW HASHCHECK OK (cont list)"
     else bad "A3_ALLOW HASHCHECK FAIL (not in the cont list at its sum; spec 2.2, 6.3)"; code=91; fi
-    if ac=$(python3 -I "$V13_SCRIPTS/check-step-v13.py" allow-check --allow "$A3_ALLOW" 2>&1); then note "$ac"
+    if ac=$(clean_env - python3 -I "$V13_SCRIPTS/check-step-v13.py" allow-check --allow "$A3_ALLOW" 2>&1); then note "$ac"
     else bad "A3_ALLOW is not of the allow file's form (answer 98a; spec 2.2): $ac"; code=91; fi
   else bad "A3_ALLOW=$A3_ALLOW is not an absolute path to a file"; fi
 else note "A3_ALLOW unset (no allow file)"; fi
@@ -101,7 +101,7 @@ case "$label" in
     if [ -n "${B1_DEV_SNIPPETS:-}" ]; then { manifest_ok B1_DEV_SNIPPETS "$B1_DEV_SNIPPETS" && snippets_named B1_DEV_SNIPPETS "$B1_DEV_SNIPPETS"; } || true; fi
     if [ ! -f "$STEPC_ADMIT_LIST" ]; then bad "the step-c list $STEPC_ADMIT_LIST is missing (93a: hashed before the reference run)"
     elif ! hc "$STEPC_ADMIT_LIST" 2>/dev/null; then bad "$STEPC_ADMIT_LIST HASHCHECK FAIL (not in the cont list at its sum; 93a)"
-    elif sc=$(python3 -I "$V13_SCRIPTS/check-step-v13.py" stepc-admit-check --stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" \
+    elif sc=$(clean_env - python3 -I "$V13_SCRIPTS/check-step-v13.py" stepc-admit-check --stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" \
               --stepc-admit-commit "$STEPC_ADMIT_COMMIT" --stepc-admit-msg "$STEPC_ADMIT_MSG" 2>&1); then note "$sc"
     else bad "the step-c list is not answer 93a's one row: $sc"; fi
     [ "$fail" = 0 ] || code=91

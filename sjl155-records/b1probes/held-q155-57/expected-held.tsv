@@ -1,6 +1,5 @@
 id	expected
 de3-catch-destructured-in-function	3
-de3-param-initialiser-var-arguments	"SyntaxError"
 ff6-static-block-arguments	"ok"
 pn1-heritage-own-name	"SyntaxError"
 blockargs-arrow-non-simple	"object|function"

@@ -5,6 +5,7 @@ de3-indirect-no-conflict	"number"
 de3-function-indirect-inner-ok	"ok"
 de3-function-indirect-inner-conflict	"SyntaxError"
 de3-catch-simple-in-function	3
+de3-param-initialiser-var-arguments	"SyntaxError"
 de3-paren-eval-reads-local	"local"
 de3-paren-paren-eval-declares	"number"
 de3-paren-eval-strict	"undefined"
