@@ -1,2 +1,5 @@
 # SJL-15.5 redo log (the session's, after the container loss)
 - 2026-12-11T07:06:07Z answers 87a-90a recorded; NEXT_Q Q-155-48; RB-1 and RB-2 (paper) starting.
+- 2026-12-11T07:22:40Z RB-1 (scripts v13, paper) launched as wc51mzga6 (wf_475c2f47-256). .NET SDK 10.0.405 installed to /root/.dotnet by dotnet-install.sh --channel 10.0 (the lost container's SDK version is not recorded here; the redo's reference and every commit use this one).
+- 2026-12-11T07:23:25Z RB-2a (designs for commits 1-1c and 2, 89a dated-text draft; paper) launched as wcpm4isk4 (wf_89004b36-dfa), in parallel with RB-1 (both paper; nothing gated runs).
+- 2026-12-11T09:03:34Z RB-1 wc51mzga6 done (v13 MANIFEST 21163663; verifier ok=false: backup hygiene false positives (blocking), unconfined out paths, dotnet-smoke unspecified, branch base/merge vs RB-2a, snippets question blocking, citation slips, H2 open). RB-2a wcpm4isk4 done (MANIFEST 2565d85f; verifier ok=false: Q numbering clash, dated text L186-188 referent and L206-210 overreach, paths outside CMP not given as a choice). Stray byte copy scratchpad/rt262.py of run_test262.py removed by the session. Reconciliation round next.

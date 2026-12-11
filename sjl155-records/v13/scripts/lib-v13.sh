@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# lib-v13.sh: shared functions of the v13 scripts (spec 6.2-6.4, 4.4 live(), 4.6). Sourced by the other scripts, or run
+# directly for one function:  bash lib-v13.sh v13c <abs path> | hc <abs path> | dep <event UTC> <what> <why> <alt>
+#                              | cont-record | cont-check | live [<root pid>] | utc | listed-by <abs path> <UTC>
+#                              | confine <abs path> <what>
+# V13CHECK: a v13-list file checked against the v13 list (reading (iii)); HASHCHECK: any other file checked against the
+# cont list; hc() refuses a v13-list path (the "hc() fix"); dep() refuses a backdated DEPARTURE (spec 6.4).
+set -euo pipefail
+# shellcheck source=config-v13.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/config-v13.sh"
+
+utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+is_hex40() { [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]]; }
+is_hex64() { [[ "${1:-}" =~ ^[0-9a-f]{64}$ ]]; }
+die() { echo "$(basename "$0"): $*" >&2; exit 2; }
+actions() { mkdir -p "$(dirname "$ACTIONS_LOG")"; printf '%s\n' "$*" >> "$ACTIONS_LOG"; }
+
+# free MiB on a filesystem, through DF_CMD (a fake only in self-test mode, config-v13.sh)
+free_mib() { "$DF_CMD" -mP "$1" | awk 'NR==2{print $4}'; }   # -P: one line per filesystem, never wrapped
+load1() { cut -d' ' -f1 < "$LOADAVG_FILE"; }
+
+# --- output confinement (spec 1.2 item 10) ---------------------------------------------------------------------------
+# confine <path> <what>: rc 0 when <path> is absolute and resolves strictly under one of CONFINE_ROOTS with no symbolic
+# link below that root (its realpath equals the root's realpath plus the path's own lexical tail); otherwise one
+# "CONFINE-REFUSED" line on stderr and rc 2. Nothing is written either way.
+confine() {
+  local p=${1:-} what=${2:-path} r rr rl lex tail res
+  if [[ "$p" != /* ]]; then echo "CONFINE-REFUSED $what '$p': not an absolute path" >&2; return 2; fi
+  lex=$(realpath -m -s -- "$p"); res=$(realpath -m -- "$p")
+  for r in "${CONFINE_ROOTS[@]}"; do
+    rl=$(realpath -m -s -- "$r"); rr=$(realpath -m -- "$r")
+    case "$lex" in "$rl"/?*) tail=${lex#"$rl"/} ;; *) continue ;; esac
+    [ "$res" = "$rr/$tail" ] && return 0
+    echo "CONFINE-REFUSED $what '$p': a symbolic link below $r (resolves to $res)" >&2; return 2
+  done
+  echo "CONFINE-REFUSED $what '$p': not under ${CONFINE_ROOTS[*]}" >&2; return 2
+}
+
+# --- the v13 list (spec 6.1, 6.2) ------------------------------------------------------------------------------------
+in_v13_list() { [ -f "$V13_LIST" ] && awk -v p="$1" '{ sub(/^[0-9a-f]{64}  \*?/, ""); if ($0 == p) f=1 } END{exit !f}' "$V13_LIST"; }
+v13_listed_sum() { awk -v p="$1" '{ s=substr($0,1,64); r=$0; sub(/^[0-9a-f]{64}  \*?/, "", r); if (r == p) print s }' "$V13_LIST" | tail -1; }
+
+v13c() { # v13c <abs path>: one V13CHECK line; rc 0 OK, 1 FAIL
+  # OK form:   V13CHECK <UTC> <path> <sum> <list> <list sum> OK
+  # FAIL form: V13CHECK <UTC> <path> <listed sum|unlisted> <list> <list sum|none> FAIL <found sum|missing> <reason>
+  local p=${1:?path} want got lsha t
+  t=$(utc)
+  lsha=$( [ -f "$V13_LIST" ] && sha "$V13_LIST" || echo none)
+  want=$(v13_listed_sum "$p" 2>/dev/null || true)
+  got=$( [ -f "$p" ] && sha "$p" || echo missing)
+  if [[ "$p" != /* ]]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got not-absolute"; return 1; fi
+  if [ -z "${B1_LIST_SHA256:-}" ]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got B1_LIST_SHA256-unset"; return 1; fi
+  if [ "$lsha" != "$B1_LIST_SHA256" ]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got list-is-not-B1_LIST_SHA256"; return 1; fi
+  if [ -z "$want" ]; then actions "V13CHECK $t $p unlisted $V13_LIST $lsha FAIL $got not-in-the-list"; return 1; fi
+  if [ "$want" = "$got" ]; then actions "V13CHECK $t $p $got $V13_LIST $lsha OK"; return 0; fi
+  actions "V13CHECK $t $p $want $V13_LIST $lsha FAIL $got sum-differs"; return 1
+}
+v13run() { # v13run <abs script> <args...>: a V13CHECK line for the script, then bash it; rc 91 on a FAIL (spec 6.2)
+  local f=${1:?script}; shift
+  v13c "$f" || { echo "V13CHECK FAIL for $f: not run" >&2; return 91; }
+  bash "$f" "$@"
+}
+
+# --- the cont list (spec 6.3) ----------------------------------------------------------------------------------------
+cont_lookup() { # prints "<sum> <batch UTC>" of the last listing of <path>
+  awk -v p="$1" '/^# batch /{b=$3; next} /^#/{next} { s=substr($0,1,64); r=$0; sub(/^[0-9a-f]{64}  \*?/, "", r); if (r == p) { out=s " " b } } END{ if (out != "") print out }' "$CONT"
+}
+hc() { # hc <abs path>: one HASHCHECK line; rc 0 OK, 1 FAIL, 2 REFUSED (not absolute, or a v13-list path: use v13c)
+  local p=${1:?path} t got rec want bt c
+  t=$(utc)
+  if [[ "$p" != /* ]]; then
+    actions "HASHCHECK-REFUSED $p (not an absolute path)"; echo "HASHCHECK-REFUSED $p (not an absolute path)" >&2; return 2
+  fi
+  c=$(realpath -e -- "$p" 2>/dev/null || echo "$p")   # the v13-list test on the canonical spelling too (reading (iii))
+  if in_v13_list "$p" || in_v13_list "$c"; then
+    actions "HASHCHECK-REFUSED $p (in the v13 list; use v13c)"; echo "HASHCHECK-REFUSED $p (in the v13 list; use v13c)" >&2; return 2
+  fi
+  got=$( [ -f "$p" ] && sha "$p" || echo missing)
+  rec=$( [ -f "$CONT" ] && cont_lookup "$p" || true)
+  want=${rec%% *}; bt=${rec#* }
+  # the batch precedes the check; the same second is allowed (the HASHCHECK line itself is what precedes the use)
+  if [ -n "$rec" ] && [ "$want" = "$got" ] && ! [[ "$bt" > "$t" ]]; then
+    actions "HASHCHECK $t $p $got listed $bt OK"; return 0
+  fi
+  actions "HASHCHECK $t $p $got listed ${bt:-none} FAIL${rec:+ want=$want}"; return 1
+}
+cont_entries() { grep -cvE '^(#|$)' "$CONT" || true; }
+cont_record() { # record the cont list's sum, byte count and entries (at each launch)
+  mkdir -p "$LOGS"; printf '%s %s %s %s\n' "$(utc)" "$(sha "$CONT")" "$(stat -c %s "$CONT")" "$(cont_entries)" >> "$LOGS/cont-recorded.txt"
+}
+cont_check() { # each path listed once; sha256sum -c of the cont list; its first recorded bytes unchanged; rc 0/1
+  [ -f "$CONT" ] || { echo "cont list $CONT missing"; return 1; }
+  local bad dup
+  # A file is listed once only (README): a changed file is written under a new path, so every listing stays checkable
+  # and hc()'s last listing is its only listing.
+  dup=$(grep -vE '^(#|$)' "$CONT" | sed -E 's/^[0-9a-f]{64}  \*?//' | LC_ALL=C sort | uniq -d | head -5 | tr '\n' ' ')
+  [ -z "$dup" ] || { echo "cont list: listed more than once: $dup"; return 1; }
+  bad=$(grep -vE '^(#|$)' "$CONT" | sha256sum -c --quiet 2>&1 || true)
+  [ -z "$bad" ] || { echo "cont list entries FAIL: $bad"; return 1; }
+  if [ -s "$LOGS/cont-recorded.txt" ]; then
+    local last s n
+    last=$(tail -1 "$LOGS/cont-recorded.txt"); s=$(echo "$last" | cut -d' ' -f2); n=$(echo "$last" | cut -d' ' -f3)
+    [ "$(head -c "$n" "$CONT" | sha256sum | cut -d' ' -f1)" = "$s" ] || { echo "cont list: its first $n bytes no longer hash to $s (not append-only)"; return 1; }
+  fi
+  echo "cont list OK: $(sha "$CONT") $(cont_entries) entries"
+}
+
+listed_by() { # listed_by <abs path> <UTC>: the earliest cont-recorded time <= UTC whose recorded prefix of the cont list
+  # covers the path's listing at its current sum and still hashes to the recorded sum; prints it, rc 0; rc 1 if none.
+  # The proof comes from cont-recorded.txt (written by launch-v13.sh at each launch), not from a batch header's text.
+  [ -f "$CONT" ] && [ -f "$LOGS/cont-recorded.txt" ] && [ -f "$1" ] || return 1
+  python3 -I -c '
+import hashlib, sys
+cont, rec, path, limit, want = sys.argv[1:6]
+data = open(cont, "rb").read()
+end, off = None, 0
+for line in data.split(b"\n"):
+    t = line.decode("utf-8", "replace")
+    if t and not t.startswith("#") and len(t) > 66:
+        s, p = t[:64], t[66:]
+        if p.startswith("*"):
+            p = p[1:]
+        if p == path and s == want and end is None:
+            end = off + len(line) + 1
+    off += len(line) + 1
+if end is None:
+    sys.exit(1)
+best = None
+for line in open(rec, encoding="utf-8"):
+    f = line.split()
+    if len(f) < 3 or not f[2].isdigit():
+        continue
+    when, s, n = f[0], f[1], int(f[2])
+    if when <= limit and end <= n <= len(data) and hashlib.sha256(data[:n]).hexdigest() == s:
+        best = when if best is None or when < best else best
+if best is None:
+    sys.exit(1)
+print(best)
+' "$CONT" "$LOGS/cont-recorded.txt" "$1" "$2" "$(sha "$1")"
+}
+
+# --- a step folder's hashes.txt (spec 1.4: every file but itself, written last, by the folder's last writer) ----------
+hash_folder() { ( cd "$1" && find . -type f ! -name hashes.txt -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > hashes.txt ); }
+
+# --- DEPARTURE lines (spec 6.4) --------------------------------------------------------------------------------------
+dep() { # dep <event UTC> <what> <why> <alternative not taken>
+  local ev=${1:?event UTC} what=${2:?what} why=${3:?why} alt=${4:?alternative} now
+  [[ "$ev" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "dep: event time $ev is not YYYY-MM-DDTHH:MM:SSZ" >&2; return 2; }
+  now=$(utc)
+  if [[ "$ev" < "$now" ]]; then echo "dep: refused, event $ev is earlier than now $now (a DEPARTURE is written before, never afterwards)" >&2; return 2; fi
+  actions "DEPARTURE $ev $what | $why | $alt"
+}
+
+# --- live() (spec 4.4, reading (ix)) ---------------------------------------------------------------------------------
+live() { python3 -I "$V13_SCRIPTS/procs-v13.py" live --root-pid "${1:-$$}" --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT"; }
+
+# --- the machine record (spec 1.2 item 6; VM-REF w17-after.machine.txt) ----------------------------------------------
+machine_record() { # machine_record <title>
+  echo "=== $1"
+  echo "time: $(utc)"
+  echo "loadavg: $(cat "$LOADAVG_FILE")"
+  echo "nproc: $(nproc)"
+  echo "sdk: $( [ -x "$DOTNET_BIN" ] && "$DOTNET_BIN" --version 2>/dev/null || echo none)"
+  echo "os: $( . /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}" || echo unknown)"
+  echo "kernel: $(uname -srm)"
+  echo "disk-home: $(free_mib "$HOME_FS") MiB free ($HOME_FS)"
+  echo "disk-shm: $(free_mib "$SHM_FS") MiB free ($SHM_FS)"
+  echo "procs-matching: $(python3 -I "$V13_SCRIPTS/procs-v13.py" gate --root-pid $$ --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT" || true)"
+}
+
+# --- step c's timing rule, the decision (spec 2.5 items 1-4; answer 90a) ----------------------------------------------
+stepc_decide() { # stepc_decide <class: timing-only|other> <c-35c check rc> <commit id>: prints the action
+  local cls=$1 c2=$2 id=${3:-} in90a=0 x
+  for x in $STEPC_90A_COMMITS; do [ "$id" != "$x" ] || in90a=1; done
+  if [ "$c2" != 0 ] && [ "$c2" != 10 ]; then echo stop-rerun-incomplete   # the rerun gave no answer for a stopped key
+  elif [ "$cls" = timing-only ] && [ "$c2" = 0 ] && [ "$in90a" = 1 ]; then echo continue-90a
+  elif [ "$cls" = timing-only ] && [ "$c2" = 0 ]; then echo stop-outside-90a
+  elif [ "$cls" = timing-only ]; then echo stop-both-failed
+  else echo stop-other; fi
+}
+
+# --- archsize (spec 4.8)---------------------------------------------------------------------------------------------
+archsize_line() { # archsize_line <repo> <commit40>: "<MiB> <files> <bytes>"
+  local bytes files
+  bytes=$(git -C "$1" archive --format=tar "$2" | wc -c)
+  files=$(git -C "$1" ls-tree -r --name-only "$2" | wc -l)
+  echo "$(( (bytes + 1048575) / 1048576 )) $files $bytes"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  fn=${1:-}; shift || true
+  case "$fn" in
+    v13c|hc|dep|cont_record|cont_check|live|utc|confine) "$fn" "$@" ;;
+    cont-record) cont_record ;;
+    cont-check) cont_check ;;
+    listed-by) listed_by "$@" ;;
+    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine ..." >&2; exit 2 ;;
+  esac
+fi

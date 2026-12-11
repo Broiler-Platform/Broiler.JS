@@ -1,0 +1,532 @@
+#!/usr/bin/env bash
+# run-step-v13.sh <label> <step> <commit40> <out>: one gated step of one commit (spec 1.2-1.5, 2.3-2.7, 3, 5.1), run by
+# wrap-v13.sh inside run-v13.sh's lock. Steps: a, b, c, d, e-eval-neg, e-annexb-neg, e-class-neg, dev. Step folders are
+# <commit folder>/<step> (spec 1.4); a 35c rerun goes to the sibling <out>-35c (for step c: <commit folder>/c-35c).
+# Environment interface (spec 1.3): B1_LIST_SHA256 (required), A3_PREV, A3_PREV_LABEL, A3_A_LABEL, A3_ALLOW, B1_LABEL,
+# B1_DEV_SNIPPETS, B1_SNIPPETS (step d under SNIPPETS_RULE=dev-and-d), B1_PROBES, B1_COMMIT_ID (optional: if set it must equal the id in the commit folder's commit-id.txt,
+# which alone gives answer 90a's scope).
+# Exit codes: 0 clean; 10 check-step STOP (incl. step c's stops and a reference step with a non-passing test); 2 usage
+# or a refused input; 3 a folder that must not exist exists, or the archive failed; 4 check-step could not compare; 5
+# build failed twice; 6 run failure after its one 35c rerun, or a build that passed only at its 35c second build (a stop
+# to the owner either way); 87/88/90/91 as spec 4.7 (87 comes from wrap-v13.sh's watchdog). The folder's hashes.txt is
+# written by wrap-v13.sh after this script exits (spec 1.4: by the folder's last writer).
+set -euo pipefail
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=lib-v13.sh
+. "$HERE/lib-v13.sh"
+
+[ $# -eq 4 ] || die "usage: run-step-v13.sh <label> <step> <commit40> <out>"
+LABEL=$1; STEP=$2; COMMIT=$3; OUT=$4
+confine "$OUT" "<out>" || exit 2   # spec 1.2 item 10, before the first write
+L=$OUT/logs
+mkdir -p "$L"
+ST=$L/run-step.log
+note() { echo "$(utc) $*" >> "$ST"; }
+stopx() { local rc=$1; shift; note "END rc=$rc: $*"; echo "$*" >&2; exit "$rc"; }
+
+# ---- 1.2 item 1: the environment interface --------------------------------------------------------------------------
+[ -n "${B1_LIST_SHA256:-}" ] || stopx 91 "B1_LIST_SHA256 unset"
+[ -f "$V13_LIST" ] && [ "$(sha "$V13_LIST")" = "$B1_LIST_SHA256" ] || stopx 91 "the v13 list is not B1_LIST_SHA256"
+is_hex40 "$COMMIT" || stopx 2 "commit $COMMIT is not 40 hex"
+git -C "$REPO" cat-file -e "$COMMIT^{commit}" 2>/dev/null || stopx 2 "commit $COMMIT not in $REPO"
+case " $STEPS_ALL dev " in *" $STEP "*) ;; *) stopx 2 "unknown step $STEP" ;; esac
+[ -z "$(find "$OUT" -mindepth 1 -maxdepth 1 ! -name logs -print -quit)" ] || stopx 2 "$OUT is not empty"
+C35=${OUT}-35c
+[ ! -e "$C35" ] || stopx 3 "$C35 exists (a 35c folder of an earlier taking)"
+CD=$(dirname "$OUT")
+REFMODE=0
+if [ "$STEP" = dev ]; then PREVDIR=-   # a development check compares nothing here (devcheck/devcmp read it)
+elif [ -z "${A3_PREV:-}" ]; then
+  [ "$COMMIT" = "$REF_BASE" ] || stopx 2 "A3_PREV unset outside the reference run (the commit is not $REF_BASE)"
+  REFMODE=1; PREVDIR=-
+elif [ "$A3_PREV" = ref ]; then PREVDIR=$REF
+else
+  case "$A3_PREV" in /*) PREVDIR=$A3_PREV ;; *) PREVDIR=$S/$A3_PREV ;; esac
+  PREVDIR=$(realpath -m -- "$PREVDIR")
+  case "$PREVDIR" in "$(realpath -m -- "$S")"/*) ;; *) stopx 2 "A3_PREV $A3_PREV resolves outside $S" ;; esac
+  [ -d "$PREVDIR" ] || stopx 2 "A3_PREV folder $PREVDIR missing"
+fi
+[ -z "${A3_ALLOW:-}" ] || { [[ "$A3_ALLOW" == /* ]] && [ -f "$A3_ALLOW" ]; } || stopx 2 "A3_ALLOW must be an absolute path to a file"
+case "$SNIPPETS_RULE" in dev-and-d|dev-only) ;; *) stopx 2 "SNIPPETS_RULE=$SNIPPETS_RULE: dev-and-d or dev-only" ;; esac
+TREE=$BUILD/$LABEL
+[ "$STEP" != dev ] || { [[ "${B1_LABEL:-}" =~ ^c[0-9a-z]+-dev[1-9]$ ]] && [ "$LABEL" = "dev-$B1_LABEL" ]; } || stopx 2 "a development check needs B1_LABEL=c<id>-dev<k> and the label dev-<B1_LABEL>"
+{
+  echo "label=$LABEL step=$STEP commit=$COMMIT out=$OUT tree=$TREE reference-mode=$REFMODE"
+  for v in B1_LIST_SHA256 A3_PREV A3_PREV_LABEL A3_A_LABEL A3_ALLOW B1_LABEL B1_DEV_SNIPPETS B1_SNIPPETS B1_PROBES B1_COMMIT_ID; do echo "$v=${!v:-unset}"; done
+  [ -n "${A3_ALLOW:-}" ] && echo "A3_ALLOW sha256 $(sha "$A3_ALLOW")"
+  echo "PREV_RULE=$PREV_RULE B1PROBE_RULE=$B1PROBE_RULE SNIPPETS_RULE=$SNIPPETS_RULE WORK_BASE_RULE=$WORK_BASE_RULE MERGE_RULE=$MERGE_RULE CONSUMPTION_MIB=$CONSUMPTION_MIB STEPC_90A_COMMITS=$STEPC_90A_COMMITS"
+} > "$OUT/env.txt"
+note "start $LABEL $STEP $COMMIT"
+
+# ---- 1.2 item 5: the freeze re-read (before anything is written under BUILD) ----------------------------------------
+freeze_check() {
+  local e p b got rc=0
+  for e in "${FROZEN[@]}"; do
+    p=${e%%:*}; b=${e##*:}
+    got=$(git -C "$REPO" rev-parse -q --verify "$COMMIT:$p" 2>/dev/null || echo absent)
+    if [ "$got" = "$b" ]; then echo "frozen OK $p $b"
+    elif [ "$got" = absent ] && [ "$COMMIT" = "$REF_BASE" ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ]; then echo "frozen absent-at-reference $p (filed after $REF_BASE)"
+    else echo "frozen FAIL $p want $b found $got"; rc=1; fi
+  done
+  if git -C "$REPO" diff --quiet "$FREEZE_BASE" "$COMMIT" -- "$FREEZE_PATHSPEC"; then echo "frontend freeze OK (git diff --quiet $FREEZE_BASE $COMMIT -- $FREEZE_PATHSPEC)"
+  else echo "frontend freeze FAIL"; rc=1; fi
+  return $rc
+}
+freeze_check > "$OUT/freeze.txt" 2>&1 || stopx 91 "frozen blob or Frontend freeze changed (freeze.txt)"
+
+# ---- the commit's id (answer 90a's scope) from its folder's hashed commit-id.txt -----------------------------------
+CID=-
+if [ "$STEP" != dev ] && [ "$REFMODE" = 0 ]; then
+  f=$CD/$COMMIT_ID_FILE
+  [ -f "$f" ] || stopx 2 "$f missing (one line '<brief id> TAB <commit40>', written and cont-listed before the commit's first step)"
+  hc "$f" 2>/dev/null || stopx 91 "$f: HASHCHECK FAIL (not in the cont list at its sum)"
+  CID=$(awk -F'\t' 'NF==2{print $1}' "$f" | head -1); fc=$(awk -F'\t' 'NF==2{print $2}' "$f" | head -1)
+  [ "$(grep -c . "$f")" = 1 ] && [ -n "$CID" ] && [ "$fc" = "$COMMIT" ] || stopx 2 "$f does not name $COMMIT (it reads '$(head -1 "$f")')"
+  [ -z "${B1_COMMIT_ID:-}" ] || [ "$B1_COMMIT_ID" = "$CID" ] || stopx 2 "B1_COMMIT_ID=$B1_COMMIT_ID but $f names $CID"
+  echo "commit id $CID from $f ($(sha "$f"))" >> "$OUT/env.txt"
+fi
+
+# ---- the previous commit's folders: label map, commit and hashes (spec 2.2) ----------------------------------------
+verify_folder() { # verify_folder <dir> <commit40>: taken at that commit, and at its hashes
+  [ -f "$1/archive.txt" ] && [ "$(sed -n 's/^commit //p' "$1/archive.txt")" = "$2" ] || stopx 2 "$1 was not taken at $2 (archive.txt)"
+  (cd "$1" && sha256sum -c --quiet hashes.txt) > /dev/null 2>&1 || stopx 2 "$1/hashes.txt does not check"
+}
+MAPLAB() { awk -F'\t' -v s="$1" '$1==s{print $2}' "$PREVDIR/label-map.txt"; }
+if [ "$REFMODE" = 0 ] && [ "$STEP" != dev ]; then
+  PARENT=$(git -C "$REPO" rev-parse "$COMMIT^" 2>/dev/null || echo none)
+  if [ "$PREVDIR" = "$REF" ]; then
+    [ -n "$WORK_BASE" ] || stopx 2 "A3_PREV=ref, but WORK_BASE_RULE=$WORK_BASE_RULE: the work branch base is owner-reserved and not set (spec 0.3, 1.2 item 8); set it from the owner's answer, make a new v13 list and take the self-test again"
+    [ "$PARENT" = "$WORK_BASE" ] || stopx 2 "A3_PREV=ref, but $COMMIT's parent is $PARENT, not the work branch base $WORK_BASE ($WORK_BASE_RULE)"
+    PREVC=$REF_BASE
+  else
+    PREVC=$PARENT
+    [ -f "$PREVDIR/label-map.txt" ] && [ -f "$PREVDIR/label-map.sha256" ] || stopx 2 "$PREVDIR has no label map (the previous commit is not committed)"
+    sha256sum -c --quiet "$PREVDIR/label-map.sha256" > /dev/null 2>&1 || stopx 2 "$PREVDIR/label-map.sha256 does not check"
+    hc "$PREVDIR/label-map.txt" 2>/dev/null || stopx 91 "$PREVDIR/label-map.txt: HASHCHECK FAIL (not in the cont list at its sum)"
+    [ -z "${A3_PREV_LABEL:-}" ] || [ "$STEP" != c ] || [ "$A3_PREV_LABEL" = "$(MAPLAB c)" ] || stopx 2 "A3_PREV_LABEL=$A3_PREV_LABEL, but the label map gives c -> $(MAPLAB c)"
+    [ -z "${A3_A_LABEL:-}" ] || [ "$A3_A_LABEL" = "$(MAPLAB a)" ] || stopx 2 "A3_A_LABEL=$A3_A_LABEL, but the label map gives a -> $(MAPLAB a)"
+  fi
+  echo "parent $PARENT; previous folders taken at $PREVC" >> "$OUT/env.txt"
+fi
+# the previous commit's folder for a step (labels from its label map only, spec 2.2)
+step_prev_dir() { # step_prev_dir <step>: prints the folder, or - in reference mode
+  local s=$1 lab
+  [ "$REFMODE" = 0 ] || { echo -; return; }
+  if [ "$PREVDIR" = "$REF" ]; then echo "$REF/$s"; return; fi
+  lab=$(MAPLAB "$s")
+  [ -n "$lab" ] || stopx 2 "the label map in $PREVDIR has no row for $s"
+  echo "$PREVDIR/$lab"
+}
+if [ "$REFMODE" = 0 ] && [ "$STEP" != dev ]; then
+  base=$STEP
+  verify_folder "$REF/$base" "$REF_BASE"; verify_folder "$(step_prev_dir "$base")" "$PREVC"
+  if [ "$STEP" = b ]; then
+    verify_folder "$REF/a" "$REF_BASE"; verify_folder "$(step_prev_dir a)" "$PREVC"
+  fi
+fi
+
+# ---- A3_ALLOW: hashed before the commit's first gated step (spec 2.2), proved from cont-recorded.txt --------------
+if [ -n "${A3_ALLOW:-}" ]; then
+  hc "$A3_ALLOW" 2>/dev/null || stopx 91 "A3_ALLOW $A3_ALLOW: HASHCHECK FAIL"
+  first=$(awk -v cd="$CD/" '$2=="start" { for (i=3;i<=NF;i++) if (index($i, "out=" cd) == 1) { print $1; exit } }' "$LOGS/launch-events.log" 2>/dev/null || true)
+  first=${first:-$(utc)}
+  when=$(listed_by "$A3_ALLOW" "$first") || stopx 91 "A3_ALLOW $A3_ALLOW was not in a recorded cont list by the commit's first launch ($first)"
+  echo "A3_ALLOW listed by $when (cont-recorded), the commit's first launch $first" >> "$OUT/env.txt"
+fi
+
+# ---- 1.2 item 2: disk projection and the archive (spec 4.6, 4.8) ----------------------------------------------------
+case "$STEP" in a|b|e-*) [ ! -e "$SUITE" ] || stopx 3 "$SUITE exists" ;; esac   # before any work (prestart checks it too)
+AS=$(archsize_line "$REPO" "$COMMIT"); AMIB=${AS%% *}
+FB=$(free_mib "$HOME_FS")
+PLOW=$((FB - AMIB - CONSUMPTION_MIB - KEEP_MARGIN))
+echo "free-before=$FB archive=$AMIB projected-low=$PLOW" > "$L/disk-plan.txt"
+note "archsize $AS; free $FB; projected low $PLOW"
+[ "$PLOW" -ge "$FLOOR_LOW" ] || stopx 88 "projected low $PLOW under $FLOOR_LOW"
+[ "$FB" -ge $((FLOOR_ARCHIVE + AMIB)) ] || stopx 88 "free $FB under $FLOOR_ARCHIVE + $AMIB before the archive"
+[ ! -e "$TREE" ] || stopx 3 "$TREE exists"
+mkdir -p "$TREE"
+machine_record "$LABEL before" > "$L/machine-before.txt" 2>&1 || true
+git -C "$REPO" archive --format=tar "$COMMIT" | tar -xf - -C "$TREE" || stopx 3 "the archive failed"
+FA=$(free_mib "$HOME_FS")
+{
+  echo "commit $COMMIT"; echo "tree $(git -C "$REPO" rev-parse "$COMMIT^{tree}")"
+  echo "mode full (git archive of the whole commit, docs/ included)"; echo "made $(utc)"
+  echo "command git -C $REPO archive --format=tar $COMMIT | tar -xf - -C $TREE"
+  echo "archsize $AS (MiB files bytes)"; echo "du-mib $(du -sm "$TREE" | cut -f1)"
+  echo "free-before $FB free-after-archive $FA"
+} > "$OUT/archive.txt"
+[ "$FA" -ge "$FLOOR_ARCHIVE" ] || stopx 88 "free $FA under $FLOOR_ARCHIVE after the archive"
+case "$STEP" in a|b) # the manifest digest is unmoved (predeclared.md 3.5; spec 0.3)
+  m=$(sha "$TREE/$MANIFEST_PATH" 2>/dev/null || echo missing)
+  echo "manifest $MANIFEST_PATH sha256 $m (pinned $MANIFEST_SHA256)" >> "$OUT/archive.txt"
+  [ "$m" = "$MANIFEST_SHA256" ] || stopx 91 "$MANIFEST_PATH is $m, not $MANIFEST_SHA256" ;;
+esac
+
+# ---- 1.2 item 3: the suite (a, b, e) --------------------------------------------------------------------------------
+SUITE_ROOT=""
+case "$STEP" in a|b|e-*)
+  fs=$(free_mib "$SHM_FS")
+  [ "$fs" -ge "$SHM_SUITE_NEED_MIB" ] || stopx 90 "/dev/shm free $fs under $SHM_SUITE_NEED_MIB before extraction"
+  mkdir -p "$BUILD/.pin-$LABEL" "$SUITE"
+  git -C "$VM" cat-file blob "$VM_COMMIT:$TEST262_TAR_PATH" > "$BUILD/.pin-$LABEL/test262.tar.gz" || stopx 91 "the test262 tar blob cannot be read"
+  got=$(sha "$BUILD/.pin-$LABEL/test262.tar.gz")
+  { echo "expected $TEST262_TAR_SHA256"; echo "found $got"; } > "$OUT/suite.log"
+  [ "$got" = "$TEST262_TAR_SHA256" ] || stopx 91 "the test262 tar's sum is $got"
+  tar -xzf "$BUILD/.pin-$LABEL/test262.tar.gz" -C "$SUITE" || stopx 90 "the suite's extraction failed"
+  SUITE_ROOT=$SUITE/$TEST262_TOP; [ -d "$SUITE_ROOT/test" ] || SUITE_ROOT=$SUITE
+  echo "extracted to $SUITE_ROOT: $(find "$SUITE" -type f | wc -l) files, $(du -sm "$SUITE" | cut -f1) MiB" >> "$OUT/suite.log"
+  rm -f "$BUILD/.pin-$LABEL/test262.tar.gz" ;;
+esac
+
+if [ "${V13_SELFTEST_ACTIVE:-0}" = 1 ] && [ "${SELFTEST_STOP_AFTER_HEAD:-0}" = 1 ]; then
+  note "self-test: stopped after the common head"; machine_record "$LABEL after" > "$L/machine-after.txt" 2>&1 || true; exit 0
+fi
+
+# ---- dotnet, the clean environment, the build (1.2 item 4) ----------------------------------------------------------
+export PATH=$DOTNET_ROOT_DIR:$PATH DOTNET_ROOT=$DOTNET_ROOT_DIR DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+  MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
+export TMPDIR=$BUILD/.tmp-$LABEL; mkdir -p "$TMPDIR"
+clean() { # TZ=UTC, LANG, LANGUAGE, every LC_* and BROILER_* unset (run_probes.sh's clean(); the tool's refusal)
+  local u=() v
+  for v in $(compgen -e); do case $v in LANG|LANGUAGE|LC_*|BROILER_*) u+=(-u "$v") ;; esac; done
+  env ${u[@]+"${u[@]}"} TZ=UTC "$@"
+}
+DLL=$TREE/Broiler.JS/Broiler.JavaScript/bin/Release/$TFM/BroilerJS.dll
+build_list() { # the projects each step needs
+  case "$STEP" in
+    a) echo "TOOL" ;;
+    b) echo "TOOL AID Broiler.JS/Broiler.JavaScript.Compiler.Tests Broiler.JS/Broiler.JavaScript.Integration.Tests Broiler.JS/Broiler.JavaScript.Modules.Tests Broiler.JS/Broiler.JavaScript.Portable.Tests" ;;
+    c) echo "Broiler.JS/Broiler.JavaScript.Compiler.Tests Broiler.JS/Broiler.JavaScript.Parser.Tests Broiler.JS/Broiler.JavaScript.Integration.Tests" ;;
+    d) echo "Broiler.JS/Broiler.JavaScript.Vectors.Tests Broiler.JS/Broiler.JavaScript" ;;
+    e-*|dev) echo "Broiler.JS/Broiler.JavaScript" ;;
+  esac
+}
+build_once() { # build_once <log>
+  local p rc=0
+  for p in $(build_list); do
+    case "$p" in
+      TOOL) (cd "$TREE" && dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj) >> "$1" 2>&1 || rc=1 ;;
+      AID) (cd "$TREE" && dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" "$TREE/.partc/codes-aid/codes-aid.csproj") >> "$1" 2>&1 || rc=1 ;;
+      *) (cd "$TREE" && dotnet build "$p" -c Release -nologo --disable-build-servers) >> "$1" 2>&1 || rc=1 ;;
+    esac
+  done
+  return $rc
+}
+# part C's pinned tools: classify_c.py and codes-aid/ from PARTC_COMMIT (filed there; not the commit's own copy)
+if [ "$STEP" = b ]; then
+  mkdir -p "$TREE/.partc"
+  git -C "$REPO" show "$PARTC_COMMIT:docs/evidence/sjl-15-001/tools/part-c/classify_c.py" > "$TREE/.partc/classify_c.py"
+  [ "$(sha "$TREE/.partc/classify_c.py")" = "$CLASSIFY_SHA256" ] || stopx 91 "classify_c.py at $PARTC_COMMIT is not $CLASSIFY_SHA256"
+  git -C "$REPO" archive --format=tar "$PARTC_COMMIT" docs/evidence/sjl-15-001/tools/part-c/codes-aid | tar -xf - -C "$TREE/.partc" --strip-components=5
+  git -C "$REPO" show "$PARTC_COMMIT:$REV_PASS_ABSENT_PATH" > "$TREE/.partc/rev-pass-absent.md"
+  [ "$(sha "$TREE/.partc/rev-pass-absent.md")" = "$REV_PASS_ABSENT_SHA256" ] || stopx 91 "41c's dated file is not $REV_PASS_ABSENT_SHA256"
+fi
+note "build"
+BUILD35C=0
+if ! build_once "$L/build.out.txt"; then
+  note "build failed: answer 35c, built once more in the same tree"
+  if ! build_once "$L/build-rerun.out.txt"; then stopx 5 "the build failed twice (35c)"; fi
+  BLOG=$L/build-rerun.out.txt; BUILD35C=1
+else BLOG=$L/build.out.txt; fi
+grep -E 'warning [A-Z]+[0-9]+' "$BLOG" | sed "s|$TREE/||g; s/^ *//" | LC_ALL=C sort -u > "$OUT/build-warnings.txt" || true
+gzip -9n -c "$BLOG" > "$OUT/build.log.gz"
+
+# ---- the steps' own runs ---------------------------------------------------------------------------------------------
+# Each run_<step> <out folder> returns 0 for an answer (the tool's by-design exit), 1 for a run failure.
+TOOL=$TREE/.art/bin/parse-corpus/release/parse-corpus.dll
+AIDDLL=$TREE/.art/bin/codes-aid/release/codes-aid.dll
+test_proj() { # test_proj <out> <project dir> [filter]: trx into <out>/trx/<project>.trx; rc 0/1 is an answer
+  local o=$1 p=$2 f=${3:-} n rc=0
+  n=$(basename "$p"); mkdir -p "$o/trx"
+  if [ -n "$f" ]; then (cd "$TREE" && dotnet test "$p" -c Release --no-build --nologo --filter "$f" --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?
+  else (cd "$TREE" && dotnet test "$p" -c Release --no-build --nologo --results-directory "$o/trx" --logger "trx;LogFileName=$n.trx") > "$o/test-$n.out.txt" 2>&1 || rc=$?; fi
+  echo "$n rc=$rc" >> "$o/tests.rc"
+  [ -f "$o/trx/$n.trx" ] && { [ "$rc" = 0 ] || [ "$rc" = 1 ]; }
+}
+run_a() {
+  local o=$1
+  (cd "$TREE" && clean dotnet "$TOOL" --manifest "$MANIFEST_PATH" --test262 "$SUITE_ROOT" --out "$o/parse-corpus-c.tsv.gz") > "$o/a.tool.txt" 2>&1 || return 1
+  if [ "$REFMODE" = 0 ]; then # PR-155-25's cross-check, written beside, deciding nothing
+    (cd "$TREE" && python3 -I scripts/compliance/compare_parse_corpus.py acceptance --base "$REF/a/parse-corpus-c.tsv.gz" --after "$o/parse-corpus-c.tsv.gz" \
+      --manifest "$MANIFEST_PATH" --output "$o/acceptance-vs-ref.json") > "$o/acceptance-vs-ref.txt" 2>&1 || echo "rc=$? (a cross-check; decides nothing)" >> "$o/acceptance-vs-ref.txt"
+  fi
+}
+records_root() { # records_root <commit> <dir>: the base commit's records classify_c.py reads
+  local c=$1 d=$2 p
+  for p in docs/evidence/sjl-15-001/corrections/corrections.tsv docs/evidence/sjl-15-001/corrections/class-e.tsv \
+           docs/evidence/sjl-15-001/corrections/class-t.tsv Broiler.ECMAScript/docs/frontend/stages.tsv; do
+    mkdir -p "$d/$(dirname "$p")"; git -C "$REPO" show "$c:$p" > "$d/$p" || return 1
+  done
+}
+classify() { # classify <records> <base c> <base d1> <out dir> <codes file>: classify_c.py once
+  (cd "$TREE" && python3 -I "$TREE/.partc/classify_c.py" "$1" "$MANIFEST_PATH" "$2" "$A/parse-corpus-c.tsv.gz" \
+     "$3" "$o/parse-corpus-d1.tsv.gz" "$4" --codes "$5" --rev-pass-absent "$TREE/.partc/rev-pass-absent.md" "$REV_PASS_ABSENT_SHA256") > "$4.txt" 2>&1
+}
+run_b() {
+  local o=$1 pa pb pc ids grp
+  (cd "$TREE" && clean dotnet "$TOOL" --dump --order manifest --manifest "$MANIFEST_PATH" --test262 "$SUITE_ROOT" --out "$o/parse-corpus-d1.tsv.gz") > "$o/b.dump.txt" 2>&1 || return 1
+  # the closure-sensitive classes (closure-suites.txt, blob-checked by the freeze) and PR-155-15's class, by project
+  grp=$(awk -F'\t' '!/^#/ && NF>=2 {split($1,a,"/"); print a[1] "\t" $2}' "$TREE/docs/evidence/sjl-15-001/inputs/closure-suites.txt"
+        printf 'Broiler.JavaScript.Integration.Tests\tBroiler.JavaScript.Integration.Tests.DirectEvalStrictnessAndHeritageTests\n')
+  for pc in $(echo "$grp" | cut -f1 | LC_ALL=C sort -u); do
+    f=$(echo "$grp" | awk -F'\t' -v p="$pc" '$1==p{printf "%sFullyQualifiedName~%s.", (n++?"|":""), $2}')
+    test_proj "$o" "Broiler.JS/$pc" "$f" || return 1
+  done
+  [ "$REFMODE" = 0 ] || return 0
+  A=$CD/a
+  [ -f "$A/parse-corpus-c.tsv.gz" ] && (cd "$A" && sha256sum -c --quiet hashes.txt) || { echo "this commit's step a ($A) is missing or not at its hashes"; return 1; }
+  [ "$(sed -n 's/^commit //p' "$A/archive.txt")" = "$COMMIT" ] || { echo "this commit's step a ($A) was not taken at $COMMIT"; return 1; }
+  ids=$o/codes-ids.tsv
+  python3 -I -c '
+import gzip, sys
+seen = []
+for line in gzip.open(sys.argv[1], "rt", encoding="utf-8"):
+    f = line.rstrip("\n").split("\t")
+    if line.startswith("#") or len(f) < 6 or f[0] == "id":
+        continue
+    if f[3] == "refused" and (f[0], f[1]) not in seen:
+        seen.append((f[0], f[1]))
+for i, v in seen:
+    print(i + "\t" + v)
+' "$A/parse-corpus-c.tsv.gz" > "$ids" || return 1
+  (cd "$TREE" && clean dotnet "$AIDDLL" "$TREE" "$MANIFEST_PATH" "$SUITE_ROOT" "$ids" "$o/codes-K.tsv" "$o/codes-P.tsv") > "$o/codes-aid.txt" 2>&1 || return 1
+  # Each entry read by its own request's codes (the aid's K and P requests differ for a module, codes-aid/Program.cs
+  # header): classify-ref with codes-P gives the P and dump rows, classify-ref-k with codes-K gives the K rows.
+  records_root "$REF_BASE" "$TREE/.records-ref" || return 1
+  classify "$TREE/.records-ref" "$REF/a/parse-corpus-c.tsv.gz" "$REF/b/parse-corpus-d1.tsv.gz" "$o/classify-ref" "$o/codes-P.tsv" || return 1
+  classify "$TREE/.records-ref" "$REF/a/parse-corpus-c.tsv.gz" "$REF/b/parse-corpus-d1.tsv.gz" "$o/classify-ref-k" "$o/codes-K.tsv" || return 1
+  if [ "$PREVDIR" != "$REF" ]; then
+    pa=$(step_prev_dir a); pb=$(step_prev_dir b)
+    records_root "$PREVC" "$TREE/.records-prev" || return 1
+    classify "$TREE/.records-prev" "$pa/parse-corpus-c.tsv.gz" "$pb/parse-corpus-d1.tsv.gz" "$o/classify-prev" "$o/codes-P.tsv" || return 1
+    classify "$TREE/.records-prev" "$pa/parse-corpus-c.tsv.gz" "$pb/parse-corpus-d1.tsv.gz" "$o/classify-prev-k" "$o/codes-K.tsv" || return 1
+  fi
+}
+run_c() {
+  local o=$1 p
+  for p in Broiler.JS/Broiler.JavaScript.Compiler.Tests Broiler.JS/Broiler.JavaScript.Parser.Tests Broiler.JS/Broiler.JavaScript.Integration.Tests; do
+    test_proj "$o" "$p" || return 1
+  done
+  python3 -I "$HERE/check-step-v13.py" timing --dir "$o" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN"
+}
+run_b1_probes() { # run_b1_probes <out folder>: B1_PROBES through run_probes.sh with PROGRAM= (89a's new probes)
+  local o=$1 st=$TREE/.b1probes
+  mkdir -p "$st"
+  cp "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" "$TREE/docs/evidence/sjl-15-001/probes/prelude.js" "$TREE/docs/evidence/sjl-15-001/probes/epilogue.js" "$st/" || return 1
+  cp "$B1_PROBES/probes-b1.js" "$st/probes-b1.js" || return 1
+  { printf 'id\texpected\n'; awk -F'\t' '!/^#/ && $1!="id" && NF>=2 {print $1 "\t" $2}' "$B1_PROBES/expected.tsv"; } > "$st/probes.tsv"
+  PROGRAM=probes-b1.js PROBE_SECONDS=$PROBE_SECONDS bash "$st/run_probes.sh" js "$DLL" "$o/probes-b1" > "$o/probes-b1.run.txt" 2>&1 || return 1
+  python3 -I -c '
+import sys
+ans = dict(l.rstrip("\n").split("\t", 1) for l in open(sys.argv[1], encoding="utf-8") if "\t" in l)
+print("# folder " + sys.argv[3])
+print("id\tanswer\texpected\tread")
+m = 0
+for l in open(sys.argv[2], encoding="utf-8"):
+    f = l.rstrip("\n").split("\t")
+    if l.startswith("#") or f[0] == "id" or len(f) < 2:
+        continue
+    a = ans.get(f[0], "NO ANSWER")
+    r = "MATCH" if a == f[1] else "DIFF"
+    m += r == "MATCH"
+    print("\t".join([f[0], a, f[1], r]))
+print("# MATCH %d" % m)
+' "$o/probes-b1/answers.tsv" "$B1_PROBES/expected.tsv" "$st" > "$o/probes-b1.txt"
+}
+rb4_first_held() { grep -m1 -E '^[0-9TZ:-]+ lock ref-[^ ]+ HELD$' "$LOGS/gate.log" 2>/dev/null | cut -d' ' -f1 || true; }
+manifest_names() { # manifest_names <folder>: the relative paths its MANIFEST.sha256 lists
+  sed -E 's/^[0-9a-f]{64}  \*?//; s|^\./||' "$1/MANIFEST.sha256"
+}
+before_rb4() { # before_rb4 <folder> <what>: its MANIFEST.sha256 checks and was in a recorded cont list by RB-4's first HELD (89a)
+  local d=$1 what=$2 first when
+  [ -f "$d/MANIFEST.sha256" ] || stopx 91 "$what: $d/MANIFEST.sha256 missing (89a)"
+  (cd "$d" && sha256sum -c --quiet MANIFEST.sha256) > /dev/null 2>&1 || stopx 91 "$what: the manifest check failed"
+  first=$(rb4_first_held)
+  [ -n "$first" ] || stopx 91 "$what: no RB-4 'lock ref-* HELD' line in $LOGS/gate.log"
+  when=$(listed_by "$d/MANIFEST.sha256" "$first") || stopx 91 "$what: $d/MANIFEST.sha256 was not in a recorded cont list by RB-4's first HELD $first (89a: written and hashed before any run)"
+  echo "$what $d manifest $(sha "$d/MANIFEST.sha256") in the cont list recorded at $when, by RB-4's first HELD $first" >> "$OUT/env.txt"
+}
+b1_probes_check() { # 89a; 12-04b item 4 (dynamic functions measured by the B-1 probes)
+  [ -n "${B1_PROBES:-}" ] || stopx 91 "B1_PROBES is required at step $STEP (89a)"
+  before_rb4 "$B1_PROBES" B1_PROBES
+  manifest_names "$B1_PROBES" | grep -qx 'probes-b1.js' && manifest_names "$B1_PROBES" | grep -qx 'expected.tsv' || stopx 91 "B1_PROBES manifest does not list probes-b1.js and expected.tsv"
+  local nd; nd=$(awk -F'\t' -v p="$DYNFN_PREFIX" '!/^#/ && $1!="id" && index($1, p)==1' "$B1_PROBES/expected.tsv" | grep -c . || true)
+  [ "$nd" -ge 1 ] || stopx 91 "B1_PROBES has no probe of SharedSyntaxBridge.CheckDynamicFunction (id prefix $DYNFN_PREFIX; 12-04b item 4): the check would be left unmeasured (conditional NEXT_Q, dynamic functions)"
+  echo "B1_PROBES dynamic-function probes: $nd" >> "$OUT/env.txt"
+}
+run_d() {
+  local o=$1 u=() v rc=0
+  for v in $(compgen -e); do case $v in LANG|LANGUAGE|LC_*|BROILER_*) u+=(-u "$v") ;; esac; done
+  mkdir -p "$o/trx"
+  (cd "$TREE" && env ${u[@]+"${u[@]}"} TZ=UTC BROILER_VECTORS_REPORT="$o/engine-vectors.tsv" dotnet test Broiler.JS/Broiler.JavaScript.Vectors.Tests -c Release --no-build --nologo \
+     --filter Category=EngineCorpus --results-directory "$o/trx" --logger "trx;LogFileName=vectors.trx") > "$o/vectors.out.txt" 2>&1 || rc=$?
+  echo "vectors rc=$rc (the report decides; a missing or incomplete report is a run failure)" >> "$o/tests.rc"
+  mv "$o/trx" "$o/vectors-trx" || return 1
+  [ -f "$o/engine-vectors.tsv" ] || return 1
+  PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
+  run_b1_probes "$o" || return 1
+  # SNIPPETS_RULE=dev-and-d (the strict default, 89a's sentence): the snippet set also runs at step d, compared as rows
+  [ "$SNIPPETS_RULE" != dev-and-d ] || run_snippets "$B1_SNIPPETS" "$o"
+}
+run_e() {
+  local o=$1 sub rc=0
+  case "$STEP" in e-eval-neg*) sub=$E_SUBSET_eval ;; e-annexb-neg*) sub=$E_SUBSET_annexb ;; e-class-neg*) sub=$E_SUBSET_class ;; esac
+  (cd "$TREE" && clean python3 -I scripts/compliance/run_test262.py --all-script-host-verifiable --subset "$sub" --include-negative \
+     --suite-ref "$TEST262_REF" --suite-root "$SUITE_ROOT" --broiler-dll "$DLL" --minifier terser --terser-module "$TERSER_DIR/node_modules/terser" \
+     --output "$o/test262.json" --no-summary-stdout) > "$o/run_test262.out.txt" 2>&1 || rc=$?
+  echo "run_test262 rc=$rc (0 all passed, 1 failures among the verdicts; anything else a runner failure)" > "$o/run_test262.rc"
+  [ "$rc" = 0 ] || [ "$rc" = 1 ]
+}
+snippets_check() { # snippets_check <folder> <what>: 89a's "hashed before any run"; only the files its manifest names
+  local d=$1 what=$2 rel
+  before_rb4 "$d" "$what"   # 89a: "new B-1 probes and snippets written and hashed before any run"
+  for rel in $(cd "$d" && find . -maxdepth 1 -type f -name '*.js' | sed 's|^\./||' | LC_ALL=C sort); do
+    manifest_names "$d" | grep -qxF -- "$rel" || stopx 91 "$what holds $rel, which its manifest does not list"
+  done
+}
+run_snippets() { # run_snippets <folder> <out folder>: each .js its manifest names, <out>/snippets/<name>.out.txt
+  local d=$1 o=$2 n rel
+  mkdir -p "$o/snippets"
+  for rel in $(manifest_names "$d" | grep -E '^[^/]+\.js$' | LC_ALL=C sort); do
+    n=$(basename "$rel" .js); cp "$d/$rel" "$TREE/.snip-$n.js"
+    (cd "$TREE" && clean timeout "$SNIPPET_SECONDS" dotnet "$DLL" --script-host ".snip-$n.js" > "$o/snippets/$n.out.txt" 2>&1; echo "# exit=$?" >> "$o/snippets/$n.out.txt") || true
+  done
+}
+run_dev() {
+  local o=$1
+  [ -n "${B1_DEV_SNIPPETS:-}" ] || stopx 91 "B1_DEV_SNIPPETS with a MANIFEST.sha256 is required"
+  snippets_check "$B1_DEV_SNIPPETS" B1_DEV_SNIPPETS
+  run_snippets "$B1_DEV_SNIPPETS" "$o"
+  PROBE_SECONDS=$PROBE_SECONDS bash "$TREE/docs/evidence/sjl-15-001/probes/run_probes.sh" js "$DLL" "$o/probes-bundle" > "$o/probes-bundle.run.txt" 2>&1 || return 1
+  if [ -n "${B1_PROBES:-}" ]; then before_rb4 "$B1_PROBES" B1_PROBES; run_b1_probes "$o" || return 1; fi
+}
+kind=$STEP; case "$STEP" in e-*) kind=e ;; esac
+[ "$kind" != d ] || b1_probes_check
+if [ "$kind" = d ] && [ "$SNIPPETS_RULE" = dev-and-d ]; then
+  [ -n "${B1_SNIPPETS:-}" ] || stopx 91 "B1_SNIPPETS is required at step d under SNIPPETS_RULE=dev-and-d (89a's snippets; the owner-reserved reading is not decided)"
+  snippets_check "$B1_SNIPPETS" B1_SNIPPETS
+fi
+if [ "$kind" = e ]; then
+  [ -f "$TERSER_DIGEST_FILE" ] && grep -qE '^[0-9a-f]{64}$' "$TERSER_DIGEST_FILE" || stopx 91 "Terser's tree digest is not recorded (N-9)"
+  [ "$( cd "$TERSER_DIR" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)" = "$(cat "$TERSER_DIGEST_FILE")" ] || stopx 91 "Terser's tree is not at its digest"
+fi
+
+check() { # check <step label> <folder> [extra args]: rows, comparison, check-step.txt; returns check-step's rc
+  local s=$1 o=$2; shift 2
+  local base=${s%-35c} refd prevd args=()
+  refd=$REF/$base; prevd=$(step_prev_dir "$base")
+  args=(--step "$s" --dir "$o" --admit "$ADMIT" --allow "${A3_ALLOW:--}" --prev-rule "$PREV_RULE" --b1probe-rule "$B1PROBE_RULE" --snippets-rule "$SNIPPETS_RULE"
+        --norm "<OUT>=$o" --norm "<TREE>=$TREE" --norm "<BUILD>=$BUILD" --norm "<SUITE>=$SUITE")
+  if [ "$REFMODE" = 1 ]; then args+=(--reference)
+  else args+=(--ref "$refd" --prev "$prevd"); [ "$PREVDIR" != "$REF" ] || args+=(--prev-is-ref); fi
+  local rc=0
+  python3 -I "$HERE/check-step-v13.py" check "${args[@]}" "$@" >> "$ST" 2>&1 || rc=$?
+  return $rc
+}
+finish() { # finish <rc>: the machine record; wrap-v13.sh writes the folder's hashes.txt after this script exits
+  machine_record "$LABEL after" > "$L/machine-after.txt" 2>&1 || true
+  note "END rc=$1"; exit "$1"
+}
+seal35() { cp "$OUT/archive.txt" "$C35/archive.txt"; hash_folder "$C35"; }   # the rerun's folder: same tree, same commit
+rerun35c() { # rerun35c <reason>: the one 35c rerun on the same binaries into <out>-35c, then a stop (rc 6)
+  note "RUN FAILURE at $STEP: $1; answer 35c, one rerun on the same binaries into $C35"
+  mkdir -p "$C35"
+  local r=0
+  "run_$kind" "$C35" || r=$?
+  [ "$r" != 0 ] || check "$STEP-35c" "$C35" || true
+  echo "35c rerun of $STEP: first taking failed ($1), rerun returned $r; a stop to the owner" > "$C35/35c.txt"
+  seal35
+  echo "RUNFAILURE $STEP: $1; 35c rerun in $C35 (rerun rc $r); stop to the owner" >> "$OUT/check-step.txt"
+  [ -f "$OUT/check-step.rc" ] || echo 20 > "$OUT/check-step.rc"
+  finish 6
+}
+rerun_tests() { # rerun_tests <stops file> <key prefix fields>: the failing tests once more, same binaries, into C35
+  local stops=$1 skip=$2 k p t projs=() filter=""
+  while IFS= read -r k; do
+    [ -n "$k" ] || continue
+    p=$(echo "$k" | cut -d'|' -f$((skip + 1))); t=$(echo "$k" | cut -d'|' -f$((skip + 2))-); t=${t%%(*}
+    case " ${projs[*]:-} " in *" Broiler.JS/$p "*) ;; *) projs+=("Broiler.JS/$p") ;; esac
+    filter="$filter${filter:+|}FullyQualifiedName=$t"
+  done < <(cut -f1 "$stops" | LC_ALL=C sort -u)
+  note "rerun on the same binaries into $C35 ($filter)"
+  for p in ${projs[@]+"${projs[@]}"}; do test_proj "$C35" "$p" "$filter" || note "35c rerun: $p gave no complete trx"; done
+}
+
+# ---- run, check, the 35c paths ---------------------------------------------------------------------------------------
+note "run $STEP"
+r=0; "run_$kind" "$OUT" || r=$?
+[ "$r" = 0 ] || rerun35c "the run returned $r"
+if [ "$STEP" = dev ]; then
+  { echo "DEV $B1_LABEL outputs written; read by devcheck-v13.py and devcmp-v13.py"; echo "SUMMARY dev stop=0 note=0 rows=0 rc=0"; } > "$OUT/check-step.txt"
+  echo 0 > "$OUT/check-step.rc"
+  if [ "$BUILD35C" = 1 ]; then echo "BUILD-35C the first build failed, the second build in the same tree passed; brought to the owner before the reading (35c)" >> "$OUT/check-step.txt"; finish 6; fi
+  finish 0
+fi
+crc=0
+case "$kind" in
+  b) xa=(); [ "$REFMODE" = 1 ] || { xa+=(--classify-ref "$OUT/classify-ref" --classify-ref-k "$OUT/classify-ref-k")
+       [ "$PREVDIR" = "$REF" ] || xa+=(--classify-prev "$OUT/classify-prev" --classify-prev-k "$OUT/classify-prev-k"); }
+     check "$STEP" "$OUT" ${xa[@]+"${xa[@]}"} || crc=$? ;;
+  *) check "$STEP" "$OUT" || crc=$? ;;
+esac
+[ "$crc" != 20 ] || rerun35c "check-step found the outputs incomplete"
+[ "$crc" = 0 ] || [ "$crc" = 10 ] || { note "check-step rc $crc: it could not compare"; finish 4; }
+if [ "$BUILD35C" = 1 ]; then # 35c (PR-W2-16): "a failing build is kept, rerun once ..., recorded and brought to the owner"
+  echo "BUILD-35C the first build failed, the second build in the same tree passed; check-step rc $crc; brought to the owner before judgement (35c)" >> "$OUT/check-step.txt"
+  finish 6
+fi
+
+# ---- the reference (RB-4): a test that does not pass at the reference is not taken silently (spec 3; 88a, 35c) ------
+if [ "$REFMODE" = 1 ]; then
+  if [ "$crc" = 10 ] && { [ "$kind" = b ] || [ "$kind" = c ]; }; then
+    mkdir -p "$C35"
+    skip=1; [ "$kind" = b ] && skip=2
+    rerun_tests "$OUT/check-stops.tsv" "$skip"
+    [ "$kind" != c ] || python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
+    c2=0; check "$STEP-35c" "$C35" --rerun-keys-only --overlay-base "$OUT" --expect-keys "$OUT/check-stops.tsv" || c2=$?
+    echo "REFERENCE-35C $STEP: a test does not pass at the reference; rerun once on the same binaries into $C35 (rerun check rc $c2); RB-4 stops to the owner (conditional NEXT_Q, reference step $STEP)" >> "$OUT/check-step.txt"
+    seal35; finish 10
+  fi
+  finish "$crc"
+fi
+if [ "$kind" != c ] || [ "$crc" = 0 ]; then finish "$crc"; fi
+
+# ---- step c's timing rule (spec 2.5; answer 90a; 35c) ----------------------------------------------------------------
+TKEY="c|$TIMING_PROJECT|$TIMING_FQN"
+cls=$(python3 -I "$HERE/check-step-v13.py" stepc-class --stops "$OUT/check-stops.tsv" --timing-key "$TKEY")
+mkdir -p "$C35"
+note "step c: $cls"
+rerun_tests "$OUT/check-stops.tsv" 1
+python3 -I "$HERE/check-step-v13.py" timing --dir "$C35" --project "$TIMING_PROJECT" --fqn "$TIMING_FQN" || true
+# the rerun's rows overlaid on the first taking's: c-35c/rows.tsv is the whole population with the rerun's answers
+# (what the label map's c -> c-35c hands the next commit), c-35c/rerun-rows.tsv the rerun alone; every stopped key
+# must be answered by the rerun, else rc 20 (a run failure of the rerun)
+c2=0; check c-35c "$C35" --rerun-keys-only --overlay-base "$OUT" --expect-keys "$OUT/check-stops.tsv" || c2=$?
+first=$(sed -n 's/^times wide=.* wideMs=\([0-9]*\) baselineMs=\([0-9]*\) .* ratio=\([0-9.]*\)$/\3 (\1\/\2)/p' "$OUT/timing.txt" | head -1)
+second=$(sed -n 's/^timing .* outcome=\([A-Za-z]*\) duration=\(.*\)$/\1 \2/p' "$C35/timing.txt" | head -1)
+dur=${second#* }
+act=$(stepc_decide "$cls" "$c2" "$CID")
+case "$act" in
+  continue-90a)
+    grep -q "^timing .* outcome=Passed " "$C35/timing.txt" || { act=stop-rerun-incomplete; }
+    ;;
+esac
+case "$act" in
+  continue-90a)
+    line="STEPC fail-then-pass first=${first:-?} rerun=passed ($dur)"
+    echo "$line" >> "$OUT/check-step.txt"; echo "fail-then-pass-90a c -> c-35c" > "$OUT/STEPC.txt"
+    echo "$line (answer 90a, commit $CID; label map c -> c-35c)" > "$C35/STEPC.txt"; seal35
+    note "$line: the stage continues (90a)"; finish 0 ;;
+  stop-outside-90a)
+    line="STEPC fail-then-pass first=${first:-?} rerun=passed ($dur) outside 90a's scope (commit $CID): the 35c/73a stop" ;;
+  stop-both-failed)
+    line="STEPC both-failed first=${first:-?} rerun=$(sed -n 's/^times wide=.* wideMs=\([0-9]*\) baselineMs=\([0-9]*\) .* ratio=\([0-9.]*\)$/\3 (\1\/\2)/p' "$C35/timing.txt" | head -1) ($dur): a stop to the owner at NEXT_Q" ;;
+  stop-rerun-incomplete)
+    line="STEPC rerun-incomplete: the 35c rerun gave no passing answer for every stopped test (rerun check rc=$c2); a run failure, a stop to the owner"
+    echo "$line" >> "$OUT/check-step.txt"; echo "$line" > "$C35/STEPC.txt"; echo "stop" > "$OUT/STEPC.txt"; seal35
+    note "$line"; finish 6 ;;
+  *)
+    line="STEPC other-failure: rerun once on the same binaries (35c), rerun check rc=$c2; a stop to the owner" ;;
+esac
+echo "$line" >> "$OUT/check-step.txt"; echo "$line" > "$C35/STEPC.txt"; echo "stop" > "$OUT/STEPC.txt"; seal35
+note "$line"; finish 10

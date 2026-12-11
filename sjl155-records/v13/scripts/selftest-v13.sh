@@ -1,0 +1,1010 @@
+#!/usr/bin/env bash
+# selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-18; answer 87a)
+# Exercises every v13 script on synthetic inputs and a throwaway git repository it creates under
+# $V13/selftest/run-<UTC>-<pid>/, with its own lock, gate.log, v13 list, cont list and fake df, loadavg and process
+# sources (V13_SELFTEST=1: config-v13.sh rebases every path under that folder). It never touches the real $REPO, $WT,
+# $VM, $LOGS, running-stages.txt, $BUILD, $SUITE or the real lock, runs no dotnet, no build, no run_test262.py, and
+# uses no network. Every check states its expected result; the transcript is <run>/selftest-v13.out, copied to
+# $V13/selftest/selftest-v13.out at the end. rc 0 only if every check passes.
+# Before anything: it refuses (rc 2) while a real gated run may be on: the real gated.txt not "none", the real
+# gate.lock held (flock -n, released at once), or a real live() hit. It needs B1_LIST_SHA256 = the sha256 of the real
+# $V13/scripts-sha256-v13.txt, whose entries must check and name exactly the files of scripts/: the transcript's
+# SELFTEST-LIST lines (start and end) tie its pass to that list (87a). Section 16 runs run-step-v13.sh to its end under
+# wrap-v13.sh with a fake dotnet (fixture trx files), so the hashing after wrap, step c's timing rule (90a, the
+# overlaid c-35c, the next commit against it), the reference's 35c and the build's 35c are taken end to end; section
+# 18 takes steps a, b and e to their end the same way (the fake dotnet emulates the parse-corpus tool and the codes
+# aid; the fixture repository carries fake classify_c.py, compare_parse_corpus.py and run_test262.py) and runs
+# check-ref-v13.py facts on fixtures. Section 17 checks the output confinement; section 14 the backup's hygiene on real
+# inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
+# path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
+# EXIT/INT/TERM trap removes section 14's copies of the exact trailers and section 17's probe path (a sibling of
+# $V13/selftest, written only if a confinement refusal fails) on any exit, a kill or a timeout included.
+#   --read-merged-lists  also runs mk-admit-v13.py against the real Broiler.JS object store, read-only (git show), and
+#                        writes the admission table under the run folder (not part of section 7; off by default)
+set -euo pipefail
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+V13DIR=$(dirname "$HERE")
+READ_LISTS=0
+for a in "$@"; do case "$a" in --read-merged-lists) READ_LISTS=1 ;; *) echo "unknown option $a" >&2; exit 2 ;; esac; done
+# no self-test beside a real gated run (its fake processes and launch-shaped argv would be seen by a real gate)
+REAL_LOGS=$(dirname "$V13DIR")/b1/logs-v13
+REAL_TRAILERS=$(dirname "$V13DIR")/b1/notes/trailers.txt   # the session's; copied (never printed) for section 14e
+case "$(cat "$REAL_LOGS/gated.txt" 2>/dev/null || echo none)" in none*) ;; *) echo "selftest: refused, the real gated.txt is not none" >&2; exit 2 ;; esac
+if [ -e "$REAL_LOGS/gate.lock" ]; then
+  ( flock -n 7 || exit 1 ) 7>>"$REAL_LOGS/gate.lock" || { echo "selftest: refused, the real gate lock is held" >&2; exit 2; }
+fi
+if ! python3 -I "$HERE/procs-v13.py" live --root-pid $$ --scripts "$HERE" --proc /proc > /dev/null; then echo "selftest: refused, a real live() hit" >&2; exit 2; fi
+# the real v13 list this self-test is a pass for (87a)
+REAL_LIST=$V13DIR/scripts-sha256-v13.txt
+REAL_B1=${B1_LIST_SHA256:-}
+[ -f "$REAL_LIST" ] && [ -n "$REAL_B1" ] && [ "$(sha256sum "$REAL_LIST" | cut -d' ' -f1)" = "$REAL_B1" ] || { echo "selftest: refused, B1_LIST_SHA256 must be the sha256 of $REAL_LIST" >&2; exit 2; }
+list_check() { # the real list's entries check and name exactly the files of scripts/
+  sha256sum -c --quiet "$REAL_LIST" > /dev/null 2>&1 || return 1
+  [ "$(sed -E 's/^[0-9a-f]{64}  \*?//' "$REAL_LIST" | LC_ALL=C sort)" = "$(for f in "$HERE"/*; do [ -f "$f" ] && echo "$f"; done | LC_ALL=C sort)" ]
+}
+list_check || { echo "selftest: refused, $REAL_LIST does not check or does not name exactly the files of $HERE" >&2; exit 2; }
+ROOT=$V13DIR/selftest/run-$(date -u +%Y%m%dT%H%M%SZ)-$$
+mkdir -p "$ROOT"
+ROOT=$(cd "$ROOT" && pwd -P)
+exec 3>&1 > "$ROOT/selftest-v13.out" 2>&1
+export GIT_AUTHOR_NAME=selftest GIT_AUTHOR_EMAIL=selftest@example.invalid GIT_COMMITTER_NAME=selftest GIT_COMMITTER_EMAIL=selftest@example.invalid
+export GIT_CONFIG_NOSYSTEM=1
+echo "# selftest-v13.sh at $(date -u +%FT%TZ), root $ROOT, scripts $HERE"
+echo "SELFTEST-LIST start $REAL_LIST $REAL_B1 $(grep -c . "$REAL_LIST") OK"
+
+PASSN=0; FAILN=0
+t() { if [ "$2" = "$3" ]; then echo "PASS $1 (expected $2)"; PASSN=$((PASSN + 1)); else echo "FAIL $1 (expected $2, got $3)"; FAILN=$((FAILN + 1)); fi; }
+LAST=$ROOT/last.out
+rc_of() { local r=0; "$@" > "$LAST" 2>&1 || r=$?; echo "$r"; }
+has() { if grep -qE -- "$1" "${2:-$LAST}"; then echo yes; else echo no; fi; }
+utcnow() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+G() { git -c user.name=selftest -c user.email=selftest@example.invalid -c init.defaultBranch=main "$@"; }
+
+# ---- the fakes --------------------------------------------------------------------------------------------------------
+mkdir -p "$ROOT/fake" "$ROOT/fakeproc" "$ROOT/shm" "$ROOT/fixtures"
+cat > "$ROOT/fake/df" <<'EOF'
+#!/usr/bin/env bash
+p=${*: -1}; d=$(dirname "$0")
+case "$p" in */shm|*/shm/*) f=$d/df-shm ;; *) f=$d/df-home ;; esac
+echo "Filesystem 1M-blocks Used Available Use% Mounted on"
+echo "fake 100000 0 $(cat "$f") 0% $p"
+EOF
+cat > "$ROOT/fake/dotnet" <<'EOF'
+#!/usr/bin/env bash
+# the self-test's dotnet: build passes (or fails the next <n> times, fake/build-fails), test copies a fixture trx; the
+# parse-corpus tool copies a fixture report (fake/corpus/<fake/corpus-scenario>/), the codes aid writes empty codes
+d=$(dirname "$0"); echo "fake dotnet $*" >> "$d/dotnet.log"
+case "${1:-}" in
+  *.dll) dll=$(basename "$1"); shift
+         case "$dll" in
+           parse-corpus.dll) out=""; dump=0
+             while [ $# -gt 0 ]; do case "$1" in --out) out=$2; shift 2 ;; --dump) dump=1; shift ;; *) shift ;; esac; done
+             cs=$(cat "$d/corpus-scenario" 2>/dev/null || echo base); f=parse-corpus-c.tsv.gz; [ "$dump" = 0 ] || f=parse-corpus-d1.tsv.gz
+             [ -f "$d/corpus/$cs/$f" ] && [ -n "$out" ] || { echo "fake: no fixture $d/corpus/$cs/$f or no --out"; exit 2; }
+             cp "$d/corpus/$cs/$f" "$out"; exit 0 ;;
+           codes-aid.dll) [ $# -eq 6 ] || { echo "fake codes-aid: 6 arguments expected"; exit 2; }
+             printf 'id\tvariant\tcode\n' > "$5"; printf 'id\tvariant\tcode\n' > "$6"; exit 0 ;;
+         esac ;;
+  --version) echo 10.0.100-selftest; exit 0 ;;
+  build-server) exit 0 ;;
+  build) n=$(cat "$d/build-fails" 2>/dev/null || echo 0)
+         if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$d/build-fails"; echo "fake: build failed"; exit 1; fi
+         echo "fake: Build succeeded"; exit 0 ;;
+  test) res=""; log=""; filt=""; shift 2
+        while [ $# -gt 0 ]; do case "$1" in --results-directory) res=$2; shift 2 ;; --logger) log=$2; shift 2 ;; --filter) filt=$2; shift 2 ;; *) shift ;; esac; done
+        n=${log#*LogFileName=}; sc=$(cat "$d/scenario"); src=$d/trx/$sc/$n
+        [ -z "$filt" ] || [ ! -f "$d/trx/$sc/rerun-$n" ] || src=$d/trx/$sc/rerun-$n
+        [ -f "$src" ] || { echo "fake: no fixture $src"; exit 2; }
+        mkdir -p "$res"; cp "$src" "$res/$n"
+        if grep -q 'outcome="Failed"' "$res/$n"; then exit 1; fi; exit 0 ;;
+esac
+echo "fake dotnet: not emulated: $*"; exit 3
+EOF
+chmod +x "$ROOT/fake/df" "$ROOT/fake/dotnet"
+echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
+export V13_SELFTEST=1 V13_SELFTEST_ROOT=$ROOT DF_CMD_OVERRIDE=$ROOT/fake/df LOADAVG_FILE_OVERRIDE=$ROOT/fake/loadavg PROC_ROOT_OVERRIDE=$ROOT/fakeproc
+
+# ---- the throwaway repositories ---------------------------------------------------------------------------------------
+R=$ROOT/repo; mkdir -p "$R"; G init -q "$R"
+mkdir -p "$R/docs/evidence" "$R/Broiler.ECMAScript/Broiler.ECMAScript.Frontend" "$R/Broiler.JS/Broiler.JavaScript.Compiler/Sub" "$R/.github/actions/run-test262-shard/terser"
+echo "frozen text" > "$R/docs/evidence/frozen.md"
+echo "class F {}" > "$R/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/F.cs"
+printf '// a compiler file\nclass X {}\n' > "$R/Broiler.JS/Broiler.JavaScript.Compiler/X.cs"
+echo "class Y {}" > "$R/Broiler.JS/Broiler.JavaScript.Compiler/Sub/Y.cs"
+echo "class Z {}" > "$R/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"
+echo '{"lockfileVersion": 3}' > "$R/.github/actions/run-test262-shard/terser/package-lock.json"
+mkdir -p "$R/conformance/parse"; printf '# selftest manifest\nid\tx\tx\tx\tx\tvariants\n' > "$R/conformance/parse/corpus.manifest"
+# section 18's fakes in the fixture repository: the tools steps a, b and e run from the archived tree (never the real ones)
+E15=$R/docs/evidence/sjl-15-001; PC=$E15/tools/part-c
+mkdir -p "$R/docs/evidence/sjl-12-001/tools/parse-corpus" "$E15/inputs" "$PC/codes-aid" "$E15/corrections" "$R/Broiler.ECMAScript/docs/frontend" "$R/scripts/compliance"
+echo '<Project />' > "$R/docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj"; echo '<Project />' > "$PC/codes-aid/codes-aid.csproj"
+printf '# selftest closure classes\nBroiler.JavaScript.Compiler.Tests/C.cs\tN.C\n' > "$E15/inputs/closure-suites.txt"
+echo "selftest 41c fixture" > "$E15/decision-rule-revised-2026-12-03.md"
+for x in corrections class-e class-t; do printf 'id\tx\n' > "$E15/corrections/$x.tsv"; done; printf 'id\tx\n' > "$R/Broiler.ECMAScript/docs/frontend/stages.tsv"
+cat > "$PC/classify_c.py" <<'EOF'
+import gzip, os, sys
+# the self-test's classify_c.py: <records> <manifest> <base c> <after c> <base d1> <after d1> <out> --codes <f> ...
+a = sys.argv[1:]
+for p in a[2:6] + [a[a.index("--codes") + 1]]:
+    if not os.path.isfile(p):
+        sys.exit("fake classify_c: missing " + p)
+os.makedirs(a[6], exist_ok=True)
+with gzip.open(os.path.join(a[6], "differences.tsv.gz"), "wt", encoding="utf-8") as f:
+    f.write("entry\tid\tvariant\tkind\tbase\tafter\tbase-type\tbase-message\tafter-type\tafter-message\tclass\tbasis\n")
+open(os.path.join(a[6], "unclassified.tsv"), "w").write("entry\tid\tvariant\tkind\tbase\tafter\treason\n")
+print("fake classify_c: no differences")
+EOF
+cat > "$R/scripts/compliance/compare_parse_corpus.py" <<'EOF'
+import sys
+a = sys.argv[1:]
+open(a[a.index("--output") + 1], "w").write("{\"selftest\": true}\n")
+print("fake compare_parse_corpus: a cross-check that decides nothing")
+EOF
+cat > "$R/scripts/compliance/run_test262.py" <<'EOF'
+import json, os, shutil, sys
+# the self-test's run_test262.py: copies fake/e/<fake/e-scenario>/test262.json to --output; rc 1 when a result failed
+a = sys.argv[1:]
+root = os.environ["V13_SELFTEST_ROOT"]
+sc = open(os.path.join(root, "fake", "e-scenario")).read().strip()
+src = os.path.join(root, "fake", "e", sc, "test262.json")
+shutil.copyfile(src, a[a.index("--output") + 1])
+sys.exit(1 if any(r.get("status") == "failed" for r in json.load(open(src))["results"]) else 0)
+EOF
+MANSUM=$(sha256sum "$R/conformance/parse/corpus.manifest" | cut -d' ' -f1)
+G -C "$R" add -A; G -C "$R" commit -q -m "c0"; C0=$(git -C "$R" rev-parse HEAD)
+echo "more" >> "$R/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"; G -C "$R" commit -qam "c1"; C1=$(git -C "$R" rev-parse HEAD)
+G -C "$R" branch sjl-15-5 "$C1"
+G -C "$R" worktree add -q "$ROOT/wt" sjl-15-5
+WT=$ROOT/wt
+V=$ROOT/vm; mkdir -p "$V/pins" "$ROOT/t262src/test262-fake/test" "$ROOT/t262src/test262-fake/harness"; G init -q "$V"
+echo "assert(true);" > "$ROOT/t262src/test262-fake/test/x.js"; echo "function assert(){}" > "$ROOT/t262src/test262-fake/harness/assert.js"
+tar -czf "$V/pins/test262-fake.tar.gz" -C "$ROOT/t262src" test262-fake
+G -C "$V" add -A; G -C "$V" commit -q -m vm; VMC=$(git -C "$V" rev-parse HEAD)
+TARSUM=$(sha256sum "$V/pins/test262-fake.tar.gz" | cut -d' ' -f1)
+LOCKSUM=$(sha256sum "$R/.github/actions/run-test262-shard/terser/package-lock.json" | cut -d' ' -f1)
+FROZENBLOB=$(git -C "$R" rev-parse "$C1:docs/evidence/frozen.md")
+CLASSUM=$(sha256sum "$PC/classify_c.py" | cut -d' ' -f1); RPASUM=$(sha256sum "$E15/decision-rule-revised-2026-12-03.md" | cut -d' ' -f1)
+cat > "$ROOT/selftest-overrides.sh" <<EOF
+REF_BASE=$C1
+WORK_BASE_RULE=selftest
+WORK_BASE=\${SELFTEST_WORK_BASE_ENV-$C1}
+SNIPPETS_RULE=\${SELFTEST_SNIPPETS_RULE_ENV:-dev-and-d}
+PARTC_COMMIT=$C1
+CLASSIFY_SHA256=$CLASSUM
+REV_PASS_ABSENT_SHA256=$RPASUM
+FREEZE_BASE=$C0
+FROZEN=("docs/evidence/frozen.md:$FROZENBLOB")
+FROZEN_ABSENT_AT_REF=none
+VM_COMMIT=$VMC
+TEST262_TAR_PATH=pins/test262-fake.tar.gz
+TEST262_TAR_SHA256=$TARSUM
+TEST262_TOP=test262-fake
+TERSER_LOCK_SHA256=$LOCKSUM
+MANIFEST_SHA256=$MANSUM
+GATE_POLL_S=1
+GATE_WAIT_LOG_S=0
+SAMPLE_S=1
+KILL_GRACE_S=2
+SELFTEST_STOP_AFTER_HEAD=\${SELFTEST_STOP_AFTER_HEAD_ENV:-1}
+STEPS_ALL="\${SELFTEST_STEPS_ALL_ENV:-a b c}"
+EOF
+S=$ROOT/s; N=$S/b1; LG=$N/logs-v13; mkdir -p "$N/notes" "$N/scripts" "$LG" "$S/ref"
+ACT=$N/notes/actions-v13.log
+# An interrupted run (a kill or a timeout) leaves none of the files the rules forbid outside a named message file, and
+# no confinement probe outside $V13/selftest: section 14f's copies of the exact trailers are removed and the placeholder
+# trailers restored, and section 17's probe path and link are removed, on any exit.
+OUTSIDE=""
+st_cleanup() {
+  rm -f "$S/sjl155-backup/records-trailer.md" "$S/sjl155-backup/messages/message-1.txt" "$ROOT/bm-real.txt" "$S/b1/evil17" 2>/dev/null || true
+  if [ -f "$ROOT/trailers-placeholder.txt" ]; then mv -f "$ROOT/trailers-placeholder.txt" "$ROOT/trailers.txt" 2>/dev/null || true; fi
+  if [ -n "$OUTSIDE" ]; then rm -rf "$OUTSIDE" 2>/dev/null || true; fi
+}
+trap st_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "Trailer-One: placeholder one" > "$ROOT/trailers.txt"; echo "Trailer-Two: placeholder two" >> "$ROOT/trailers.txt"
+printf '# selftest admission table (section 16 compares nothing that needs a row)\n' > "$ROOT/admit-v13.tsv"
+
+# ---- the v13 list of this run (every scripts file, and one fixture) and the cont list ---------------------------------
+echo "listed fixture" > "$ROOT/fixtures/listed.txt"
+( cat "$REAL_LIST"; sha256sum "$ROOT/fixtures/listed.txt" ) > "$ROOT/scripts-sha256-v13.txt"   # the real list's entries
+export B1_LIST_SHA256; B1_LIST_SHA256=$(sha256sum "$ROOT/scripts-sha256-v13.txt" | cut -d' ' -f1)
+echo a > "$ROOT/fixtures/cont-a.txt"; echo b > "$ROOT/fixtures/cont-b.txt"
+CONT=$N/scripts/scripts-sha256-cont.txt
+{ echo "# batch $(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ) selftest fixtures"; sha256sum "$ROOT/fixtures/cont-a.txt" "$ROOT/fixtures/cont-b.txt"; } > "$CONT"
+L=$HERE/lib-v13.sh
+
+echo "== 1. lists and hashes"
+t "1a v13c OK rc" 0 "$(rc_of bash "$L" v13c "$HERE/lib-v13.sh")"
+t "1a V13CHECK OK line well-formed" yes "$(has '^V13CHECK [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z /[^ ]+ [0-9a-f]{64} /[^ ]+ [0-9a-f]{64} OK$' <(tail -1 "$ACT"))"
+echo "changed" > "$ROOT/fixtures/listed.txt"
+t "1b v13c FAIL rc" 1 "$(rc_of bash "$L" v13c "$ROOT/fixtures/listed.txt")"
+t "1b V13CHECK FAIL line well-formed" yes "$(has '^V13CHECK [0-9TZ:-]+ /[^ ]+ [0-9a-f]{64} /[^ ]+ [0-9a-f]{64} FAIL [0-9a-f]{64} sum-differs$' <(tail -1 "$ACT"))"
+echo "listed fixture" > "$ROOT/fixtures/listed.txt"
+t "1b2 v13c with B1_LIST_SHA256 unset is a FAIL" 1 "$(B1_LIST_SHA256= rc_of bash "$L" v13c "$HERE/lib-v13.sh")"
+t "1b2 its line" yes "$(has '^V13CHECK [0-9TZ:-]+ /[^ ]+ [0-9a-f]{64} /[^ ]+ [0-9a-f]{64} FAIL [0-9a-f]{64} B1_LIST_SHA256-unset$' <(tail -1 "$ACT"))"
+t "1b3 v13c of an unlisted file" 1 "$(rc_of bash "$L" v13c "$ROOT/fixtures/cont-a.txt")"
+t "1b3 its line" yes "$(has ' unlisted /[^ ]+ [0-9a-f]{64} FAIL [0-9a-f]{64} not-in-the-list$' <(tail -1 "$ACT"))"
+t "1c hc OK rc" 0 "$(rc_of bash "$L" hc "$ROOT/fixtures/cont-a.txt")"
+t "1c HASHCHECK OK line" yes "$(has '^HASHCHECK [0-9TZ:-]+ /[^ ]+ [0-9a-f]{64} listed [0-9TZ:-]+ OK$' <(tail -1 "$ACT"))"
+echo "b2" > "$ROOT/fixtures/cont-b.txt"
+t "1d hc FAIL rc" 1 "$(rc_of bash "$L" hc "$ROOT/fixtures/cont-b.txt")"
+t "1d HASHCHECK FAIL line" yes "$(has '^HASHCHECK .* FAIL' <(tail -1 "$ACT"))"
+echo b > "$ROOT/fixtures/cont-b.txt"
+t "1e hc REFUSED for a v13-list path rc" 2 "$(rc_of bash "$L" hc "$HERE/run-v13.sh")"
+t "1e HASHCHECK-REFUSED line" yes "$(has '^HASHCHECK-REFUSED /.*run-v13.sh \(in the v13 list; use v13c\)$' <(tail -1 "$ACT"))"
+t "1e2 hc refuses a relative path" 2 "$(cd "$ROOT" && rc_of bash "$L" hc fixtures/cont-a.txt)"
+t "1e3 hc refuses a non-canonical spelling of a v13-list path" 2 "$(rc_of bash "$L" hc "$HERE/../scripts/run-v13.sh")"
+bash "$L" cont-record
+{ echo "# batch $(utcnow) appended"; echo "c" > "$ROOT/fixtures/cont-c.txt"; sha256sum "$ROOT/fixtures/cont-c.txt"; } >> "$CONT"
+t "1f cont list append-only after an append" 0 "$(rc_of bash "$L" cont-check)"
+sed -i '1s/selftest fixtures/selftest fixturez/' "$CONT"
+t "1f cont list after an edit of an earlier line" 1 "$(rc_of bash "$L" cont-check)"
+sed -i '1s/selftest fixturez/selftest fixtures/' "$CONT"
+cp "$CONT" "$ROOT/cont.bak"; { echo "# batch $(utcnow) twice"; sha256sum "$ROOT/fixtures/cont-a.txt"; } >> "$CONT"
+t "1f2 a path listed twice fails the cont check" 1 "$(rc_of bash "$L" cont-check)"
+cp "$ROOT/cont.bak" "$CONT"
+t "1i listed-by: cont-a was in the cont list recorded by now" yes "$(bash "$L" listed-by "$ROOT/fixtures/cont-a.txt" "$(utcnow)" > /dev/null && echo yes || echo no)"
+t "1i listed-by: not in a list recorded a minute ago" no "$(bash "$L" listed-by "$ROOT/fixtures/cont-a.txt" "$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:%SZ)" > /dev/null && echo yes || echo no)"
+t "1g dep refuses a backdated event" 2 "$(rc_of bash "$L" dep "$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:%SZ)" "an unhashed run" "why" "the alternative")"
+t "1g dep writes a future event" 0 "$(rc_of bash "$L" dep "$(date -u -d '+1 min' +%Y-%m-%dT%H:%M:%SZ)" "an unhashed run" "why" "the alternative")"
+t "1g DEPARTURE line" yes "$(has '^DEPARTURE [0-9TZ:-]+ an unhashed run \| why \| the alternative$' <(tail -1 "$ACT"))"
+t "1h pin-check with the matching B1_LIST_SHA256" 0 "$(rc_of bash "$HERE/launch-v13.sh" --pin-check)"
+t "1h pin-check with a mismatching B1_LIST_SHA256" 91 "$(B1_LIST_SHA256=0000000000000000000000000000000000000000000000000000000000000000 rc_of bash "$HERE/launch-v13.sh" --pin-check)"
+
+echo "== 2. lock and gate"
+GL=$LG/gate.log
+echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
+bash "$HERE/run-v13.sh" L1 -- sleep 3 > /dev/null 2>&1 & p1=$!
+sleep 1
+bash "$HERE/run-v13.sh" L2 -- true > /dev/null 2>&1 & p2=$!
+wait "$p1" "$p2" || true
+ss=$(grep -n 'stop-servers' "$GL" | head -1 | cut -d: -f1); w2=$(grep -n 'lock L2 WAIT' "$GL" | cut -d: -f1); h2=$(grep -n 'lock L2 HELD' "$GL" | cut -d: -f1)
+t "2a the second run's WAIT before the first's end" yes "$([ "$w2" -lt "$ss" ] && echo yes || echo no)"
+t "2a the second run's HELD only after the first's end" yes "$([ "$h2" -gt "$ss" ] && echo yes || echo no)"
+echo "1.50 1.00 1.00 1/100 1" > "$ROOT/fake/loadavg"
+bash "$HERE/run-v13.sh" L3 -- true > /dev/null 2>&1 & p3=$!
+sleep 3.5; echo "0.90 1.00 1.00 1/100 1" > "$ROOT/fake/loadavg"; wait "$p3" || true
+nw=$(grep -c 'gate L3 WAIT load1=1.50 procs=none' "$GL" || true)
+t "2b gate WAIT at load1 1.50" yes "$([ "$nw" -ge 2 ] && echo yes || echo no)"
+t "2b gate PASS with checks = the WAIT polls" yes "$(has "gate L3 PASS load1=0.90 procs=none checks=$nw\$" "$GL")"
+held=$(grep 'lock L3 HELD' "$GL" | cut -d' ' -f1); passed=$(grep 'gate L3 PASS' "$GL" | cut -d' ' -f1)
+wait3=$(( $(date -u -d "$passed" +%s) - $(date -u -d "$held" +%s) ))
+t "2c the wait counted from gate.log alone (HELD to PASS, >= 3 s)" yes "$([ "$wait3" -ge 3 ] && echo yes || echo no)"
+echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
+mkdir -p "$ROOT/fakeproc/4242"; echo "4242 (node) S 1 4242 4242 0 -1" > "$ROOT/fakeproc/4242/stat"; printf 'node\0x.js\0' > "$ROOT/fakeproc/4242/cmdline"
+bash "$HERE/run-v13.sh" L4 -- true > /dev/null 2>&1 & p4=$!
+sleep 2.5; rm -rf "$ROOT/fakeproc/4242"; wait "$p4" || true
+t "2d a heavy process gives procs=node" yes "$(has 'gate L4 WAIT load1=0.50 procs=node$' "$GL")"
+t "2e a stop-servers line per run" 4 "$(grep -c 'stop-servers: done, remaining:' "$GL")"
+t "2f gated.txt reads none after the runs" yes "$(has '^none ' "$LG/gated.txt")"
+t "2g runs.tsv has four rows" 4 "$(grep -c . "$LG/runs.tsv")"
+
+echo "== 3. live()"
+bash -c 'sleep 30; :' "$HERE/launch-v13.sh" & child=$!
+( setsid bash -c 'echo $$ > "$1"; sleep 30; :' "$HERE/launch-v13.sh" "$ROOT/outside.pid" & )
+sleep 1; outside=$(cat "$ROOT/outside.pid")
+PROC_ROOT_OVERRIDE=/proc bash "$L" live $$ > "$ROOT/live.out" 2>&1 || true
+t "3a a launcher in the caller's own tree is excluded" no "$(has "^$child " "$ROOT/live.out")"
+t "3b a launcher outside the caller's tree is found" yes "$(has "^$outside launch-v13.sh " "$ROOT/live.out")"
+kill "$child" "$outside" 2>/dev/null || true; wait "$child" 2>/dev/null || true
+
+echo "== 4. prestart"
+RSF=$ROOT/running-stages.txt
+echo "# stage | repo | gate | holds | trees" > "$RSF"
+t "4a running-stages with zero rows" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+echo "st4 | Broiler.JS | yes | no | -" >> "$RSF"
+t "4b running-stages with the one matching row" 0 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+t "4c running-stages with one other row" 1 "$(rc_of bash "$HERE/prestart-v13.sh" other lab4 "$C1")"
+echo "st5 | Broiler.VM | yes | no | -" >> "$RSF"
+t "4d running-stages with two rows" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+sed -i '/^st5 /d' "$RSF"
+echo "a\tk\tp\tn\td" > "$ROOT/fixtures/allow-unlisted.tsv"
+t "4f an A3_ALLOW not in the cont list is refused (91)" 91 "$(A3_ALLOW=$ROOT/fixtures/allow-unlisted.tsv rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+mkdir -p "$ROOT/build/lab4"
+t "4g a leftover build of the label is refused" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1" c)"
+rmdir "$ROOT/build/lab4"
+echo "L9 123 $(utcnow)" > "$LG/gated.txt"
+t "4e gated.txt not none" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+echo "none $(utcnow)" > "$LG/gated.txt"
+
+echo "== 5. disk and watchdog"
+AMIB=$(bash "$HERE/archsize-v13.sh" "$C1" | tail -1 | cut -d' ' -f1)
+echo 7000 > "$ROOT/fake/df-home"
+t "5a prestart: projected low under 6144 is 88" 88 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+t "5a run-step: projected low under 6144 is 88" 88 "$(rc_of bash "$HERE/run-step-v13.sh" ref-a a "$C1" "$S/ref/a")"
+t "5a projected low = free - archsize - CONSUMPTION_MIB - 300" yes "$(has "^free-before=7000 archive=$AMIB projected-low=$((7000 - AMIB - 1600 - 300))\$" "$S/ref/a/logs/disk-plan.txt")"
+rm -rf "$S/ref/a"; echo 20000 > "$ROOT/fake/df-home"; echo 100 > "$ROOT/fake/df-shm"
+t "5b /dev/shm under the suite floor before extraction is 90" 90 "$(rc_of bash "$HERE/run-step-v13.sh" ref-a a "$C1" "$S/ref/a")"
+rm -rf "$S/ref/a" "$ROOT/build"; echo 1000 > "$ROOT/fake/df-shm"
+t "5c the common head at the reference (archive, suite, freeze)" 0 "$(rc_of bash "$HERE/run-step-v13.sh" ref-a a "$C1" "$S/ref/a")"
+t "5c suite.log expected = found" yes "$([ "$(sed -n 's/^expected //p' "$S/ref/a/suite.log")" = "$(sed -n 's/^found //p' "$S/ref/a/suite.log")" ] && echo yes || echo no)"
+t "5c the suite extracted" yes "$([ -f "$ROOT/shm/suite/test262-fake/test/x.js" ] && echo yes || echo no)"
+t "5c freeze.txt OK" yes "$(has '^frontend freeze OK' "$S/ref/a/freeze.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo "changed" > "$WT/docs/evidence/frozen.md"; G -C "$WT" commit -qam "frozen moved"; C2=$(git -C "$WT" rev-parse HEAD)
+t "5d a frozen blob moved is 91" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" c2-a a "$C2" "$S/c2/a")"
+G -C "$WT" reset -q --hard "$C1"; rm -rf "$S/c2"
+t "5e a wrong B1_LIST_SHA256 is 91" 91 "$(B1_LIST_SHA256=1111111111111111111111111111111111111111111111111111111111111111 rc_of bash "$HERE/run-step-v13.sh" ref-a a "$C1" "$S/ref/a2")"
+rm -rf "$S/ref/a2" "$ROOT/build" "$ROOT/shm/suite"
+echo 9000 > "$ROOT/fake/df-home"
+( sleep 2.5; echo 5000 > "$ROOT/fake/df-home" ) &
+t "5f free under 6144 during a run: the group stopped, 87" 87 "$(rc_of bash "$HERE/wrap-v13.sh" W1 "$S/wd1" bash -c "echo \$\$ > $ROOT/wd1.pid; timeout 30 sleep 30 & echo \$! > $ROOT/wd1t.pid; wait")"
+wait || true
+# alive: the pid exists and is not a zombie (a container's PID 1 may never reap an orphan, and kill -0 succeeds on one)
+alive() { [ -r "/proc/$1/stat" ] && [ "$(sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f1)" != Z ]; }
+t "5f the run's process is gone" no "$(alive "$(cat "$ROOT/wd1.pid")" && echo yes || echo no)"
+for _ in 1 2 3 4 5; do alive "$(cat "$ROOT/wd1t.pid")" || break; sleep 1; done   # TERM was sent; allow it to finish exiting
+t "5f its timeout grandchild (its own process group) is gone too" no "$(alive "$(cat "$ROOT/wd1t.pid")" && echo yes || echo no)"
+t "5f the folder's hashes.txt checks after wrap" 0 "$(cd "$S/wd1" && rc_of sha256sum -c --quiet hashes.txt)"
+t "5f hashes.txt covers disk.log, watchdog.txt and the exit file" 3 "$(grep -cE '  \./logs/(disk\.log|watchdog\.txt|W1\.exit\.txt)$' "$S/wd1/hashes.txt")"
+cp "$S/wd1/logs/disk.log" "$ROOT/wd1-disk.before"
+t "5f2 wrap refuses an out folder that holds a finished step (exit 2)" 2 "$(rc_of bash "$HERE/wrap-v13.sh" W1 "$S/wd1" true)"
+t "5f2 the finished step's disk.log untouched" yes "$(cmp -s "$S/wd1/logs/disk.log" "$ROOT/wd1-disk.before" && echo yes || echo no)"
+echo "x" > "$ROOT/fake/df-home"
+t "5f3 an unreadable free figure during a run is a fire (87)" 87 "$(rc_of bash "$HERE/wrap-v13.sh" W5 "$S/wd5" sleep 30)"
+t "5f3 the WATCHDOG line names it" yes "$(has '^WATCHDOG 87 .* home unreadable' "$S/wd5/logs/watchdog.txt")"
+echo 9000 > "$ROOT/fake/df-home"
+t "5f watchdog.txt fields" yes "$(has '^free-before=9000 archive=- projected-low=- lowest=5000 consumption-peak=4000 shm-peak=0 floor=6144 rc=87$' "$S/wd1/logs/watchdog.txt")"
+t "5f the WATCHDOG line" yes "$(has '^WATCHDOG 87 .* home=5000 under FLOOR_LOW=6144' "$S/wd1/logs/watchdog.txt")"
+echo 20000 > "$ROOT/fake/df-home"; echo 50 > "$ROOT/fake/df-shm"
+t "5g /dev/shm under 64 MiB during a run is 90" 90 "$(rc_of bash "$HERE/wrap-v13.sh" W2 "$S/wd2" sleep 30)"
+echo 1000 > "$ROOT/fake/df-shm"; echo 10000 > "$ROOT/fake/df-home"
+( sleep 1.5; echo 8400 > "$ROOT/fake/df-home" ) &
+t "5h a near-constant peak run" 0 "$(rc_of bash "$HERE/wrap-v13.sh" W3 "$S/wd3" bash -c "echo 'free-before=10000 archive=1 projected-low=8099' > $S/wd3/logs/disk-plan.txt; sleep 3.5")"
+wait || true
+t "5h the near-constant flag line" yes "$(has '^FLAG near-constant peak=1600 constant=1600$' "$S/wd3/logs/watchdog.txt")"
+t "5h the disk.log samples" yes "$(has '^[0-9TZ:-]+ home=8400 shm=1000$' "$S/wd3/logs/disk.log")"
+t "5i a script-check FAIL is exit 7" 7 "$(echo changed > "$ROOT/fixtures/listed.txt"; rc_of bash "$HERE/wrap-v13.sh" W4 "$S/wd4" true)"
+echo "listed fixture" > "$ROOT/fixtures/listed.txt"
+echo 20000 > "$ROOT/fake/df-home"
+echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
+t "5j a whole launch: prestart, detached launcher, lock, gate, wrap, the step's head" 0 "$(B1_STAGE=st4 rc_of bash "$HERE/launch-v13.sh" la1 a "$C1" "$S/ref/la1")"
+for _ in $(seq 1 90); do grep -q ' exit la1 rc=' "$LG/launch-events.log" 2>/dev/null && break; sleep 1; done
+t "5j the start line with the interface" yes "$(has "^[0-9TZ:-]+ start la1 launcher=[0-9]+ run=[0-9]+ B1_LIST_SHA256=$B1_LIST_SHA256 pin=0 step=a commit=$C1 " "$LG/launch-events.log")"
+t "5j the step folder's hashes.txt checks (written after wrap's last write)" 0 "$(cd "$S/ref/la1" && rc_of sha256sum -c --quiet hashes.txt)"
+t "5j the label's lock and gate lines in the folder" yes "$(has '^[0-9TZ:-]+ gate la1 PASS ' "$S/ref/la1/logs/gate-lines.txt")"
+t "5j a second launch into the same out is refused before prestart" 2 "$(B1_STAGE=st4 rc_of bash "$HERE/launch-v13.sh" la1 a "$C1" "$S/ref/la1")"
+t "5j the gate passed line" yes "$(has '^[0-9TZ:-]+ gate passed la1 \(gate.log: gate la1 PASS load1=0.50 procs=none checks=0\)$' "$LG/launch-events.log")"
+t "5j the exit line" yes "$(has '^[0-9TZ:-]+ exit la1 rc=0$' "$LG/launch-events.log")"
+t "5j the step's watchdog.txt" yes "$(has '^free-before=20000 archive=[0-9]+ projected-low=[0-9]+ lowest=20000 consumption-peak=0 shm-peak=0 floor=6144 rc=0$' "$S/ref/la1/logs/watchdog.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+
+echo "== 6. check-step on synthetic folders"
+F6=$ROOT/f6; mkdir -p "$F6"
+python3 -I - "$F6" <<'PY'
+import gzip, json, os, sys
+r = sys.argv[1]
+def corpus(path, cols, rows, extra=()):
+    lines = ["#% format\tparse-corpus\t1", "#% rows\t" + str(len(rows))] + list(extra) + ["\t".join(cols)] + ["\t".join(x) for x in rows] + ["#% end\t" + str(len(rows))]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+AC = ["id", "variant", "entry", "outcome", "type", "message"]
+base = [["J1", "strict", "P", "accepted", "-", "-"], ["J1", "strict", "K", "accepted", "-", "-"],
+        ["J2", "sloppy", "K", "refused", "T", "M1"], ["J3", "sloppy", "P", "accepted", "-", "-"]]
+def a(name, changes):
+    rows = [list(x) for x in base]
+    for i, c in changes.items():
+        rows[i] = c
+    corpus(os.path.join(r, name, "parse-corpus-c.tsv.gz"), AC, rows)
+a("ref-a", {}); a("a-eq", {}); a("a-listed", {0: ["J1", "strict", "P", "refused", "X", "m"]})
+a("a-unlisted", {3: ["J3", "sloppy", "P", "refused", "X", "m"]}); a("a-krow", {2: ["J2", "sloppy", "K", "accepted", "-", "-"]})
+a("prev-a", {3: ["J3", "sloppy", "P", "refused", "X", "m"]}); a("a-cut", {})
+with gzip.open(os.path.join(r, "a-cut", "parse-corpus-c.tsv.gz"), "wt") as f:
+    f.write("#% rows\t4\nid\tvariant\tentry\toutcome\ttype\tmessage\nJ1\tstrict\tP\taccepted\t-\t-\n")
+def trx(path, results):
+    ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+    body = "".join('<UnitTestResult testName="%s" outcome="%s" duration="%s"><Output><ErrorInfo><Message>%s</Message></ErrorInfo></Output></UnitTestResult>' % x for x in results)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write('<?xml version="1.0"?><TestRun xmlns="%s"><Results>%s</Results><ResultSummary><Counters total="%d"/></ResultSummary></TestRun>' % (ns, body, len(results)))
+DU = ["id", "variant", "slot", "parse", "parser-sha256", "pass", "pass-sha256"]
+H = "a" * 64
+for name, rows, outcome in (("ref-b", [["J1", "strict", "1", "accepted", H, "prepared", H]], "Passed"),
+                            ("b-now", [["J1", "strict", "1", "accepted", H, "absent", "-"]], "Passed"),
+                            ("b-fail", [["J1", "strict", "1", "accepted", H, "prepared", H]], "Failed")):
+    corpus(os.path.join(r, name, "parse-corpus-d1.tsv.gz"), DU, rows, ["#% for-loop-pass\tfound: x"])
+    trx(os.path.join(r, name, "trx", "Broiler.JavaScript.Integration.Tests.trx"), [("N.C.T1", outcome, "00:00:01", "")])
+DH = "entry\tid\tvariant\tkind\tbase\tafter\tbase-type\tbase-message\tafter-type\tafter-message\tclass\tbasis\n"
+def dl(e, i, v, kind, b, a, cls, basis):
+    return "\t".join([e, i, v, kind, b, a, "-", "-", "-", "-", cls, basis]) + "\n"
+os.makedirs(os.path.join(r, "b-now", "classify-ref")); os.makedirs(os.path.join(r, "b-now", "classify-ref-k"))
+with gzip.open(os.path.join(r, "b-now", "classify-ref", "differences.tsv.gz"), "wt", encoding="utf-8") as f:
+    f.write(DH + dl("P", "J1", "strict", "outcome", "accepted", "refused", "E", "row EE0001 by the library's code X")
+            + dl("P", "J5", "strict", "outcome", "accepted", "refused", "E", "row EE0099 by the library's code Y")
+            + dl("P", "J7", "raw", "message", "refused", "refused", "M", "same type, another text"))
+open(os.path.join(r, "b-now", "classify-ref", "unclassified.tsv"), "w").write("entry\tid\tvariant\tkind\tbase\tafter\treason\n")
+with gzip.open(os.path.join(r, "b-now", "classify-ref-k", "differences.tsv.gz"), "wt", encoding="utf-8") as f:
+    f.write(DH + dl("K", "J6", "sloppy", "outcome", "accepted", "refused", "C1", "row EE0076 (kind) by the library's code Z")
+            + dl("K", "J4", "sloppy", "outcome", "accepted", "refused", "T", "row EE0090 by the library's code W"))
+open(os.path.join(r, "b-now", "classify-ref-k", "unclassified.tsv"), "w").write(
+    "entry\tid\tvariant\tkind\tbase\tafter\treason\nK\tJ9\tsloppy\toutcome\trefused T\taccepted -\tno class\nK\tJ8\tsloppy\toutcome\trefused T\taccepted -\tno class\n")
+def d(name, vec, probe):
+    os.makedirs(os.path.join(r, name, "probes-bundle")); os.makedirs(os.path.join(r, name, "probes-b1"))
+    open(os.path.join(r, name, "engine-vectors.tsv"), "w").write("# engine: broiler-js\n# vectors: 2\nid\tclass\texpected\trendered\tverdict\nv/1\tnormative\tvalue: 1\tvalue: 1\tmatch\nv/2\tdivergence\terror: SyntaxError\t%s\n" % vec)
+    open(os.path.join(r, name, "probes-bundle", "answers.tsv"), "w").write("id\tanswer\nT004-EE0018-top\t%s\nV010-FF4\t\"2,2\"\n" % probe)
+    open(os.path.join(r, name, "probes-b1", "answers.tsv"), "w").write("id\tanswer\nb01\t1\n")
+    open(os.path.join(r, name, "probes-b1.txt"), "w").write("# folder x\nid\tanswer\texpected\tread\nb01\t1\t%s\t%s\n# MATCH 0\n" % (("1", "MATCH") if name == "ref-d" else ("2", "DIFF")))
+d("ref-d", "value: undefined\tclassified-divergence", "THROWS (template) SyntaxError: old text")
+d("d-now", "value: 2\tmatch", "THROWS (template) SyntaxError: new text")
+def e(name, statuses, broken=False):
+    os.makedirs(os.path.join(r, name))
+    res = [{"path": p, "variant": v, "status": statuses.get((p, v), "passed")} for p in ("test/a.js", "test/b.js") for v in ("original", "terser")]
+    for x in res:
+        if x["status"] == "failed":
+            x["stderr"] = "Uncaught Test262Error: Expected SameValue"
+    s = {"total": len(res), "expectedVariantCountPerPath": 2, "results": res}
+    open(os.path.join(r, name, "test262.json"), "w").write(json.dumps(s)[: (40 if broken else None)])
+e("ref-e", {("test/a.js", "original"): "failed"}); e("e-now", {("test/a.js", "original"): "failed", ("test/b.js", "terser"): "failed"}); e("e-broken", {}, broken=True)
+e("e-infra", {})
+s = json.load(open(os.path.join(r, "e-infra", "test262.json")))
+s["results"][0].update({"status": "failed", "infrastructure": True, "reason": "infrastructure error (OSError): x"})
+open(os.path.join(r, "e-infra", "test262.json"), "w").write(json.dumps(s))
+e("e-msg", {("test/a.js", "original"): "failed"})
+s = json.load(open(os.path.join(r, "e-msg", "test262.json")))
+s["results"][0]["stderr"] = "Uncaught Test262Error: another text"
+open(os.path.join(r, "e-msg", "test262.json"), "w").write(json.dumps(s))
+for name, out in (("ref-c", "Passed"), ("c-eq", "Passed")):
+    trx(os.path.join(r, name, "trx", "Broiler.JavaScript.Compiler.Tests.trx"), [("N.C.T1", out, "00:00:01", "")])
+trx(os.path.join(r, "c-reffail", "trx", "Broiler.JavaScript.Compiler.Tests.trx"), [("N.C.T1", "Failed", "00:00:01", "x")])
+open(os.path.join(r, "admit.tsv"), "w").write(
+    "a\ta|P|J1|strict\tglob:accepted|*\tglob:refused|*\tfixture list row 1\n"
+    "b\tb|dump|*\tglob:accepted|*|prepared|*\t=PASSABSENT\tfixture 41c\n"
+    "b\tb|unclassified|K|J9|sloppy\tglob:refused*\tglob:accepted*\tfixture 12-08 by row\n"
+    "d\td|vec|v/2\tglob:classified-divergence|*\tglob:match|*\tfixture part E\n"
+    "d\td|probe|T004-EE0018-top\tglob:THROWS*\t=MSG\tfixture probe-msgs\n"
+    "partc-row\tP|J1|strict\taccepted->refused\trows:EE0001,EE0002\tfixture 3.1\n"
+    "partc-row\tK|*|*\taccepted->refused\tC1:EE0021,EE0054;T:*\tfixture 3.3\n"
+    "partc-row\t*|*|raw\t*\tnone\tfixture 3.5\n")
+PY
+CS="python3 -I $HERE/check-step-v13.py"
+hashf() { ( cd "$1" && find . -type f ! -name hashes.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > hashes.txt ); }
+for x in ref-a prev-a ref-b ref-d ref-e ref-c; do st=${x#*-}; [ "$st" = e ] && st=e-eval-neg; $CS check --step "$st" --dir "$F6/$x" --reference > /dev/null; hashf "$F6/$x"; done
+ck() { local st=$1 dir=$2; shift 2; rc_of $CS check --step "$st" --dir "$F6/$dir" --ref "$F6/ref-${st:0:1}" --prev-is-ref --admit "$F6/admit.tsv" "$@"; }
+t "6a a: equal" 0 "$(ck a a-eq)"
+t "6b a: a listed move against the reference is a NOTE" 0 "$(ck a a-listed)"
+t "6b the NOTE line" yes "$(has '^NOTE a a\|P\|J1\|strict ref=accepted\|-\|- now=refused\|X\|m \(admit.tsv:1: fixture list row 1\)$' "$F6/a-listed/check-step.txt")"
+t "6c a: an unlisted move is a STOP" 10 "$(ck a a-unlisted)"
+t "6c the summary line counts" yes "$(has '^SUMMARY a stop=1 note=0 rows=4 rc=10$' "$F6/a-unlisted/check-step.txt")"
+t "6d a: a K move of no row is a STOP" 10 "$(ck a a-krow)"
+t "6e a: an incomplete report is a run failure (20)" 20 "$(ck a a-cut)"
+for rule in strict reference-only admitted admitted-predicted; do
+  rm -f "$F6/a-eq/rows.tsv"
+  r=$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --prev-rule "$rule")
+  case $rule in strict|admitted-predicted) want=10 ;; *) want=0 ;; esac
+  t "6f previous-commit difference under PREV_RULE $rule" "$want" "$r"
+done
+printf 'a\ta|P|J3|sloppy\trefused|X|m\taccepted|-|-\tdesign 9.9\n' > "$F6/allow.tsv"
+t "6f admitted-predicted with the allow file row" 0 "$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --allow "$F6/allow.tsv" --prev-rule admitted-predicted)"
+t "6f the allowed NOTE line" yes "$(has 'NOTE a a\|P\|J3\|sloppy prev=refused\|X\|m now=accepted\|-\|- \(against the previous commit, allowed \(.*allow.tsv:1\)\)$' "$F6/a-eq/check-step.txt")"
+t "6g b: 41c's pass column and the J9 row admitted, J8 unclassified a STOP" 10 "$(ck b b-now --classify-ref "$F6/b-now/classify-ref" --classify-ref-k "$F6/b-now/classify-ref-k")"
+t "6g b: the 41c NOTE" yes "$(has '^NOTE b b\|dump\|J1\|strict .*fixture 41c' "$F6/b-now/check-step.txt")"
+t "6g b: J9 NOTE, J8 STOP" yes "$( (grep -q '^NOTE b b|unclassified|K|J9|sloppy' "$F6/b-now/check-step.txt" && grep -q '^STOP b b|unclassified|K|J8|sloppy' "$F6/b-now/check-step.txt") && echo yes || echo no)"
+t "6g2 part C rows: J1 by a candidate row passes" no "$(has 'b\|partc\|P\|J1\|strict' "$F6/b-now/check-step.txt")"
+t "6g2 part C rows: J5 (no line of 3.1) a STOP" yes "$(has '^STOP b b\|partc\|P\|J5\|strict .*no line of the list admits' "$F6/b-now/check-step.txt")"
+t "6g2 part C rows: K J6 C1 by EE0076, outside 3.3's four rows, a STOP" yes "$(has '^STOP b b\|partc\|K\|J6\|sloppy .*outside the rows the list names' "$F6/b-now/check-step.txt")"
+t "6g2 part C rows: K J4 class T passes" no "$(has 'b\|partc\|K\|J4\|sloppy' "$F6/b-now/check-step.txt")"
+t "6g2 part C rows: a raw variant's M move a STOP (3.5)" yes "$(has '^STOP b b\|partc\|P\|J7\|raw .*every raw and json variant unmoved' "$F6/b-now/check-step.txt")"
+t "6h b: a failing closure test is a STOP (part D)" yes "$(ck b b-fail > /dev/null; has '\(part D: every test passes at both commits\)' "$F6/b-fail/check-step.txt")"
+t "6i d: a listed vector and a probe's message-only move are NOTEs" 0 "$(ck d d-now)"
+t "6j e: passed -> failed is a STOP, not a run failure" 10 "$(ck e-eval-neg e-now)"
+t "6j the STOP line" yes "$(has "^STOP e-eval-neg e\|test/b.js\|terser ref=passed now=failed \(not in the list\)$" "$F6/e-now/check-step.txt")"
+t "6k e: a runner failure (cut summary) is 20, the 35c path" 20 "$(ck e-eval-neg e-broken)"
+t "6k2 e: an infrastructure result is a run failure (20), not a verdict" 20 "$(ck e-eval-neg e-infra)"
+t "6k3 e: a failure message moved with the status unchanged is rc 0" 0 "$(ck e-eval-neg e-msg)"
+t "6k3 its INFO line (status only, spec 2.7)" yes "$(has '^INFO e-eval-neg e\|test/a.js\|original status failed unchanged, failure message moved' "$F6/e-msg/check-step.txt")"
+t "6l2 d: under B1PROBE_RULE manifest a b1 probe DIFF is a STOP" yes "$(ck d d-now --b1probe-rule manifest > /dev/null; has '^STOP d d\|b1probe\|b01 .*B1PROBE_RULE manifest' "$F6/d-now/check-step.txt")"
+t "6l2 and its move against the reference is not compared" no "$(has '^STOP d d\|b1probe\|b01 ref=' "$F6/d-now/check-step.txt")"
+# 6s: step d's snippet rows (d|snippet|<name>, SNIPPETS_RULE / Q-155-51; spec 2.6), on fixture snippets/*.out.txt
+mkfold() { # mkfold <name>: a step-d folder like ref-d (vectors and probes equal to it), with no rows or hashes yet
+  rm -rf "$F6/$1"; cp -a "$F6/ref-d" "$F6/$1"; rm -f "$F6/$1"/{rows.tsv,hashes.txt,check-step.txt,check-stops.tsv,check-step.rc}; mkdir -p "$F6/$1/snippets"
+}
+mkfold ref-dsn; printf 'one: 1\n' > "$F6/ref-dsn/snippets/s1.out.txt"; printf 'path %s/build/ref-d/x.js ok\n' "$ROOT" > "$F6/ref-dsn/snippets/s2.out.txt"
+$CS check --step d --dir "$F6/ref-dsn" --reference --norm "BUILD=$ROOT/build/ref-d" > /dev/null; hashf "$F6/ref-dsn"
+t "6s the reference holds the two snippet rows" yes "$([ "$(grep -c '^d|snippet|' "$F6/ref-dsn/rows.tsv")" = 2 ] && echo yes || echo no)"
+mkfold dsn-eq; cp "$F6/ref-dsn/snippets/s1.out.txt" "$F6/dsn-eq/snippets/"; printf 'path %s/build/x9-d/x.js ok\n' "$ROOT" > "$F6/dsn-eq/snippets/s2.out.txt"
+CKS=(check --step d --ref "$F6/ref-dsn" --prev-is-ref --admit "$F6/admit.tsv")
+t "6s equal snippet outputs (one path normalised from another build folder) pass under dev-and-d" 0 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-eq" --snippets-rule dev-and-d --norm "BUILD=$ROOT/build/x9-d")"
+t "6s the normalised path gives the reference's SHA-256" yes "$([ "$(grep '^d|snippet|s2' "$F6/dsn-eq/rows.tsv")" = "$(grep '^d|snippet|s2' "$F6/ref-dsn/rows.tsv")" ] && echo yes || echo no)"
+t "6s without --norm the same output differs (a STOP)" 10 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-eq" --snippets-rule dev-and-d)"
+mkfold dsn-mv; printf 'one: 2\n' > "$F6/dsn-mv/snippets/s1.out.txt"; cp "$F6/dsn-eq/snippets/s2.out.txt" "$F6/dsn-mv/snippets/"
+t "6s a changed snippet output is a STOP under dev-and-d" 10 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-mv" --snippets-rule dev-and-d --norm "BUILD=$ROOT/build/x9-d")"
+t "6s its STOP line" yes "$(has '^STOP d d\|snippet\|s1 ref=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F6/dsn-mv/check-step.txt")"
+t "6s the same folder under dev-only passes" 0 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-mv" --snippets-rule dev-only --norm "BUILD=$ROOT/build/x9-d")"
+t "6s under dev-only no snippet row is compared" no "$(grep -v '^#' "$F6/dsn-mv/check-step.txt" > "$ROOT/6s.txt"; has 'd\|snippet\|' "$ROOT/6s.txt")"
+mkfold dsn-new; cp "$F6/ref-dsn/snippets/s1.out.txt" "$F6/dsn-new/snippets/"; cp "$F6/dsn-eq/snippets/s2.out.txt" "$F6/dsn-new/snippets/"; printf 'three\n' > "$F6/dsn-new/snippets/s3.out.txt"
+t "6s a snippet the reference lacks is a STOP under dev-and-d" yes "$($CS "${CKS[@]}" --dir "$F6/dsn-new" --norm "BUILD=$ROOT/build/x9-d" > /dev/null 2>&1; has '^STOP d d\|snippet\|s3 ref=<absent> now=sha256:' "$F6/dsn-new/check-step.txt")"
+rm -f "$F6/dsn-eq/check-step.txt"
+t "6s an unknown --snippets-rule is rc 2" 2 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-eq" --snippets-rule dev-and-later)"
+t "6s and it writes no check-step.txt" no "$([ -e "$F6/dsn-eq/check-step.txt" ] && echo yes || echo no)"
+t "6n c: equal" 0 "$(ck c c-eq)"
+t "6o a tampered reference rows.tsv is refused (2)" 2 "$(echo 'x' >> "$F6/ref-c/rows.tsv"; ck c c-eq)"
+t "6p reference mode: a failing step-c test stops RB-4 (10)" 10 "$(rc_of $CS check --step c --dir "$F6/c-reffail" --reference)"
+t "6p its REFSTOP line" yes "$(has '^REFSTOP c c\|Broiler.JavaScript.Compiler.Tests\|N.C.T1 ' "$F6/c-reffail/check-step.txt")"
+mkdir -p "$ROOT/rt/ref" "$ROOT/rt/verify"; cp -a "$F6/ref-a" "$ROOT/rt/ref/a"; cp -a "$F6/ref-a" "$ROOT/rt/verify/a"
+t "6q check-ref retake: equal rows" 0 "$(rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$ROOT/rt/ref" --verify "$ROOT/rt/verify" --out "$ROOT/rt/out.txt")"
+sed -i '1s/accepted/refused/' "$ROOT/rt/verify/a/rows.tsv"; hashf "$ROOT/rt/verify/a"
+t "6q check-ref retake: a differing row" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$ROOT/rt/ref" --verify "$ROOT/rt/verify" --out "$ROOT/rt/out.txt")"
+echo x >> "$ROOT/rt/verify/a/rows.tsv"
+t "6q check-ref refuses a rows.tsv not at its hashes (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$ROOT/rt/ref" --verify "$ROOT/rt/verify" --out "$ROOT/rt/out.txt")"
+
+echo "== 7. step c's timing rule"
+F7=$ROOT/f7; mkdir -p "$F7/c/trx"
+TK='c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount'
+printf '%s\tref\t%s\t%s\n%s\tprev\t%s\t%s\n' "$TK" "['Passed']" "['Failed']" "$TK" "['Passed']" "['Failed']" > "$F7/timing-only.tsv"
+printf '%s\tref\t%s\t%s\nc|P|N.C.Other\tref\t%s\t%s\n' "$TK" "['Passed']" "['Failed']" "['Passed']" "['Failed']" > "$F7/other.tsv"
+t "7a the timing test alone" timing-only "$($CS stepc-class --stops "$F7/timing-only.tsv" --timing-key "$TK")"
+t "7b the timing test with another" other "$($CS stepc-class --stops "$F7/other.tsv" --timing-key "$TK")"
+cat > "$F7/c/trx/Broiler.JavaScript.Compiler.Tests.trx" <<'EOF'
+<?xml version="1.0"?><TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Results><UnitTestResult testName="Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount" outcome="Failed" duration="00:00:21.5"><Output><ErrorInfo><Message>Assert.True() Failure: 2000 top-level declarations took 1830 ms against 201 ms for 500 (9.1x for 4x the declarations); the closure pipeline exceeded the scaling bound</Message></ErrorInfo></Output></UnitTestResult></Results></TestRun>
+EOF
+$CS timing --dir "$F7/c" --project Broiler.JavaScript.Compiler.Tests --fqn "${TK#c|Broiler.JavaScript.Compiler.Tests|}"
+t "7c the times and ratio parsed" yes "$(has '^times wide=2000 wideMs=1830 baselineMs=201 baseline=500 ratio=9.1$' "$F7/c/timing.txt")"
+dec() { bash -c '. "$1"; stepc_decide "$2" "$3" "$4"' x "$L" "$@"; }
+t "7d timing-only, rerun passes, commit 3a (90a)" continue-90a "$(dec timing-only 0 3a)"
+t "7e timing-only, rerun passes, commit 3c (outside 90a)" stop-outside-90a "$(dec timing-only 0 3c)"
+t "7f timing-only, both fail" stop-both-failed "$(dec timing-only 10 1)"
+t "7g another failure, rerun passes" stop-other "$(dec other 0 1)"
+t "7h the rerun answers no stopped key (rc 20)" stop-rerun-incomplete "$(dec timing-only 20 1)"
+
+echo "== 8. mk-tree"
+SRC=$ROOT/src8; mkdir -p "$SRC/Broiler.JS/Broiler.JavaScript.Compiler/Sub"
+printf '// a compiler file\nclass X { int a; }\n' > "$SRC/Broiler.JS/Broiler.JavaScript.Compiler/X.cs"
+echo "class N {}" > "$SRC/Broiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs"
+printf 'Broiler.JS/Broiler.JavaScript.Compiler/X.cs\nBroiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs\n' > "$ROOT/paths8.txt"
+echo "Broiler.JS/Broiler.JavaScript.Compiler/Sub/Y.cs" > "$ROOT/deleted8.txt"
+( cd "$SRC" && sha256sum Broiler.JS/Broiler.JavaScript.Compiler/X.cs Broiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs ) > "$ROOT/sums8.txt"
+printf 'SJL-15: a selftest commit\n\nTrailer-One: placeholder one\nTrailer-Two: placeholder two\n' > "$ROOT/msg8.txt"
+IDX=$(git -C "$WT" rev-parse --git-path index); case "$IDX" in /*) ;; *) IDX=$WT/$IDX ;; esac
+ib=$(sha256sum "$IDX" | cut -d' ' -f1); wb=$(cd "$WT" && find . -path ./.git -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+MK="python3 -I $HERE/mk-tree-v13.py --repo $WT --src $SRC --sums $ROOT/sums8.txt --paths $ROOT/paths8.txt --deleted $ROOT/deleted8.txt --message $ROOT/msg8.txt --parent"
+out8=$($MK "$C1"); CAND=${out8%% *}; TR8=${out8##* }
+export GIT_INDEX_FILE=$ROOT/index8
+git -C "$WT" read-tree "$C1"
+for p in Broiler.JS/Broiler.JavaScript.Compiler/X.cs Broiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs; do
+  git -C "$WT" update-index --add --cacheinfo "100644,$(git -C "$WT" hash-object -w "$SRC/$p"),$p"
+done
+git -C "$WT" update-index --force-remove Broiler.JS/Broiler.JavaScript.Compiler/Sub/Y.cs
+want8=$(git -C "$WT" write-tree); unset GIT_INDEX_FILE
+t "8a the tree equals git write-tree of the same content (separate index)" "$want8" "$TR8"
+t "8a the object's parent" "$C1" "$(git -C "$WT" rev-parse "$CAND^")"
+t "8b the worktree's index file unchanged" "$ib" "$(sha256sum "$IDX" | cut -d' ' -f1)"
+t "8b the worktree's files unchanged" "$wb" "$(cd "$WT" && find . -path ./.git -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)"
+t "8c a short parent is refused" 2 "$(rc_of $MK "${C1:0:12}")"
+t "8d a parent that is not HEAD is refused" 2 "$(rc_of $MK "$C0")"
+echo "tampered" >> "$SRC/Broiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs"
+t "8e a failing sums file is refused" 2 "$(rc_of $MK "$C1")"
+echo "class N {}" > "$SRC/Broiler.JS/Broiler.JavaScript.Compiler/Sub/N.cs"
+
+echo "== 10. path guard and greps"
+PG="bash $HERE/pathguard-v13.sh $WT $C1 $CAND"
+t "10a a clean candidate passes the path guard" 0 "$(rc_of $PG "$ROOT/paths8.txt" "$ROOT/deleted8.txt" --folder Broiler.JS/Broiler.JavaScript.Compiler/)"
+echo "Broiler.JS/Broiler.JavaScript.Compiler/X.cs" > "$ROOT/paths10.txt"
+t "10b an undeclared path is caught" 1 "$(rc_of $PG "$ROOT/paths10.txt" "$ROOT/deleted8.txt")"
+t "10c a deleted file deleted.txt does not list is caught" 1 "$(: > "$ROOT/empty.txt"; rc_of $PG "$ROOT/paths8.txt" "$ROOT/empty.txt")"
+t "10d a path outside the folder is caught" 1 "$(rc_of $PG "$ROOT/paths8.txt" "$ROOT/deleted8.txt" --folder Broiler.JS/Broiler.JavaScript.Compiler/Sub/)"
+t "10e greps on the clean candidate" 0 "$(rc_of bash "$HERE/greps-v13.sh" "$WT" "$C1" "$CAND")"
+G -C "$WT" checkout -q --detach "$C1"
+printf 'class X { int a; } // see Foo.cs:12\n' >> "$WT/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"; G -C "$WT" commit -qam "g1"; G1=$(git -C "$WT" rev-parse HEAD)
+t "10f a .cs:12 in an added line is caught" yes "$(bash "$HERE/greps-v13.sh" "$WT" "$C1" "$G1" > "$LAST" 2>&1 || true; has '^added lines .cs:N: 1 hit')"
+G -C "$WT" checkout -q --detach "$C1"
+printf '// from c3b2-dev1 in b1/notes\n' >> "$WT/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"; G -C "$WT" commit -qam "g2"; G2=$(git -C "$WT" rev-parse HEAD)
+t "10g a scratch label in an added line is caught" yes "$(bash "$HERE/greps-v13.sh" "$WT" "$C1" "$G2" > "$LAST" 2>&1 || true; has '^added lines labels: 1 hit')"
+t "10g the hit names its file and new line number" yes "$(has '^  Broiler.JS/Broiler.JavaScript.Compiler/Z.cs:3: // from c3b2-dev1 in b1/notes$')"
+G -C "$WT" checkout -q --detach "$C1"
+FID10=$(printf 'Clau%s 3.7' de)   # a model-identifier-shaped text built at run time (no identifier in this file)
+printf '// written with %s\n' "$FID10" >> "$WT/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"; G -C "$WT" commit -qam "g2b"; G2B=$(git -C "$WT" rev-parse HEAD)
+t "10g2 a model-identifier-shaped text in an added line is caught" yes "$(bash "$HERE/greps-v13.sh" "$WT" "$C1" "$G2B" > "$LAST" 2>&1 || true; has '^added lines model identifiers: 1 hit')"
+t "10g2 located by file and new line number, the text never printed" yes "$([ "$(has '^  at Broiler.JS/Broiler.JavaScript.Compiler/Z.cs:3 $')" = yes ] && ! grep -qF "$FID10" "$LAST" && echo yes || echo no)"
+G -C "$WT" checkout -q --detach "$C1"
+mkdir -p "$WT/docs" "$WT/Broiler.ECMAScript/Lib"; echo d > "$WT/docs/n.md"; echo e > "$WT/Broiler.ECMAScript/Lib/E.cs"; G -C "$WT" add -A; G -C "$WT" commit -qm "g3"; G3=$(git -C "$WT" rev-parse HEAD)
+printf 'docs/n.md\nBroiler.ECMAScript/Lib/E.cs\n' > "$ROOT/paths10g.txt"
+t "10h a docs/ path without --allow-prefix is GUARDED" yes "$(bash "$HERE/pathguard-v13.sh" "$WT" "$C1" "$G3" "$ROOT/paths10g.txt" "$ROOT/empty.txt" > "$LAST" 2>&1 || true; has '^  GUARDED docs/n.md')"
+t "10h with --allow-prefix docs/ it is allowed" no "$(bash "$HERE/pathguard-v13.sh" "$WT" "$C1" "$G3" "$ROOT/paths10g.txt" "$ROOT/empty.txt" --allow-prefix docs/ > "$LAST" 2>&1 || true; has '^  GUARDED docs/n.md')"
+t "10i under Broiler.ECMAScript/ only docs/ can be allowed (PR-155-3)" yes "$(bash "$HERE/pathguard-v13.sh" "$WT" "$C1" "$G3" "$ROOT/paths10g.txt" "$ROOT/empty.txt" --allow-prefix Broiler.ECMAScript/ > "$LAST" 2>&1 || true; has '^  GUARDED Broiler.ECMAScript/Lib/E.cs')"
+t "10j a prefix without a trailing slash is refused (2)" 2 "$(rc_of bash "$HERE/pathguard-v13.sh" "$WT" "$C1" "$G3" "$ROOT/paths10g.txt" "$ROOT/empty.txt" --allow-prefix docs)"
+t "10k greps on a repository that does not hold the ids is rc 2, never none" 2 "$(rc_of bash "$HERE/greps-v13.sh" "$V" "$C1" "$G3")"
+G -C "$WT" checkout -q sjl-15-5
+
+echo "== 9. commit-candidate"
+CDIR=$S/b1/c9; mkdir -p "$CDIR"
+printf '1\t%s\n' "$CAND" > "$CDIR/commit-id.txt"
+{ echo "# batch $(utcnow) selftest c9"; sha256sum "$CDIR/commit-id.txt"; } >> "$CONT"
+for st in a b c; do
+  mkdir -p "$CDIR/$st"; echo "commit $CAND" > "$CDIR/$st/archive.txt"; echo 0 > "$CDIR/$st/check-step.rc"
+  echo "SUMMARY $st stop=0 note=0 rows=1 rc=0" > "$CDIR/$st/check-step.txt"
+  printf 'label=c9-%s step=%s commit=%s out=%s tree=x reference-mode=0\nB1_LIST_SHA256=%s\nA3_PREV=ref\ncommit id 1 from %s\n' \
+    "$st" "$st" "$CAND" "$CDIR/$st" "$B1_LIST_SHA256" "$CDIR/commit-id.txt" > "$CDIR/$st/env.txt"
+  echo "$(utcnow) exit c9-$st rc=0" >> "$LG/launch-events.log"
+  hashf "$CDIR/$st"
+done
+echo 10 > "$CDIR/c/check-step.rc"; echo "SUMMARY c stop=1 note=0 rows=1 rc=10" > "$CDIR/c/check-step.txt"
+echo "fail-then-pass-90a c -> c-35c" > "$CDIR/c/STEPC.txt"; hashf "$CDIR/c"
+mkdir -p "$CDIR/c-35c"; echo 0 > "$CDIR/c-35c/check-step.rc"
+echo "STEPC fail-then-pass first=9.1 (1830/201) rerun=passed (00:00:02) (answer 90a, commit 1; label map c -> c-35c)" > "$CDIR/c-35c/STEPC.txt"; hashf "$CDIR/c-35c"
+CC="bash $HERE/commit-candidate-v13.sh $CDIR $CAND"
+CCA=("$ROOT/paths8.txt" "$ROOT/deleted8.txt" --folder Broiler.JS/Broiler.JavaScript.Compiler/ --no-backup)
+t "9a a wrong parent is refused" 1 "$(rc_of $CC "$C0" "$TR8" "$ROOT/msg8.txt" "${CCA[@]}")"
+t "9a the reason" yes "$(has "REFUSED HEAD is not $C0")"
+t "9b a tree mismatch is refused" 1 "$(rc_of $CC "$C1" "$C0" "$ROOT/msg8.txt" "${CCA[@]}")"
+t "9b the reason" yes "$(has "REFUSED the candidate's tree is not")"
+printf 'SJL-15: another message\n' > "$ROOT/msg9.txt"
+t "9c a message mismatch is refused" 1 "$(rc_of $CC "$C1" "$TR8" "$ROOT/msg9.txt" "${CCA[@]}")"
+t "9c the reason" yes "$(has "REFUSED the candidate's message is not cmp-equal")"
+echo dirt > "$WT/untracked.txt"
+t "9d a dirty worktree is refused" 1 "$(rc_of $CC "$C1" "$TR8" "$ROOT/msg8.txt" "${CCA[@]}")"
+t "9d the reason" yes "$(has "REFUSED the worktree is not clean")"
+rm -f "$WT/untracked.txt"
+t "9e a correct call fast-forwards" 0 "$(rc_of $CC "$C1" "$TR8" "$ROOT/msg8.txt" "${CCA[@]}")"
+t "9e HEAD is the candidate" "$CAND" "$(git -C "$WT" rev-parse HEAD)"
+t "9e the label map takes c -> c-35c (90a)" yes "$(has $'^c\tc-35c$' "$CDIR/label-map.txt")"
+t "9e the bundle verifies" 0 "$(rc_of git -C "$WT" bundle verify "$S/b1/bundle/sjl-15-5.bundle")"
+t "9e the label map is written before the fast-forward" yes "$(awk '/^label map: /{l=NR} /^committed: /{c=NR} END{print (l && c && l < c) ? "yes" : "no"}' "$CDIR/commit-candidate.txt")"
+t "9f --resume when HEAD is already the candidate" 0 "$(rc_of $CC "$C1" "$TR8" "$ROOT/msg8.txt" "${CCA[@]}" --resume)"
+
+echo "== 11. devcheck and devcmp"
+D1=$S/b1/dev/c9-dev1; D2=$S/b1/dev/c9-dev2
+for d in "$D1" "$D2"; do
+  mkdir -p "$d/snippets" "$d/probes-bundle" "$d/probes-b1"; : > "$d/build-warnings.txt"
+  printf 'x1 => 1\nat /home/user/js-sjl155-build/dev-%s/a.js\n' "$(basename "$d")" > "$d/snippets/s1.out.txt"
+  printf '# folder /home/user/js-sjl155-build/dev-%s/.b1probes\nid\tanswer\texpected\tread\nb01\t1\t1\tMATCH\n' "$(basename "$d")" > "$d/probes-b1.txt"
+  printf 'id\tanswer\nT1\tok\n' > "$d/probes-bundle/answers.tsv"; printf 'id\tanswer\nb01\t1\n' > "$d/probes-b1/answers.tsv"
+done
+for d in "$D1" "$D2"; do hashf "$d"; done
+printf 'x1\tDECISIVE\t1\ts1\n' > "$ROOT/expected11.tsv"
+mkdir -p "$ROOT/b1p11"; printf 'id\texpected\nb01\t1\n' > "$ROOT/b1p11/expected.tsv"
+DCM="python3 -I $HERE/devcmp-v13.py --this $D2 --earlier $D1 --out $ROOT/dm11.txt"
+t "11a devcheck CLEAN" 0 "$(rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$D2" --expected "$ROOT/expected11.tsv" --out "$ROOT/dc11.txt" --b1-probes "$ROOT/b1p11")"
+t "11b devcmp EQUAL under the two named substitutions" 0 "$(rc_of $DCM)"
+sed -i 's/^b01\t1\t1\tMATCH$/b01\t1\t1\tMATCX/' "$D2/probes-b1.txt"; hashf "$D2"
+t "11c one byte elsewhere in probes-b1.txt is DIFFERENT" 1 "$(rc_of $DCM)"
+sed -i 's/MATCX$/MATCH/' "$D2/probes-b1.txt"; sed -i '1s|/home/user/|/home/other/|' "$D2/probes-b1.txt"; hashf "$D2"
+t "11c2 line 1 differing by more than the label is DIFFERENT" 1 "$(rc_of $DCM)"
+sed -i '1s|/home/other/|/home/user/|' "$D2/probes-b1.txt"; echo "y => 2" >> "$D2/snippets/s1.out.txt"; hashf "$D2"
+t "11d a snippet output difference is DIFFERENT" 1 "$(rc_of $DCM)"
+echo s1 > "$ROOT/new11.txt"
+t "11e a snippet the brief lists as new is read against its expected rows" 0 "$(rc_of $DCM --new "$ROOT/new11.txt" --expected "$ROOT/expected11.tsv")"
+printf 'x1\tDECISIVE\t1\ts1\nx9\tEXPECT\t9\ts1\n' > "$ROOT/expected11b.tsv"
+t "11e2 an expected row the new snippet does not answer is DIFFERENT" 1 "$(rc_of $DCM --new "$ROOT/new11.txt" --expected "$ROOT/expected11b.tsv")"
+rm -f "$D2/probes-b1.txt"; hashf "$D2"
+t "11f devcheck: B-1 probes required and none written is NOT CLEAN" 1 "$(rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$D2" --expected "$ROOT/expected11.tsv" --out "$ROOT/dc11.txt" --b1-probes "$ROOT/b1p11")"
+echo tamper >> "$D2/build-warnings.txt"
+t "11g a dev folder not at its hashes is refused (2)" 2 "$(rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$D2" --expected "$ROOT/expected11.tsv" --out "$ROOT/dc11.txt" --b1-probes none)"
+
+echo "== 12. msgcheck"
+MC="bash $HERE/msgcheck-v13.sh"
+good() { printf 'SJL-15: %s\n\nBody line.\n%s\n\nTrailer-One: placeholder one\nTrailer-Two: placeholder two\n' "${1:-a subject}" "${2:-Quoted records line.}"; }
+good > "$ROOT/m-good.txt"; echo "Quoted records line." > "$ROOT/q12.txt"; printf 'x\nQuoted records line.\ny\n' > "$ROOT/rec12.txt"
+t "12a a good message" 0 "$(rc_of $MC "$ROOT/m-good.txt" "$ROOT/trailers.txt" --records "$ROOT/rec12.txt" --quoted "$ROOT/q12.txt")"
+good | sed '1s/^SJL-15: /SJL15 /' > "$ROOT/m1.txt"; t "12b (1) a bad subject" 1 "$(rc_of $MC "$ROOT/m1.txt" "$ROOT/trailers.txt")"
+good | head -n -1 > "$ROOT/m2.txt"; t "12c (2) a missing trailer" 1 "$(rc_of $MC "$ROOT/m2.txt" "$ROOT/trailers.txt")"
+FAKEID=$(printf 'clau%s-hai%s-9' de ku)   # a model-identifier-shaped text built at run time (no real identifier in this file)
+good "a subject" "Written with $FAKEID here." > "$ROOT/m3.txt"; t "12d (3) a model-identifier-shaped text" 1 "$(rc_of $MC "$ROOT/m3.txt" "$ROOT/trailers.txt")"
+t "12d its line number only, never the text" no "$(has "$FAKEID")"
+good "a subject" "Files under $(dirname "$V13DIR")/b1/notes." > "$ROOT/m3b.txt"
+t "12d2 a real-shaped scratch path is (4), not (3)" yes "$(rc_of $MC "$ROOT/m3b.txt" "$ROOT/trailers.txt" > /dev/null; [ "$(has '^OK   \(3\)')" = yes ] && [ "$(has '^FAIL \(4\)')" = yes ] && echo yes || echo no)"
+# 12d3: the version forms (vendor word, a space or a hyphen or nothing, a version), built at run time
+VFORMS=("$(printf 'Clau%s 3.7' de)" "$(printf 'clau%s-3-7' de)" "$(printf 'Clau%s 2' de)" "$(printf 'Clau%s2' de)" "$(printf 'clau%sopus' de)")
+for i in "${!VFORMS[@]}"; do
+  good "a subject" "Written with ${VFORMS[$i]} here." > "$ROOT/m3v$i.txt"
+  t "12d3 version form $i is (3)" yes "$(rc_of $MC "$ROOT/m3v$i.txt" "$ROOT/trailers.txt" > /dev/null; has '^FAIL \(3\) a model identifier on line\(s\) 4 $')"
+done
+good "a subject" "Files under /tmp/$(printf 'clau%s' de)-1/s/x." > "$ROOT/m3c.txt"
+t "12d3 a /tmp/<vendor>-1/ path is (4), not (3)" yes "$(rc_of $MC "$ROOT/m3c.txt" "$ROOT/trailers.txt" > /dev/null; [ "$(has '^OK   \(3\)')" = yes ] && [ "$(has '^FAIL \(4\)')" = yes ] && echo yes || echo no)"
+good "a subject" "See Foo.cs:12." > "$ROOT/m4.txt"; t "12e (4) a .cs:N" 1 "$(rc_of $MC "$ROOT/m4.txt" "$ROOT/trailers.txt")"
+good "a subject" "Another line." > "$ROOT/m5.txt"; t "12f (5) a quoted line absent" 1 "$(rc_of $MC "$ROOT/m5.txt" "$ROOT/trailers.txt" --records "$ROOT/rec12.txt" --quoted "$ROOT/q12.txt")"
+good "a subject" "As c-35c showed at dev-c9." > "$ROOT/m6.txt"; t "12g a label alone is information only (rc 0)" 0 "$(rc_of $MC "$ROOT/m6.txt" "$ROOT/trailers.txt")"
+t "12g its INFO line" yes "$(has '^INFO labels \(for information only')"
+good "a subject" "See b1/notes for it." > "$ROOT/m7.txt"; t "12h (4) a scratch path fails" 1 "$(rc_of $MC "$ROOT/m7.txt" "$ROOT/trailers.txt")"
+
+echo "== 13. cleanup and archsize"
+mkdir -p "$ROOT/build/keep1" "$ROOT/build/other" "$ROOT/shm/suite"
+t "13a --plan removes nothing" 0 "$(rc_of bash "$HERE/cleanup-v13.sh" --plan)"
+t "13a after --plan the folders are there" yes "$([ -d "$ROOT/build/keep1" ] && [ -d "$ROOT/shm/suite" ] && echo yes || echo no)"
+t "13b --kept removes only the named folder" 0 "$(rc_of bash "$HERE/cleanup-v13.sh" --kept keep1)"
+t "13b keep1 gone, other kept" yes "$([ ! -e "$ROOT/build/keep1" ] && [ -d "$ROOT/build/other" ] && echo yes || echo no)"
+ln -s "$S" "$ROOT/build/evil"
+t "13c a path resolving outside is refused" 1 "$(rc_of bash "$HERE/cleanup-v13.sh" --kept evil)"
+t "13c the outside folder kept" yes "$([ -d "$S/b1" ] && echo yes || echo no)"
+rm -f "$ROOT/build/evil"
+( flock "$LG/gate.lock" sleep 3 ) & lk=$!; sleep 1
+t "13c2 cleanup refuses while the gate lock is held (a launch waiting at the gate)" 2 "$(rc_of bash "$HERE/cleanup-v13.sh")"
+wait "$lk" || true
+t "13c3 --plan prints the recovery order" yes "$(bash "$HERE/cleanup-v13.sh" --plan > "$LAST" 2>&1; has '^recovery order')"
+t "13d cleanup removes BUILD and SUITE" 0 "$(rc_of bash "$HERE/cleanup-v13.sh")"
+t "13e archsize prints the three figures" yes "$(bash "$HERE/archsize-v13.sh" "$C1" st13 > "$LAST"; has '^[0-9]+ [0-9]+ [0-9]+$')"
+t "13e archsize saved under notes" yes "$([ -f "$N/notes/st13-archsize-${C1:0:8}.txt" ] && echo yes || echo no)"
+
+echo "== 14. backup (dry mode: a local bare repository)"
+G init -q --bare "$ROOT/backup-remote.git"
+mkdir -p "$S/sjl155-backup"; echo "records" > "$S/sjl155-backup/records.md"
+good "backup one" "Body." > "$ROOT/bm1.txt"
+t "14a the first backup" 0 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm1.txt")"
+tip1=$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)
+t "14a parents: the branch head only" "$(git -C "$WT" rev-parse HEAD)" "$(git -C "$R" rev-list --parents -n1 "$tip1" | cut -d' ' -f2-)"
+t "14a tree holds only sjl155-backup/" sjl155-backup "$(git -C "$R" ls-tree --name-only "$tip1")"
+echo "more" >> "$S/sjl155-backup/records.md"; good "backup two" "Body." > "$ROOT/bm2.txt"
+t "14b the second backup, a fast-forward" 0 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt")"
+tip2=$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)
+t "14b parents in order: previous tip, then the branch head" "$tip1 $(git -C "$WT" rev-parse HEAD)" "$(git -C "$R" rev-list --parents -n1 "$tip2" | cut -d' ' -f2-)"
+echo "contact someone@example.com" > "$S/sjl155-backup/planted.md"
+t "14c the hygiene check fails on a planted e-mail address" 1 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt")"
+t "14c nothing pushed" "$tip2" "$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)"
+rm -f "$S/sjl155-backup/planted.md"
+t "14d --no-push: hygiene only" 0 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt" --no-push)"
+t "14d nothing made or pushed" "$tip2" "$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)"
+t "14d the temporary index was made under the self-test's V13_TMP and removed" yes "$([ -d "$ROOT/tmp" ] && [ -z "$(ls -A "$ROOT/tmp")" ] && echo yes || echo no)"
+# 14e-14g: the real inputs (RB-1 verify, blocking): the exact trailers (the session's file, copied at run time and
+# never printed) and a real-shaped scratch path in a record. The global git user.email is read as the real backup
+# reads it (the fixture repository has none of its own), and only its SHA-256 is compared.
+if [ -f "$REAL_TRAILERS" ] && [ "$(grep -c . "$REAL_TRAILERS")" = 2 ]; then
+  cp "$ROOT/trailers.txt" "$ROOT/trailers-placeholder.txt"; cp "$REAL_TRAILERS" "$ROOT/trailers.txt"   # TRAILERS_FILE: a named message file
+  { printf 'SJL-15: backup with the exact trailers\n\nBody.\n\n'; cat "$REAL_TRAILERS"; } > "$ROOT/bm-real.txt"
+  echo "Records at $(dirname "$V13DIR")/b1/notes/plan.md and $V13DIR/spec-v13.md." > "$S/sjl155-backup/records-paths.md"
+  mkdir -p "$S/sjl155-backup/messages"; cp "$ROOT/bm-real.txt" "$S/sjl155-backup/messages/message-1.txt"
+  t "14e the exact trailers (message, a named message file) and a scratch path in a record: hygiene passes" 0 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm-real.txt" --no-push)"
+  t "14e no address printed" no "$(has '@')"
+  cp "$S/sjl155-backup/messages/message-1.txt" "$S/sjl155-backup/records-trailer.md"
+  t "14f the same trailer lines in a file the rule does not name fail" 1 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm-real.txt" --no-push)"
+  t "14f as a model identifier" yes "$(has '^HYGIENE FAIL records-trailer.md: a model identifier$')"
+  t "14f as an e-mail address" yes "$(has '^HYGIENE FAIL records-trailer.md: an e-mail address$')"
+  t "14f no address printed" no "$(has '@')"
+  echo "INFO 14f the user's address recognised by its hash: $(has "^HYGIENE FAIL records-trailer.md: the user's e-mail address$")"
+  rm -f "$S/sjl155-backup/records-trailer.md" "$S/sjl155-backup/messages/message-1.txt" "$ROOT/bm-real.txt"; rmdir "$S/sjl155-backup/messages"
+  cp "$ROOT/trailers-placeholder.txt" "$ROOT/trailers.txt"; rm -f "$ROOT/trailers-placeholder.txt"
+  t "14g no exact trailer line is left in the self-test's folder" none "$(grep -rlxF -f <(grep . "$REAL_TRAILERS") "$ROOT" 2>/dev/null | head -1 | grep . || echo none)"
+else
+  t "14e the session's trailers file $REAL_TRAILERS (two lines; written before RB-3)" present missing
+fi
+echo "Mentions $FAKEID in a record." > "$S/sjl155-backup/planted-id.md"
+t "14h a model identifier in a record fails" 1 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt" --no-push)"
+t "14h its line names the file, not the text" yes "$([ "$(has '^HYGIENE FAIL planted-id.md: a model identifier$')" = yes ] && ! grep -qF "$FAKEID" "$LAST" && echo yes || echo no)"
+rm -f "$S/sjl155-backup/planted-id.md"
+for i in "${!VFORMS[@]}"; do
+  echo "Mentions ${VFORMS[$i]} in a record." > "$S/sjl155-backup/planted-id.md"
+  t "14h2 version form $i in a record fails, named by file" yes "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt" --no-push > /dev/null; [ "$(has '^HYGIENE FAIL planted-id.md: a model identifier$')" = yes ] && ! grep -qF "${VFORMS[$i]}" "$LAST" && echo yes || echo no)"
+done
+echo "Records at /tmp/$(printf 'clau%s' de)-1/s/x and /tmp/$(printf 'clau%s' de)-0/s/y." > "$S/sjl155-backup/planted-id.md"
+t "14h3 scratch paths /tmp/<vendor>-1/ and -0/ in a record pass" 0 "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt" --no-push)"
+rm -f "$S/sjl155-backup/planted-id.md"
+G -C "$R" config user.email owner@example.invalid   # a fixture user address (the fixture repository's own config)
+echo "contact owner@example.invalid" > "$S/sjl155-backup/planted-user.md"
+t "14i the user's address is recognised by its SHA-256" yes "$(rc_of bash "$HERE/backup-v13.sh" "$ROOT/bm2.txt" --no-push > /dev/null; has "^HYGIENE FAIL planted-user.md: the user's e-mail address$")"
+t "14i and never printed" no "$(has 'owner@')"
+rm -f "$S/sjl155-backup/planted-user.md"; git -C "$R" config --unset user.email
+
+echo "== 6b. mk-admit-v13.py"
+G -C "$R" checkout -q --detach "$C1"; mkdir -p "$R/docs/evidence/sjl-15-001/cutover/predeclared/a0/list"
+echo "not the hashed list" > "$R/docs/evidence/sjl-15-001/cutover/predeclared/a0/list/predeclared.md"; G -C "$R" add -A; G -C "$R" commit -qm "6l"; C6L=$(git -C "$R" rev-parse HEAD)
+G -C "$R" checkout -q main
+t "6l mk-admit refuses a list file at another sum, writing nothing" yes "$(python3 -I "$HERE/mk-admit-v13.py" --repo "$R" --commit "$C6L" --out "$ROOT/admit-x.tsv" > "$LAST" 2>&1 || true; [ ! -e "$ROOT/admit-x.tsv" ] && echo yes || echo no)"
+t "6l the refusal is the sum's" yes "$(has 'list/predeclared.md at [0-9a-f]{40} has sha256 [0-9a-f]{64}, not ')"
+if [ "$READ_LISTS" = 1 ]; then
+  t "6m mk-admit over the merged lists (read-only git show)" 0 "$(rc_of python3 -I "$HERE/mk-admit-v13.py" --repo /home/user/broiler.js --commit 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d --out "$ROOT/admit-merged.tsv")"
+  t "6m the probe-msgs rows" yes "$(has '^# probe-msgs rows: 39 ' "$ROOT/admit-merged.tsv")"
+fi
+
+echo "== 16. run-step to its end under wrap (fake dotnet, fixture trx)"
+python3 -I - "$ROOT/fake/trx" "Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount" <<'PY'
+import os, sys
+root, tq = sys.argv[1], sys.argv[2]
+ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+FAILMSG = "Assert.True() Failure: 2000 top-level declarations took 1830 ms against 201 ms for 500 (9.1x for 4x the declarations)"
+FAIL2 = "Assert.True() Failure: 2000 top-level declarations took 1790 ms against 201 ms for 500 (8.9x for 4x the declarations)"
+def trx(path, results):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    body = "".join('<UnitTestResult testName="%s" outcome="%s" duration="%s"><Output><ErrorInfo><Message>%s</Message></ErrorInfo></Output></UnitTestResult>' % r for r in results)
+    open(path, "w").write('<?xml version="1.0"?><TestRun xmlns="%s"><Results>%s</Results><ResultSummary><Counters total="%d"/></ResultSummary></TestRun>' % (ns, body, len(results)))
+def scenario(name, timing, rerun=None):
+    d = os.path.join(root, name)
+    trx(os.path.join(d, "Broiler.JavaScript.Compiler.Tests.trx"), [timing, ("N.C.T1", "Passed", "00:00:01", "")])
+    trx(os.path.join(d, "Broiler.JavaScript.Parser.Tests.trx"), [("N.P.T1", "Passed", "00:00:01", "")])
+    trx(os.path.join(d, "Broiler.JavaScript.Integration.Tests.trx"), [("N.I.T1", "Passed", "00:00:01", "")])
+    if rerun is not None:
+        trx(os.path.join(d, "rerun-Broiler.JavaScript.Compiler.Tests.trx"), rerun)
+P = (tq, "Passed", "00:00:02.1", "")
+F = (tq, "Failed", "00:00:21.5", FAILMSG)
+scenario("pass", P)
+scenario("ftp", F, [P])
+scenario("both", F, [(tq, "Failed", "00:00:20.9", FAIL2)])
+scenario("rerun-empty", F, [("N.C.Other", "Passed", "00:00:01", "")])
+scenario("ref-fail", F, [P])
+PY
+export SELFTEST_STOP_AFTER_HEAD_ENV=0
+echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo 0 > "$ROOT/fake/build-fails"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+WR() { local lab=$1 st=$2 c=$3 o=$4; rc_of bash "$HERE/wrap-v13.sh" "$lab" "$o" bash "$HERE/run-step-v13.sh" "$lab" "$st" "$c" "$o"; }
+idfile() { mkdir -p "$S/b1/$1"; printf '%s\t%s\n' "$2" "$3" > "$S/b1/$1/commit-id.txt"; { echo "# batch $(utcnow) selftest $1"; sha256sum "$S/b1/$1/commit-id.txt"; } >> "$CONT"; }
+echo pass > "$ROOT/fake/scenario"
+t "16a the reference's step c to its end (rc 0)" 0 "$(WR ref-c c "$C1" "$S/ref/c")"
+t "16a its hashes.txt checks after wrap" 0 "$(cd "$S/ref/c" && rc_of sha256sum -c --quiet hashes.txt)"
+t "16a hashes.txt covers disk.log, watchdog.txt and the exit file" 3 "$(grep -cE '  \./logs/(disk\.log|watchdog\.txt|ref-c\.exit\.txt)$' "$S/ref/c/hashes.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+idfile x1 1 "$CAND"; echo ftp > "$ROOT/fake/scenario"
+t "16b commit 1 (90a): timing fail, rerun passes: the stage continues (rc 0)" 0 "$(A3_PREV=ref WR x1-c c "$CAND" "$S/b1/x1/c")"
+t "16b STEPC.txt hands c -> c-35c to the label map" yes "$(has '^fail-then-pass-90a c -> c-35c$' "$S/b1/x1/c/STEPC.txt")"
+t "16b the STEPC line with the first taking's ratio and times" yes "$(has '^STEPC fail-then-pass first=9.1 \(1830/201\) rerun=passed \(00:00:02.1\)$' "$S/b1/x1/c/check-step.txt")"
+t "16b c-35c/rows.tsv is the whole population (the rerun overlaid)" 4 "$(grep -c . "$S/b1/x1/c-35c/rows.tsv")"
+t "16b c-35c/rerun-rows.tsv is the rerun alone" 1 "$(grep -c . "$S/b1/x1/c-35c/rerun-rows.tsv")"
+t "16b c-35c checks at its hashes" 0 "$(cd "$S/b1/x1/c-35c" && rc_of sha256sum -c --quiet hashes.txt)"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+printf 'a\ta\nb\tb\nc\tc-35c\n' > "$S/b1/x1/label-map.txt"; sha256sum "$S/b1/x1/label-map.txt" > "$S/b1/x1/label-map.sha256"
+{ echo "# batch $(utcnow) selftest x1 label map"; sha256sum "$S/b1/x1/label-map.txt"; } >> "$CONT"
+X2=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$CAND" -m "x2"); idfile x2 1a "$X2"; echo pass > "$ROOT/fake/scenario"
+t "16c the next commit's step c against c-35c (the overlaid population) is rc 0" 0 "$(A3_PREV=b1/x1 WR x2-c c "$X2" "$S/b1/x2/c")"
+t "16c no previous-commit row read as absent" no "$(has 'prev=<absent>' "$S/b1/x2/c/check-step.txt")"
+t "16c2 an A3_PREV_LABEL other than the label map's is refused (2)" 2 "$(A3_PREV=b1/x1 A3_PREV_LABEL=c rc_of bash "$HERE/run-step-v13.sh" x2b-c c "$X2" "$S/b1/x2/c2")"
+t "16c2 the refusal names the label map" yes "$(has 'A3_PREV_LABEL=c, but the label map gives c -> c-35c' "$S/b1/x2/c2/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X3=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x3"); idfile x3 3c "$X3"; echo ftp > "$ROOT/fake/scenario"
+t "16d fail then pass outside 90a's scope (commit 3c) stops (10)" 10 "$(A3_PREV=ref WR x3-c c "$X3" "$S/b1/x3/c")"
+t "16d its STEPC line" yes "$(has "^STEPC fail-then-pass .* outside 90a's scope \(commit 3c\)" "$S/b1/x3/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X4=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x4"); idfile x4 1 "$X4"; echo both > "$ROOT/fake/scenario"
+t "16e both takings fail stops (10)" 10 "$(A3_PREV=ref WR x4-c c "$X4" "$S/b1/x4/c")"
+t "16e its STEPC line with both ratios" yes "$(has '^STEPC both-failed first=9.1 \(1830/201\) rerun=8.9 \(1790/201\)' "$S/b1/x4/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X5=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x5"); idfile x5 1 "$X5"; echo rerun-empty > "$ROOT/fake/scenario"
+t "16f a rerun that does not answer the timing test is a run failure (6), not a pass" 6 "$(A3_PREV=ref WR x5-c c "$X5" "$S/b1/x5/c")"
+t "16f its STEPC line" yes "$(has '^STEPC rerun-incomplete' "$S/b1/x5/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "16g B1_COMMIT_ID other than the folder's commit-id.txt is refused (2)" 2 "$(A3_PREV=ref B1_COMMIT_ID=3a rc_of bash "$HERE/run-step-v13.sh" x5b-c c "$X5" "$S/b1/x5/c2")"
+echo ref-fail > "$ROOT/fake/scenario"
+t "16h a test failing at the reference stops RB-4 after its 35c rerun (10)" 10 "$(WR refx-c c "$C1" "$ROOT/refx/c")"
+t "16h the REFERENCE-35C line" yes "$(has '^REFERENCE-35C c: ' "$ROOT/refx/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo pass > "$ROOT/fake/scenario"; echo 1 > "$ROOT/fake/build-fails"
+t "16i a build that passes only at its 35c second build is a stop (6)" 6 "$(WR refb-c c "$C1" "$ROOT/refb/c")"
+t "16i the BUILD-35C line" yes "$(has '^BUILD-35C ' "$ROOT/refb/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+export SELFTEST_STEPS_ALL_ENV="a b c d"   # step d is a known step only when STEPS_ALL names it (16j-16n)
+t "16j step d without B1_PROBES is refused (91)" 91 "$(rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd/d")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo "$(date -u -d '-10 min' +%Y-%m-%dT%H:%M:%SZ) lock ref-a HELD" >> "$LG/gate.log"
+mkdir -p "$ROOT/b1p"; echo "// probes" > "$ROOT/b1p/probes-b1.js"; printf 'id\texpected\nb01\t1\n' > "$ROOT/b1p/expected.tsv"
+( cd "$ROOT/b1p" && sha256sum probes-b1.js expected.tsv > MANIFEST.sha256 )
+{ echo "# batch $(utcnow) selftest b1 probes"; sha256sum "$ROOT/b1p/MANIFEST.sha256"; } >> "$CONT"; bash "$L" cont-record
+t "16k B1_PROBES listed after RB-4's first HELD is refused (91, 89a)" 91 "$(B1_PROBES=$ROOT/b1p rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd2/d")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo "$(date -u -d '-11 min' +%Y-%m-%dT%H:%M:%SZ) $(sha256sum "$CONT" | cut -d' ' -f1) $(stat -c %s "$CONT") 0" >> "$LG/cont-recorded.txt"
+t "16l B1_PROBES with no CheckDynamicFunction probe is refused (91, 12-04b item 4)" 91 "$(B1_PROBES=$ROOT/b1p rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd3/d")"
+t "16l the refusal names it" yes "$(has 'CheckDynamicFunction' "$ROOT/refd3/d/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+mkdir -p "$ROOT/b1q"; echo "// probes" > "$ROOT/b1q/probes-b1.js"; printf 'id\texpected\ndynfn-01\t1\n' > "$ROOT/b1q/expected.tsv"
+( cd "$ROOT/b1q" && sha256sum probes-b1.js expected.tsv > MANIFEST.sha256 )
+{ echo "# batch $(utcnow) selftest b1 probes with a dynamic-function probe"; sha256sum "$ROOT/b1q/MANIFEST.sha256"; } >> "$CONT"
+echo "$(date -u -d '-11 min' +%Y-%m-%dT%H:%M:%SZ) $(sha256sum "$CONT" | cut -d' ' -f1) $(stat -c %s "$CONT") 0" >> "$LG/cont-recorded.txt"
+t "16m step d without B1_SNIPPETS under SNIPPETS_RULE=dev-and-d (the strict default) is refused (91)" 91 "$(B1_PROBES=$ROOT/b1q rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd4/d")"
+t "16m the refusal names it" yes "$(has 'B1_SNIPPETS is required at step d' "$ROOT/refd4/d/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+r16n=$(SELFTEST_SNIPPETS_RULE_ENV=dev-only B1_PROBES=$ROOT/b1q rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd5/d")
+t "16n under SNIPPETS_RULE=dev-only step d asks for no snippet set (it runs on, here to the fake's missing vectors: 6)" 6 "$r16n"
+t "16n no B1_SNIPPETS refusal" no "$(has 'B1_SNIPPETS is required' "$ROOT/refd5/d/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null; unset SELFTEST_STEPS_ALL_ENV
+t "16o WORK_BASE_RULE pending (no WORK_BASE): A3_PREV=ref is refused (2)" 2 "$(SELFTEST_WORK_BASE_ENV= A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x5c-c c "$X5" "$S/b1/x5/c3")"
+t "16o the refusal names the owner-reserved base" yes "$(has 'the work branch base is owner-reserved and not set' "$S/b1/x5/c3/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+unset SELFTEST_STOP_AFTER_HEAD_ENV
+
+echo "== 17. output confinement (spec 1.2 item 10)"
+OUTSIDE=$V13DIR/selftest-confine-probe-$$   # outside every root (a sibling of $V13/selftest, not under it); a pass creates nothing, the EXIT trap removes it
+ln -s "$OUTSIDE" "$S/b1/evil17"
+t "17a launch refuses an <out> outside the roots (2)" 2 "$(B1_STAGE=st4 rc_of bash "$HERE/launch-v13.sh" c17 a "$C1" "$OUTSIDE/a")"
+t "17a the CONFINE-REFUSED line" yes "$(has '^CONFINE-REFUSED <out> ')"
+t "17b wrap refuses it (2)" 2 "$(rc_of bash "$HERE/wrap-v13.sh" c17 "$OUTSIDE/w" true)"
+t "17c run-step refuses it (2)" 2 "$(rc_of bash "$HERE/run-step-v13.sh" c17 a "$C1" "$OUTSIDE/r")"
+t "17d a symbolic link below a root is refused (run-step, 2)" 2 "$(rc_of bash "$HERE/run-step-v13.sh" c17 a "$C1" "$S/b1/evil17/r")"
+t "17d its line names the link" yes "$(has '^CONFINE-REFUSED <out> .*a symbolic link below ')"
+t "17e a relative <out> is refused (2)" 2 "$(cd "$S/b1" && rc_of bash "$HERE/run-step-v13.sh" c17 a "$C1" c17/a)"
+t "17f check-step --dir outside (2)" 2 "$(rc_of $CS check --step a --dir "$OUTSIDE/cs" --reference)"
+t "17f check-step timing --dir through the link (2)" 2 "$(rc_of $CS timing --dir "$S/b1/evil17/t" --project P --fqn F)"
+t "17g commit-candidate <commit folder> outside (2)" 2 "$(rc_of bash "$HERE/commit-candidate-v13.sh" "$OUTSIDE/cc" "$CAND" "$C1" "$TR8" "$ROOT/msg8.txt" "$ROOT/paths8.txt" "$ROOT/deleted8.txt" --no-backup)"
+t "17h devcheck --out outside (2)" 2 "$(rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$D1" --expected "$ROOT/expected11.tsv" --out "$OUTSIDE/dc.txt" --b1-probes none)"
+t "17i devcmp --out outside (2)" 2 "$(rc_of python3 -I "$HERE/devcmp-v13.py" --this "$D1" --earlier "$D1" --out "$OUTSIDE/dm.txt")"
+t "17j mk-admit --out outside (2)" 2 "$(rc_of python3 -I "$HERE/mk-admit-v13.py" --repo "$R" --commit "$C1" --out "$OUTSIDE/admit.tsv")"
+t "17k check-ref --out outside (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$ROOT/rt/ref" --verify "$ROOT/rt/verify" --out "$OUTSIDE/o.txt")"
+t "17l nothing was written outside the roots" no "$([ -e "$OUTSIDE" ] && echo yes || echo no)"
+t "17m an <out> under \$S/b1 passes" 0 "$(rc_of bash "$L" confine "$S/b1/c17/a" "<out>")"
+t "17m an <out> under \$REF-verify passes" 0 "$(rc_of bash "$L" confine "$S/ref-verify/a" "<out>")"
+t "17m a root itself is not an <out>" 2 "$(rc_of bash "$L" confine "$V13DIR/selftest" "<out>")"
+t "17m a sibling of a root (the real \$S/ref-x) is refused" 2 "$(rc_of bash "$L" confine "$(dirname "$V13DIR")/ref-x/a" "<out>")"
+rm -f "$S/b1/evil17"; rm -rf "$OUTSIDE"
+
+echo "== 18. steps a, b and e to their end; check-ref facts on fixtures (H2)"
+python3 -I - "$ROOT/fake" <<'PY'
+import gzip, json, os, sys
+r = sys.argv[1]
+def corpus(path, cols, rows, extra=()):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lines = ["#% format\tparse-corpus\t1", "#% rows\t" + str(len(rows))] + list(extra) + ["\t".join(cols)] + ["\t".join(x) for x in rows] + ["#% end\t" + str(len(rows))]
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+AC = ["id", "variant", "entry", "outcome", "type", "message"]
+DU = ["id", "variant", "slot", "parse", "parser-sha256", "pass", "pass-sha256"]
+H = "b" * 64
+base = [["J1", "strict", "P", "accepted", "-", "-"], ["J1", "strict", "K", "accepted", "-", "-"], ["J2", "sloppy", "K", "refused", "T", "M1"]]
+moved = [list(x) for x in base]; moved[0] = ["J1", "strict", "P", "refused", "X", "m"]
+for sc, rows in (("base", base), ("moved", moved)):
+    corpus(os.path.join(r, "corpus", sc, "parse-corpus-c.tsv.gz"), AC, rows)
+    corpus(os.path.join(r, "corpus", sc, "parse-corpus-d1.tsv.gz"), DU, [["J1", "strict", "1", "accepted", H, "prepared", H]], ["#% for-loop-pass\tfound: x"])
+def e(sc, failed):
+    res = [{"path": p, "variant": v, "status": "failed" if (p, v) in failed else "passed"} for p in ("test/a.js", "test/b.js") for v in ("original", "terser")]
+    for x in res:
+        if x["status"] == "failed":
+            x["stderr"] = "Uncaught Test262Error: x"
+    os.makedirs(os.path.join(r, "e", sc), exist_ok=True)
+    open(os.path.join(r, "e", sc, "test262.json"), "w").write(json.dumps({"total": len(res), "expectedVariantCountPerPath": 2, "results": res}))
+e("base", {("test/a.js", "original")}); e("moved", {("test/a.js", "original"), ("test/b.js", "terser")})
+PY
+mkdir -p "$ROOT/tools/terser/node_modules/terser"; echo "// fake terser" > "$ROOT/tools/terser/node_modules/terser/main.js"
+( cd "$ROOT/tools/terser" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 ) > "$ROOT/terser-digest-v13.txt"
+export SELFTEST_STOP_AFTER_HEAD_ENV=0 SELFTEST_STEPS_ALL_ENV="a b c e-eval-neg"
+echo base > "$ROOT/fake/corpus-scenario"; echo base > "$ROOT/fake/e-scenario"; echo pass > "$ROOT/fake/scenario"; echo 0 > "$ROOT/fake/build-fails"
+bash "$HERE/cleanup-v13.sh" > /dev/null; rm -rf "$S/ref/a"   # section 5c's head-only folder
+t "18a the reference's step a to its end (rc 0)" 0 "$(WR ref-a a "$C1" "$S/ref/a")"
+t "18a its REFERENCE line" yes "$(has '^REFERENCE a rows=3' "$S/ref/a/check-step.txt")"
+t "18a its hashes.txt checks" 0 "$(cd "$S/ref/a" && rc_of sha256sum -c --quiet hashes.txt)"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "18b the reference's step b to its end (dump, closure classes; rc 0)" 0 "$(WR ref-b b "$C1" "$S/ref/b")"
+t "18b its REFERENCE line" yes "$(has '^REFERENCE b rows=[0-9]+ tests=[0-9]+ for-loop-pass=found: x' "$S/ref/b/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "18c the reference's step e-eval-neg to its end (rc 0)" 0 "$(WR ref-e e-eval-neg "$C1" "$S/ref/e-eval-neg")"
+t "18c its REFERENCE line with the counts" yes "$(has '^REFERENCE e-eval-neg rows=4 files=2 negative=0 failed=1 passed=3' "$S/ref/e-eval-neg/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X6=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x6"); idfile x6 1 "$X6"
+t "18d commit x6's step a against the reference (cross-check written; rc 0)" 0 "$(A3_PREV=ref WR x6-a a "$X6" "$S/b1/x6/a")"
+t "18d the cross-check is written beside, deciding nothing" yes "$([ -f "$S/b1/x6/a/acceptance-vs-ref.json" ] && echo yes || echo no)"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "18e commit x6's step b (codes aid, classify_c with P and K codes, part C rows; rc 0)" 0 "$(A3_PREV=ref WR x6-b b "$X6" "$S/b1/x6/b")"
+t "18e both classify_c runs finished" yes "$([ -f "$S/b1/x6/b/classify-ref/unclassified.tsv" ] && [ -f "$S/b1/x6/b/classify-ref-k/differences.tsv.gz" ] && echo yes || echo no)"
+t "18e the part C rows line" yes "$(has '^# part C rows \(--classify-ref-k, entries K\): 0 classified moves' "$S/b1/x6/b/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "18f commit x6's step e-eval-neg (rc 0)" 0 "$(A3_PREV=ref WR x6-e e-eval-neg "$X6" "$S/b1/x6/e-eval-neg")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X7=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x7"); idfile x7 1 "$X7"; echo moved > "$ROOT/fake/corpus-scenario"; echo moved > "$ROOT/fake/e-scenario"
+t "18g step a with an unlisted move stops (10)" 10 "$(A3_PREV=ref WR x7-a a "$X7" "$S/b1/x7/a")"
+t "18g the STOP line" yes "$(has '^STOP a a\|P\|J1\|strict ref=accepted\|-\|- now=refused\|X\|m \(not in the list\)' "$S/b1/x7/a/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "18h step e with passed -> failed stops (10)" 10 "$(A3_PREV=ref WR x7-e e-eval-neg "$X7" "$S/b1/x7/e-eval-neg")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo base > "$ROOT/fake/corpus-scenario"; echo base > "$ROOT/fake/e-scenario"
+unset SELFTEST_STOP_AFTER_HEAD_ENV SELFTEST_STEPS_ALL_ENV
+# check-ref facts on fixtures: a fixture repository with the two files it reads and a reference folder of rows
+CRR=$ROOT/crrepo; mkdir -p "$CRR/docs/evidence/sjl-15-001/probes" "$CRR/docs/evidence/sjl-15-001/cutover/predeclared/a0/list"; G init -q "$CRR"
+{ printf 'id\tbroiler_js\n'; for n in $(seq -w 1 89); do printf 'P%s\tanswer-%s\n' "$n" "$n"; done; } > "$CRR/docs/evidence/sjl-15-001/probes/answers.tsv"
+{ printf 'probe\tx\n'; for n in $(seq -w 1 89); do printf 'P%s\tx\n' "$n"; done; } > "$CRR/docs/evidence/sjl-15-001/cutover/predeclared/a0/list/probes.tsv"
+G -C "$CRR" add -A; G -C "$CRR" commit -q -m cr; CRC=$(git -C "$CRR" rev-parse HEAD); PAB=$(git -C "$CRR" rev-parse "$CRC:docs/evidence/sjl-15-001/probes/answers.tsv")
+CRF=$ROOT/cr/ref; mkdir -p "$CRF/a" "$CRF/d" "$CRF/e-eval-neg"
+SE='Broiler.JavaScript.Runtime.JSException:SyntaxError|Duplicate parameter name not allowed in this context'
+{ for i in J000916 J001961; do for v in strict sloppy; do printf 'a|P|%s|%s\taccepted|-|-\t\n' "$i" "$v"; done; done
+  for i in J000072 J001979; do printf 'a|K|%s|sloppy\trefused|%s\t\n' "$i" "$SE"; done; } > "$CRF/a/rows.tsv"
+{ for v in ee0097 ee0111 ee0147; do printf 'd|vec|syntax/functions-and-classes/%s/0001\tclassified-divergence|error: SyntaxError\t\n' "$v"; done
+  for n in $(seq -w 1 89); do printf 'd|probe|P%s\tanswer-%s\t\n' "$n" "$n"; done; } > "$CRF/d/rows.tsv"
+cp "$ROOT/fake/e/base/test262.json" "$CRF/e-eval-neg/test262.json"
+hashf "$CRF/a"; hashf "$CRF/d"
+CRA=(facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts.txt")
+t "18i check-ref facts on fixtures that hold every stated answer (rc 0)" 0 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
+t "18i the fixture blob is named on its INFO line" yes "$(has '^INFO     probes/answers.tsv blob [0-9a-f]{40} \(--pa-blob, a self-test fixture; not RB-4\)' "$ROOT/cr/facts.txt")"
+t "18j without --pa-blob the pinned blob is required (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}")"
+t "18k a population that differs is a MISMATCH (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 4:0:0" --out "$ROOT/cr/facts2.txt" --pa-blob "$PAB")"
+sed -i 's/Duplicate parameter name not allowed in this context/another text/' "$CRF/a/rows.tsv"
+t "18l a changed stated answer, rows.tsv not at its hashes, is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
+hashf "$CRF/a"
+t "18l and at its hashes it is a MISMATCH (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
+t "18l the MISMATCH line" yes "$(has '^MISMATCH a K J000072 sloppy refused with the stated type and message' "$ROOT/cr/facts.txt")"
+rm -f "$ROOT/cr/facts3.txt"
+t "18m --pa-blob with --ref outside \$V13/selftest is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$(dirname "$V13DIR")/ref" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts3.txt" --pa-blob "$PAB")"
+t "18m its refusal line, nothing written" yes "$([ "$(has '^PA-BLOB-REFUSED ')" = yes ] && [ ! -e "$ROOT/cr/facts3.txt" ] && echo yes || echo no)"
+
+echo "== 15. syntax"
+for f in "$HERE"/*.sh; do t "15 bash -n $(basename "$f")" 0 "$(rc_of bash -n "$f")"; done
+mkdir -p "$ROOT/pyc"
+for f in "$HERE"/*.py; do cp "$f" "$ROOT/pyc/"; t "15 py_compile $(basename "$f") (a copy)" 0 "$(rc_of python3 -I -m py_compile "$ROOT/pyc/$(basename "$f")")"; done
+
+if list_check && [ "$(sha256sum "$REAL_LIST" | cut -d' ' -f1)" = "$REAL_B1" ]; then echo "SELFTEST-LIST end $REAL_LIST $REAL_B1 $(grep -c . "$REAL_LIST") OK"
+else echo "SELFTEST-LIST end $REAL_LIST FAIL (the list or a listed file changed during the self-test)"; FAILN=$((FAILN + 1)); fi
+echo "# selftest-v13.sh: $PASSN passed, $FAILN failed, at $(date -u +%FT%TZ)"
+exec 1>&3 2>&3
+mkdir -p "$V13DIR/selftest"; cp "$ROOT/selftest-v13.out" "$V13DIR/selftest/selftest-v13.out"
+cat "$ROOT/selftest-v13.out"
+[ "$FAILN" = 0 ]
