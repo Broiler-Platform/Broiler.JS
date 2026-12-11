@@ -1,1 +1,0 @@
-var r; class C { static { r = function () { return arguments.length; }(1, 2, 3); } } r

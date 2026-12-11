@@ -1,1 +1,0 @@
-var o = {}; o.q = function () {}; o.q.name

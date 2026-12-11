@@ -1,1 +1,0 @@
-L: do { class C { static { continue L; } } } while (0);

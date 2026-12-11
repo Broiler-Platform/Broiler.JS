@@ -1,1 +1,0 @@
-var n = 0; for (var i = 0; i < 3; i++) { if (i === 1) continue; n += i; } n

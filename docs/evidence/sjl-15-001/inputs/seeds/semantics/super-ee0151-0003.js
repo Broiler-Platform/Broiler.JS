@@ -1,1 +1,0 @@
-eval('async function f() { super.x; }')

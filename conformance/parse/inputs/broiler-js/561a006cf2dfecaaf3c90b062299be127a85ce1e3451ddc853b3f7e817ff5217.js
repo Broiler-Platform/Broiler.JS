@@ -1,1 +1,0 @@
-(function () { var s = 0; var [s] = ['z']; return s; })()

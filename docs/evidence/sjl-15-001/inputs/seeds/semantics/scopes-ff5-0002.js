@@ -1,1 +1,0 @@
-function f() { var x = 1; (0, eval)('var x = 2'); return x; } f()

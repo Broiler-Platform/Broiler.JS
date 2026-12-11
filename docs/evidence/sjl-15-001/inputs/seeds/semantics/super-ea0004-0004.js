@@ -1,1 +1,0 @@
-class B {} class C extends B { m() { eval('super()'); } } new C().m()

@@ -1,1 +1,0 @@
-(function make() { calls++; return target; })

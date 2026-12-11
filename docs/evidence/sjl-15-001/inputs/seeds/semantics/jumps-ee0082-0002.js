@@ -1,1 +1,0 @@
-L: do { (function () { continue L; }); } while (0);

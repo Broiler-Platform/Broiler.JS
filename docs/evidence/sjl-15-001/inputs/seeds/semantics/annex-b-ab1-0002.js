@@ -1,1 +1,0 @@
-function f() { { function g() { return 5; } } return g(); } f()

@@ -1,1 +1,0 @@
-'use strict'; { function g() {} } typeof g

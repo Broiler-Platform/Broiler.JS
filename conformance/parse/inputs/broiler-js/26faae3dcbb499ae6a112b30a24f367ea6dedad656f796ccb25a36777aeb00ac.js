@@ -1,1 +1,0 @@
-(function(){ var o = { a: 1 }; var s = 0; for (var i = 0; i < 10; i++) { s += o.a; } if (s > 1e9) { s += o.a; } return s; })()

@@ -1,1 +1,0 @@
-(function tally(n) { var t = 0; for (var i = 0; i < n; i++) t += step; return t; })

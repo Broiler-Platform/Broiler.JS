@@ -1,1 +1,0 @@
-(function(){ var v = 1, c = 33; return v << c; })()

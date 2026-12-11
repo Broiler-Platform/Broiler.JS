@@ -1,4 +1,0 @@
-25c25
-< out: error: SyntaxError
----
-> out: value: undefined

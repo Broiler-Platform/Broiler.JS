@@ -1,1 +1,0 @@
-for (;;) { class C { static { continue; } } }

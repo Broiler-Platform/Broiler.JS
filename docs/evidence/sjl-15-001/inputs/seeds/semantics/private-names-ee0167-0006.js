@@ -1,1 +1,0 @@
-var r = 'ran'; try { (function () { class C { m() { return this.#y; } } })(); } catch (e) { r = e.name; } r

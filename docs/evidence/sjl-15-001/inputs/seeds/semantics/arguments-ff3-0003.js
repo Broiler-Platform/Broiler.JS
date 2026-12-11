@@ -1,1 +1,0 @@
-function f() { return eval('arguments.length'); } f(1, 2)

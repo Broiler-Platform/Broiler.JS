@@ -1,1 +1,0 @@
-class C { static async *#m([]) { return 1; } }

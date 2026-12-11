@@ -1,1 +1,0 @@
-class C { #m() { return 9; } n() { return eval('this.#m()'); } } new C().n()

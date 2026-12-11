@@ -1,7 +1,0 @@
-60b007ed88192765a8b74505bc36804d08715569feebfafc2de81574077f74a7  decision-rule-revised-2026-12-03.md
-f98469e9e66981a8ebbe8876194a9e0f2468c0eba8dc52efad5fb87b49b04c25  decision-rule-revised-2026-12-03b.md
-bb7920f3111d5bf3073103769114c93dd059769bf2680bff4b131f89fb1fa9f6  src/body-2026-12-03.md
-114f48ddb3181c274d6b133d535038bb0ea02f6ce402bce314fdd2314089532e  src/body-2026-12-03b.md
-962a62cff7e0c85650ab2ce888f6f3c9d49ec615fb8689d64fe71908076bfb28  scripts/assemble.py
-# taken 2026-12-03T18:50:59Z
-# superseded for the files ../hashes.txt names, by ../hashes.txt taken 2026-12-03T19:14:11Z after the verifier's findings were fixed; the lines above are the first versions (kept in ../fix/)

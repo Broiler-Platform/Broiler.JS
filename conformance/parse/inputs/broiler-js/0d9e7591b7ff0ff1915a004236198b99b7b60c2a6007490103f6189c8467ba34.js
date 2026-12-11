@@ -1,1 +1,0 @@
-for(var x of y)/b/.test(x);

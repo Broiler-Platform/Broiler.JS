@@ -1,1 +1,0 @@
-eval('class C { static { super(); } }')

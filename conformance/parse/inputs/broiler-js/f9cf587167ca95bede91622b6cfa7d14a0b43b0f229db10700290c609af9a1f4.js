@@ -1,1 +1,0 @@
-(function(){ var s = 0; for (var i = 0; i < 2; i++) { var t = i; t = {}; } return typeof t; })()

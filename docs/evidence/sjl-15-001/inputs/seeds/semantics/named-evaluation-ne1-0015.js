@@ -1,1 +1,0 @@
-var s = Symbol('d'); var o = { [s]: function () {} }; o[s].name

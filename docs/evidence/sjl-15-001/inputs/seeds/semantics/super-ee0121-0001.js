@@ -1,1 +1,0 @@
-class B { constructor() { this.v = 3; } } class C extends B { constructor() { super(); } } new C().v

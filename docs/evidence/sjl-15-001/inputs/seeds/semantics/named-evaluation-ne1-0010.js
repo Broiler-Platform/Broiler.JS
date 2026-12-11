@@ -1,1 +1,0 @@
-var y = (0, function () {}); y.name

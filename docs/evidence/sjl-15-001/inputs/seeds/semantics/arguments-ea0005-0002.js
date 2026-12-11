@@ -1,1 +1,0 @@
-class C { x = eval('arguments'); } new C()

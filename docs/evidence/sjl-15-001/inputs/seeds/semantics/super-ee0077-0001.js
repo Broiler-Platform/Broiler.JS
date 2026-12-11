@@ -1,1 +1,0 @@
-function f() { class B {} class C extends B { constructor() { super(); this.v = 4; } } return new C().v; } f()

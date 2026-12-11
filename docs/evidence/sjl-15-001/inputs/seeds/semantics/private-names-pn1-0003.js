@@ -1,1 +1,0 @@
-class C { static #s = 3; static t() { return eval('C.#s'); } } C.t()

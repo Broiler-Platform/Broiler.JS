@@ -1,1 +1,0 @@
-function f() { var t = g; { function g() {} } return t; } f()

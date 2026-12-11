@@ -1,1 +1,0 @@
-({ m() { return super.hasOwnProperty === Object.prototype.hasOwnProperty; } }).m()

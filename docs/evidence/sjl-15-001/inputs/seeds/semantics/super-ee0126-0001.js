@@ -1,1 +1,0 @@
-class C { static m() { return super.call === Function.prototype.call; } } C.m()

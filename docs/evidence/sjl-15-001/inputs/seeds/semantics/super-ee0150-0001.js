@@ -1,1 +1,0 @@
-var f = async function (a = { m() { return super.x; } }.m()) {}; typeof f

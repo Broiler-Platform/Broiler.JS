@@ -1,1 +1,0 @@
-function run() { for ([x] of [[1]]) { x; } }

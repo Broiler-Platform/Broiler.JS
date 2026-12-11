@@ -1,1 +1,0 @@
-String((function(){ try { var u; var k = 1.5; u[k] = 1; } catch (e) { return e.message; } return 'no throw'; })())

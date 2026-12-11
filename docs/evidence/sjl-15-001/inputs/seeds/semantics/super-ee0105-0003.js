@@ -1,1 +1,0 @@
-eval('function* g() { super(); }')

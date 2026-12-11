@@ -1,1 +1,0 @@
-var o = { __proto__: null, ['__proto__']: 1 }; Object.getPrototypeOf(o) === null && o.__proto__ === 1

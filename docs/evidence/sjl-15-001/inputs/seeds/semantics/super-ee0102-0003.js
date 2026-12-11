@@ -1,1 +1,0 @@
-eval('function* g(a = super.x) {}')

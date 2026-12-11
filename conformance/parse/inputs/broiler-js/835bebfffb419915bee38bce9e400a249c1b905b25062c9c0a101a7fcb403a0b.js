@@ -1,1 +1,0 @@
-class C { get x(a) { return a; } }

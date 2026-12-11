@@ -1,1 +1,0 @@
-do { (function () { break; }); } while (0);

@@ -1,1 +1,0 @@
-class C { x = super.constructor === Object; } new C().x

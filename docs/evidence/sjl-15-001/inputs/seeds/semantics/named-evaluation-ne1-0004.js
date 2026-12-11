@@ -1,1 +1,0 @@
-var o = { m: function () {} }; o.m.name

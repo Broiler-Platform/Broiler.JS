@@ -1,1 +1,0 @@
-var x; (function(x) { return delete x; })

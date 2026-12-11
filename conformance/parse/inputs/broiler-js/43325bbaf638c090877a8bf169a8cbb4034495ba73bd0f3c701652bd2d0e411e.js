@@ -1,1 +1,0 @@
-/\p{Script_Extensions=greek}/u

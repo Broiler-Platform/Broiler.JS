@@ -1,1 +1,0 @@
-{ function g() { return 1; } } g()

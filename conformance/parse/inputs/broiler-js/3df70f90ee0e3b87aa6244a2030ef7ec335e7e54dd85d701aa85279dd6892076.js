@@ -1,1 +1,0 @@
-(function(){ let v = 1; { let v = 2; } return v; })()

@@ -1,1 +1,0 @@
-function f() { let arguments = 6; return arguments; } f()

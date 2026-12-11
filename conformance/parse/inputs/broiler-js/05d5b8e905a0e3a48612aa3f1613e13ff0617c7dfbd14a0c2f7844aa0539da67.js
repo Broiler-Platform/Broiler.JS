@@ -1,1 +1,0 @@
-function f(){ return 6; } f() - -1;

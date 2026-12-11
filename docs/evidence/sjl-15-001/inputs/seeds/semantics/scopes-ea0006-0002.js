@@ -1,1 +1,0 @@
-let x = 1; eval("'use strict'; var x = 2; x") + x

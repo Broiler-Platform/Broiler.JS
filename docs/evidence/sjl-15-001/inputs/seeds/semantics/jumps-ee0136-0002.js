@@ -1,1 +1,0 @@
-L: { class C { static { break L; } } }

@@ -1,1 +1,0 @@
-var n = 0; class C { static { L: for (var i = 0; i < 2; i++) { n++; continue L; } } } n

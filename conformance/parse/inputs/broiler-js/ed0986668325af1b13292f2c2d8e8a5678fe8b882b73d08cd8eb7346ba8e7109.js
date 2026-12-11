@@ -1,1 +1,0 @@
-(function (a) { return typeof a; })(1)

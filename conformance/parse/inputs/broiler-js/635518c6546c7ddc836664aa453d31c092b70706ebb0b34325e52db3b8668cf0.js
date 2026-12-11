@@ -1,1 +1,0 @@
-(function(){ var s = 0; for (var v of [1, 2, 3]) s += v; s += 1; return s; })()

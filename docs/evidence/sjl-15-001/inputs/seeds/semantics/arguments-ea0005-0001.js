@@ -1,1 +1,0 @@
-class C { x = eval('(function () { return arguments.length; })(1, 2, 3)'); } new C().x

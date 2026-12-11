@@ -1,1 +1,0 @@
-class C { m() { return super.constructor === Object; } } new C().m()

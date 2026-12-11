@@ -1,1 +1,0 @@
-(function (a, b) { with ({}) { return a + b; } } )

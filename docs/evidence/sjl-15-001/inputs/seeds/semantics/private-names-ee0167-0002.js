@@ -1,1 +1,0 @@
-class C { #x = 2; m() { class D { n(o) { return o.#x; } } return new D().n(this); } } new C().m()

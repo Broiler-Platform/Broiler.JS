@@ -1,2 +1,0 @@
-var re = /ab
-re

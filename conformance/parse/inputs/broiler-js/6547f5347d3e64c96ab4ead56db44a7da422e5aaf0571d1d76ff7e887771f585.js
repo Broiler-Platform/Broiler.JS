@@ -1,1 +1,0 @@
-Function('function arguments(){"use strict";}');

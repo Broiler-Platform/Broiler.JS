@@ -1,1 +1,0 @@
-var o = { x: 1 }; with (o) { var x = 2; } o.x

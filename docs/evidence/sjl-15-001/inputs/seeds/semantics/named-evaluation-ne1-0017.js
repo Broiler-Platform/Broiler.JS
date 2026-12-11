@@ -1,1 +1,0 @@
-class C { static #m = function () {}; static n() { return C.#m.name; } } C.n()

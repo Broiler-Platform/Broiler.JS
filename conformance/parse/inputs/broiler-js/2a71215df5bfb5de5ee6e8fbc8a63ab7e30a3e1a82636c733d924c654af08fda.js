@@ -1,1 +1,0 @@
-var {false: {true: a}} = b;

@@ -1,1 +1,0 @@
-String((function(){ var b = 21; var f = eval('0,function(x){ return b + (x|0); }'); return JSON.parse('1', f); })())

@@ -1,1 +1,0 @@
-function f() { eval('function g() { return 3; }'); return g(); } f()

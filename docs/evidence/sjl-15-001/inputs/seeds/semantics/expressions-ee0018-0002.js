@@ -1,1 +1,0 @@
-function f() { var __proto__ = 2; var o = { __proto__: null, __proto__ }; return o.__proto__; } f()

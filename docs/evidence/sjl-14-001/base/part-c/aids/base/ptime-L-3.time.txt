@@ -1,1 +1,0 @@
-wall=6.0s user=5.2s sys=1.5s maxrss=1529MB exit=0

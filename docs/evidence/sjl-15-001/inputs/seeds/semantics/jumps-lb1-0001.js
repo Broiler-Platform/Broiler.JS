@@ -1,1 +1,0 @@
-var n = 0; A: B: for (var i = 0; i < 2; i++) { n++; continue A; } n

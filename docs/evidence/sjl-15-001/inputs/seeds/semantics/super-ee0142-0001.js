@@ -1,1 +1,0 @@
-typeof ({ async m() { return super.x; } }).m

@@ -1,1 +1,0 @@
-(function(){ var a = [undefined, 2, 4]; return a[0] + a[1] + a[2]; })()

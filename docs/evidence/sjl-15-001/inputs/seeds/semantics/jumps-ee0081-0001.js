@@ -1,1 +1,0 @@
-function f() { L: { break L; } return 1; } f()

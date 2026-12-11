@@ -1,1 +1,0 @@
-(function(){ let v = 3.5; var s = 0; for (var i = 0; i < 3; i++) { let v = 2; s = s + v; } return v; })()

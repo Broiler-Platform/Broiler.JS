@@ -1,1 +1,0 @@
-function f() { function arguments() { return 4; } return arguments(); } f()

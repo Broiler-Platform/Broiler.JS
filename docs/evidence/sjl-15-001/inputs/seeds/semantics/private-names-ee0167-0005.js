@@ -1,1 +1,0 @@
-class C { #x; static m(o) { return #y in o; } }

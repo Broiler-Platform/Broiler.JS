@@ -1,1 +1,0 @@
-class C { #x = 1; m() { return this.#x; } } new C().m()

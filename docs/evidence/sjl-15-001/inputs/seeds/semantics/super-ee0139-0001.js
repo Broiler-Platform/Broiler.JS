@@ -1,1 +1,0 @@
-var r; class C { static { r = super.call === Function.prototype.call; } } r

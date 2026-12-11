@@ -1,1 +1,0 @@
-delete 'hello'[4]

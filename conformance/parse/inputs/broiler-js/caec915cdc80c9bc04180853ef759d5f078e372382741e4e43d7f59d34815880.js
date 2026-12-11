@@ -1,1 +1,0 @@
-var o = { x: '1' }; var r = o.x++; (typeof r) + '|' + r + '|' + o.x;

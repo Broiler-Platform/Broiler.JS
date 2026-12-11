@@ -1,1 +1,0 @@
-var s = 'foo'; delete s['length']

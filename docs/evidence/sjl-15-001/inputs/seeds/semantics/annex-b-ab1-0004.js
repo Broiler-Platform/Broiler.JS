@@ -1,1 +1,0 @@
-eval('{ function g() { return 4; } }'); g()

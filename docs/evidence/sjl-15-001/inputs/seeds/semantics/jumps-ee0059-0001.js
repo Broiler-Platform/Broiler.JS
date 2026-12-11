@@ -1,1 +1,0 @@
-var r = 0; switch (1) { case 1: r = 5; break; case 2: r = 6; } r

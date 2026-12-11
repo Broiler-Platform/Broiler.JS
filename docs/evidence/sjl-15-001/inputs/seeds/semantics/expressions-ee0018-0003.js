@@ -1,1 +1,0 @@
-var a, b; ({ __proto__: a, __proto__: b } = { ['__proto__']: 1 }); a + b

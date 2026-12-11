@@ -1,0 +1,914 @@
+# common-rules-1118.md, SJL-15.5 B-1 part: a RECONSTRUCTION, not the original
+
+## Provenance statement
+
+Written 2026-12-11T05:40:00Z, after the container loss of 2026-12-10/11, by the session's records rebuild under answer
+85a ("Rebuild records, then ask (Recommended)", section 13 below), paper only. **This file is not the lost records
+file.** The original, `SCRATCH/sjl-rest/common-rules-1118.md` (SCRATCH = the lost scratchpad of the old container), had
+480 lines at the loss; its last recorded sha256 was `06eba644cb70022b37368c7107a72509b2afb4d379ca97a2b9400be73d081fb6`
+(after the Answer 83 append; [VERBATIM transcript L1753]). This reconstruction cannot reproduce that sum: rules lines
+1-461 survive only as eleven grep hits (the twelfth hit, line 466, lies in the printed tail), and line 462 only as its
+end.
+
+- **What each entry is.** Every reproduced record carries exactly one provenance tag:
+  - `[VERBATIM transcript L<n>]`: byte-exact from `rebuild/src/transcript-extract.txt` (sha256
+    `5a3b4c3a1708ac60f6f928a6948f46099cfa8d51c76dfac25d018f5993dbe32d`), line n; the note in parentheses says what
+    mechanical step was applied (a grep or Read line prefix removed, a JSON string decoded, a heredoc's `$T`
+    expanded to the time the transcript attests), and nothing else was changed;
+  - `[VERBATIM seed]`: byte-exact from `rebuild/src/session-context-seed.md` (sha256
+    `1749c4fb2c97dcde659cda5f386010d2ba372d7a44973a5f410b24c8342ba650`) where the seed itself marks the text VERBATIM;
+  - `[MERGED <repo>@<commit>:<path> L<a>-<b>]`: byte-exact from a merged file by `git show`;
+  - `[SUMMARY session]`: the seed's own paraphrase (quoted byte-exact from the seed, but its content is a summary
+    and must not be read as the lost wording);
+  - `[LOST]`: known to have existed; its text is in no surviving source.
+- **What is not a record.** Lines headed "Rebuild note" are this rebuild's own statements (orientation, cross-references,
+  inferences marked [inference]). They decide nothing and are not the session's or the owner's records.
+- **Quotes** are inside `~~~~~` fences, produced by `out/work/build_writer.py` (`python3 -I`), which cuts each one
+  mechanically from its source, so no quoted byte is retyped.
+- **Line numbers.** "rules line N" is a line of the lost original. Where two sources disagree on a line number the
+  conflict is stated, not resolved.
+- **NEXT_Q** is not stated by any surviving record. Rebuild note [inference; a proposal for the session to record, not
+  the state of the records]: Q-155-43 was asked and answered (84a, section 12), so the next numbered question would be
+  Q-155-44 (sections 12 and 13). Q-155-39 stays DEVSTOP_Q (reserved, never fired) and Q-155-7 keeps its number whenever
+  it fires, as the surviving texts say (sections 4 and 10).
+
+## 1. What is merged (pointers only, answers up to 71a)
+
+Rebuild note: these answers are in the merged records and are **not copied** here; the pointers come from
+`out/extract-repos.md` (Broiler.JS `main` 18345e2b, Broiler.VM `claude/busy-lamport-m3yprr` 731c0afc = `main` ac12b836
+tree). Labels not listed were not checked by this rebuild.
+
+| Answers | Merged at |
+|---|---|
+| 32, 33, 34 (the block-function `arguments` family, K14's precedent) | Broiler.VM@731c0afc `src/Broiler.VM.Profile.JavaScript/docs/decisions/0088-static-semantics-move-to-the-shared-frontend.md` (JSD-0088) L858 (32), L1105 (33), L1122 (34); K14 defined in Broiler.JS@18345e2b `docs/evidence/sjl-15-001/cutover/predeclared/a0/list/predeclared.md` L190 |
+| 35a-35d (35c: "Rerun once, then ask", the base of every "35c rerun") | JSD-0088 L1487-1499 (35c whole at L1495); Broiler.VM `docs/evidence/sjl-15-001/README.md` L1350-1355, carried to window 2 as PR-W2-16 (README L2090) |
+| 39a-39d, 55a-55c, 56a, 57a, 58a-58b, 61a-61c, 62a-62d, 63a-63c | Broiler.VM `docs/evidence/sjl-15-001/README.md` (answer ledgers) |
+| 40a-40c, 43a-43d, 45a-45d, 47a-47d, 49a, 51a-51c, 52a, 54a, 60a-60d | JSD-0088 |
+| 40a, 69a-69c, 70a-70b, 71a (v05-v07; 71a is the newest merged answer anywhere) | JSD-0088 section "The change for v05 to v07, outside every bundle's rule", L2665-2816 |
+| 41c-41g, 42a, 44a-44b, 46a, 48a-48d (48b: window 1's probe set items), 50a-50c, 53a-53b with readings (s)-(u), 59a | Broiler.JS@18345e2b `docs/evidence/sjl-15-001/decision-rule-revised-2026-12-03.md` to `-2026-12-08.md` (48b at 12-04b L48; 53a/53b and (s)-(u) at 12-06 L49-53; 59a in the 12-08 file, blob ba2023f7, SHA-256 8665f7c3) |
+| 41a, 41b, 41f, 41h, 42b, 42c, 59a-59c | Broiler.JS `docs/evidence/sjl-15-001/README.md` L1297-1457 |
+| PR-155-1 to PR-155-27 (session decisions before the base; PR-155-16 the no-push branch rule) and the 59c note | Broiler.JS `docs/roadmap/SharedLibraries.md` L5034-5070 and L5072-5101 |
+| Q-155-1 to Q-155-27; conditional Q-155-7, -8, -10 | Broiler.JS predeclared list (Q-155-7/-10 at L74-81, Q-155-8 at L144) and the dated files |
+
+- Old rules line 185 (42b's chosen text) and old rules line 257 (readings (s)-(u)) survive as grep hits. Rules line 257
+  is byte-equal to Broiler.JS@18345e2b `docs/evidence/sjl-15-001/decision-rule-revised-2026-12-06.md` L53 [checked
+  2026-12-11]; rules line 185 matches Broiler.JS@18345e2b `docs/evidence/sjl-15-001/README.md` L1376-1378 only word for
+  word (rewrapped, and the README's lead-in "- 42b (the configuration-J seed)." stands where the records line has two
+  spaces), so the grep hit is the only byte-exact copy of line 185 [checked 2026-12-11]:
+
+[VERBATIM transcript L814] (rules line 185 as `grep -n` printed it; grep's `185:` prefix removed)
+
+~~~~~text
+  Chosen: "Keep the list as hashed (Recommended)" - "Any move seen only in configuration J stops the stage and comes to you then, by row (Q-155-7) or as a rehearsal stop (Q-155-10)." Not taken: "Read J at A-2, add an addendum".
+~~~~~
+
+[VERBATIM transcript L815] (rules line 257 as `grep -n` printed it; grep's `257:` prefix removed; byte-equal to the merged 12-06 dated file's L53)
+
+~~~~~text
+Session readings under the 2026-10-18 direction at the same time (alternatives recorded): (s) commit 3 reads every row the correspondence table (a0/corr/correspondence.tsv field 5) gives to commit 3, as the brief lists them: SC1, SC2, DE1-DE3, RS1-RS4, FF1-FF6 (FF3's Arguments/ArgumentsMapped and FC1's FreeNames/Captured included), AB1, LB1, PN1, MR1, MR2, NE1, FC1, EE1, EE2; it may be made as consecutive commits 3a, 3b, ... (one row family each, each candidate gated a-e and compared before commit) (alternative: leave SC1, SC2, DE1, DE2, RS1-RS3, FF6 to commits 4-9 by a dated reading); (t) commit 3's SeparateVariableParameterNames is read as a composition of FF4, DE2 and FF2, since the model has no var-name fact for it to compute a second time; the parameterBindings gap ("arguments" left out of FDI's parameterBindings) is carried to A-3's records (alternative: put it to the owner now); (u) the window-1 probe moves seen only in development checks (k01, k02, k07, w12 at dev6) are not put to the owner now; they are measured at commit 3's gated steps and asked there as Q-155-7 if they remain (alternative: ask on the development results).
+~~~~~
+
+
+- **Not merged anywhere: 64a-68c [LOST].** Rebuild note: the seed links 66a to B-0's merge ([SUMMARY session], seed
+  line 19: "owner 66a"); no merged file names 66a.
+- Q-155-9, Q-155-28 and later: texts in no merged file; where they survive it is only in the transcript, below.
+
+## 2. Answers 72a to 78 (rules lines 386-428)
+
+### 72 / 72a (rules line 386) [LOST]
+
+Only referenced. The question as asked: [LOST]. The answer's text: [LOST].
+
+[VERBATIM transcript L1554, excerpt] (b1c2s report line 322, a reviewer's evidence string, JSON)
+
+~~~~~text
+common-rules-1118.md line 386 (72a) also records commit 2 candidate 27d7db41 failing at both takings: 8.9x, then 9.5x.
+~~~~~
+
+[SUMMARY session] (seed lines 69-72, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text; the seed's section "Earlier answers known only by reference", which covers 72a, 73a, 75a and 78)
+
+~~~~~text
+## Earlier answers known only by reference (texts lost)
+72a (commit 2's step c: 27d7db41 failed 8.9x then 9.5x; a locked measurement), 73a (step-c stop rule with 35c; read
+with 35c as "the 35c and 73a stop"), 75a (3a's retakes: one rerun; both failing a stop), 78 (78a/78b), answers 1-71
+are in merged records (Broiler.VM docs and Broiler.JS docs) up to B-0 / v05-v07.
+~~~~~
+
+
+### 73 / 73a [LOST]
+
+Line number unknown. Text: [LOST]. Referred to with 35c as "the 35c and 73a stop" (rules line 463, section 6) and as
+"the 35c/73a stop" (Q-155-43's option, section 12).
+
+Rebuild note: the seed's summary of 73a is in the block quoted under 72a above.
+
+### 74 / 74a (rules line 394)
+
+The question as asked (Q-155-28, drafted at B-1r): [LOST]; its header line in the records: [LOST].
+
+[VERBATIM transcript L816] (rules line 394 as `grep -n` printed it; grep's `394:` prefix removed)
+
+~~~~~text
+- **74a (3a route, row RS2; B-1r drafted Q-155-28 on a premise the reviews and verifier found wrong: `SemanticModel.Resolve(Identifier)` answers both kinds - arrow `arguments` under its own sloppy direct eval Dynamic/SloppyDirectEval, block function named `arguments` Dynamic/BlockFunction, every other block-function alias Static - and typed shared-tree nodes expose their children publicly):** "Read Resolve via compiler walk (Recommended)": (a1) Follows the brief's letter and answer 53b (read the model's answer, not the compiler's own test). 3a gets a typed walk from ParseResult.Tree inside the compiler folder plus the offset map (throwing on collision); Resolve's Dynamic/SloppyDirectEval answer selects dev8's eval-shadow lowering; a new lowering for the block-function `arguments` binding. No Frontend change, no v11 mk-tree, no publication. The continuation designs the walker and lowering with review before the candidate, keeps 3a's seven gated steps; any remaining move is Q-155-7. Not taken: "Read Resolve via Parser bridge" (a2; map in the bridge; needs a v11 mk-tree, hashed and self-tested); "Keep compiler's decision, recorded" (b; dev8 as drafted, recorded as compiler state over model facts; dev8's block-function moves remain, Q-155-7); "Hold 3a for a redesign" (d). (c) "add a model lookup member first" was not offered: a public route exists, and (c) carries Q-155-9's consequences.
+~~~~~
+
+
+Session readings and decisions recorded under 74a/76a (rules lines 399, 402, 410; their enclosing block headers [LOST]):
+
+[VERBATIM transcript L817] (rules line 399 as `grep -n` printed it; grep's `399:` prefix removed)
+
+~~~~~text
+  - **R-4:** run the candidate, then draft Q-155-7 from the real answers. Not taken: asking the owner to pre-admit the predicted moves.
+~~~~~
+
+[VERBATIM transcript L818] (rules line 402 as `grep -n` printed it; grep's `402:` prefix removed)
+
+~~~~~text
+  - **F9-R:** accepted as an R-3 residual for 3b (a latent away move, no window-1 probe). Q-155-7's draft must list every known residual by name, with its D2 snippet answers. Not taken: leaving such residuals out of Q-155-7.
+~~~~~
+
+[VERBATIM transcript L819] (rules line 410 as `grep -n` printed it; grep's `410:` prefix removed)
+
+~~~~~text
+  - **Residuals R-3 (e), X3-K and X3-N accepted for 3b** as recorded latent away moves (snippets c3a2-16 to c3a2-18; no window-1 probe, corpus input or test), by the F9-R precedent above; Q-155-7 lists them by name with snippet answers. Not taken: asking the owner now; holding 3a for a frame-model redesign.
+~~~~~
+
+
+### 75 / 75a [LOST]
+
+Text: [LOST]. The session quoted it in the paper-retake workflow of 2026-12-10 (whether this quotation is byte-equal to
+the lost line cannot be proven):
+
+[VERBATIM transcript L954, excerpt] (wc1kv9qkx script text)
+
+~~~~~text
+75a: 'If the timing test fails at c3a2's step c and again at its 35c rerun, that is a stop'
+~~~~~
+
+Rebuild note: the seed's summary of 75a is in the block quoted under 72a above.
+
+### 76 / 76a (rules line 414)
+
+[VERBATIM transcript L820] (rules line 414 as `grep -n` printed it; grep's `414:` prefix removed)
+
+~~~~~text
+- **76a (y04-eval-read-nested-gated.js at c3a2 dev object 0f22f5c0: object:function in all three checks; commit 2 undefined:function; design and edition function:function; neither, outside the recorded residuals; residuals R-3 (d), R-3 (e), X3-K, X3-N, F5, X4 listed with their answers; F9-R retired):** "Revise and retake (Recommended)": Finish the root-cause trace and check first whether the cause is in engine code outside the compiler folder. If there is a fix inside the compiler folder, it gets reviewed and 3a is retaken as c3a3, with all checks and gated steps fresh. If the fix would have to go outside the compiler folder, it comes back to the owner. Not taken: "Record as residual, take steps" (y04 added to the 3b residual list; c3a2's seven gated steps taken on the current code; the move reaches Q-155-7 at step d); "Hold 3a".
+~~~~~
+
+
+### 77 / 77a (rules line 417)
+
+[VERBATIM transcript L821] (rules line 417 as `grep -n` printed it; grep's `417:` prefix removed)
+
+~~~~~text
+- **77a (y04's cause: a script-host tail call pops the RS2 holder's frame before the callee runs; patch 03 2faa974b, one CMP file, resolves the tail call inside the frame-pop try for holders with a direct eval or with within; reviewed and verified on paper; three away shapes outside window 1, the corpus and the tests: RS2 escape c3a3-10/11 (predates patch 03; an in-CMP option exists that reverses part of patch 01's skip), program-scope walk c3a3-13 (predates) and c3a3-12 (made by patch 03; engine fix only), X3-K tail form c3a3-07 (made by patch 03)):** "Retake with patch 03 (Recommended)": Retake 3a as c3a3 with patch 03, every check and gated step taken fresh. Record the three shapes as known wrong answers that go to Q-155-7 at step d. Write the engine fixes down for 3b or later engine work; no change outside the compiler folder now. Not taken: "Add escape fix, then retake" (patch 04 for the RS2 escape first); "Allow an engine fix" (a lexical lookup for eval code outside CMP; 3a waits).
+~~~~~
+
+
+### Answer 78 (rules line 424) with 78a / 78b [LOST]
+
+[VERBATIM transcript L822] (rules line 424 as `grep -n` printed it; grep's `424:` prefix removed)
+
+~~~~~text
+## Answer 78 (SJL-15.5 B-1c1-3's step-d stop, Q-155-7 at 3a; asked and answered about 2026-12-09T19:00Z, after s155/b1c1-3-report.md bec44d5a and its three reviews, fixer and verifier were seen)
+~~~~~
+
+
+78a and 78b: texts [LOST] (between rules lines 424 and 428). One sub-bullet of the block survives:
+
+[VERBATIM transcript L823] (rules line 428 as `grep -n` printed it; grep's `428:` prefix removed)
+
+~~~~~text
+  - The fixer's corrected Q-155-7 text (per-file names, o01-o04, the three-answer residual table, the engine options for the away residuals under 77a) is the text the question summarised. The recorded away residuals (RS2 escape, X3-K both forms, program-scope walk, R-3 (e), X3-N) and X4 stay residuals for 3b or later engine work under 77a; no away option was asked because none lies in window 1, the corpus or the tests. Not taken: a third question on them.
+~~~~~
+
+[SUMMARY session] (seed lines 26-27, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text; 78's place in the 3a history)
+
+~~~~~text
+- 3a went through c3a2 (stop on y04 -> 76a revise and retake), c3a3 (77a patch 03 2faa974b), c3a4 committed as 3a
+  efc1ecee. Step-d stop at 3a was Q-155-7, answered 78 (78a/78b; w15 row of 2026-12-09 under 78b).
+~~~~~
+
+
+## 3. Answer 79 / 79a (rules line 447)
+
+The question as asked, its number and its header line: [LOST].
+
+[VERBATIM transcript L824] (rules line 447 as `grep -n` printed it; grep's `447:` prefix removed)
+
+~~~~~text
+- **79a (3b's predicted moves against 3a, each to the edition's answer: w06-with-eval-before-after (s06/wprobes) number:number to number:function; y03-eval-read-with-around-gated (s04/fix/probes and s05/probes) number:number to number:function; w15-eval-call-with (s06/wprobes) false:false to true:fn, superseding its 2026-12-09 row under 78b; d2-18 object to number; every other window-1, corpus, test and vector answer predicted unchanged; latent moves carried to B-2):** "Admit them by row now (Recommended)": A dated text and companion list, written before 3b runs, admit the four rows at their edition answers; w15's new row supersedes its 2026-12-09 row. The session writes 3b's allow file with the same four rows against 3a, and 3b runs once. Any other 3b answer, or one of these rows at another answer, still stops at Q-155-7, and route 2 then applies. Not taken: "Admit after the run" (3b runs, stops at Q-155-7 at step d, then a dated file, a new script version and a retake of 3b); "Keep F5 out of 3b" (F5 to a later commit, reopening 78b).
+~~~~~
+
+
+Rebuild note: B-1c2r's message check found the commit message's 79a line `cmp`-equal to rules line 447
+([VERBATIM transcript L309], run report line 133). The dated text and list of 2026-12-10 (faad58b8, 35117dc8) and the
+allow file `b1/c3b/allow-prev.txt` (8d9ab527) that carried 79a out are [LOST] (texts); what they held, as summarised:
+
+[SUMMARY session] (seed lines 28-30, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text)
+
+~~~~~text
+- 79a: 3b's predicted moves admitted by row before 3b ran (dated text 2026-12-10 faad58b8, list 35117dc8; allow file
+  b1/c3b/allow-prev.txt 8d9ab527 with four d-w1 keys: s04/fix/probes y03, s05/probes y03, s06/wprobes w06,
+  s06/wprobes w15).
+~~~~~
+
+
+## 4. The B-1c2 close (rules line 456) and the session readings (i)-(v) (rules line 457)
+
+Texts: [LOST]. **Line-number conflict, unresolved:** the compaction summary puts the close at line 456 and readings
+(i)-(v) at line 457, and the B-1c2r launch arguments put Answer 80/80a at lines 459-460; a B-1c2r review lens says
+"common-rules-1118.md line 460 records readings (i)-(v)" ([VERBATIM transcript L507], run report line 321). The lens is
+the outlier, but nothing surviving settles it.
+
+The B-1c2 close as the plan log recorded it (plan.md line 919, not the rules file):
+
+[VERBATIM transcript L803] (plan.md line 919)
+
+~~~~~text
+- 2026-12-10T13:21:50Z B-1c2 wjcqm777c (wf_27eb26fc-63b) done (s155/b1c2-report.md 4856b2e4, verifier ok): R2 committed b5869e9b; 3b stopped at step c (timing 9.5x vs 8.0x, 35c rerun passed) -> owner Q-155-40; candidate's undesigned mechanisms -> session: paper revision round before any retake. running-stages none.
+~~~~~
+
+
+The readings as summarised (the first block's bytes are the transcript's; its content is the compaction summary's
+paraphrase, not the lost text; the second block is the seed's):
+
+[VERBATIM transcript L125-L133]
+
+~~~~~text
+   - **common-rules-1118.md appends this segment:**
+     - B-1c2 close (line 456) and the session readings (i)–(v) (line 457):
+       - (i) Q numbering;
+       - (ii) undesigned mechanisms → paper review before any retake, message rewritten;
+       - (iii) the mk-tree HASHCHECK-FAIL read as outside the cont-list check; v13 adds a check line;
+       - (iv) drafting-tools departure carried;
+       - (v) the 1229/1232 MiB peak is a v13 flag.
+     - Answer 80 / 80a (lines 459–460), 81a (line 463), 82a (line 466), and a session note (NEXT_Q Q-155-43, the amendments).
+     - The B-1c2r launch decisions.
+~~~~~
+
+[SUMMARY session] (seed lines 31-36, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text)
+
+~~~~~text
+- B-1c2 (workflow wjcqm777c): R2 b5869e9b committed; 3b candidate de1fa3a9 stopped at step c (timing test
+  ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount 9.5x vs 8.0x, 3525 ms vs 371 ms; 35c rerun passed); reviews
+  found undesigned mechanisms M1-M7 (M8 found later). Session readings (i)-(v) at B-1c2's close: (i) Q numbering
+  (Q-155-39 = DEVSTOP_Q reserved; Q-155-40 next); (ii) undesigned mechanisms -> paper review before any retake, message
+  rewritten; (iii) mk-tree-v12.py HASHCHECK-FAIL read as outside the cont-list check, v13 adds a check line;
+  (iv) drafting-tools departure carried; (v) step b's 1229/1232 MiB peak is a v13 flag.
+~~~~~
+
+
+Reading (ii) as the session itself stated it in the paper-retake workflow of 2026-12-10 (the session's wording at the
+time; whether it is byte-equal to the lost records line cannot be proven):
+
+[VERBATIM transcript L935, excerpt] (wc1kv9qkx script text)
+
+~~~~~text
+The session reading (ii): no retake reuses b1/c3b/src until each undesigned mechanism is either restored to design-3b.md or recorded as a reviewed revision with its reach traced; the retake message is rewritten.
+~~~~~
+
+
+Rebuild note: a B-1c2r review lens also describes readings (i)-(iv) one by one ([VERBATIM transcript L507], run report
+line 321, cited at the line-number conflict above); that is a reviewer's description, not the records' text.
+
+How B-1c2r applied readings (i)-(v) (the fixer's correction G, which reading (vi) makes governing):
+
+[VERBATIM transcript L662-L667] (Read output; the Read tool's line-number prefixes removed; b1c2r-run-report.md report lines 476-481)
+
+~~~~~text
+**G. How this launch applied the session's readings (i)-(v):**
+- (i) Q-155-39 stayed DEVSTOP_Q and did not fire, because D1 was clean. Q-155-43 was not needed, because step c passed at its first taking.
+- (ii) `b1/c3b/src` was not reused as it stands: the source is it plus patch a97d5113, and `b1/c3b/src` was 15 OK at both start and stop. The message is `cmp`-equal to fe7432ae, its four checks gave rc 0, and its 79a line is `cmp`-equal.
+- (iii) Every v12-list file was checked by a V12CHECK line before use, never through `hc()`, and there was no HASHCHECK-FAIL override.
+- (iv) `apply-c3b-r.sh` was hashed, then HASHCHECKed, then run, and DEPARTURE lines name the three exceptions (late, as F says).
+- (v) Step b's 1229 MiB peak was recorded as the v13 flag.
+~~~~~
+
+
+## 5. Answer 80 / 80a (Q-155-40; rules lines 459-460)
+
+The question as asked: [LOST]. The answer's header and text (rules lines 459-460): [LOST]. Surviving label:
+
+[VERBATIM transcript L157]
+
+~~~~~text
+     - Q-155-40 = "Retake 3b (Recommended)" (80a);
+~~~~~
+
+
+The plan log's entry (plan.md line 920):
+
+[VERBATIM transcript L804]
+
+~~~~~text
+- 2026-12-10T13:36:00Z Q-155-40 answered 80a: retake 3b after the paper design review; 75a not extended.
+~~~~~
+
+
+The session's paraphrase in the paper-retake workflow (wording not provably the record's):
+
+[VERBATIM transcript L935, excerpt] (wc1kv9qkx script text)
+
+~~~~~text
+Binding readings: 80a (retake 3b: all seven gated steps fresh with fresh labels, after this paper review; if step c and its 35c rerun both fail again, stop to the owner again; 75a not extended to later commits).
+~~~~~
+
+[SUMMARY session] (seed lines 37-39, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text)
+
+~~~~~text
+- Answer 80 (Q-155-40) 80a "Retake 3b (Recommended)": retake 3b after a paper design review of the candidate's
+  undesigned mechanisms; all seven gated steps fresh with fresh labels; if step c and its 35c rerun both fail again,
+  stop to the owner again; 75a not extended to later commits. [summary, not verbatim]
+~~~~~
+
+
+Two fragments that the B-1c2s response draft (decision 10, never accepted; quoted whole in section 11) puts in quotation
+marks as 80a's words. They cannot be proven byte-equal to rules lines 459-460, and the second differs from the paraphrase
+above ("it is a stop to the owner again" against "stop to the owner again"):
+
+[VERBATIM transcript L1885, excerpt] (SESSION-RESPONSE-c2s-draft.md line 144)
+
+~~~~~text
+"75a is not extended to later commits", 80a
+~~~~~
+
+[VERBATIM transcript L1886, excerpt] (SESSION-RESPONSE-c2s-draft.md line 145)
+
+~~~~~text
+("if step c and its 35c rerun both fail again, it is a stop to the owner again")
+~~~~~
+
+
+## 6. Answer 81 / 81a (Q-155-41; rules lines 462-463)
+
+Rules line 462, the Answer 81 header: its beginning is [LOST]; its end, as `tail -c 3500` printed it:
+
+[VERBATIM transcript L794] (the end of rules line 462)
+
+~~~~~text
+aper design review s155/b1c2r-report.md 49ebe7f9 were seen, before any retake run; question as asked: how a timing-only step-c failure whose same-binary 35c rerun passes is read at 3b's retake under 80a)
+~~~~~
+
+
+[VERBATIM transcript L795] (rules line 463)
+
+~~~~~text
+81a. "Host timing, continue (Recommended)" — both takings are reported with their times and ratio, and the retake goes on to step d and the e steps; 3b is committed if they are clean, its label map taking the passing rerun for step c. A failure at both takings still stops to the owner. This retake only; 3c and later keep the 35c and 73a stop. Not taken: "Stop after the rerun".
+~~~~~
+
+
+[VERBATIM transcript L796] (rules line 464 (empty))
+
+~~~~~text
+
+~~~~~
+
+
+Surviving label: [VERBATIM transcript L158] `- Q-155-41 = "Host timing, continue (Recommended)" (81a);` (compaction
+summary). The question as asked: [LOST].
+
+## 7. Answer 82 / 82a (Q-155-42; rules lines 465-466)
+
+[VERBATIM transcript L797-L798] (rules lines 465-466)
+
+~~~~~text
+Answer 82 (Q-155-42, asked 2026-12-10T16:20:16Z with Q-155-41, after B-1c2's results were seen)
+82a. "Carries unchanged (Recommended)" — 80a displaces 79a's "3b runs once" for this retake; 79a's admission of the four rows (w06; y03 in two sets; w15), its dated files (2026-12-10 text faad58b8, list 35117dc8) and the frozen allow file b1/c3b/allow-prev.txt (8d9ab527) carry to the retake unchanged; any other 3b move, or one of those rows at another answer, stops at Q-155-7. Not taken: "Admit again before retake".
+~~~~~
+
+
+## 8. The session note and the B-1c2r launch decisions (rules lines 467-468)
+
+[VERBATIM transcript L799] (rules line 467)
+
+~~~~~text
+- Session note [S] (2026-12-10T16:20:16Z): NEXT_Q for B-1c2r = Q-155-43. Session amendments to the paper review's outputs before acceptance (verifier problems 1 and 2): message-3b-r.txt X4 clause fixed (fe7432ae6043024211be7e4945527f5f40cd74b7226088c1008d0521171059f1); the delta's two message sums, the response's message sum and expected preview sum updated; Q-155-41's count corrected to eight (three restored, five revised); preview re-derived 3ff6f35494cb56ce8fa8d47db4f153029a1a98004e322494d0b4229f1820ccb4; s155/b1c2r/MANIFEST.sha256 548e11a6.
+~~~~~
+
+
+[VERBATIM transcript L800] (rules line 468)
+
+~~~~~text
+- Session decisions at the B-1c2r launch [S] (standing direction; 2026-12-10T16:22:10Z): the paper design review (workflow wc1kv9qkx, run wf_27bc66f6-19a; report s155/b1c2r-report.md 49ebe7f9c49e47eb19fb35625bf8a61629815c8d5a39e2077808260f1e7c29b2; verifier ok=false on two text items, both fixed by the session and re-checked) accepted: design-3b-rev.md bcd71132247eefeb05146387977ad63bc890c643c720826c1c4df6db28a712da (M1, M5, M7 RESTORE; M2, M3, M4, M6, M8 REVISE; R-3b-4 performance revision not taken at the retake, carried to B-1c2b; R-3b-11 carried); patch src-patch/c3b-r-over-c3b-src.diff a97d5113 (two compiler files) with expected-after 65680bbf; message s155/b1c2r/message-3b-r.txt fe7432ae; comment-rewordings.md unedited (d00f9f64; 17.4 carries the entry). Accepted response s155/b1c2r/SESSION-RESPONSE-c2r.md cb4334630d5c932ed6c4af2b2d1c476a837dc1400a430ddbab2c33eab23a8a7b (decisions 1-15 as drafted, amendments A-E: 81a, 82a, NEXT_Q = Q-155-43). Folder b1/c3b2 (dev b1/dev/c3b2-dev1..3), A3_PREV=b1/c3a4, A3_ALLOW the frozen b1/c3b/allow-prev.txt by absolute path, scripts v12 (86daa821) unchanged with no self-test re-run. Brief s155/brief-b1c2r.md 526a4843c6049e6ab44a752a748055d81270ec6755d2f6c5ac892cfc6e7f8b48 (delta 36 edits applied to brief-b1c2.md d0fc55c4, equal to the preview 3ff6f354; filled by s155/b1c2r-fill/fill6.py with values.json; only the base's 26 labels remain). Cont list f5ba3f36a8be09d8d1f0e0be17e1a5ef864c013521219419e5f5489167a8e8b5 (300 entries). Launch condition 10 (f): head b5869e9b clean, no remote sjl-15* ref, bundle 251389f9, b1/c3b2 and b1/dev/c3b2-* absent, b1/c3b/src 15 OK, running-stages none, free 9519 MiB. Session departure: fill6.py was py_compile-checked once before it was hashed (no run on any input). Not taken: a second paper review round on the amended texts; scripts v13 now.
+~~~~~
+
+
+## 9. The B-1c2r close and session readings (vi)-(ix) (rules lines 469-477, appended 2026-12-10T17:57:34Z)
+
+[VERBATIM transcript L833] (JSON-decoded heredoc of the append command, heredoc lines 1-9 = rules lines 469-477, `$T` expanded to 2026-12-10T17:57:34Z; `$T` attested by L840 ("none 2026-12-10T17:57:34Z", written by the same command); file sha256 after this append 056367126bb8bac9b177e8c0dfa9d66d39ea21a893c4797d5cbb00daf2ab02a3 at L841)
+
+~~~~~text
+
+## SJL-15.5 B-1c2r close (session record, 2026-12-10T17:57:34Z)
+- B-1c2r (workflow wwr740drl, run wf_6f195595-9a7; report s155/b1c2r-run-report.md b4dd1ef92ca7c2ba6dd61eddca170e39031f5fa35b9e3f90cd18f21da5f9680b; three lenses, fixer, verifier ok=true): 3b retaken as c3b2 (candidate 940a72da, tree 7bd8e7ed, over R2 b5869e9b; source b1/c3b/src + patch a97d5113, src-at-start 3a9ad049). D1 clean and DEVCMP EQUAL to c3b-dev1; steps a, b, c (timing test passed at first taking, 18.115 s; 81a's case did not arise), d (4 admitted 79a rows as NOTEs; 141 NOTEs) and e-eval-neg clean. Step e-annexb-neg STOP: 16 rows (8 annexB/language/eval-code/direct/global-*-eval-global-existing-block-fn-update.js files x original/terser) passed -> failed against the reference, commit 2 and 3a; away; outside the list, dated lists and allow file -> Q-155-7 (82a). e-class-neg not started (Part 2 item 8). Nothing committed; candidate dangling; bundle unchanged 251389f9; branch at R2; nothing pushed. Cont list 2bcb12cb8e8554a73b37ff066211479fdf4e90aeff45cf2bd25552c41bb0df0f (320). Free 9468 MiB.
+- Session readings [S] (standing direction; 2026-12-10T17:57:34Z), alternatives recorded:
+  (vi) The fixer's corrections A-G replace the implementer's text where they differ (Q-155-7 redraft A; prediction premise B; step-d diff C; gate waits D from gate.log; carry-forwards E one by one, 43 discharged at this stop; departures F; readings G). Not taken: a second fixer round.
+  (vii) Departure 3 (c2r-devcmp.py reading probes-b1.txt line 1's folder path as this check's) is RATIFIED: the only difference was the folder name in the header, every answer file was byte-equal, and the departure was written before D1 with the alternative named. Any later retake brief names that header among its allowed substitutions (or v13's comparer strips the folder path, reviewed and hashed). Not taken: reject it and treat D1 as a session stop (no answer would change).
+  (viii) The design premise that the e steps are parse-side negative tests (design-3b.md 8.3; design-3b-rev.md 17.1(c)) is refuted (e-annexb 2102 results/18 negative; e-eval 694/6; e-class at 3a 5924/706). Any further 3b design work re-derives e-step predictions from the real populations, e-class included. Not taken: carry the premise.
+  (ix) v13 notes added: live() in prestart excludes the caller's own process tree; gate waits counted from gate.log only.
+- Q-155-7 fired (keeps its number; NEXT_Q stays Q-155-43). Put to the owner as asked below.
+~~~~~
+
+
+Rebuild note: the run report this block cites (`b1c2r-run-report.md`, b4dd1ef9...) is recovered whole at
+`out/recovered/b1c2r-run-report.md` (sha256 verified equal by the transcript extractor).
+
+## 10. Answer 83 / 83a (Q-155-7 at c3b2; rules lines 478-480, appended 2026-12-10T19:01:03Z)
+
+The question as asked (AskUserQuestion of 2026-12-10T17:57:41Z; header "Q-155-7"):
+
+[VERBATIM transcript L848] (JSON-decoded string value; the question)
+
+~~~~~text
+Q-155-7 (SJL-15.5, commit 3b). The 3b retake (candidate 940a72da, over R2 b5869e9b) passed steps a, b, c, d and e-eval; step c's timing test passed the first time. At step e-annexb, 16 test262 rows that pass at the reference, commit 2 and 3a now fail: 8 annexB/language/eval-code/direct/global-*-eval-global-existing-block-fn-update.js files × 2 variants. These are moves away from the spec. In each test, a Script declares block function f, then a global-level direct eval declares a block function f, and the Script's f() returns "first declaration" where the spec (B.3.3.3) gives "second declaration". The indirect-eval versions pass, and 304 of the 320 direct eval-global rows pass. The cause is not located [inference]. It is either RS3's Script-level read of f from the model, or eval code's Annex B copy-out. The reviewed patch is ruled out. The design had predicted no e-step move on a wrong premise (that the e steps are parse-only negative tests). Nothing is committed and 3b blocks every later commit. How should 3b proceed?
+~~~~~
+
+[VERBATIM transcript L852-L863] (the three options as asked, raw JSON)
+
+~~~~~text
+    {
+     "label": "Model read, retake (Recommended)",
+     "description": "A paper model read of the failing shape, covering the Script-level reference to f and eval code's Annex B copy-out, with every e-step prediction re-derived from its real population (e-class included). The fix is reviewed, then 3b is retaken. A fix outside the compiler folder comes back to you. Follows answers 32-34 (a code fix each time)."
+    },
+    {
+     "label": "Keep as regressions",
+     "description": "Commit 3b with the 16 rows as known regressions. This needs a redrafted brief and a list-check change, because an allow file cannot admit away moves."
+    },
+    {
+     "label": "Admit by row, dated",
+     "description": "A dated rule file, stating it was written after these scratch steps were seen, admits the 16 rows. This needs a redraft and a list-check change. Answer 32 noted that this admits a move away from the spec, which no earlier row has done."
+    }
+~~~~~
+
+
+The answer as returned:
+
+[VERBATIM transcript L873, excerpt]
+
+~~~~~text
+"="Model read, retake (Recommended)".
+~~~~~
+
+
+As recorded:
+
+[VERBATIM transcript L877] (JSON-decoded heredoc of the append command, heredoc lines 1-1 = rules lines 478-478, `$T` expanded to 2026-12-10T19:01:03Z; rules line 478 (empty))
+
+~~~~~text
+
+~~~~~
+
+[VERBATIM transcript L1772] (rules line 479, quoted byte-equal by the B-1c2s writer from the file; equal to the heredoc at L877 with `$T` = 2026-12-10T19:01:03Z)
+
+~~~~~text
+Answer 83 (Q-155-7 at 3b's retake c3b2, asked about 2026-12-10T17:58Z and answered 2026-12-10T19:01:03Z, after s155/b1c2r-run-report.md b4dd1ef9 with its three reviews, fixer and verifier were seen; question as the fixer's redraft A summarised it)
+~~~~~
+
+[VERBATIM transcript L1773] (rules line 480, as above)
+
+~~~~~text
+83a. "Model read, retake (Recommended)" — a paper model read of the failing shape (the Script-level reference to the block function f after a global-level direct eval, and eval code's Annex B copy-out to the global binding, B.3.3.3), with every e-step prediction re-derived from its real population (e-class-neg included); a fix inside the compiler folder is reviewed and 3b is retaken with every check and gated step fresh; a fix outside the compiler folder comes back to the owner. 79a and 82a carry unchanged. Not taken: "Keep as regressions"; "Admit by row, dated".
+~~~~~
+
+
+## 11. The B-1c2s paper result (session record; NOT accepted at the loss)
+
+Rebuild note: **status at the loss.** The paper model read under 83a (workflow w2pad10ar, run wf_f889142a-a3b;
+report `s155/b1c2s-report.md` 93b34d87..., [VERBATIM transcript L1217]) finished with verifier ok=true and no owner
+item. Its package (cause, design-3b-rev2.md, patch, snippets, message, brief delta, response draft) was **drafted and
+verified, not accepted**: the session asked Q-155-43 first (section 12), as decision 10 of the draft recommended, and
+the loss came before any acceptance, cont-list hashing, records append or launch. No records line for B-1c2s was ever
+written; what follows is quoted from the report and the draft, not from the records file. Recovered: the response draft
+whole (`out/recovered/SESSION-RESPONSE-c2s-draft.md`, sha256 8e952e61..., verified) and report lines 27-500
+(`out/recovered/b1c2s-report.lines-27-500.partial.md`); every other package file is [LOST].
+
+The plan log's launch line (plan.md line 927; `$(date -u +%FT%TZ)` = 2026-12-10T19:03:47Z [inference from the tool
+times, L1166]):
+
+[VERBATIM transcript L1166] (JSON-decoded string value; the command string as written, before the shell expanded $(date ...))
+
+~~~~~text
+cd /tmp/claude-0/-home-user/0a6f6b61-1da7-5ce6-9020-88003835d4eb/scratchpad/sjl-rest && echo "- $(date -u +%FT%TZ) Paper model read under 83a launched as w2pad10ar (wf_f889142a-a3b): two tracers (script-read, eval-copyout), judge, writer (annexb-cause, design-3b-rev2 with e-step predictions re-derived, patch over c3b2 src, snippets c3b3, message-3b-s, brief-c2s delta over brief-b1c2r 526a4843, response draft), three lenses, fixer, verifier; writes only s155/b1c2s/. Paper only; no gated run." >> w1plan/plan.md
+~~~~~
+
+
+The judge's finding (b1c2s report lines 28-35):
+
+[VERBATIM transcript L1250-L1257] (Read output; the Read tool's line-number prefixes removed; b1c2s report lines 28-35)
+
+~~~~~text
+# Judgement on the e-annexb stop of 3b retake c3b2: both traces agree on the cause, and there is a sound fix inside the compiler folder
+
+The cause is RS3's new lowering of a Script-level reference to a Script's Annex B alias. When the model answers such a reference Global, c3b2 no longer reads the alias's storage (`JSVariable.GlobalValue`, which is the global object's property). It now calls `JSContext.ResolveIdentifier`, which reads the engine's `globalVars` mirror before the property. In the 16 rows that mirror entry still holds "first declaration" after the global-level direct eval.
+
+- **Location: both.** The compiler supplies the trigger. The engine supplies a mirror entry that can go stale; that was already there at b5869e9b and 3b did not cause it.
+- **Fix:** keep the alias's storage for a Global answer, as RS3 already does for host argument names. It touches 2 of the 15 declared files and leaves the engine alone.
+- **Owner question:** none is needed. The fix stays inside the compiler folder, so Q-155-43 stays unused.
+
+~~~~~
+
+
+The fix as the judge sketched it (report lines 81-121; the full patch `c3b3-over-c3b2-src.diff` fff8cf66..., 38 lines in,
+10 out, is [LOST]):
+
+[VERBATIM transcript L1303-L1343] (Read output; the Read tool's line-number prefixes removed; b1c2s report lines 81-121)
+
+~~~~~text
+## 3. The fix (inside the compiler folder; Syntax/FastCompiler.ModelFacts.cs and Expressions/FastCompiler.VisitIdentifier.cs only)
+
+This applies the second Global row of design 3.1 (host argument names keep their storage) to the Script's AB1 aliases. The model's answer (Global) together with its AnnexBAlias listing decides. The storage stays the lowering's: the binding VisitProgram made, found by the walk.
+
+Syntax/FastCompiler.ModelFacts.cs:
+```
++    // Row RS3: whether `identifier` names an Annex B alias the model gives a Script's block function (row AB1), whose
++    // binding this compile's VisitProgram made as the global object's property. A Global answer for it keeps that
++    // storage, as a host's argument name does. Eval code (direct or indirect) makes no such binding.
++    private bool IsScriptAnnexBAliasName(AstIdentifier identifier)
++    {
++        if (isDirectEvalCompilation || programAnnexBAliasNames == null) return false;
++        var en = programAnnexBAliasNames.GetFastEnumerator();
++        while (en.MoveNext(out var n)) if (n.Equals(identifier.Name)) return true;
++        return false;
++    }
+```
+
+Expressions/FastCompiler.VisitIdentifier.cs:
+```
++    // Row RS3: the Global answers whose binding this compiler holds: a host's argument name, a Script's Annex B alias.
++    private bool GlobalAnswerHasStorage(AstIdentifier identifier)
++        => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier);
+```
+
+Replace `IsHostArgumentName(identifier)` with `GlobalAnswerHasStorage(identifier)` at exactly three sites:
+- **(a) `TryGetStorageByKind`, Global case.** The walk stays as it is now. If the walk finds nothing it returns false, so the run-time lookup is used, which is 3a's behaviour; do not throw.
+- **(b) `TryResolveEvalShadow`'s outer-binding guard.** This is required together with (a). It restores 3a's forwarding to the alias, with `outerIsGlobal` true.
+- **(c) The `undefined` fold.** The value is the same either way; this keeps the rule consistent with 3a.
+
+Rules for the change:
+- Do not gate on `IsStrictMode`. A strict function inside a sloppy Script must keep 3a's storage read.
+- `isModuleCompilation` needs no gate: the model gives no alias owned by a Script there.
+- Rewrite the comments that say every other Global answer is false, and the summary comment of `TryGetStaticIdentifierVariable` (its Global bullet).
+- The path guard stays at 15 changed and 15 declared.
+
+Design records for the session to revise:
+- design-3b.md section 5's second bullet and R-3b-8 become: a Global alias keeps its storage, and nothing moves.
+- The premise "both read the same value" is withdrawn.
+- 17.1(c)'s "cannot reach" claim is withdrawn for e-annexb.
+- Add a residual note for the engine: the `globalVars` entry can go stale after a direct eval's overlay restore. That is outside the compiler folder; it is recorded, not fixed.
+~~~~~
+
+
+The writer's cause summary, fix, re-derived e-step predictions and step-c reading (report lines 182-203):
+
+[VERBATIM transcript L1404-L1425] (Read output; the Read tool's line-number prefixes removed; b1c2s report lines 182-203)
+
+~~~~~text
+**Cause.** RS3 changed how a Script-level reference to a Script's Annex B alias is compiled. When the model answers such a reference `Global`, c3b2 drops the alias's own storage (the global object's property) and does a run-time lookup instead. That lookup reads the engine's `globalVars` entry before the property. After a direct eval at global level, that entry still holds "first declaration".
+- **Where it lies:** both. The compiler change is the trigger. The stale entry is the engine's; it was already there at R2 and is recorded as residual R-3b-12, not fixed.
+- **Narrowed on paper:** a frame-level direct-eval binding is ruled out. 3a reads the property through `JSContext`'s indexer, which checks the same direct-eval binding first, and 3a passes. So the stale value must come from `globalVars`.
+- **Not shown on paper:** which engine step leaves that entry stale.
+
+**Fix** (`src-patch/c3b3-over-c3b2-src.diff`). It touches 2 of the 15 declared files: 38 lines added, 10 removed, no new path. A new check, `GlobalAnswerHasStorage` (host argument name or Script Annex B alias), replaces `IsHostArgumentName` at three sites:
+- (a) the `Global` case of `TryGetStorageByKind`;
+- (b) the outer-binding guard in `TryResolveEvalShadow`;
+- (c) the `undefined` fold.
+
+It applies to a copy of `b1/c3b2/src` (checked against 3a9ad049 first) with no fuzz; the expected sums give 2 OK and 15 OK. Grepping the added lines found no `.cs:N`, no labels and no model identifiers.
+
+**Re-derived e-step predictions** (my own `python3 -I` scanner; it matches the judge's acorn scan file for file):
+- **e-annexb-neg:** 112 files reference a Script alias. Exactly 8 have a direct eval between the block function and the read, and they are the 8 failing files. The other 104 have no direct eval at all. Predicted: 2102 rows equal to 3a's, so the 16 go back to passed.
+- **e-eval-neg:** the fix reaches no file, and c3b2 already matched 3a. Predicted: 694 rows equal to 3a's.
+- **e-class-neg** (never run at 3b): no aliases, no `with`, no Script-level eval. Its 4 sloppy and 102 strict direct evals are early errors or strict eval code. Predicted: 5924 rows equal to 3a's. This one is [inference], since nothing at 3b has run it.
+- **17.1(c)'s M1 claim:** its conclusion still holds, but its "parse-side" premise is withdrawn.
+- **No toward e-step move is predicted.** Any move at any step stops at Q-155-7; the toward form is drafted with "Admit after the run" recommended.
+
+**Other predictions under the fix:** the fix reaches no window-1 probe, b1 probe or bundle probe; the only D1 snippet it reaches, 3b-21, keeps its answer; and no vector it reaches has a direct eval. Their answers stay equal to c3b2's. The comparison against `c3b2-dev1` allows two substitutions only (the build-folder label, and the `probes-b1.txt` header per reading (vii)), plus the 10 new c3b3 snippets. I added c3b3-09 (DIAG) and c3b3-10 to the judge's eight; node agrees with every predicted row except the two DIAG fields.
+
+**Step c.** 81a said "this retake only" and was given for c3b2, so it does not cover c3b3. A step-c failure whose rerun passes would therefore fall back to a stop to the owner under 35c/73a. I drafted Q-155-43 to put before sending, recommending "Extend 81a to this retake". If it is asked, NEXT_Q becomes Q-155-44. 80a's stop when both takings fail still stands.
+~~~~~
+
+
+The fixer's OWNER ITEMS (report lines 391-392) and the superseded sums (report line 442):
+
+[VERBATIM transcript L1623-L1624] (Read output; the Read tool's line-number prefixes removed; b1c2s report lines 391-392)
+
+~~~~~text
+## OWNER ITEMS
+None. No blocking finding was raised, and no fix outside the compiler folder is needed. R-3b-12's origin is open but recorded, and neither the fix nor any prediction depends on it.
+~~~~~
+
+[VERBATIM transcript L1674-L1674] (Read output; the Read tool's line-number prefixes removed; b1c2s report line 442)
+
+~~~~~text
+Superseded sums the session must not use: delta `acddfb27`, preview `74276537`, `APPLY.txt` `41e103f2`, expected-rows `bc5379c3`, manifest `1683524e`.
+~~~~~
+
+
+The verifier's verdict (report lines 445-446, 499):
+
+[VERBATIM transcript L1677-L1678] (Read output; the Read tool's line-number prefixes removed; b1c2s report lines 445-446)
+
+~~~~~text
+{
+ "ok": true,
+~~~~~
+
+[VERBATIM transcript L1731-L1731] (Read output; the Read tool's line-number prefixes removed; b1c2s report line 499)
+
+~~~~~text
+ "owner_questions": []
+~~~~~
+
+
+The draft's decisions that would have become the B-1c2s launch decisions (drafted, never recorded): the whole text is
+the recovered draft; its decision 3 (numbering), 10 (step c) and 16 (scope) are quoted here:
+
+[VERBATIM transcript L1833-L1837] (SESSION-RESPONSE-c2s-draft.md lines 92-96 (decision 3))
+
+~~~~~text
+3. **NEXT_Q and numbering** [S]: Q-155-7 keeps its number (fired at c3b2, answered 83a; any later move is Q-155-7 again);
+   Q-155-39 stays DEVSTOP_Q; Q-155-43 (NEXT_Q at B-1c2r's close, unused) is the step-c question of decision 10, put before
+   sending; this launch's own new questions take NEXT_Q = `Q-155-44` (or `Q-155-43` where decision 10 is not taken).
+   *Not taken:* keeping Q-155-43 for the conditional both-failing step-c question (it would leave the pre-launch question
+   a later number than the questions it precedes).
+~~~~~
+
+[VERBATIM transcript L1884-L1896] (SESSION-RESPONSE-c2s-draft.md lines 143-155 (decision 10))
+
+~~~~~text
+10. **Step c at c3b3: put Q-155-43 to the owner before sending (Recommended)** [S]. How step c stands now: 75a governed
+    3a's retakes (one rerun; both failing a stop; "75a is not extended to later commits", 80a); 80a governs 3b's retake
+    ("if step c and its 35c rerun both fail again, it is a stop to the owner again"), read as standing for this retake
+    too, since 83a retakes 3b "with every check and gated step fresh" and does not displace it; 81a reads a fail-then-pass
+    taking as host timing but "This retake only; 3c and later keep the 35c and 73a stop": it named c3b2 and reaches
+    neither c3b3 nor 3c. So for c3b3 the fail-then-pass case falls back to 35c and 73a (a stop to the owner after the
+    rerun) unless the owner extends 81a. Only the owner can extend it (an owner's stop kept or dropped). **Recommended:**
+    ask Q-155-43 now, as Q-155-41 was asked before B-1c2r, so a host-timing failure does not cost a third stop.
+    *Alternatives not taken:* send without asking (the 35c and 73a stop applies to a fail-then-pass taking, at NEXT_Q =
+    Q-155-43; cheaper now, costlier if the case occurs: commit 2 failed both takings at B-1 and passed its third after
+    72a's measurement, step c failed then passed at B-1c1 and B-1c2, and passed at c3b2's first taking); read 81a as reaching every retake of 3b (the session would drop an owner's stop on words that say "this
+    retake only").
+
+~~~~~
+
+[VERBATIM transcript L1924-L1925] (SESSION-RESPONSE-c2s-draft.md lines 183-184 (decision 16))
+
+~~~~~text
+16. **No rule change, no reading of data beyond (vi) to (ix), no fix outside the compiler folder** [S]: none is made or
+    proposed here; R-3b-12 is recorded only.
+~~~~~
+
+
+## 12. Answer 84 / 84a (Q-155-43)
+
+Asked 2026-12-10T20:40:19Z ([VERBATIM transcript L2029]), after the B-1c2s paper package was seen. Its result reached
+the session at 2026-12-11T05:26:08Z (the tool result at L2053, after the worker restart at L2050, in the new container),
+after the loss; when the owner answered is not shown (the seed: "at or before 2026-12-11T05:26Z", [SUMMARY session]
+seed line 56). **No records line for 84/84a was ever written**: no surviving text records one, and the records file was
+gone when the result reached the session. The question as asked:
+
+[VERBATIM transcript L2035] (JSON-decoded string value; the question)
+
+~~~~~text
+SJL-15.5 (Q-155-43): the paper model read found the cause of the 16 e-annexb failures. RS3 sent a Script's Annex B alias to the run-time lookup, which reads a stale globalVars entry. A reviewed fix touches 2 compiler files, adds no work to the timing test, and predicts every e step equal to 3a's. Under 83a, 3b is retaken as c3b3 with every check and gated step fresh. Your answer 81a read a timing-only step-c failure whose same-binary 35c rerun passes as host timing, but only for c3b2 ('this retake only'). So at c3b3 such a result would stop to you after the rerun. Both takings failing stays a stop to you (80a). History: commit 2 failed both takings (8.9x, then 9.5x) and passed its third after the 72a measurement. B-1c1 (8.1x) and B-1c2 (9.5x) failed and then passed their reruns. c3a3, c3a4 and c3b2 passed at the first taking. Nothing has run at c3b3. How should a fail-then-pass step c be read at c3b3?
+~~~~~
+
+[VERBATIM transcript L2036-L2045] (the options as asked, raw JSON)
+
+~~~~~text
+   "options": [
+    {
+     "label": "Extend 81a to c3b3 (Recommended)",
+     "description": "Read as host timing: both takings are reported with times and ratio, the retake continues to d and the e steps, and 3b is committed if clean, its label map taking the passing rerun. Both failing still stops to you. This retake only; 3c and later keep the 35c/73a stop."
+    },
+    {
+     "label": "Keep the 35c/73a stop",
+     "description": "Any step-c failure at c3b3 stops to you after its one rerun, whatever the rerun shows, as at B-1c2. A host-timing failure would cost another stop and possibly another retake."
+    }
+   ]
+~~~~~
+
+
+The answer as returned:
+
+[VERBATIM transcript L2054, excerpt]
+
+~~~~~text
+"="Extend 81a to c3b3 (Recommended)".
+~~~~~
+
+
+The session's own numbering of it as 84a:
+
+[VERBATIM transcript L2122, excerpt] (the first question of section 13)
+
+~~~~~text
+Your answer to Q-155-43 was 'Extend 81a to c3b3' (84a).
+~~~~~
+
+
+[SUMMARY session] (seed lines 56-60, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text; the seed adds "[option texts VERBATIM as asked]"; the transcript above is the byte-exact source)
+
+~~~~~text
+- Answer 84 (Q-155-43, asked about 2026-12-10T20:4xZ, answered at or before 2026-12-11T05:26Z, after the B-1c2s paper
+  package was seen; no c3b3 run): 84a "Extend 81a to c3b3 (Recommended)" — read as host timing: both takings reported
+  with times and ratio, the retake continues to d and the e steps, 3b committed if clean with its label map taking the
+  passing rerun; both failing still stops to the owner; this retake (c3b3) only; 3c and later keep the 35c/73a stop.
+  Not taken: "Keep the 35c/73a stop". [option texts VERBATIM as asked]
+~~~~~
+
+
+Rebuild note: the asked label "Extend 81a to c3b3 (Recommended)" differs from the draft's canonical label "Extend 81a to
+this retake (Recommended)" (draft line 223, [VERBATIM transcript L1964]); the asked text governs. The B-1c2s draft's
+decision 3 (never accepted; section 11) states that NEXT_Q would be Q-155-44 once Q-155-43 was asked; that agrees with
+the numbering [inference] in the provenance statement but records nothing. 84a names c3b3 only; c3b3 never ran.
+
+## 13. Answers 85 / 85a and 86 / 86a (asked 2026-12-11T05:26:48Z, after the loss was reported)
+
+Rebuild note on numbering: both were asked with the headers "Lost work" and "Backups" and **no Q-155 number** (headers at
+[VERBATIM transcript L2120] and L2139); the answer numbers 85 and 86 come only from the seed ([SUMMARY session], seed lines 61 and 65). Whether
+they keep only those answer numbers or are given Q-155 numbers after the fact is not recorded anywhere; it is a point
+for the session to record, drafted with both choices in `out/b1-replan-draft.md` section 10 [inference; decides
+nothing].
+
+The questions as asked:
+
+[VERBATIM transcript L2122] (JSON-decoded string value; question 1, header "Lost work")
+
+~~~~~text
+This session moved to a new cloud container, and nothing local survived. What is gone: the unpushed sjl-15-5 branch (commit 2 3a4ab10f, merge 0c54e7f2, R1 4aeeedae, 3a efc1ecee, R2 b5869e9b) and its bundle; every gated output and baseline (ref/, b1/c2, c3a4, c3b2, dev checks); scripts v12 and the cont list; the records file common-rules-1118.md, which held answers 72a through 83a and the session readings; and the B-1c2s package (the fix, design-3b-rev2, the snippets, the brief delta). What remains: Broiler.JS main at 18345e2b (B-0 merged), Broiler.VM's branch at 731c0afc, the merged PRs, this conversation, and a partial transcript from 2026-12-10T16:24Z on. Your answer to Q-155-43 was 'Extend 81a to c3b3' (84a). How should SJL-15.5 proceed?
+~~~~~
+
+[VERBATIM transcript L2124-L2135] (its options, raw JSON)
+
+~~~~~text
+    {
+     "label": "Rebuild records, then ask (Recommended)",
+     "description": "Paper only, first: rebuild the records file's B-1 part (answers 72a–84a, readings, carry-forwards) from this conversation and the merged records, labelled as a reconstruction. Then put to you a re-plan of B-1 from main 18345e2b (reference runs, commit 2, 3a, R1/R2, 3b with the found fixes) before anything runs."
+    },
+    {
+     "label": "Rebuild B-1 straight away",
+     "description": "Rebuild the records, then go straight into B-1 again from main 18345e2b without another question: new reference runs and every commit retaken, reusing the designs only as far as this conversation preserves them."
+    },
+    {
+     "label": "Pause SJL-15.5",
+     "description": "Record the loss and the 84a answer, and stop SJL-15.5 here until you decide."
+    }
+~~~~~
+
+[VERBATIM transcript L2141] (JSON-decoded string value; question 2, header "Backups")
+
+~~~~~text
+The loss came from the rule 'sjl-15-5: no push until B-3', which kept the branch and every record in this one container. For the rebuilt SJL-15.5 work, should the session push a backup?
+~~~~~
+
+[VERBATIM transcript L2143-L2150] (its options, raw JSON)
+
+~~~~~text
+    {
+     "label": "Push a backup ref (Recommended)",
+     "description": "After each local commit, push the work branch to the session's own claude/busy-lamport-m3yprr-prefixed backup branch in Broiler.JS. Also commit the records and the stage outputs' hash lists to that backup branch. No PR, and not the sjl-15-5 name until B-3. This changes the no-push rule."
+    },
+    {
+     "label": "Keep the no-push rule",
+     "description": "Work stays local until B-3, as before, and a further container change would lose it again."
+    }
+~~~~~
+
+
+The answers as returned:
+
+[VERBATIM transcript L2157, excerpt]
+
+~~~~~text
+How should SJL-15.5 proceed?"="Rebuild records, then ask (Recommended)", "The loss came from the rule 'sjl-15-5: no push until B-3', which kept the branch and every record in this one container. For the rebuilt SJL-15.5 work, should the session push a backup?"="Push a backup ref (Recommended)".
+~~~~~
+
+
+[SUMMARY session] (seed lines 61-67, quoted byte-exact from the seed; the content is the session's paraphrase, not the lost text; numbering 85a/86a and the session's reading of them)
+
+~~~~~text
+- Answers 85 and 86 (2026-12-11, after the container loss was reported): 85a "Rebuild records, then ask
+  (Recommended)" — paper only, first rebuild the records file's B-1 part (answers 72a-84a, readings, carry-forwards)
+  from this conversation and the merged records, labelled as a reconstruction; then put a re-plan of B-1 from main
+  18345e2b to the owner before anything runs. Not taken: "Rebuild B-1 straight away"; "Pause SJL-15.5".
+  86a "Push a backup ref (Recommended)" — after each local commit, push the work branch to the session's own
+  claude/busy-lamport-m3yprr-prefixed backup branch in Broiler.JS; commit the records and stage outputs' hash lists there
+  too; no PR, and not the sjl-15-5 name until B-3. This changes the no-push rule. Not taken: "Keep the no-push rule".
+~~~~~
+
+
+Rebuild note: 86a changes the no-push rule carried as "sjl-15-5: no push until B-3" ([VERBATIM transcript L164],
+compaction summary) and, in its scope, the merged session decision PR-155-16 ("One local branch for SJL-15.5's code,
+unpushed until its review, with a bundle after each commit"; [MERGED broiler.js@18345e2b:docs/roadmap/SharedLibraries.md
+L5034-5070], row PR-155-16). How the backup is taken is drafted in `out/b1-replan-draft.md`, not decided here.
+
+## 14. Carry-forwards, each with its status
+
+The governing list is the B-1c2r fixer's correction E (reading (vi): the fixer's corrections replace the implementer's
+text), plus 44-47 from the B-1c2s draft's decision 15, which was **never accepted** (section 11).
+
+[VERBATIM transcript L628-L645] (Read output; the Read tool's line-number prefixes removed; b1c2r-run-report.md report lines 442-459 (correction E))
+
+~~~~~text
+**E. Carry-forwards, one by one.**
+- **Discharged:**
+  - 3 (at B-1c1b; 12 MATCH again at c3b2-dev1 and c3b2/d).
+  - 10 and 29 (at R2); 7's `parameterBindings` part (R2).
+  - 12 and 27 (by v12, per 34); 34.
+  - The R2 parts of 13 and 18 (B-1c2).
+  - **43, discharged at this stop:** 80a governed 3b's retake only, 75a is not extended, and 37 stands.
+- **Kept, and applied this launch:** 4, 15, 16, 17, 20, 21, 22, 23, 25, 42. 22's archsize is 629, in `B-1c2r-archsize-b5869e9b.txt`. For 23, the dev sampler records no `/dev/shm` peak.
+- **Kept:**
+  - 1 and 2 (no merge or records commit this launch); 5; 6; 7's remaining parts (n+2a, commit 5); 8; 9 (`ac12b836` recorded at re-entry); 11; 13's and 18's notes; 14; 19; 24; 26.
+  - 30 (named in F); 31 (O-4, O-6, O-7, for n+2b).
+  - 32: kept, and R-3b-8's "latent toward" entry is now contradicted by an away move at e-annexb whose cause is not located.
+  - 33 (`TryResolveBinding` with `RecordDeferrability` and `PredictCaptures` to 3g).
+  - 35 (admission files filed by R2's route at n+2b); 36; 37.
+  - 38 (17's revised texts; R-3b-11 with R-3b-2; R-3b-4's performance revision for B-1c2b, with its not-taken offset dictionary). B-1c2b's revision also takes up item B above.
+  - 39 (named in F); 40 (step b's 1229 MiB seen again, plus the devcmp header and the `live()` self-match).
+  - 41 (not reached: no 3b commit and no label map).
+- **Still open:** 28 (3b is uncommitted).
+~~~~~
+
+[VERBATIM transcript L1919-L1922] (SESSION-RESPONSE-c2s-draft.md lines 178-181 (decision 15; drafted, not accepted))
+
+~~~~~text
+15. **Carry-forwards** [S]: 43 discharged at B-1c2r's stop (the fixer's correction E); new 44 (R-3b-12, for later work: its
+    origin open), 45 (B-1c2r's departures and readings carried by name), 46 (`A3_PREV` for 3c is `b1/c3b3`;
+    section 18 joins carry-forward 38's texts for B-1c2b), 47 (decision 14). The rest as the fixer's correction E lists
+    them. *Not taken:* bulk marking (the B-1c2r review's finding).
+~~~~~
+
+
+The implementer's bulk list that correction E replaces (kept for completeness; superseded):
+
+[VERBATIM transcript L364-L369] (Read output; the Read tool's line-number prefixes removed; b1c2r-run-report.md report lines 188-193 (superseded by correction E))
+
+~~~~~text
+## Carry-forwards
+
+- **Applied:** 39 (B-1c2's departures carried by name, not repaired) and 42 (the message label grep reported for information).
+- **Not discharged:** 43 (80a's reach); 3b stopped before a commit.
+- **Unchanged for the session:** 36, 38, 40 (step b's 1229 MiB peak reported against 1232), 41 (`A3_PREV` for 3c would be `b1/c3b2` only after 3b commits) and 32. R-3b-8 is now shown away, not latent.
+- **Kept, not discharged:** 1-38. No label map is recorded for B-1c2b because 3b was not committed.
+~~~~~
+
+
+Rebuild index (not a record; one row per entry, the status word taken from the cited line; "after the loss" is this
+rebuild's [inference] and decides nothing). Every entry's own wording, where the list gives none, is [LOST]: the full
+carry-forward texts were in the lost briefs and reports.
+
+| # | What the surviving text says it is (words not in the cited line are marked [inference]) | Status at the loss | Source | After the loss [inference] |
+|---|---|---|---|---|
+| 1, 2 | [LOST] text; tied to a merge or records commit | kept | L637 (report l. 451) | open; tied to the redone merge/records commits |
+| 3 | "12 MATCH again at c3b2-dev1 and c3b2/d"; that these are the b1 probes [inference from L295, report l. 119] | discharged at B-1c1b | L630 (l. 444) | discharge evidence lost (b1 probes lost); reopen at the redo |
+| 4 | [LOST] text | kept, applied at B-1c2r | L635 (l. 449) | open |
+| 5, 6 | [LOST] text | kept | L637 | open |
+| 7 | `parameterBindings` part (R2); remaining parts n+2a, commit 5 | part discharged at R2; rest kept | L631, L637 | R2 lost: whole entry open |
+| 8 | [LOST] text | kept | L637 | open |
+| 9 | "`ac12b836` recorded at re-entry"; a Broiler.VM `main` recheck [inference] | kept | L637 | open; ac12b836 still Broiler.VM main per the repo extract |
+| 10 | [LOST] text | discharged at R2 | L631 | R2 lost: open |
+| 11 | [LOST] text | kept | L637 | open |
+| 12 | [LOST] text | discharged by v12, per 34 | L632 | v12 lost: open |
+| 13 | R2 part; notes | R2 part discharged (B-1c2); notes kept | L633, L637 | open |
+| 14 | [LOST] text | kept | L637 | open |
+| 15, 16, 17 | [LOST] text | kept, applied at B-1c2r | L635 | open |
+| 18 | R2 part; notes | R2 part discharged (B-1c2); notes kept | L633, L637 | open |
+| 19 | [LOST] text | kept | L637 | open |
+| 20, 21 | [LOST] text | kept, applied at B-1c2r | L635 | open |
+| 22 | "22's archsize is 629, in `B-1c2r-archsize-b5869e9b.txt`" | kept, applied | L635 | open; figure lost with the tree |
+| 23 | "For 23, the dev sampler records no `/dev/shm` peak"; a `/dev/shm` peak record [inference] | kept, applied | L635 | open |
+| 24 | [LOST] text | kept | L637 | open |
+| 25 | o01-o04 toward, outside the list check (per review summary L513) | kept, applied | L635 | open |
+| 26 | [LOST] text | kept | L637 | open |
+| 27 | [LOST] text | discharged by v12, per 34 | L632 | v12 lost: open |
+| 28 | 3b uncommitted | still open | L645 | open |
+| 29 | [LOST] text | discharged at R2 | L631 | R2 lost: open |
+| 30 | B-1c1b's departures, named in F | kept | L638 | open (departures of a lost stage) |
+| 31 | O-4, O-6, O-7, for n+2b | kept | L638 | open |
+| 32 | R-3b-8's latent-toward entry, contradicted at e-annexb | kept | L639 | open; B-1c2s found the cause (section 11) |
+| 33 | `TryResolveBinding` with `RecordDeferrability` and `PredictCaptures` to 3g | kept | L640 | open |
+| 34 | [LOST] text | discharged | L632 | open |
+| 35 | admission files filed by R2's route at n+2b | kept | L641 | open; the admission files are lost |
+| 36, 37 | [LOST] text (37 "stands" with 75a not extended, L634) | kept | L641 | open |
+| 38 | 17's revised texts; R-3b-11 with R-3b-2; R-3b-4's performance revision for B-1c2b, with its not-taken offset dictionary; item B | kept | L642 | open; design-3b-rev.md lost |
+| 39 | B-1c2's departures, named in F | kept | L643 | open |
+| 40 | step b's 1229 MiB; devcmp header; `live()` self-match | kept | L643 | open (v13 notes) |
+| 41 | "not reached: no 3b commit and no label map"; `A3_PREV` for 3c [inference from draft decision 15's new 46, L1920] | kept, not reached | L644 | open |
+| 42 | "the message label grep reported for information" (L366, report l. 190) | kept, applied | L635 | open |
+| 43 | 80a's reach | discharged at B-1c2r's stop | L634 | stays discharged (a records reading, no lost output) |
+| 44 | R-3b-12, origin open | drafted new, never accepted | L1919 | not in force |
+| 45 | B-1c2r's departures and readings carried by name | drafted new, never accepted | L1920 | not in force |
+| 46 | `A3_PREV` for 3c is `b1/c3b3`; section 18 joins 38 | drafted new, never accepted | L1920-L1921 | not in force; moot (c3b3 never ran) |
+| 47 | the judge's trace ran `git cat-file -t` outside its read set (decision 14) | drafted new, never accepted | L1921 | not in force |
+
+## 15. What of the B-1 part is LOST (summary)
+
+- Rules lines 1-461 except the grep hits at 185, 257, 394, 399, 402, 410, 414, 417, 424, 428 and 447; the beginning of
+  line 462. Among them: 72a (line 386), 73a, 75a, 78a/78b, the 74-79 question headers, the B-1c2 close (456), readings
+  (i)-(v) (457), Answer 80/80a (459-460), every earlier carry-forward list, and every B-1 entry before line 185.
+- The questions as asked for 72-82.
+- Any records line for 84/84a (never written) and for B-1c2s (never written).
+- Answers 64a-68c (in no repository).
