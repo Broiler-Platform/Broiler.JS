@@ -912,3 +912,17 @@ carry-forward texts were in the lost briefs and reports.
 - The questions as asked for 72-82.
 - Any records line for 84/84a (never written) and for B-1c2s (never written).
 - Answers 64a-68c (in no repository).
+
+## Records after the loss (original records, written at the time; not reconstructed)
+
+Answers 85 and 86 (asked 2026-12-11 about 05:30Z, after the loss was reported; asked without a Q-155 number and kept so, session point 7)
+85a. "Rebuild records, then ask (Recommended)". Not taken: "Rebuild B-1 straight away"; "Pause SJL-15.5".
+86a. "Push a backup ref (Recommended)". Not taken: "Keep the no-push rule".
+- Session record [S] (2026-12-11T07:06:07Z): the records backup B0 was pushed to Broiler.JS claude/busy-lamport-m3yprr-sjl155-backup as 75ab7695264d9a78a3e41eee5fcb5506aa49c5be (tree f1f7b9fc; parent 18345e2b; records and hash lists only; rebuild package MANIFEST 8d2b3b50 after the session corrected the verifier's five citation slips). The rebuild workflow was wj8p1q6no (run wf_9605e01c-f8c): two extractors, writer, two lenses, fixer, verifier (ok=false on citation slips only, corrected by the session).
+
+Answers 87 to 90 (Q-155-44 to Q-155-47, asked together after B0 and the rebuild package were seen; answered at or before 2026-12-11T07:06:07Z)
+87a (Q-155-44). "Re-plan as drafted (Recommended)": scripts v13 written, reviewed and self-tested first; the designs of commits 1 to 1c, 2, 3a and 3b re-derived on paper and reviewed, with step predictions from the real test populations, before any gated run; then the gated stages in order, each fresh (reference runs at A-2's base 783e5759, commits 1 to 1c, commit 2 with merge and R1, 3a, R2, 3b), with a backup push after every local commit and every stage close. Not taken: "Retake from the summaries"; "Pause SJL-15.5".
+88a (Q-155-45). "Words carry, lost re-asked (Recommended)": 74a, 76a, 77a and 83a carry as their surviving words read; a lost text (78a/78b, and 80a outside step c) is not applied from a summary: where it would govern, the merged 35c ("rerun once, then ask") applies and the case comes to the owner. 79a's re-filing applies only if window 1 is taken at step d (moot under 89a). Not taken: "All carry as reconstructed"; "None carries; re-ask each".
+89a (Q-155-46). "Record lost, drop from d (Recommended)": a dated text written before the redo's reference run records window 1's probe sets as lost and not taken at B-1's step d; rows admitted in them (48b's eight items, 79a's four) are recorded as not read; step d keeps the engine vectors, the bundle's probes and new B-1 probes and snippets written and hashed before any run. Not taken: "Hold for a copy"; "Re-write the sets on paper".
+90a (Q-155-47). "As 81a, for the redo (Recommended)": a fail-then-pass taking of step c is read as host timing (both takings reported with times and ratio, the stage continues, the commit is made if clean, its label map taking the passing rerun), for the redo's commits 1 to 1c, 2, 3a and 3b only; both takings failing still stops to the owner; 3c and later keep the 35c/73a stop. Not taken: "Measure first, then as 81a"; "Keep the stop".
+- Session record [S] (2026-12-11T07:06:07Z): Q-155-43 was answered 84a (recorded in section 12 of the reconstruction). NEXT_Q = Q-155-48. The re-plan's session points 1 and 4 to 7 (b1-replan-draft.md section 10) are accepted as drafted, with their Not-taken alternatives. Scripts v13 and the paper design passes (RB-1, RB-2) start now; nothing gated runs before RB-3's self-test passes.
