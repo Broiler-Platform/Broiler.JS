@@ -33,7 +33,9 @@ What is translated, and how (each line's source column names the file and line):
                          text, alone or followed by ": <message>"
   fix/probe-msgs.tsv     d probe|<id> THROWS... -> =MSG (6: message only, class M's form)
 Nothing else is admitted: no test262 path (2: "none can be named now"), no step c or closure-suite test (4: every test
-passes at both commits), no window-1 key (89a), no K row marked "no row" (7).
+passes at both commits), no window-1 key (89a), no K row marked "no row" (7). Answer 93a's one step-c admission (commit
+1 only, a SyntaxError) is a dated list of the redo, not a merged file: check-step-v13.py reads it (--stepc-admit; spec
+2.5 item 6), and it is not translated here.
 
 "partc-row" lines (read by check-step-v13.py at step b against classify_c.py's differences.tsv.gz, never by the
 admission matcher):  partc-row TAB <entry>|<id glob>|<variant glob> TAB <base>-><after> TAB <spec> TAB <source>, where

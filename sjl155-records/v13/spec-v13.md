@@ -4,6 +4,10 @@ Written 2026-12-11 (stage RB-1 of the B-1 redo, under answers 87a to 90a), paper
 launched or self-tested to write it; the only commands were reads (read-only git, file reads). **This is a
 specification, not the scripts.** It decides nothing the owner reserves: where the surviving records do not settle
 what a step compares, the point is drafted as a question in section 9 (NEXT_Q = Q-155-48), recommended option first.
+(Those questions are now answered, 91a to 99a, and set in v13 by RB-1b. RB-1b also drafted Q-155-57, on the B-1 probes
+where node v22 departs from the edition, in `rb2a/SESSION-RESPONSE-rb2a-draft.md`, not asked; so NEXT_Q = Q-155-58, and
+the conditional questions of section 9 take numbers from Q-155-58 when they fire. RB-1b's fixer set the review findings
+of RB-1b on 2026-12-11; its pre-fix text is `work/pre-fix-rb1b/spec-v13.md`.)
 Points the session settles under the standing direction are marked **[S]** with the alternative not taken; they become
 session decisions only when the session records them.
 
@@ -28,6 +32,14 @@ watchdog's start-time check and fire ordering (4.5 item 3), the greps' hit locat
 item 18), the self-test's snippet, version-form and refusal cases and its exit trap (7), the smoke's `TMPDIR` (7.1),
 the confinement roots' wording (1.2 item 10), 2.6 item 4's probe source (Q-155-52), and 5.8 and the 0.3 row (a
 docs-only merge takes no gated step; `design-2.md` 3.0 now chooses neither route).*
+
+*Set to the owner's answers 91a and 93a to 99a the same day by RB-1b (the v13 updater), on paper with the confined
+self-test only; pre-edit text `work/pre-rb1b/spec-v13.md`. Changed: 0.3's work branch base (`WORK_BASE_RULE=ref-783e5759`,
+97a); 1.2 items 5 and 8 (the 12-08 file absent only before the merge; docs-only commits between a step and its previous
+commit); 2.1 and 2.2 (`PREV_RULE=admitted-and-predicted`, 98a, with the allow file's form checked); 2.5 item 6 (93a's
+step-c admission, new); 2.6 (`B1PROBE_RULE=manifest`, 99a; `SNIPPETS_RULE=dev-and-d`, 94a; the probes of 95a); 4.2
+(91a); 5.4 and 5.8 (`MERGE_RULE=after-commit-2`, 97a: `merge-v13.sh`, new); 7 (items 6, 16 and the new 19); 8; 9 (every
+question answered); 10. Each answer's own words are in RECORDS "Records after the loss", answers 91 to 99.*
 
 ## 0. Conventions
 
@@ -66,7 +78,7 @@ docs-only merge takes no gated step; `design-2.md` 3.0 now chooses neither route
 | Input | Pin | Source |
 |---|---|---|
 | Base of the reference | `783e57592d09ac4410a169de6300fb8b7c9e7400` | [MERGED JS@18345e2b docs/evidence/sjl-15-001/decision-rule-revised-2026-12-04b.md L3-14]; [REPLAN §10 point 5] |
-| Work branch base | **not fixed by v13** (owner-reserved; see 5.8): `WORK_BASE_RULE=pending` (the strict default) sets none, and every step with `A3_PREV=ref` is refused (rc 2) until the session sets the rule from the owner's answer; values `main-18345e2b` (main `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d`, which differs from 783e5759 only under `docs/`) or `ref-783e5759` | main is `18345e2b`: [REPLAN §1 L15]; no surviving text states where the redo's branch starts (the RB-1 verifier: [REPLAN §1, §2] does not say it); RB-2a's first draft of `design-2.md` §3 took `783e5759` with a merge after commit 2; its 3.0 now describes both routes and chooses neither [NEW v13: left to the owner, Q-155-54] |
+| Work branch base | `783e57592d09ac4410a169de6300fb8b7c9e7400` (`WORK_BASE_RULE=ref-783e5759`): the first commit after the reference (`A3_PREV=ref`) must have it as its parent; main `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d` (`MERGE_MAIN`, docs only against 783e5759) is merged after commit 2 by 5.8's procedure, R1 on top | [RECORDS "Records after the loss", 97a (Q-155-54): "the redo's branch starts at 783e5759; main (docs only) is merged after commit 2, R1 on top"]; main is `18345e2b`: [REPLAN §1 L15; checked 2026-12-11 by read-only git, `refs/heads/main`] |
 | test262 suite tar | `VM:src/tests/conformance/pins/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e.tar.gz`, sha256 `f58ce79141529c9fa33592e22ff3ff0d83b83830ac8e372ecd32e1623db1c040` | [TRANSCRIPT L1541]; loss-inventory 2.10 |
 | Parse corpus | `conformance/parse/corpus.manifest`, blob `2419aa2a`, sha256 `1c5342104766f14d...` (revision 45) at 783e5759 and 18345e2b [checked 2026-12-11 by `git show`] | [RECOVERED report L25] |
 | Frozen blobs (checked at every commit) | `docs/evidence/sjl-15-001/decision-rule.md` 0ea0ace2, `decision-rule-revised-2026-11-17.md` e97aa70b, `inputs/closure-suites.txt` 8a8cf6c7, `.github/workflows/test262-evidence.yml` fc382297, `decision-rule-revised-2026-12-08.md` ba2023f7 [paths checked 2026-12-11 by `git ls-tree`] | [RECOVERED report L24, L539] |
@@ -110,23 +122,55 @@ docs/evidence/sjl-15-001/decision-rule-revised-2026-12-06.md L12-20].
    `DOTNET_NOLOGO=1`) plus `MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false`
    [VM-REF lib-w2.sh L16]. A failed build is kept and built once more in the same tree (35c); failing twice is exit 5
    and a stop to the owner [VM-REF lib-w2.sh L117-122; MERGED VM@731c0afc README L1350-1355 (35c)]. The build's
-   warning lines are kept as `build-warnings.txt` (sorted, folder-normalised) [VM-REF lib-w2.sh L124].
+   warning lines are kept as `build-warnings.txt` (sorted, folder-normalised) [VM-REF lib-w2.sh L124]. **Reading (o)'s
+   warning stop, from commit 1** [RECORDS "Records after the loss", 92a: "reading (o)'s warning stop applies from commit
+   1"; reading (o), `rb2a/design-1-1c.md` L94: "every A-3 step also fails on any new build warning against the
+   reference"]: outside the reference, after the step's own check, `check-step-v13.py warnings` compares the step's
+   `build-warnings.txt` with the reference's same step (`$REF/<step>`, at its `hashes.txt`), each line keyed with its
+   `(line,col)` positions removed (a warning on a moved line is the same warning [NEW v13]); a warning the reference
+   does not have is a `WARNSTOP` line, appended to `check-step.txt` with a last `SUMMARY ... rc=10` and `check-step.rc`
+   10, and the step ends rc 10 (a stop, Q-155-7's family; before step c's timing rule, so 90a does not continue over
+   it); one the reference has and the step lacks is an INFO line; `warnings-check.txt` records the comparison; a
+   reference file missing or off its hashes is rc 4. At every step label of every commit, 1 onwards; the reference
+   records and compares nothing; the development checks keep devcheck's "build warnings 0" (5.1).
 5. **Freeze re-read**: the five frozen blobs and the Frontend freeze of 0.3 at the commit under test; any change is
    exit 91 and a stop [RECOVERED report L22-24, L163]. The 12-08 dated file is absent at `783e5759` (filed later), so
-   at the reference alone it is read as "absent at the reference" [NEW v13: checked 2026-12-11 by `git ls-tree`].
+   at the reference it is read as "absent at the reference" [NEW v13: checked 2026-12-11 by `git ls-tree`]; and, by
+   answer 97a ("allows the 2026-12-08 frozen file to be absent before the merge"), at a commit **before the merge**: one
+   that contains `REF_BASE`, does not contain `MERGE_MAIN`, and whose id (its folder's `commit-id.txt`) is one of
+   `MERGE_BEFORE_IDS` (`1 1a 2`: 1b and 1c are recorded as not made by 92a; a development object, which has no id, by
+   ancestry alone), while
+   `MERGE_RULE=after-commit-2` and `WORK_BASE` = `REF_BASE`. At the merge and at every commit after it the file is
+   **required** at its blob like the other four (a 3a made without the merge lacks it and stops, 91). One function,
+   `lib-v13.sh` `freeze_at <repo> <commit> <id>`, is read by run-step, commit-candidate and the merge (5.8); its lines are
+   `frozen OK`, `frozen absent-at-reference`, `frozen absent-before-the-merge` and `frozen FAIL`. [97a; the id rule is
+   NEW v13: ancestry alone would let a 3a made without the merge pass, which 97a's "required after" does not allow.]
 6. **Machine record** before and after the step (`machine-before.txt`, `machine-after.txt`: time, `/proc/loadavg`,
    nproc, sdk version, OS, `df -m /home/user` and `/dev/shm`, matching processes) [VM-REF
    docs/evidence/sjl-15-001/first-takings/after/gate/w17-after.machine.txt].
 7. **The commit's id** [NEW v13]: outside the reference and the development checks, the commit folder's
    `commit-id.txt` (one line, `<brief id> TAB <commit40>`, written and cont-listed before the commit's first gated step)
    must HASHCHECK OK and name the commit under test; it alone gives answer 90a's scope (2.5). `B1_COMMIT_ID`, if set,
-   must equal it (a free variable left from an earlier launch can no longer widen 90a). Refused: rc 2 or 91.
+   must equal it (a free variable left from an earlier launch can no longer widen 90a). An id in `NOT_MADE_IDS`
+   (`1b 1c`: 92a, "1b and 1c recorded as not made") is refused (rc 2) [RB-1b fixer]. Refused: rc 2 or 91.
 8. **The previous commit's folders** [NEW v13]: `A3_PREV` is resolved with `realpath -m` and must lie under `$S`. Outside
    the reference, every folder the check will read (`$REF/<step>`, the previous commit's `<step>` by its label map, and
-   for step b both `a` folders) must name in `archive.txt` the commit it belongs to (`783e5759` for `$REF`; the commit's
-   parent for the previous commit's) and check at its `hashes.txt`. With `A3_PREV=ref` the commit's parent must be the
-   work branch base `WORK_BASE`, which `WORK_BASE_RULE` sets (0.3, 5.8); under the default `pending` there is none and
-   the step is refused (rc 2) [NEW v13: the base is the owner's]. The previous commit's `label-map.txt` must check at its `label-map.sha256` and HASHCHECK
+   for step b both `a` folders) must name in `archive.txt` the commit it belongs to (`783e5759` for `$REF`; for the
+   previous commit's, the commit its folder's `commit-id.txt` names, at HASHCHECK OK) and check at its `hashes.txt`. With
+   `A3_PREV=ref` the commit's parent must be the work branch base `WORK_BASE` (`783e5759`, 97a; 0.3, 5.8; with
+   `WORK_BASE_RULE=pending` there is none and the step is refused, rc 2). Otherwise the commit's parent must be that
+   previous commit, or reach it along first parents through **docs-only commits** only (`lib-v13.sh` `docs_hops`:
+   only for a commit whose id is in `DOCS_HOP_IDS` (`3a 3b`: 87a's "commit 2 with merge and R1, 3a, R2, 3b" puts the
+   merge and R1 before 3a and R2 before 3b; any other commit's parent must be its previous gated commit) [RB-1b fixer];
+   each hop changes nothing outside `docs/` against its first parent and none of `STEP_INPUT_PATHS` (what a step reads
+   from its tree under `docs/`: the step-a tool's folder, the probe harness `docs/evidence/sjl-15-001/probes`, the
+   corrections tables and `inputs/closure-suites.txt`; main's `18345e2b` changes none of them, read-only `git diff` of
+   2026-12-11) [RB-1b fixer]; a two-parent one must be the recorded merge, second parent `MERGE_MAIN`,
+   `$MERGE_DIR/merge-id.txt` at HASHCHECK OK naming it; at most `DOCS_HOPS_MAX` = 3), each hop written to `env.txt` as a
+   `docs-only hop` line; anything else is refused (rc 2, or 91 for a merge id not at its listed sum: `docs_hops` returns 2
+   for it and run-step maps that to 91, as for the other hash refusals)
+   [97a: "merged after commit 2, R1 on top", so 3a's parent is R1 and its previous gated commit is commit 2; the lost
+   3a was compared "against commit 2" (RECOVERED report L253); NEW v13 for the mechanism, N-23]. The previous commit's `label-map.txt` must check at its `label-map.sha256` and HASHCHECK
    OK; `A3_PREV_LABEL` and `A3_A_LABEL`, if set, must equal its rows. Refused: rc 2 or 91.
 9. **Folders that must not exist** [NEW v13]: `<out>` must be empty (bar `logs/`), and `<out>-35c`, `$BUILD/<label>`
    and (steps a, b, e) `$SUITE` absent, all checked before the archive (rc 2 or 3); launch and prestart check them too.
@@ -156,7 +200,7 @@ docs/evidence/sjl-15-001/decision-rule-revised-2026-12-06.md L12-20].
 | `A3_ALLOW` | absolute path of this commit's allow file (section 2.2), logged in full with its sha256 in the prestart log; HASHCHECKed at prestart and at the step (91), and proved listed in a cont list recorded by the commit's first launch (6.3); unset means "no allow file" | [RECOVERED report L109, L291 "A3_ALLOW given in full as an absolute path"]; checks [NEW v13] |
 | `B1_LABEL` | an output label other than the step's own (development checks `c<id>-dev<k>`; the reference's labels) | name [RECOVERED report L145, "B1_LABEL unset"]; meaning [NEW v13] (v12's lost) |
 | `B1_DEV_SNIPPETS` | a development check's snippet folder with its manifest | [RECOVERED c2s-draft L105-L109] |
-| `B1_SNIPPETS` | step d's snippet folder with its manifest, required at step d under `SNIPPETS_RULE=dev-and-d` (2.6) | [NEW v13]: 89a's "new B-1 probes and snippets" at step d, read literally until the owner answers |
+| `B1_SNIPPETS` | step d's snippet folder with its manifest, required at step d under `SNIPPETS_RULE=dev-and-d` (2.6) | [NEW v13]: 89a's "new B-1 probes and snippets" at step d; answer 94a ("At step d as well") |
 | `B1_PROBES` | the folder of the new B-1 probes (89a) with its manifest | [NEW v13]: under 89a the probe population is new (section 2.6) |
 | `B1_COMMIT_ID` | optional; if set, must equal the commit folder's `commit-id.txt` id (1.2 item 7), which alone gives 90a's scope | [NEW v13] |
 
@@ -210,13 +254,16 @@ summary line), `check-step.rc`.
 - **Against the previous commit.** A row whose answer differs from `$A3_PREV/$A3_PREV_LABEL`'s is written as
   `NOTE ... against the previous commit, allowed (<source>)` or as STOP [RECOVERED report L153-155, L253]. **How v12
   decided between the two is lost** (3a's 132 "allowed" previous-commit NOTEs against commit 2 came from a rule or file
-  no surviving text quotes, [RECOVERED report L253, L413]). v13 implements the rule of **Q-155-55's recommended option
-  (section 9)**, switchable only by a hashed constant `PREV_RULE` that the session sets from the owner's answer before
-  RB-5a: under the recommended option a previous-commit difference is NOTE only if the current answer is admitted
-  against the reference (equal to it, or NOTE above) **and** the row is named, with both answers, in `A3_ALLOW`, a file
-  written from the commit's reviewed design predictions before its first gated step (79a's form, [RECORDS §3, 79a]);
-  otherwise STOP. Until the owner answers, v13's default is the strictest form (STOP) [NEW v13: the conservative
-  default cannot admit a move the owner might not].
+  no surviving text quotes, [RECOVERED report L253, L413]). The owner answered **98a** (Q-155-55, "Admitted and
+  predicted"): "a move against the previous commit is allowed only when its new answer is admitted against the
+  reference and the commit's reviewed design predicted it, in an allow file written before the commit's first gated
+  step; anything else stops (Q-155-7)" [RECORDS "Records after the loss", 98a]. v13 sets the hashed constant
+  `PREV_RULE=admitted-and-predicted`: a previous-commit difference is NOTE only if the current answer is admitted
+  against the reference (equal to it, or NOTE above, 93a's step-c NOTE included) **and** the row is named, with both
+  answers, in `A3_ALLOW` (2.2; 79a's form, [RECORDS §3, 79a]); otherwise STOP, its line saying which half failed
+  ("the new answer is not admitted against the reference" or "no allow-file row names it with both answers"). The other
+  values (`strict`, `admitted`, `reference-only`) stay in `check-step-v13.py` for its self-test only; the value name
+  `admitted-predicted` of the earlier text is refused (rc 2).
 - **Line forms** [NEW v13; v12's exact forms are lost, these keep the elements the reports quote]:
   `STOP <step> <key> ref=<a> now=<b> (not in the list)`; `STOP <step> <key> prev=<a> now=<b> (against the previous
   commit, not allowed)`; `NOTE <step> <key> ref=<a> now=<b> (<list file>:<line or row>)`; `NOTE <step> <key> prev=<a>
@@ -225,7 +272,8 @@ summary line), `check-step.rc`.
   ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount ['Passed'] -> ['Failed']"]; last line `SUMMARY <step>
   stop=<n> note=<m> rows=<r> rc=<0|10>` [RECOVERED report L563 "32 STOP lines plus the summary line"].
 - **INFO lines** [NEW v13] record what is read but not judged, never counted as NOTE or STOP: a step-e failure message
-  that moved with the status unchanged (2.7), each B-1 probe's MATCH/DIFF (2.6).
+  that moved with the status unchanged (2.7), each B-1 probe's MATCH reading and each B-1 probe move that matches its
+  manifest (2.6, 99a), and an allow-file row of the step that no move used (2.2).
 - **rc** 10 if any STOP, else 0; written to `check-step.rc` [RECOVERED report L157].
 - **A list stop is not a run failure** (B-1c2r's reading, departure 5): a row moved by the commit is a STOP and goes to
   the stop rules; it never triggers a 35c rerun. Only a run failure (a tool's non-zero exit that is not its by-design
@@ -237,11 +285,19 @@ summary line), `check-step.rc`.
 - **Allow file** (`b1/<c>/allow-prev.txt`): one row per admitted previous-commit move: `<step>\t<key>\t<prev answer>\t
   <now answer>\t<design reference>`; written before the commit's first gated step, hashed into the cont list, referenced
   by absolute path as `A3_ALLOW`, frozen [RECOVERED report L109; RECORDS §7 82a "the frozen allow file"; RECORDS §3 79a
-  "The session writes 3b's allow file with the same four rows against 3a"]. Whether a design-predicted allow file is
-  the rule at all is Q-155-55. Checked [NEW v13]: HASHCHECK at prestart and at the step; "written before the commit's
-  first gated step" proved from `cont-recorded.txt` (a recorded cont list, at or before the commit's first `start`
-  line in `launch-events.log`, covers its listing; 6.3), not from the batch header's text; commit-candidate requires
-  every step under the same allow-file sum, and the file still at it.
+  "The session writes 3b's allow file with the same four rows against 3a"]. The rule is 98a's (2.1): the rows are the
+  commit's reviewed design predictions, written at RB-2's acceptance. **Its form, checked** [NEW v13, 98a]: each
+  non-comment line exactly five tab-separated fields; the step one of `a b c d e-eval-neg e-annexb-neg e-class-neg`
+  (a row of step `c` also answers `c-35c`); the key of that step's kind (`<kind>|...`, the keys of 2.1's row list); the
+  two answers as `rows.tsv` writes them (escaped) and different; a design reference that is not empty; each (step, key,
+  previous answer) once. `check-step-v13.py allow-check --allow <file>` prints `ALLOW OK <file> rows=<n> sha256=<sum>`
+  (rc 0) or `ALLOW-REFUSED <reason>` (rc 2); prestart and run-step refuse a file of any other form before any work (91),
+  and `check` refuses to compare with one (rc 2), so nothing is ever read as allowed from it. The session runs `allow-check` before it lists the file. A row of the
+  step that no move used is an INFO line. Checked as before [NEW v13]: HASHCHECK at prestart and at the step; "written
+  before the commit's first gated step" proved from `cont-recorded.txt` (a recorded cont list, at or before the
+  commit's first `start` line in `launch-events.log`, covers its listing; 6.3), not from the batch header's text;
+  commit-candidate requires every step under the same allow-file sum, and the file still at it. A commit with no
+  predicted previous-commit move needs no allow file (every such move then stops).
 - **Dated lists**: a dated rule file or companion list may admit rows only as the merged rule allows (PR-155-22, written
   and hashed before the step it names) [MERGED JS@18345e2b SharedLibraries.md L5065]; a list written after a run was
   seen is the owner's (Q-155-7's "Admit by row, dated" option) [RECORDS §10].
@@ -255,6 +311,8 @@ summary line), `check-step.rc`.
   (The reviewed draft wrote the rerun's one row as `rows.tsv`, so the next commit would have read every other test as
   absent and stopped.)
 - **Commit id** (`b1/<c>/commit-id.txt`, 1.2 item 7) [NEW v13].
+- **The dated one-row step-c list** (93a; 2.5 item 6): `$S/b1/notes/dated/stepc-admit-2026-12-11.tsv`
+  (`STEPC_ADMIT_LIST`), hashed before the reference run.
 
 ### 2.3 Step a: the parse corpus at P and K
 
@@ -318,7 +376,9 @@ summary line), `check-step.rc`.
   `Broiler.JS/Broiler.JavaScript.Compiler.Tests`, `Broiler.JS/Broiler.JavaScript.Parser.Tests`,
   `Broiler.JS/Broiler.JavaScript.Integration.Tests` [MERGED JS@18345e2b decision-rule-revised-2026-12-04b.md L12
   "step c, the compiler, parser and integration test projects"]; no `/dev/shm` suite [RECOVERED report L97].
-- **Rows**: (project, test fully qualified name) → trx outcome list; plus `timing.txt`: the timing test's outcome,
+- **Rows**: (project, test fully qualified name) → trx outcome list, with the first non-passing result's message
+  (normalised, at most 300 characters) kept beside it in `rows.tsv`'s third column and never compared [NEW v13, for
+  item 6's "with a SyntaxError"]; plus `timing.txt`: the timing test's outcome,
   duration and, when it fails, the two times and the ratio parsed from its assertion message (`"{wide} top-level
   declarations took {wideMs} ms against {baselineMs} ms for {baseline} ({ratio}x ...)"`) [MERGED JS@18345e2b
   DeclarationDenseSourceTests.cs L86-L89]. "a pass prints no times or ratio" [RECOVERED report L149].
@@ -332,7 +392,8 @@ summary line), `check-step.rc`.
      without keeping a build between launches; PR-31.] The rerun's rows are written overlaid on the first taking's
      (2.2); every stopped key must be answered by the rerun, and for 90a's continue the rerun's `timing.txt` must read
      `outcome=Passed`; otherwise `STEPC rerun-incomplete`, a run failure of the rerun (rc 6), never a pass [NEW v13].
-  2. **90a scope** = the redo's commits 1, 1a, 1b, 1c, 2, 3a, 3b (constant `STEPC_90A_COMMITS`; the commit's id is read
+  2. **90a scope** = the redo's commits 1, 1a, 1b, 1c, 2, 3a, 3b, as 90a's words name them (constant `STEPC_90A_COMMITS`;
+     1b and 1c are not made under 92a, and a `commit-id.txt` naming one is refused, 1.2 item 7; the commit's id is read
      from its folder's hashed `commit-id.txt`, 1.2 item 7, and logged): **fail then pass** → `STEPC fail-then-pass
      first=<ratio> (<wideMs>/<baselineMs>) rerun=passed (<duration>)` in `check-step.txt`, both takings reported with
      times and ratio, the stage continues to d and the e steps, and the commit's label map takes `c -> c-35c`
@@ -346,6 +407,47 @@ summary line), `check-step.rc`.
      [NEW v13: v12's handling of a non-timing step-c failure is lost; this is 35c's own wording.]
   5. A third taking (commit 2's `c-3` after 72a's measurement, [RECOVERED c2s-draft L211]) is never taken by v13 on
      its own; only an owner answer can order one [RECORDS §2 72a lost; 88a].
+  6. **Answer 93a's step-c admission** [RECORDS "Records after the loss", 93a (Q-155-50, "Admit at 1, revise at 1a"):
+     "a dated one-row list, hashed before the reference run, admits exactly that SyntaxError failure of
+     PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype at commit 1's step c; 1a revises the
+     test as 48d says; that test failing at 1a or later stops; v13 gains a reviewed step-c admission reading before
+     RB-4"; `design-1-1c.md` 9.1 for the list's outline]. The reading:
+     - **The list** (`STEPC_ADMIT_LIST`, written by the session with 93a's dated text): `#` comment lines, the header
+       `commit TAB step TAB key TAB reference answer TAB answer TAB message TAB source`, and **exactly one** data row
+       `1 TAB c TAB <STEPC_ADMIT_KEY> TAB exact:['Passed'] TAB exact:['Failed'] TAB <STEPC_ADMIT_MSG> TAB <the dated text
+       and 93a>`, where `STEPC_ADMIT_MSG` is `glob:*'super' keyword unexpected here*` and `STEPC_ADMIT_KEY` is
+       `c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype`
+       (the test's key as step c's rows name it; namespace checked 2026-12-11 at 783e5759 by `git show`) and
+       `STEPC_ADMIT_COMMIT` = `1` (constants of `config-v13.sh`). Design 9.1's five columns gain the commit
+       column, since the admission is commit 1's alone, and the message column, since it is a SyntaxError's alone.
+       **The message pattern** [RB-1b fixer; the session's reading of 93a's "that SyntaxError failure", read from code
+       at `783e5759` by `git show`, not run]: the failure message step c reads is the trx's `ErrorInfo/Message`. The
+       test calls `context.Eval(source)`; `JSContext.Eval` compiles through `CoreScript.Compile`, whose `catch
+       (FastParseException)` throws `JSEngine.NewSyntaxError(ex.Message, ...)` (`CoreScript.cs` L109-111,
+       `CoreScriptCoreExtensions.cs` L21-22), a `JSException` whose `Message` is the error object's `message` property
+       alone (`JSException.cs` L54-69), so the CLR type's name and that text are what the test runner prints
+       (`Broiler.JavaScript.Runtime.JSException : <text>` [inference: xunit's form]) and **the word "SyntaxError"
+       is in neither**; the bridge renders EE0075's refusal (`super.property.outside-method`, the row the revision of
+       2026-12-04b reads for this test) as `'super' keyword unexpected here` (`BridgeMessages.cs` L94-96), a text no
+       other code of the engine renders. The pattern is that text, so it matches the SyntaxError 93a names and no
+       other failure of the test; RB-1b's `glob:*SyntaxError*` would have matched no trx message, and the admission
+       would never have applied. `stepc-admit-check` and `check` take `--stepc-admit-msg <STEPC_ADMIT_MSG>` and
+       require the list's message field to be exactly it.
+       `check-step-v13.py stepc-admit-check` checks every field exactly (`STEPC-ADMIT OK`, rc 0; `STEPC-ADMIT-REFUSED`,
+       rc 2). It is not in `admit-v13.tsv`: `mk-admit-v13.py` translates merged files only, and this list is a dated
+       text of the redo, filed at R1 [NEW v13].
+     - **Hashed before the reference run**: at commit `1`'s step c, `run-step-v13.sh` requires the list (absent: 91), at
+       HASHCHECK OK (91), proved in a cont list recorded at or before RB-4's first `lock ref-* HELD` (`listed_by`, as
+       2.6's probes; 91), and of the form above (91); `env.txt` records a `STEPC_ADMIT` line. At any other commit's step
+       c the list is checked the same way whenever it exists, and passed for the STOP line's reason.
+     - **At commit 1**: that one test moving `['Passed'] -> ['Failed']` against the reference, its failure message
+       matching the row's pattern, is a NOTE `(<list>:<line>: <source>; answer 93a: commit 1's step c only;
+       message=...)`; any other answer of it, a message that does not match, or any other test is a STOP as before.
+       The NOTE is not a STOP, so step c's timing rule (items 1-4) reads the other stops alone (90a unchanged).
+     - **At 1a or later**: the same failure is a STOP whose line names the list ("answer 93a's step-c admission ... is
+       commit 1's alone; at commit <id> this test's failure stops"), and goes to item 4 (35c rerun, then the owner).
+       1a's revision makes the test pass again: against commit 1 that is a previous-commit move, allowed only by 1a's
+       allow file (2.1, 98a; `design-1-1c.md` 8.2 predicts it).
 
 ### 2.6 Step d: engine vectors, the bundle's probes, new B-1 probes and snippets (89a's population)
 
@@ -366,38 +468,52 @@ summary line), `check-step.rc`.
   3. **New B-1 probes** (`B1_PROBES`): run through the same `run_probes.sh` with `PROGRAM=` the new program, into
      `d/probes-b1` [MERGED run_probes.sh L7 "PROGRAM names the probe program"]; their expected answers (the design's,
      with the edition's from node) are in their manifest, so check-step also reads them as `MATCH`/`DIFF` lines for
-     information [RECOVERED report L119 "b1 probes: 12 MATCH"]. They are **not** in the hashed list. **How a move of
-     theirs is read is the owner's: Q-155-56** (unconditional, blocks RB-5a). In v12 they were read against their
-     expectations, "toward, outside the list check" [RECOVERED report L155; RECORDS §14 carry-forward 25, "kept,
-     applied"]. Until the answer, v13 runs the strict form [NEW v13]: `B1PROBE_RULE=strict`, a move against the
-     reference or the previous commit is a STOP like any other (each designed move then comes to the owner as Q-155-7),
-     and MATCH/DIFF are INFO lines. *Alternative ready, not taken until answered:* `B1PROBE_RULE=manifest` (Q-155-56's
-     recommended option), the B-1 probe rows left out of both comparisons and a DIFF against the manifest a STOP.
+     information [RECOVERED report L119 "b1 probes: 12 MATCH"]. They are **not** in the hashed list. The owner
+     answered **99a** (Q-155-56, "Against the manifest"): "each B-1 probe is read against its hashed expected answer as
+     MATCH or DIFF; a DIFF stops the step; a move that matches the manifest is recorded, not judged by the list
+     (carry-forward 25)" [RECORDS "Records after the loss", 99a]. v13 sets `B1PROBE_RULE=manifest`: the `d|b1probe`
+     rows are left out of both comparisons; each `probes-b1.txt` line is read: DIFF a STOP, MATCH an INFO line; a
+     `d|b1probe` row with no MATCH/DIFF reading is a STOP [NEW v13: a probe the manifest does not answer is not
+     "read against its hashed expected answer"]; and each move against the reference or the previous commit is an
+     INFO line naming its manifest reading ("recorded, not judged by the list"). `strict` stays for the self-test.
+     **At the reference run (RB-4)** [RB-1b fixer; the session's reading of 99a, which the owner may overturn]: the
+     reference is the basis every commit is compared on, not a step judged against the list, so a B-1 probe DIFF there
+     is **recorded, not a STOP**: `check-step --reference` at step d reads `probes-b1.txt` and writes an INFO line per
+     MATCH, a `REFDIFF` line per DIFF and per probe row with no reading, one `REFERENCE-B1PROBES d match=<m> diff=<n>
+     noread=<k>` line, and a `FLAG` line when any DIFF or unread row is found; the session brings each flagged probe to
+     the owner before RB-5 (the conditional question drafted in `rb2a/SESSION-RESPONSE-rb2a-draft.md` for a probe no
+     redo design moves). At a commit's step d every DIFF stops (99a). The designs' probes of V046's kind, built to
+     DIFF at the reference and MATCH from commit 1 (`rb2a/design-1-1c.md` 8.1 step d), rest on this reading.
   4. **Dynamic functions** [NEW v13]: the 12-04b dated file's item 4 makes "dynamic functions unmoved" the check
      (`SharedSyntaxBridge.CheckDynamicFunction`) [MERGED JS@18345e2b decision-rule-revised-2026-12-04b.md L217-224 and its "What it does not admit", L249 on], and
-     B-1 measured it by window 1's `k04-dynfn` probes, which 89a drops. The B-1 probe manifest must therefore carry at
-     least one dynamic-function probe (probe ids beginning `dynfn-`), written from the 12-04b dated file's item 4 alone and
-     never from window 1's `k04-dynfn` items, their names or their texts (Q-155-52's first option), and hashed before
-     RB-4 like the rest; without one, step d refuses (91) and the case goes to the
-     owner as conditional NEXT_Q (dynamic functions). Whether such probes (and K14-shaped ones) are written at all
-     under 89a is Q-155-52; under its second option this requirement is removed (a v13 change, self-tested before
-     RB-4), and the conditional with it.
+     B-1 measured it by window 1's `k04-dynfn` probes, which 89a drops. The owner answered **95a** (Q-155-52, "New
+     probes, merged words only"): the session writes K14-shaped and dynamic-function probes "from the merged words
+     alone (no window-1 name or text), with node v22's answers, hashed with the other B-1 probes before RB-4; each
+     expected not to move; v13 keeps its at-least-one dynamic-function probe rule" [RECORDS "Records after the loss",
+     95a]. So the B-1 probe manifest must carry at least one dynamic-function probe (ids beginning `dynfn-`), and
+     without one step d refuses (91) and the case goes to the owner as conditional NEXT_Q (dynamic functions). Each
+     such probe's expected answer is its unmoved answer, so under 99a a move of one is a DIFF and stops.
 - **Prestart condition (89a's "before any run")**: `run-step-v13.sh d` refuses (rc 91) unless the `B1_PROBES` manifest
   checks, lists `probes-b1.js` and `expected.tsv`, and was in a cont list recorded (`cont-recorded.txt`, 6.3) at or
   before the first `lock ref-* HELD` line of RB-4 in `gate.log` [NEW v13: makes 89a's "written and hashed before any
-  run" mechanically checkable; proved from the recorded list, not from a batch header's text].
-- **Snippets at step d** [NEW v13: the reading is the owner's and is not decided here: Q-155-51]:
-  89a's sentence lists "new B-1 probes and snippets written and hashed before any run" with step d's population, while
-  the lost B-1 ran its snippets only in the development checks [RECOVERED report L111-127]. `SNIPPETS_RULE` carries the
-  reading. **Strict default `dev-and-d`** (89a's words read literally, so the reference step d at RB-4 is taken with
-  the snippets and either answer can be applied later without retaking it): step d requires `B1_SNIPPETS` (rc 91
+  run" mechanically checkable; proved from the recorded list, not from a batch header's text]. Since that HELD line
+  never changes once written, a set listed too late could never be mended; so `prestart-v13.sh` also refuses (91)
+  every reference launch (label `ref-*`) **before the lock** unless `B1_PROBES` and `B1_SNIPPETS` (and
+  `B1_DEV_SNIPPETS` when set) are folders whose `MANIFEST.sha256` is at HASHCHECK OK and checks (B1_PROBES listing
+  `probes-b1.js` and `expected.tsv` with at least one `dynfn-` probe, each snippet folder naming every `.js` it holds),
+  and 93a's step-c list is at HASHCHECK OK and of its form; launch then records the cont list before the lock, so each
+  is in a list recorded by RB-4's first HELD (4.4) [RB-1b fixer].
+- **Snippets at step d**: the owner answered **94a** (Q-155-51, "At step d as well"): "snippets hashed before RB-4
+  run in the development checks and at each step d, the reference's included; each output compared like any row; a
+  snippet a commit is designed to move stops that step and comes to the owner as Q-155-7 (the list names no snippet)"
+  [RECORDS "Records after the loss", 94a]. `SNIPPETS_RULE=dev-and-d` (v13's earlier strict default, now the answer):
+  step d requires `B1_SNIPPETS` (rc 91
   otherwise), whose manifest passes the same "hashed before any run" check as the B-1 probes (in a cont list recorded
   by RB-4's first HELD) and names every `.js` file it holds (an unnamed one is refused, 91); each named snippet runs
   under `timeout SNIPPET_SECONDS` into `d/snippets/<name>.out.txt` and is a row `d|snippet|<name>` (the SHA-256 of its
   normalised text), compared like any row (a move outside the list is a STOP). `dev-only`: step d runs no snippets
-  and `check-step --snippets-rule dev-only` leaves every `d|snippet` row out of both comparisons. The development checks
-  (5.1) run `B1_DEV_SNIPPETS` under either value. *Not taken:* the earlier draft's `dev-only` as the default (it
-  compares less, and it would have taken the reference step d under one reading before the owner answered).
+  and `check-step --snippets-rule dev-only` leaves every `d|snippet` row out of both comparisons (94a's option not
+  taken; kept for the self-test). The development checks (5.1) run `B1_DEV_SNIPPETS` under either value.
 
 ### 2.7 Steps e-eval-neg, e-annexb-neg, e-class-neg: three test262 subsets with negative tests, both variants
 
@@ -438,7 +554,10 @@ summary line), `check-step.rc`.
   clean `git archive` of `783e57592d09ac4410a169de6300fb8b7c9e7400`, into `$REF/<step>` (launch labels `ref-<step>`)
   [MERGED JS@18345e2b decision-rule-revised-2026-12-04b.md L3-14; REPLAN §7 RB-4, §10 point 5]. `A3_PREV` is unset;
   check-step runs in "reference mode": no comparison, only the row extraction and the population counts (2.7), written
-  as `check-step.txt` with `REFERENCE <step> rows=<n> ...` and rc 0.
+  as `check-step.txt` with `REFERENCE <step> rows=<n> ...` and rc 0. At step d it also reads the B-1 probes against
+  their manifest and records each DIFF (`REFDIFF`, `REFERENCE-B1PROBES`, `FLAG`; 2.6 item 3, the session's reading of
+  99a at the reference), which the session brings to the owner before RB-5. Each reference step also keeps its
+  `build-warnings.txt`, the basis of reading (o)'s warning stop (1.2 item 4).
 - **A test that does not pass at the reference** (step b's part D classes or any step-c test, the timing test
   included) is not taken silently as the reference answer [NEW v13; 88a: "where it would govern, the merged 35c
   ('rerun once, then ask') applies and the case comes to the owner"; 90a covers the redo's commits only]: check-step
@@ -512,9 +631,15 @@ summary line), `check-step.rc`.
 - `commands.log` and `runs.tsv` (`<label>\trc=<n>\twall=<s>\tmaxrss=<MB>\tstarted=..\tended=..`) [VM-REF
   first-takings/after/gate/commands.log, runs.tsv].
 - **One gated run at a time** follows from the one lock; the machine rule (nothing else on the machine) from the gate
-  and the session's practice [TRANSCRIPT L70]. Whether this lock is "the machine's one lock" of PR-155-20 now that window
-  2's gate is gone is the owner's: Q-155-48 (section 9) [MERGED JS@18345e2b SharedLibraries.md L5063,
-  L5077].
+  and the session's practice [TRANSCRIPT L70]. **The machine's one lock (answer 91a)**: "every gated run on the
+  machine, of any repository, goes through v13's lock and gate while SJL-15.5 runs, nothing else gated beside it;
+  PR-155-20's window-2 clauses are recorded as spent with window 2" [RECORDS "Records after the loss", 91a (Q-155-48);
+  MERGED JS@18345e2b SharedLibraries.md L5063, L5077 for PR-155-20]. So `$LOGS/gate.lock` with this gate is the
+  machine's only gated lock: a gated run of another repository while SJL-15.5 runs is launched through
+  `launch-v13.sh`/`run-v13.sh` too (its own label, its own out folder under the confinement roots), never beside them;
+  PR-155-20's "window 2's idle gaps", "window 2's orchestrator" and its push-pending flag are spent and read nowhere.
+  The between-runs scripts (`cleanup-v13.sh`, `commit-candidate-v13.sh`, `merge-v13.sh`) take the same lock with
+  `flock -n`.
 
 ### 4.3 `gated.txt` and `running-stages.txt`
 
@@ -533,9 +658,12 @@ Writes one block to `$S/b1/notes/<stage>-prestart.log`: `$RS` has exactly one no
 computed from `/proc/<pid>/stat`, are excluded, and processes are matched on their exact script path in argv, not a
 substring; launch, run, wrap and run-step are all matched) [RECORDS §9 (ix); RECOVERED report L280-281 (the v12
 `pgrep -f` self-match), L440]; the v13 list (`launch-v13.sh --pin-check`) and the cont list (`sha256sum -c`, each path
-listed once, append-only prefix check, 6.3) OK; `A3_ALLOW` in full with its sha256 and a HASHCHECK OK (91); the gate's
-own scan, noted; with the step, `$BUILD/<label>` and `$SUITE` absent and (a, b, e) `/dev/shm` free at least the suite
-floor (90) [NEW v13]; free disk and `/dev/shm`; the disk projection (4.6). Any failure: no launch.
+listed once, append-only prefix check, 6.3) OK; `A3_ALLOW` in full with its sha256, a HASHCHECK OK and
+`check-step-v13.py allow-check` OK (98a's form, 2.2; 91; run-step checks the form again inside the lock); the gate's
+own scan, noted; for a reference launch (label `ref-*`), RB-4's inputs hashed before the reference run: `B1_PROBES`,
+`B1_SNIPPETS` (and `B1_DEV_SNIPPETS` when set) at HASHCHECK OK and checking, and 93a's step-c list at HASHCHECK OK and
+of its form (91; 2.6 [RB-1b fixer]); with the step, `$BUILD/<label>` and `$SUITE` absent and (a, b, e) `/dev/shm` free
+at least the suite floor (90) [NEW v13]; free disk and `/dev/shm`; the disk projection (4.6). Any failure: no launch.
 
 ### 4.5 `wrap-v13.sh`: script check, disk sampler, watchdog
 
@@ -596,7 +724,7 @@ the four numbers for the same family of ends (launcher and watchdog, never a ste
 | 87 | watchdog: free disk on `/home/user` fell under 6144 MiB during the run; the run's process group stopped |
 | 88 | prestart or archive refusal: projected low under 6144, or a 8192-plus-tree floor not met; nothing built |
 | 90 | `/dev/shm`: under the suite floor before extraction (prestart or run-step), or under 64 MiB, or unreadable, during the run |
-| 91 | hash or pin refusal: `B1_LIST_SHA256` mismatch, a `V13CHECK` FAIL, the test262 tar's sum, the manifest's sum, a frozen blob or the Frontend freeze, a HASHCHECK FAIL (allow file, commit id, label map), a `B1_PROBES` or snippet manifest hashed too late or incomplete, `B1_PROBES` (or, under `SNIPPETS_RULE=dev-and-d`, `B1_SNIPPETS`) missing at step d |
+| 91 | hash or pin refusal: `B1_LIST_SHA256` mismatch, a `V13CHECK` FAIL, the test262 tar's sum, the manifest's sum, a frozen blob or the Frontend freeze, a HASHCHECK FAIL (allow file, commit id, label map), a `B1_PROBES` or snippet manifest hashed too late or incomplete, `B1_PROBES` (or, under `SNIPPETS_RULE=dev-and-d`, `B1_SNIPPETS`) missing at step d, 93a's step-c list missing at commit 1, not at its listed sum, hashed after RB-4's first HELD or not of its form, the 12-08 file absent at or after the merge, a docs-only hop's `merge-id.txt` not at its listed sum, RB-4's inputs not hashed or not of their form at a reference launch (prestart) |
 
 Each is a stop for the session, reported with its log; none is retried by v13. "73b removal" (a removal the lost answer
 73b allowed after such an end, [RECOVERED report L102]) is not implemented: 73b's text is lost [RECORDS §15]. The
@@ -675,7 +803,9 @@ steps under one `A3_PREV` and one allow-file sum (the file still at it), the las
 `check-step.rc`, and `launch-events.log`'s last `exit <label> rc=0`; `msgcheck-v13.sh` passing on the message; unless
 `--no-backup`, the backup message present and its hygiene passing (`backup-v13.sh --no-push`) before anything moves.
 The label map is written and hashed **before** the fast-forward; `--resume` takes only the bundle and the backup when
-`HEAD` is already the candidate and the label map checks. Every v13 script it calls is V13CHECKed first. [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+`HEAD` is already the candidate and the label map checks. Every v13 script it calls is V13CHECKed first. The freeze at
+the candidate is `freeze_at` with the commit's id (1.2 item 5: the 12-08 file absent only before the merge); a candidate
+with more than one parent is refused under either `MERGE_RULE` (the merge is 5.8's procedure alone). [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
 fast-forward keeps "gated tree = committed tree" exact. *Not taken:* `git commit -F` of the same tree (a second object
 whose id differs from the gated candidate's).]
 
@@ -736,26 +866,69 @@ the message quotes is `cmp`-equal to its records line and present once (v12 chec
 report L129-133, L339; TRANSCRIPT L161]. rc 0 only if all hold. Step and development labels (`dev-...`, `c-35c`) are an
 INFO line only, never a failure (carry-forward 42; 5.6).
 
-### 5.8 The work branch's base and commit 2's merge (87a: "commit 2 with merge and R1")
+### 5.8 The work branch's base and commit 2's merge (87a: "commit 2 with merge and R1"; answer 97a)
 
-Not decided by v13 [NEW v13, from RB-1's verify (check 6): the reviewed v13 read the base as main `18345e2b` with no
-merge as [S], while RB-2a's first draft of `design-2.md` §3 read that same choice as "a departure from 87a's words, so
-the owner's" and planned a base at `783e5759` with a merge after commit 2; the two paper stages could not both run.
-`design-2.md` 3.0 now describes both routes and chooses neither]. The lost branch's
-merge `0c54e7f2` joined main (with B-0's records) into a branch based at `783e5759`; its parents are lost
-[loss-inventory §2 row "Branch sjl-15-5"; RECORDS "Records after the loss" 87a]. Main is `18345e2b` [REPLAN §1 L15].
-Both choices are configurable, with the strict default, and the question is Q-155-54 (section 9):
-- `WORK_BASE_RULE` = `pending` (default: no `WORK_BASE`; every step with `A3_PREV=ref` is refused, rc 2, so no
-  redone commit is gated under an unanswered base; RB-4 does not read it) | `main-18345e2b` | `ref-783e5759`.
-- `MERGE_RULE` = `refuse` (default and the only value v13 implements): `commit-candidate` refuses any object with more
-  than one parent and `mk-tree` takes one parent. If the owner's answer needs a merge object (a `783e5759` base), it
-  needs its own reviewed procedure: a script making the two-parent object, the path guard with a docs-only tree check
-  (`git diff --quiet <commit 2> <merge> -- . ':(exclude)docs'`), the message check and a backup, written, reviewed and
-  self-tested before commit 2's close. A merge of `18345e2b` changes `docs/` only, so it builds and compares nothing
-  and **takes no gated step** (90a names commits 1 to 1c, 2, 3a and 3b and no merge; `design-2.md` 3.0 (A); Q-155-54's
-  first option). A main that has moved with a change outside `docs/` would make the merge a gated step of its own;
-  that case is the conditional NEXT_Q (main moved), not this procedure.
-*Not taken:* deciding either here as [S].
+**The answer** [RECORDS "Records after the loss", 97a (Q-155-54), "Base 783e5759, merge after 2"]: "the redo's branch
+starts at 783e5759; main (docs only) is merged after commit 2, R1 on top; v13 first gains, reviewed and self-tested, a
+merge procedure and allows the 2026-12-08 frozen file to be absent before the merge". The question's first option
+added "(docs only, no gated step)" [s155/questions-48/QUESTIONS.md, Q-155-54]. The lost branch had this shape (merge
+`0c54e7f2`, parents lost) [loss-inventory §2 row "Branch sjl-15-5"]. Facts [checked 2026-12-11, read-only git at
+Broiler.JS]: `refs/heads/main` is `18345e2b`, a merge whose first parent is `783e5759`; `git ls-tree` of the two roots
+differs in the `docs` entry alone; `git diff --name-status 783e5759 18345e2b` is 255 A and 3 M, all under `docs/`; the
+12-08 file is absent at `783e5759` and blob `ba2023f7` at `18345e2b`.
+
+v13's constants: `WORK_BASE_RULE=ref-783e5759` (`WORK_BASE` = `REF_BASE`); `MERGE_RULE=after-commit-2`;
+`MERGE_MAIN=18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d`, read at `MERGE_MAIN_REF=refs/heads/main` in `$REPO`;
+`MERGE_AFTER_ID=2`; `MERGE_BEFORE_IDS="1 1a 2"` (92a: 1b and 1c not made); `MERGE_PREFIX=docs/`; `MERGE_DIR=$S/b1/merge`;
+`MERGE_ID_FILE=merge-id.txt`; `DOCS_HOPS_MAX=3`; `DOCS_HOP_IDS="3a 3b"`; `STEP_INPUT_PATHS` (1.2 item 8) [RB-1b fixer]. (`refuse` and `main-18345e2b` remain values for the self-test: under
+`refuse` the merge script refuses and no 12-08 absence is allowed but at the reference.)
+
+**The procedure, `merge-v13.sh <commit-2 folder> <message file> [--plan] [--no-backup] [--resume]`** [NEW v13 for every
+mechanism; each step mirrors commit-candidate's (5.4) or mk-tree's (5.3)]:
+1. **Between runs only**, like commit-candidate: `$LOGS/gate.lock` taken with `flock -n` for the whole run, `gated.txt`
+   `none`, `live()` empty; `MERGE_RULE=after-commit-2` and `WORK_BASE` = `REF_BASE`, else refused. It launches nothing:
+   **no gated step is taken on the merge** (the question's "(docs only, no gated step)"; 90a names no merge; a docs-only
+   tree builds and compares nothing a step reads, `design-2.md` 3.0).
+2. **Commit 2 closed and the head**: the commit folder's `commit-id.txt` at HASHCHECK OK, one line, id `MERGE_AFTER_ID`;
+   its `label-map.txt` checking at `label-map.sha256` and HASHCHECK OK (commit-candidate wrote it, so commit 2's steps
+   passed and it was fast-forwarded); `HEAD` = that commit on `$BRANCH`; `git status --porcelain --ignored` empty;
+   `GIT_INDEX_FILE` unset.
+3. **Main unmoved**: `MERGE_MAIN_REF` in `$REPO` is `MERGE_MAIN` (read-only; another commit there refuses with
+   "main moved": the conditional NEXT_Q (main moved), whose recommended option keeps `18345e2b`); the merge base of
+   commit 2 and `MERGE_MAIN` is `WORK_BASE`; `MERGE_MAIN` is not already in commit 2.
+4. **Docs only on main's side, none on the branch's**: `git diff --quiet WORK_BASE MERGE_MAIN -- . ':(exclude)docs'`
+   and every root entry but `docs` equal; commit 2's `docs` tree equal to `WORK_BASE`'s (the redo's commits 1 to 2 change
+   no `docs/` path; R1 carries the records after the merge, `design-2.md` 3.0). A main with a product change, or a
+   branch that changed `docs/`, is refused: that merge is not this procedure's.
+5. **The tree, index-free**: commit 2's root tree (`git ls-tree`) with its `docs` entry replaced by `MERGE_MAIN`'s, made by
+   `git mktree` (no index file read or written, no worktree write). **Checked to be the union where docs only differ**:
+   `git diff --quiet <commit 2> <tree> -- . ':(exclude)docs'`; `git diff --quiet MERGE_MAIN <tree> -- docs`; the
+   name-status of commit 2 → tree equal to that of `WORK_BASE` → `MERGE_MAIN` (main's change exactly); the paths of
+   `MERGE_MAIN` → tree equal to those of `WORK_BASE` → commit 2 (the branch's change exactly).
+6. **The message**: `msgcheck-v13.sh` on the message file (design-2.md 3.0's draft, written to `message-merge.txt`:
+   subject `SJL-15: `, the two trailers exact), so no default "Merge branch ..." subject.
+7. **The object**: `git commit-tree <tree> -p <commit 2> -p MERGE_MAIN -F <message>`; its parents in that order, its tree,
+   its message `cmp`-equal to the file.
+8. **The path guard, limited to main's paths under `docs/`**: `pathguard-v13.sh <commit 2> <merge>` with the declared list
+   and `deleted.txt` written from `WORK_BASE..MERGE_MAIN` (`merge-paths.txt`, `merge-deleted.txt`), `--folder docs/
+   --allow-prefix docs/`: the merge's changed paths equal main's, all under `docs/`, deletions only as main's. The greps
+   of 5.6 are not run: they read the redo's own added lines, and the merge adds main's merged text only. The freeze at
+   the merge (`freeze_at`): all five frozen blobs, the 12-08 file **required** from here; the Frontend freeze.
+9. **The backup's prerequisites before anything moves** (unless `--no-backup`): `$MERGE_DIR/backup-message.txt` and
+   `backup-v13.sh --no-push`. `--plan` stops here ("MERGE-PLAN OK <merge40>", nothing moved).
+10. **Fast-forward like a commit**: `merge-id.txt` written (`merge TAB <merge40>`), then `git -C $WT merge --ff-only
+    <merge40>`, so the merge object is the checked object (never remade), `HEAD` checked; the bundle remade and
+    verified (PR-155-16); **the backup after** (`backup-v13.sh`, 86a: parents the previous backup tip and the merge);
+    `hashes.txt` of `$MERGE_DIR` last. `--resume` takes only the bundle and the backup when `HEAD` is the merge
+    `merge-id.txt` names.
+
+After the merge the session lists `merge-id.txt` in the cont list before the next gated step; that step (3a, whose
+parent is R1) reaches commit 2's folders through `docs_hops` (1.2 item 8). How R1 itself is made and whether it takes
+gated steps is RB-2's design and RB-5's brief, not v13's (v13 reads R1 only as a docs-only commit between 3a and
+commit 2).
+
+*Not taken:* `git merge --no-ff` in the worktree (it writes the index and the worktree before any check, and makes an
+object v13 has not checked); a gated step on the merge (the answer's question said none); deciding R1's gating here.
 
 ---
 
@@ -838,7 +1011,8 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
 3. **`live()`**: a process started by the caller whose argv names `launch-v13.sh` is excluded; one started outside
    the caller's tree (via a separate `setsid` started before, from the test's own parent) is found.
 4. **Prestart**: `running-stages` with zero, one matching, one other and two rows; `gated.txt` not `none`; each refused
-   except the one-matching case.
+   except the one-matching case. [RB-1b:] a listed `A3_ALLOW` not of 98a's form refused (91, its log line), one of
+   the form passing (4f2, 4f3).
 5. **Disk and watchdog**: projected low computed as 4.6 from fake figures; under 6144 → 88; free falling under 6144
    during a `sleep` run → the process group stopped and 87; `/dev/shm` shortfall → 90; `watchdog.txt` fields and the
    near-constant flag line.
@@ -849,6 +1023,21 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
    reference and a commit folder: equal outputs pass; a changed output is a STOP under `--snippets-rule dev-and-d` and
    no row under `dev-only`; a snippet the reference lacks is a STOP (`ref=<absent>`); an unknown rule value is rc 2; a
    path normalised through `--norm` gives the same SHA-256 from two build folders [reconciliation fixer].
+   [RB-1b, the answers:] `PREV_RULE=admitted-and-predicted` (98a) with and without its allow row, its two STOP reasons,
+   the old value name refused; `allow-check` on a good file and on six malformed ones (rc 2), `check` refusing a
+   malformed one, an unused allow row's INFO line (6f, 6f2); under `B1PROBE_RULE=manifest` (99a) a matching move
+   recorded as INFO and not a STOP (a STOP under `strict`), a probe row with no reading a STOP (6l3, 6l4); 93a's
+   step-c list: the admitted failure at commit 1 a NOTE, the message kept in `rows.tsv`, the same failure at 1a a STOP
+   naming the list, another message a STOP, another failing test a STOP beside the NOTE, no list a STOP,
+   `stepc-admit-check` passing the one row and refusing two rows, another key, commit, answer or message pattern (rc
+   2), `check` refusing a malformed list, and 1a's passing test against commit 1 stopped without and allowed with 98a's
+   allow row (6t, 6t2, 6t3). [RB-1b fixer:] the list's message is `STEPC_ADMIT_MSG` and the fixture trx message the
+   form 2.5 item 6 reads from code (`JSException : 'super' keyword unexpected here`, no "SyntaxError"); the earlier
+   `glob:*SyntaxError*` and a wildcard-only configured pattern refused (6t2); at the reference, a B-1 probe DIFF and an
+   unread probe row recorded (rc 0, `REFDIFF`, the count line, `FLAG`), an all-MATCH reference with no `FLAG` (6u);
+   `warnings`: a new warning a STOP (rc 10, `WARNSTOP`, a last `SUMMARY ... rc=10`, `check-step.rc` 10), the same
+   warning on a moved line and a warning only the reference has passing (0), a reference file off its hashes refused
+   (2) (6v).
 7. **Step c's timing rule** on fixture trx files: timing-only fail then pass inside 90a's scope → continue, `STEPC
    fail-then-pass` with both ratios, label map `c -> c-35c`; both fail → stop; fail then pass outside the scope → stop;
    a non-timing failure → rerun and stop.
@@ -890,7 +1079,15 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     the timing test (6), a wrong `B1_COMMIT_ID` (2), a test failing at the reference (10, `REFERENCE-35C`), a build
     passing only at its 35c second build (6), and step d's refusals (no `B1_PROBES`; listed after RB-4's first HELD;
     no dynamic-function probe; no `B1_SNIPPETS` under `SNIPPETS_RULE=dev-and-d`: 91), step d asking for no snippet
-    set under `dev-only`, and `A3_PREV=ref` refused while `WORK_BASE_RULE` is pending (2).
+    set under `dev-only`, and `A3_PREV=ref` refused while `WORK_BASE` is unset (2). [RB-1b:] commit 1's step c reading
+    93a's list (its `STEPC_ADMIT` line), the admitted failure end to end (rc 0, the NOTE), the same failure at 1a (10),
+    and commit 1's step c without the list or with the list off its listed sum (91) (16b, 16p-16r). [RB-1b fixer:]
+    `B1_SNIPPETS` listed after RB-4's first HELD (91, 16t); prestart at a reference launch refusing (91) without
+    `B1_PROBES`, without `B1_SNIPPETS`, with a snippet manifest not in the cont list, with no `dynfn-` probe and
+    without the step-c list, passing with all of them, and not asking them of a launch that is not the reference's
+    (16s); a step-c list listed after RB-4's first HELD (91, 16u); a build warning the reference's step c lacks at
+    commit 1's step c (10, the `WARNSTOP` line, the last `SUMMARY` rc 10, `warnings-check.txt` hashed; the reference
+    compares none) (16v); a `commit-id.txt` naming 1b (2, 16x).
 17. **Output confinement** [NEW v13, from RB-1's verify, check 4] (1.2 item 10): an `<out>` outside the roots refused
     (rc 2, a `CONFINE-REFUSED` line) by launch, wrap and run-step; a symbolic link below a root and a relative path
     refused; check-step `--dir` (check and timing), commit-candidate's `<commit folder>`, and the `--out` of devcheck,
@@ -911,6 +1108,22 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     answer not at its hashes (2) and at its hashes (10, its MISMATCH line); `--pa-blob` with a `--ref` outside
     `$V13/selftest` refused (2, a `PA-BLOB-REFUSED` line, nothing written): `check-ref-v13.py` honours `--pa-blob`
     only when both `--ref` and `--out` resolve under `$V13/selftest` [reconciliation fixer].
+19. **The merge after commit 2, the 12-08 file, docs-only commits** [RB-1b; answer 97a; 5.8, 1.2 items 5 and 8]: in the
+    throwaway repository a docs-only "main" (a late frozen file standing for the 12-08 file, at
+    `refs/heads/selftest-main`) and one with a path outside `docs/`. `freeze_at`: absent before the merge at commit 1
+    (0, its `absent-before-the-merge` line), absent at a 3a without the merge (1), absent at the reference (0), present
+    at main (0), absent after the merge (1), absent at commit 1 under `MERGE_RULE=refuse` (1). `merge-v13.sh` refused
+    (1) when main moved, when main changes a path outside `docs/`, when commit 2 changed `docs/`, for a folder whose id
+    is not 2, for a default merge message, while the gate lock is held, under `MERGE_RULE=refuse`; `--plan` makes and
+    checks the object and moves nothing; the merge to its end: `HEAD` the merge, parents commit 2 then main, its tree
+    commit 2's outside `docs/` and main's `docs/`, the path guard over main's two paths, the late file present, the
+    bundle verifying, the backup after (parents: the previous tip, the merge), the folder at its `hashes.txt`, no
+    launch; `--resume`; a second merge refused. Then run-step's head: a 3a over R1 over the merge with `A3_PREV` commit
+    2's folder (0, both `docs-only hop` lines, the late file at its blob), a commit between that changes a path outside
+    `docs/` (2), a 3a without the merge (91, its `frozen FAIL` line), a commit 1 before the merge with the file absent
+    (0), and a `merge-id.txt` off its listed sum (91, a hash refusal [RB-1b fixer; it read 2]). [RB-1b fixer:] an R1
+    that changes the probe harness under `docs/` (a step input) refused (2, 19p); a 1a over a docs-only commit
+    refused (2: hops are 3a's and 3b's only, 19q).
     What stays for RB-3/RB-4 with the real tools (no fake can show it): the real parse-corpus tool's, codes aid's,
     `classify_c.py`'s, `compare_parse_corpus.py`'s and `run_test262.py`'s own argument handling and outputs (their
     argument lists were checked on paper against 18345e2b by RB-1's verifier), step d to its end (`run_probes.sh`, the
@@ -960,13 +1173,13 @@ choice of the session's own scripts that compares nothing new, or makes a check 
 | # | Point | v13 decision | Not taken |
 |---|---|---|---|
 | N-1 | Every script body (launcher, run.sh's gate, run-step, check-step, mk-tree, commit-candidate, cleanup, helpers) | written anew from sections 1-7, the VM window scripts as references | reusing the VM scripts unreviewed (they are not SJL-15.5's, REPLAN §10 point 3) |
-| N-2 | Lock path and gate | `$LOGS/gate.lock`, gate as 4.2 (VM-REF's load1 ≤ 1.00, 10-s polls) | `/dev/shm/s2-gate.lock` of window 2's lost `run.sh` (that holder is gone); whether this is "the machine's one lock" is Q-155-48 |
+| N-2 | Lock path and gate | `$LOGS/gate.lock`, gate as 4.2 (VM-REF's load1 ≤ 1.00, 10-s polls); the machine's only gated lock by answer 91a | `/dev/shm/s2-gate.lock` of window 2's lost `run.sh` (that holder is gone) |
 | N-3 | Exit codes 87/88/90/91 | meanings of 4.7 | guessing v12's meanings |
 | N-4 | Step b's `--dump` | one run, `--order manifest` (the classifier's `d1`) | the three determinism runs of `sjl-12-001` part D (not named by "its `--dump`") |
 | N-5 | Build commands, test filters, line forms | 1.2, 2.3-2.7, 2.1 | - |
 | N-6 | `CONSUMPTION_MIB` | 1600 until RB-4, then measured × 1.25 (4.6) | 1232 |
 | N-7 | Reference labels | `d` (no `d1`/`d2`) | `d1` with no `d2` |
-| N-8 | "The e-step 35c warnings reference" (a v13 note whose text is lost, TRANSCRIPT L183) | read as: at the e steps a test verdict move is a list STOP, a runner failure (an `infrastructure` result included) takes the 35c rerun (B-1c2r departure 5, verified correct by its verifier); build warnings are recorded per step (`build-warnings.txt`) and not compared; devcheck counts them | treating warning changes as STOPs, or as NOTE lines (either would change what a step compares: owner's) |
+| N-8 | "The e-step 35c warnings reference" (a v13 note whose text is lost, TRANSCRIPT L183) | read as: at the e steps a test verdict move is a list STOP, a runner failure (an `infrastructure` result included) takes the 35c rerun (B-1c2r departure 5, verified correct by its verifier); build warnings are recorded per step (`build-warnings.txt`); **answered for warnings by 92a** ("reading (o)'s warning stop applies from commit 1"): from commit 1 a warning the reference's same step lacks stops the step (1.2 item 4, N-27); devcheck counts them in the development checks | warning changes as NOTE lines (92a's words make them a stop) |
 | N-9 | Terser | installed once (`npm ci` from 783e5759's lock) into `$S/tools/terser`, its tree digest recorded at RB-3 and checked by `--pin-check` before every e step | installing per step (version drift risk), any other version |
 | N-10 | `B1_LABEL`, `B1_PROBES` | as 1.3 | - |
 | N-11 | Step-c rerun inside the same lock | 2.5 item 1 | a second launch with a kept build |
@@ -978,46 +1191,55 @@ choice of the session's own scripts that compares nothing new, or makes a check 
 | N-17 | PR-155-27's recovery order | 4.6's order, between runs, printed by `cleanup-v13.sh --plan` | removing anything under `$S` automatically |
 | N-18 | A build that passed only at its 35c second build | recorded (`BUILD-35C`) and a stop to the owner, rc 6 (35c: "recorded and brought to the owner before judgement", PR-W2-16) | continuing on the second build silently |
 | N-19 | 90a's scope per commit | the commit folder's hashed `commit-id.txt` (1.2 item 7) | a free launch variable |
-| N-20 | The work branch's base and commit 2's merge | not decided: `WORK_BASE_RULE=pending` and `MERGE_RULE=refuse`, the strict defaults (5.8); left to the owner (Q-155-54) | deciding either as [S] (the reviewed draft's 18345e2b with no merge; RB-2a's 783e5759 with a merge) |
+| N-20 | The work branch's base and commit 2's merge | answered 97a: `WORK_BASE_RULE=ref-783e5759`, `MERGE_RULE=after-commit-2`, `merge-v13.sh` (5.8): index-free union tree, docs-only checks, path guard over main's paths, no gated step, fast-forward, backup after | `git merge --no-ff` in the worktree; a gated step on the merge |
 | N-22 | Output confinement | every output argument under `$S/b1`, `$REF`, `$REF-verify` or `$V13/selftest`, realpath-checked (1.2 item 10) | trusting the argument |
 | N-21 | Step e's failure messages | recorded as INFO, never compared (2.7) | a STOP by default with a session switch (the draft) |
+| N-23 | Docs-only commits between a step's commit and its previous gated commit (97a's merge and R1) | `docs_hops`: for 3a and 3b only (`DOCS_HOP_IDS`, 87a's order), first parents, each docs-only and touching no step input (`STEP_INPUT_PATHS`), a merge only the recorded one, at most 3, each logged (1.2 item 8) [narrowed by RB-1b's fixer] | requiring every commit (the merge, R1) to be gated before 3a can be compared (the merge takes no gated step by 97a's question); a docs-only commit anywhere in the chain (wider than 87a's merge, R1, R2); a docs-only commit that moves what a step reads from its tree |
+| N-24 | 93a's list form and where it is read | a 7-column one-row list (design 9.1's five plus commit and message), checked exactly, its message exactly `STEPC_ADMIT_MSG` (EE0075's text, the SyntaxError's own; 2.5 item 6), read by `check-step-v13.py` and `run-step-v13.sh`, not by `mk-admit-v13.py` | the 5-column row in `admit-v13.tsv` (it cannot say "commit 1 only" or "a SyntaxError"); `glob:*SyntaxError*` (no trx message holds the word) |
+| N-25 | The 12-08 file "before the merge" | ancestry (not containing `MERGE_MAIN`) and the commit's id among `MERGE_BEFORE_IDS` (1.2 item 5) | ancestry alone (a 3a made without the merge would pass) |
+| N-26 | A B-1 probe row with no manifest reading under 99a | a STOP (2.6 item 3) | ignoring it (it would be read against nothing) |
+| N-27 | Reading (o)'s warning stop under 92a [RB-1b fixer] | from commit 1, every step label: a warning the reference's same step lacks, keyed without its line and column, a STOP (rc 10) after the step's check, before step c's timing rule (1.2 item 4) | warnings recorded only (contradicts 92a); keying with the line (a moved line would stop); a required CLEAN devcheck as the only enforcement (procedural, not checked by run-step) |
+| N-28 | A B-1 probe DIFF at the reference run [RB-1b fixer; the session's reading of 99a] | recorded (`REFDIFF`, `FLAG`), not a STOP; brought to the owner before RB-5 (2.6 item 3, 3) | a STOP at RB-4 (the probes built to DIFF there, of V046's kind, would stop the reference); reading nothing at the reference (a DIFF first seen at commit 1) |
+| N-29 | 93a's message condition [RB-1b fixer] | `STEPC_ADMIT_MSG` = EE0075's text, read from code at 783e5759 (2.5 item 6) | `glob:*SyntaxError*` (the trx message never holds the word, so 93a's admission would never apply); reading the error's name from the stack (not in the trx's message, and the frames below the throw are not in a CLR stack) |
+| N-30 | RB-4's inputs checked before the lock [RB-1b fixer] | prestart refuses a reference launch (label `ref-*`) unless `B1_PROBES`, `B1_SNIPPETS` (and `B1_DEV_SNIPPETS`) and 93a's list are hashed and of their form (4.4) | the after-the-fact checks alone (a set listed too late fails only at step d or commit 1's step c, and can never be mended since RB-4's first HELD line stays) |
 
-Lost and **not** decided here (they would change what a step compares, so they are the owner's): v12's previous-commit
-rule (Q-155-55), the exact e-step subset strings if the counts do not reproduce (NEXT_Q (e-step populations)), a reference that does not
-reproduce the merged answers (NEXT_Q (reference)), the gate after window 2 (Q-155-48), how step d reads the new B-1
-probes (Q-155-56), how 89a's "snippets" reads (Q-155-51; `SNIPPETS_RULE`, strict default `dev-and-d`, 2.6), the work branch's
-base and commit 2's merge (Q-155-54; `WORK_BASE_RULE` and `MERGE_RULE`, strict defaults, 5.8), a test failing at the reference (NEXT_Q (reference step b or
-c)), new probes of K14's shapes and of dynamic functions (Q-155-52; NEXT_Q (dynamic functions) if one cannot be written),
-a main that moved (NEXT_Q (main moved)). Also lost and left out entirely: the
+Lost and **not** decided here (they would change what a step compares, so they are the owner's): the exact e-step
+subset strings if the counts do not reproduce (NEXT_Q (e-step populations)), a reference that does not reproduce the
+merged answers (NEXT_Q (reference)), a test failing at the reference (NEXT_Q (reference step b or c)), a dynamic-function
+probe that cannot be written (NEXT_Q (dynamic functions)), a main that moved (NEXT_Q (main moved)). Answered by the owner
+and set in v13 (section 9): the previous-commit rule (98a), the gate after window 2 (91a), the B-1 probes' reading
+(99a), 89a's snippets (94a), the work branch's base and commit 2's merge (97a), the K14 and dynamic-function probes
+(95a), commit 1's step-c test (93a). Also lost and left out entirely: the
 2026-12-09/12-10 dated lists and 79a's allow file (89a: not read), window 1's probe sets (89a), 72a's measurement
 procedure (a third step-c taking only by owner answer, 2.5 item 5).
 
-## 9. Owner questions (not sent): one set, Q-155-48 to Q-155-56
+## 9. Owner questions Q-155-48 to Q-155-56: answered (91a to 99a), and what v13 now reads
 
-The questions writer (`s155/questions-48/QUESTIONS.md`, 2026-12-11) drafted one consistent set for RB-1 and RB-2a,
-numbered from NEXT_Q = Q-155-48 [RECORDS "Records after the loss", session record of 07:06:07Z] in the order they block
-work; NEXT_Q after it is Q-155-57. That file holds every question in full (text, options with consequences, Blocks
-line), the conditional questions and the three AskUserQuestion calls; this section keeps only what v13 reads from each.
-The drafts this section held before (RB-1's Q-155-48 and Q-155-49, the two conditionals) are in
-`work/pre-q/spec-v13.md` and are carried into that file with the new numbers.
+The questions writer's set (`s155/questions-48/QUESTIONS.md`) was asked and answered, every question by its
+recommended option, at or before 2026-12-11T10:27:57Z [RECORDS "Records after the loss", answers 91 to 99, session
+record of 10:27:57Z]. RB-1b drafted Q-155-57 (B-1 probes where node v22 departs from the edition;
+`rb2a/SESSION-RESPONSE-rb2a-draft.md`, not asked), so NEXT_Q is Q-155-58. The pre-answer table is in
+`work/pre-rb1b/spec-v13.md`; RB-1b's in `work/pre-fix-rb1b/spec-v13.md`.
 
-| Q | Matter | v13 until answered (strict) | What an answer changes in v13 | Blocks (first) |
-|---|---|---|---|---|
-| Q-155-48 | PR-155-20's lock in the redo (was RB-1's Q-155-49) | its own lock and gate (4.2, N-2); nothing gated runs | nothing, unless "Keep PR-155-20 literal" (no gated step) | RB-3's dotnet smoke (7.1) |
-| Q-155-49 | the recorded defects of commits 1 to 1c (RB-2a) | - | the commit list in RB-5a's brief; `STEPC_90A_COMMITS` keeps its names | RB-2's acceptance of the design |
-| Q-155-50 | commit 1's step-c test (RB-2a, 48d) | no step-c admission: commit 1 would stop at step c | first option: `mk-admit-v13.py` and `check-step-v13.py` gain a step-c admission reading (one row, `design-1-1c.md` 9.1), reviewed and self-tested before RB-4 | RB-3 |
-| Q-155-51 | 89a's snippets at step d | `SNIPPETS_RULE=dev-and-d` (2.6) | second option: `dev-only` | RB-4's step d |
-| Q-155-52 | new probes of K14's shapes and of dynamic functions | the `dynfn-` requirement (2.6 item 4) | second option: the requirement removed, self-tested before RB-4 | RB-4 (the B-1 probe manifest) |
-| Q-155-53 | paths outside the compiler folder (RB-2a) | - | none (the path guard reads each commit's declared list) | RB-2's acceptance of the design |
-| Q-155-54 | the branch's base and commit 2's merge (5.8) | `WORK_BASE_RULE=pending`, `MERGE_RULE=refuse` | first option: `ref-783e5759`, the 12-08 frozen file allowed absent before the merge, and a merge procedure, each reviewed and self-tested before use; second: `main-18345e2b` | RB-5a's first gated step |
-| Q-155-55 | a move against the previous commit (was RB-1's Q-155-48; 2.1, 2.2) | `PREV_RULE=strict` | `admitted-predicted`, `reference-only` or `admitted` | RB-5a |
-| Q-155-56 | how step d reads the new B-1 probes (was RB-1's provisional Q-155-50; 2.6) | `B1PROBE_RULE=strict` | first option: `manifest`; third: not implemented, written and self-tested before RB-5a | RB-5a |
+| Q | Answer | What v13 reads now | Where |
+|---|---|---|---|
+| Q-155-48 | 91a "v13's lock is the only lock" | `$LOGS/gate.lock` and the gate are the machine's only gated lock; PR-155-20's window-2 clauses spent | 4.2, N-2 |
+| Q-155-49 | 92a "Recorded order, defects not re-made" | reading (o)'s warning stop from commit 1: a build warning the reference's same step lacks stops the step (`check-step-v13.py warnings`); 1b and 1c not made: `NOT_MADE_IDS` refused, `MERGE_BEFORE_IDS` `1 1a 2`; `STEPC_90A_COMMITS` keeps 90a's words (1b, 1c refused before it is read) [RB-1b fixer; RB-1b read "no v13 change"] | 1.2 items 4, 5, 7; 2.5 item 2; N-8, N-27 |
+| Q-155-50 | 93a "Admit at 1, revise at 1a" | the dated one-row step-c list, commit 1 only, its message `STEPC_ADMIT_MSG` (EE0075's text; the session's reading); prestart checks it before RB-4's lock | 2.5 item 6, 4.4, N-24, N-29, N-30 |
+| Q-155-51 | 94a "At step d as well" | `SNIPPETS_RULE=dev-and-d` | 2.6 |
+| Q-155-52 | 95a "New probes, merged words only" | the `dynfn-` requirement kept; the probes are the session's, hashed before RB-4 | 2.6 item 4 |
+| Q-155-53 | 96a "As drafted" | no v13 change (the path guard reads each commit's declared list) | 5.6 |
+| Q-155-54 | 97a "Base 783e5759, merge after 2" | `WORK_BASE_RULE=ref-783e5759`, `MERGE_RULE=after-commit-2`, `merge-v13.sh`, the 12-08 rule, `docs_hops` (3a and 3b only, no step input touched; a merge id off its sum 91) | 0.3, 1.2 items 5 and 8, 5.8, N-20, N-23, N-25 |
+| Q-155-55 | 98a "Admitted and predicted" | `PREV_RULE=admitted-and-predicted`, the allow file's form checked | 2.1, 2.2 |
+| Q-155-56 | 99a "Against the manifest" | `B1PROBE_RULE=manifest`, moves recorded as INFO; at the reference a DIFF recorded (`REFDIFF`, `FLAG`), not a STOP (the session's reading) | 2.6 item 3, 3, N-26, N-28 |
 
-Conditional questions (no number until they fire; each then takes NEXT_Q; full texts in `QUESTIONS.md` section 6):
-NEXT_Q (e-step populations), NEXT_Q (reference), NEXT_Q (reference step b or c), NEXT_Q (dynamic functions, narrowed
-by Q-155-52), NEXT_Q (main moved; replaces the withdrawn NEXT_Q (merge)), NEXT_Q (step c both failing, 90a).
-Conditional questions carried unchanged by number: Q-155-7 (a move outside the list), Q-155-8 (K6), Q-155-9 (a row the
-published model cannot answer), Q-155-39 (DEVSTOP_Q) [REPLAN §1; RECORDS 90a].
+Conditional questions (no number until they fire; each then takes NEXT_Q, from Q-155-58; full texts in
+`QUESTIONS.md` section 6): NEXT_Q (e-step populations), NEXT_Q (reference), NEXT_Q (reference step b or c), NEXT_Q
+(dynamic functions), NEXT_Q (main moved; `merge-v13.sh` refuses when `refs/heads/main` is not `MERGE_MAIN`), NEXT_Q (step
+c both failing, 90a), and RB-1b's NEXT_Q (a B-1 probe that DIFFs at the reference and that no redo design moves;
+`rb2a/SESSION-RESPONSE-rb2a-draft.md`). Carried unchanged by number: Q-155-7 (a move outside the list, a snippet move under 94a, a
+previous-commit move not allowed under 98a, a B-1 probe DIFF under 99a), Q-155-8 (K6), Q-155-9 (a row the published model
+cannot answer), Q-155-39 (DEVSTOP_Q) [REPLAN §1; RECORDS 90a].
 
 ## 10. The v13 file set (names; written at RB-1's next step, reviewed, then self-tested at RB-3)
 
@@ -1025,9 +1247,11 @@ published model cannot answer), Q-155-39 (DEVSTOP_Q) [REPLAN §1; RECORDS 90a].
 constants `FLOOR_LOW=6144`, `CONSUMPTION_MIB`, `KEEP_MARGIN=300`, `SHM_FLOOR`, `PREV_RULE`, `STEPC_90A_COMMITS`),
 `run-step-v13.sh`, `check-step-v13.py`, `check-ref-v13.py`, `devcheck-v13.py`, `devcmp-v13.py`, `mk-tree-v13.py`,
 `commit-candidate-v13.sh`, `backup-v13.sh`, `pathguard-v13.sh`, `greps-v13.sh`, `msgcheck-v13.sh`, `archsize-v13.sh`,
-`cleanup-v13.sh`, `selftest-v13.sh` with `selftest/fixtures/`, and `scripts-sha256-v13.txt`. Written with three more:
+`cleanup-v13.sh`, `merge-v13.sh` (5.8, answer 97a; RB-1b), `selftest-v13.sh` with `selftest/fixtures/`, and `scripts-sha256-v13.txt`. Written with three more:
 `config-v13.sh`, `procs-v13.py`, `mk-admit-v13.py` (scripts/README.md); the self-test writes its fixtures at run time.
 The constants `E_MESSAGE_RULE` and `CODES_ENTRY` of the reviewed draft are gone (N-21, N-16); `B1PROBE_RULE`
 (Q-155-56), `GATE_STALL_S`, `DYNFN_PREFIX` and `COMMIT_ID_FILE` are added; after RB-1's verify, `SNIPPETS_RULE`,
 `WORK_BASE_RULE`, `MERGE_RULE`, `MODEL_RE` (with `MODEL_FAM`), `EMAIL_RE`, `BACKUP_MSG_RE`, `V13_TMP` and
-`CONFINE_ROOTS`, and the variable `B1_SNIPPETS`.
+`CONFINE_ROOTS`, and the variable `B1_SNIPPETS`; by RB-1b (the answers), `MERGE_MAIN`, `MERGE_MAIN_REF`,
+`MERGE_AFTER_ID`, `MERGE_BEFORE_IDS`, `MERGE_PREFIX`, `MERGE_ID_FILE`, `MERGE_DIR`, `DOCS_HOPS_MAX`, `STEPC_ADMIT_LIST`,
+`STEPC_ADMIT_COMMIT` and `STEPC_ADMIT_KEY`, with `lib-v13.sh`'s `freeze_at` and `docs_hops`.

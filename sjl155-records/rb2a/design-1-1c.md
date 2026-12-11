@@ -32,7 +32,13 @@
   for the owner's choice. The question numbers are the final ones of the questions writer's one set
   (`s155/questions-48/QUESTIONS.md`, 2026-12-11; RB-2a verifier's problem 1; pre-edit copy
   `rb2a/work/pre-q/design-1-1c.md`): this package's former Q-155-51 is Q-155-49, its Q-155-50 keeps its number, and
-  RB-1's former Q-155-48 and Q-155-49 are Q-155-55 and Q-155-48. No candidate exists. Nothing here was built or run.
+  RB-1's former Q-155-48 and Q-155-49 are Q-155-55 and Q-155-48. **Updated by stage RB-1b on 2026-12-11** to the
+  owner's answers 91a to 99a (pre-edit copy `rb2a/work/pre-rb1b/design-1-1c.md`; quoted in section 1): each question
+  above took its first option (92a, 93a, 96a; 97a and 98a for the branch and the allow files; 94a, 95a and 99a for
+  step d), so the plan of section 2's first row, the route "as drafted" of sections 3.1 and 3.1a, commit 1's step-c
+  admission (section 7, written as `rb2a/dated-2026-12-11-commit1-stepc/`), the allow-file rows (section 8.4) and
+  the B-1 probes and snippets (section 8.1, step d; `s155/b1probes/`) are the redo's. No candidate exists. Nothing
+  here was built or run.
 
 ## 1. What binds these commits
 
@@ -45,6 +51,27 @@ The owner's answers after the loss (the records file's original records, not rec
 88a (Q-155-45). "Words carry, lost re-asked (Recommended)": 74a, 76a, 77a and 83a carry as their surviving words read; a lost text (78a/78b, and 80a outside step c) is not applied from a summary: where it would govern, the merged 35c ("rerun once, then ask") applies and the case comes to the owner. 79a's re-filing applies only if window 1 is taken at step d (moot under 89a). Not taken: "All carry as reconstructed"; "None carries; re-ask each".
 89a (Q-155-46). "Record lost, drop from d (Recommended)": a dated text written before the redo's reference run records window 1's probe sets as lost and not taken at B-1's step d; rows admitted in them (48b's eight items, 79a's four) are recorded as not read; step d keeps the engine vectors, the bundle's probes and new B-1 probes and snippets written and hashed before any run. Not taken: "Hold for a copy"; "Re-write the sets on paper".
 90a (Q-155-47). "As 81a, for the redo (Recommended)": a fail-then-pass taking of step c is read as host timing (both takings reported with times and ratio, the stage continues, the commit is made if clean, its label map taking the passing rerun), for the redo's commits 1 to 1c, 2, 3a and 3b only; both takings failing still stops to the owner; 3c and later keep the 35c/73a stop. Not taken: "Measure first, then as 81a"; "Keep the stop".
+~~~~~
+
+The owner's answers 92a to 99a (asked after the reconciled RB-1 and RB-2a packages were seen; answered at or before
+2026-12-11T10:27:57Z), which settle this text's drafted questions:
+
+[RECORDS sjl-rest2/common-rules-1118-reconstructed.md L932-933] (SHA-256 `50d2412b`; its section "Records after the loss")
+
+~~~~~text
+92a (Q-155-49). "Recorded order, defects not re-made (Recommended)": commit 1 carries V046's fix, the map and the compile-only extent, no second Eval overload; 1a carries 48d's test revision; 1b and 1c recorded as not made, with reasons; reading (i) read at commit 1's own comparison; reading (o)'s warning stop applies from commit 1. Departs from 87a's "commits 1 to 1c". Not taken: "Re-create each as recorded"; "One commit 1, then 2".
+93a (Q-155-50). "Admit at 1, revise at 1a (Recommended)": a dated one-row list, hashed before the reference run, admits exactly that SyntaxError failure of PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype at commit 1's step c; 1a revises the test as 48d says; that test failing at 1a or later stops; v13 gains a reviewed step-c admission reading before RB-4. Not taken: "Revise it in commit 1"; "Stop and ask at the run".
+~~~~~
+
+[RECORDS sjl-rest2/common-rules-1118-reconstructed.md L936-941] (SHA-256 `50d2412b`; its section "Records after the loss")
+
+~~~~~text
+94a (Q-155-51). "At step d as well (Recommended)": snippets hashed before RB-4 run in the development checks and at each step d, the reference's included; each output compared like any row; a snippet a commit is designed to move stops that step and comes to the owner as Q-155-7 (the list names no snippet). Not taken: "Development checks only".
+95a (Q-155-52). "New probes, merged words only (Recommended)": the session writes K14-shaped and dynamic-function probes from the merged words alone (no window-1 name or text), with node v22's answers, hashed with the other B-1 probes before RB-4; each expected not to move; v13 keeps its at-least-one dynamic-function probe rule. Not taken: "No such probes at step d"; "Write them; you read first".
+96a (Q-155-53). "As drafted (Recommended)": one home in Broiler.JavaScript.Parser/SharedSyntax/, the two internal JSContext.cs members (CompileDirectEvalCodeAt, EvaluateIndirectEvalCode) and JSGlobal.cs's call, besides the recorded PR-155-5/PR-155-6 changes. Not taken: "In the folder, readings kept"; "Only recorded paths outside".
+97a (Q-155-54). "Base 783e5759, merge after 2 (Recommended)": the redo's branch starts at 783e5759; main (docs only) is merged after commit 2, R1 on top; v13 first gains, reviewed and self-tested, a merge procedure and allows the 2026-12-08 frozen file to be absent before the merge. Not taken: "18345e2b, no merge".
+98a (Q-155-55). "Admitted and predicted (Recommended)": a move against the previous commit is allowed only when its new answer is admitted against the reference and the commit's reviewed design predicted it, in an allow file written before the commit's first gated step; anything else stops (Q-155-7). Not taken: "Reference only"; "Admitted against reference".
+99a (Q-155-56). "Against the manifest (Recommended)": each B-1 probe is read against its hashed expected answer as MATCH or DIFF; a DIFF stops the step; a move that matches the manifest is recorded, not judged by the list (carry-forward 25). Not taken: "Every move a stop"; "Admitted when predicted".
 ~~~~~
 
 The answers and readings that describe these commits (merged; the full set is quoted in `facts-1-2.md` sections 3-6):
@@ -103,7 +130,8 @@ V046 fix, 48d's revision and reading (i)'s smaller retention; 1b reading (n)'s n
 **What the redo must hold to** [inference, from 87a and 88a]: the rows and the answers' words; the merged admissions
 (section 7); and the readings (h), (i), (n), (o), (p) as the session's, which "the owner may overturn" and which, being
 readings, change only by the owner once runs have been seen (SharedLibraries.md L5040). Where this design would place a
-reading's object in another commit than the reading names, it is put to the owner (Q-155-49), not assumed.
+reading's object in another commit than the reading names, it is put to the owner (Q-155-49), not assumed; answer 92a
+takes the plan of section 2's first row.
 
 ## 2. The redo's commit plan, by answer
 
@@ -112,14 +140,15 @@ held through evaluation, the retention reduced, 48d's test), 1b (the extent narr
 crefs). A-3 made each commit **before** its gated steps (commit 1 made 13:49:06Z, its steps from 13:56:29Z; 12-04b
 L3-9); the redo gates each **candidate** before it is committed (reading (s)'s practice, re-plan section 7)
 [inference]. So the redone commit 1, carrying no test revision, would fail 48d's test at both takings of step c, which
-90a sends to the owner as a stop (a fail-then-pass taking would be read as host timing) (Q-155-50).
+90a sends to the owner as a stop (a fail-then-pass taking would be read as host timing) (Q-155-50); answer 93a admits
+that one failure at commit 1 by a dated one-row list (section 7).
 
 | Owner's answers | Commits made | What each holds |
 |---|---|---|
-| **Q-155-49 "Recorded order, defects not re-made" + Q-155-50 "Admit at 1, revise at 1a" (both recommended; the plan this text details)** | 1, 1a | **1**: the parse with the model on, every commit-1 row, with V046's caller records, reading (i)'s map as the only retention and reading (n)'s compile-only extent from the start, and no ambiguous cref; its step c's one failure admitted by a dated text filed before the reference run. **1a**: 48d's test revision alone. **1b, 1c**: recorded as not made, each with its reason (section 6). |
-| Q-155-49 "Re-create each as recorded" | 1, 1a, 1b, 1c | as the records describe them (section 6.2); every recorded answer re-earned, the defects included |
-| Q-155-49 "One commit 1, then 2" | 1 | everything, 48d's revision included; Q-155-50 moot |
-| Q-155-50 "Revise it in commit 1" (with Q-155-49's first option) | 1 | 1a then holds nothing and is recorded as not made |
+| **Answers 92a "Recorded order, defects not re-made" and 93a "Admit at 1, revise at 1a" (taken 2026-12-11; the plan this text details)** | 1, 1a | **1**: the parse with the model on, every commit-1 row, with V046's caller records, reading (i)'s map as the only retention and reading (n)'s compile-only extent from the start, and no ambiguous cref; its step c's one failure admitted by a dated text filed before the reference run. **1a**: 48d's test revision alone. **1b, 1c**: recorded as not made, each with its reason (section 6). |
+| Q-155-49 "Re-create each as recorded" (not taken) | 1, 1a, 1b, 1c | as the records describe them (section 6.2); every recorded answer re-earned, the defects included |
+| Q-155-49 "One commit 1, then 2" (not taken) | 1 | everything, 48d's revision included; Q-155-50 moot |
+| Q-155-50 "Revise it in commit 1" (with Q-155-49's first option; not taken) | 1 | 1a then holds nothing and is recorded as not made |
 
 ## 3. Commit 1: the compiler parses with the library itself, the model on
 
@@ -156,8 +185,9 @@ message table serves the compiler and the bridge's remaining callers. Part I for
 The other routes: (a) the compiler folder (`code-map-1-2.md` D-1), which needs a second copy of the pieces for the
 bridge's other callers, since the parser cannot reference the compiler (written out with its cost in section 3.1a);
 (b) leaving the pieces in `Bridge/`, PR-155-5's own not-taken option (not offered). This home has no record basis (no
-surviving record says where the lost commit 1 put the pieces; `code-map-1-2.md` section 4), so it is not chosen here:
-section 3.1a sets it beside the compiler-folder route for the owner's choice.
+surviving record says where the lost commit 1 put the pieces; `code-map-1-2.md` section 4), so it was not chosen here:
+section 3.1a set it beside the compiler-folder route for the owner's choice, and **the owner's answer 96a ("As
+drafted") takes it**, with the two engine members and `JSGlobal.cs`'s call.
 
 **PR-155-6's facade half at commit 1** (correcting this design's first draft, which kept the facade model-off and so
 left P nothing to move): the facade's two whole-text parses, `ParseProgram` and `ParseModule`, set the bridge request's
@@ -180,11 +210,16 @@ that each has (or that none fully has) and its cost, so that the owner can be of
 |---|---|---|
 | `Parser/Bridge/BridgeRequest.cs`, `Parser/FastParser.cs` | the per-request model flag; P's two parses set it | **record**: PR-155-6; 48a (P moved at the lost commit 1); EE1/LB1 field 5 |
 | `Parser/Bridge/SharedSyntaxBridge.cs`, `BridgeMessages.cs`, `BridgeRegularExpressions.cs` | the pieces move out of `Bridge/`, the bridge forwarding | **record**: PR-155-5 ("Out of `Broiler.JavaScript.Parser/Bridge/`") |
-| `Parser/SharedSyntax/*` (new) | the pieces' home | **none** (the home as drafted, above, and not chosen: Q-155-53; `code-map-1-2.md` D-1 recommended the compiler folder) |
-| `Engine/JSContext.cs` | `CompileDirectEvalCodeAt` carries the records and flags; the new internal `EvaluateIndirectEvalCode` | **inference only**: reading (o)'s four crefs at `JSContext.cs:2290`, `:2785`, `:2786`, `:2789` show the lost 1b changed this file; no record shows commit 1 did, and these two members are new engine surface |
-| `Globals/JSGlobal.cs` | the indirect eval calls `EvaluateIndirectEvalCode` | **none**: reading (h) names `JSGlobal.cs:144-147` as V046's path, not as a changed file |
+| `Parser/SharedSyntax/*` (new) | the pieces' home | **answer 96a** ("one home in Broiler.JavaScript.Parser/SharedSyntax/"); before it none (`code-map-1-2.md` D-1 recommended the compiler folder) |
+| `Engine/JSContext.cs` | `CompileDirectEvalCodeAt` carries the records and flags; the new internal `EvaluateIndirectEvalCode` | **answer 96a** ("the two internal JSContext.cs members (CompileDirectEvalCodeAt, EvaluateIndirectEvalCode)"); before it, inference only: reading (o)'s four crefs at `JSContext.cs:2290`, `:2785`, `:2786`, `:2789` show the lost 1b changed this file; no record shows commit 1 did, and these two members are new engine surface |
+| `Globals/JSGlobal.cs` | the indirect eval calls `EvaluateIndirectEvalCode` | **answer 96a** ("JSGlobal.cs's call"); before it none: reading (h) names `JSGlobal.cs:144-147` as V046's path, not as a changed file |
 
 ### 3.1a Routes inside the compiler folder, path by path (for the owner's choice)
+
+**Answered 2026-12-11 by 96a, "As drafted" (Q-155-53's first option)**: commit 1 takes the route marked "as drafted"
+below for every path; the other routes are recorded as not taken ("In the folder, readings kept"; "Only recorded
+paths outside"), and sections 3.1, 3.3 and 10 stand as written for that route. The rest of this section is kept as
+the reconciliation fixer wrote it (RB-1b, 2026-12-11).
 
 **Written by the RB-1/RB-2a reconciliation fixer on 2026-12-11** (RB-2a verifier's problem 4). The re-plan (section 7)
 makes a fix outside the compiler folder the owner's. For each path above with no record basis, this section says
@@ -368,12 +403,12 @@ The edition answers the V046 probe's program with a SyntaxError thrown after `__
 `FastCompiler` keeps the `directEvalCalls` map alone (offset to an entry of three small arrays and an int); the
 `ParseResult` and the `SemanticModel` are dropped when the constructor returns. Deferred bodies keep the compiler alive
 (`FastCompiler.DeferredBody.cs` L11-45 [code]; F-7), so the map is what lives with them. Under Q-155-49's first option
-this is commit 1's form from the start, and reading (i)'s condition ("if commit 1a's comparison shows no move from it")
+this is commit 1's form from the start (answer 92a), and reading (i)'s condition ("if commit 1a's comparison shows no move from it")
 is then read at **commit 1's own comparison against the reference**: no move outside section 8.1's predictions that the
 map (in place of the whole retained result) explains. If one shows, the stage stops (Q-155-7) and reading (i)'s
-alternative ("keep the retention and measure it at part J") is the owner's. Q-155-49's first option puts exactly this
+alternative ("keep the retention and measure it at part J") is the owner's. Q-155-49's first option put exactly this
 reading of the condition to the owner, since it changes a recorded reading after runs were seen (SharedLibraries.md
-L5040).
+L5040), and answer 92a takes it ("reading (i) read at commit 1's own comparison").
 
 ### 3.5 Rows by row (what commit 1 changes, and what replaces the compiler's computation)
 
@@ -407,7 +442,8 @@ text, which moves V047's and K's messages to "Unexpected token ...".
 
 The new code uses ordinal and invariant APIs only (the banned-API analyzer runs on these projects,
 `Broiler.JS/Directory.Build.props` L39-40 [code]); no new warning against the reference is the stop of reading (o),
-which under Q-155-49's first option applies from commit 1. `PublicAPI` tracking does not cover the compiler [code: no
+which under answer 92a ("reading (o)'s warning stop applies from commit 1") applies from commit 1 (v13 enforces it at
+every gated step of every commit: `check-step-v13.py warnings`, spec-v13.md 1.2 item 4, since RB-1b's fixer). `PublicAPI` tracking does not cover the compiler [code: no
 `PublicAPI*.txt` under `Broiler.JavaScript.Compiler/`]; the new public `Execute` overload owes its `docs/public-api.md`
 row (reading (p)), which goes in the redo's records commit R1 [S] (the precedent row is `docs/public-api.md:124`).
 
@@ -475,7 +511,7 @@ compiler references the Frontend directly (PR-155-12). Dynamic functions' check,
 analysis and the token chains are unmoved (PR-155-6, PR-155-10, answer 48c).
 
 The compiler's own early-error checks stay until commit 2.
-[Only under Q-155-50's first option:] PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype
+PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype
 fails at this commit: its program writes super.x in a plain function's body, which the
 library now refuses at the parse; commit 1a revises it as the owner's answer 48d says.
 
@@ -498,7 +534,7 @@ super assignment targets the home object's prototype through the property cache.
 
 ## 6. Commits 1b and 1c
 
-### 6.1 Under Q-155-49's first option: recorded as not made
+### 6.1 Under answer 92a (Q-155-49's first option): recorded as not made
 
 - **1b** (reading (n)): its object, the indirect eval's empty list held around its compile only, is commit 1's form
   (section 3.3). Nothing is left for it. Recorded as not made, with that reason; never made empty.
@@ -506,7 +542,7 @@ super assignment targets the home object's prototype through the property cache.
   :2789`; today the crefs stand at L2265, L2741, L2742, L2745 with one `Eval`, L2706 [code]), arises only from a second
   `Eval` overload, which commit 1 does not add (it adds `EvaluateIndirectEvalCode`). Recorded as not made.
 
-### 6.2 Under "Re-create each as recorded" (not recommended)
+### 6.2 Under "Re-create each as recorded" (not taken: answer 92a)
 
 - **Commit 1** as section 3 but: the indirect eval passes **null** caller records (V046 re-made), and every
   `FastCompiler` keeps its whole `ParseResult` (reading (i)'s object).
@@ -527,7 +563,7 @@ super assignment targets the home object's prototype through the property cache.
 | plan row 1's "dynamic functions unmoved" is the check | 48c | 12-04b item 4 | stands |
 | the test revision, named, in 1a | 48d | 12-04b item 5 | stands; carried out in 1a (section 4) |
 | 44a's two literals, in one file | 44a, 46a, 50c | 12-04, 12-04b, 12-05 | stand; commit 1 does not touch the file |
-| **new: commit 1's step c, exactly `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` failing with a SyntaxError at the parse** | Q-155-50 (drafted) | a new dated text and companion list, written and hashed before the redo's reference run (with the text of 89a) | **needed only if Q-155-50 is answered "Admit at 1, revise at 1a"**; drafted in outline in section 9.1; v13 must read it (section 9.1) |
+| **new: commit 1's step c, exactly `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` failing with a SyntaxError at the parse** | 93a | **written** (RB-1b, 2026-12-11; fixed by RB-1b's fixer): `rb2a/dated-2026-12-11-commit1-stepc/dated-2026-12-11-commit1-stepc.md` (SHA-256 `b97e8787577c542fbdabee58ce09f085b64a2e268a447456cf08dfa36518759b`) and its one-row list `dated-2026-12-11-commit1-stepc.tsv` (SHA-256 `2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d`), logged before the redo's reference run with the text under 89a | the list in the form v13's step-c reading takes (commit `1`, step `c`, the test's key, `exact:['Passed']`, `exact:['Failed']`, the message `glob:*'super' keyword unexpected here*` (v13's `STEPC_ADMIT_MSG`: EE0075's text, since the trx message the test gives holds no "SyntaxError", read from code at `783e5759`; spec-v13.md 2.5 item 6), a source), copied byte-identical to v13's `STEPC_ADMIT_LIST`; filed by R1 |
 
 V046's move at commit 1 (in place of 1a) needs no admission: the predeclared list gives probe `V046-EA0006` its
 specification answer, class C1+T+E by row EA0007 (`list/probes.tsv`). 79a's four rows lie in window 1 (89a); 78b's
@@ -535,7 +571,9 @@ specification answer, class C1+T+E by row EA0007 (`list/probes.tsv`). 79a's four
 
 ## 8. Predictions against the reference (A-2's base `783e5759`), per step
 
-Population facts used [scan]: the parse corpus at `18345e2b` (manifest `1c534210`, 55,751 rows: 53,481 test262, 2,204
+Under answer 97a the redo's branch starts at `783e5759`, so commit 1's parent tree is the reference's and every
+comparison below holds the redo's changes alone (`design-2.md` section 3.0, route (A)). Population facts used [scan]:
+the parse corpus at `18345e2b` (manifest `1c534210`, 55,751 rows: 53,481 test262, 2,204
 Broiler.JS, 66 Broiler.VM); the predeclared P moves (`list/part-c-p-moves.tsv`: 698 lines, 680 T / 12 J / 6 V; 333
 strict, 333 sloppy, 32 module); the vectors (`list/part-e.tsv`, 34); the bundle's probes (`probes/probes.tsv`, 171: 89
 with a predicted move, 39 of the rest recording a refusal message); step e's populations as the B-1c2r and B-1c2s
@@ -563,8 +601,8 @@ an indirect eval's text, a heritage or a computed key) [scan: `rb2a/work/escan-o
 |---|---|---|
 | a | **P** (the facade's parses now request the model, section 3.1): accepted-to-refused moves only among the 698 lines of `part-c-p-moves.tsv`, each with a first diagnostic among its line's candidate rows, except `J000916` and `J001961` (strict, sloppy), refused by **EE0162** (48a); no P move from refused to accepted. **K**: accepted-to-refused only by the semantics rows commit 1 moves to the parse (section 3.5: EE1, LB1, PN1, MR1, DE3; within `part-c-p-moves.tsv`'s candidate rows and predeclared.md 3.3, C1 or T by row); refused-at-both with a moved message (M), among them the four EE0162 variants above (`J000916`, `J001961`, strict and sloppy), whose K message moves from `'super' keyword is only valid inside a derived class constructor` to `'super' keyword unexpected here` (12-04b item 2); **no K move from refused to accepted**; **`T053160` (strict, sloppy; `(eval)("t")`) does not move** (section 3.3's key rule; a crash there is a key fault). Any other move stops (Q-155-7). | 48a; 12-04b item 2 ("no other step-a/b move outside the list is recorded"); `part-c-p-moves.tsv`'s header: check 3b's model-off/model-on digest is exactly commit 1's P change [inference]; PR-155-6; the counts at `9b31b903` are [LOST] |
 | b | `parser-sha256` unchanged for every input accepted at P at both commits (no field is added to a bridged node; every map is keyed by offset outside the nodes, predeclared.md 3.4); the pass column `prepared` at both (`ForLoopPreparation` unmoved); the codes aid as step a; part C's draft classifier classes every difference E, T, C1 or M or finds it in the addenda; every closure-suite test passes | predeclared.md 3.4, section 4; no stop at commit 1's step b but 48a's (12-04b) |
-| c | **exactly one failure**: `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` (SyntaxError at the parse, EE0075 by the session's reading); admitted under Q-155-50's first option, otherwise a stop. The parser test project, whose facade tests now parse with the model on, has **no failure** [inference: the lost commit 1 moved P (48a), so its facade requested the model, and 48d records one failing test at its step c, a compiler test; no parser-test failure is recorded]. The timing test `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` passes [inference: 48d's test was commit 1's only step-c failure at A-3]; a fail-then-pass is host timing, both failing stops (90a). No new build warning (reading (o), under Q-155-49's first option). No test asserts a message commit 1 moves [scan: `git grep` of the test projects for the moved texts finds only comments and the parser tests' bridge texts, which the bridge keeps] | 48d; 12-04b item 5; 90a |
-| d | **Vectors**: the 32 vectors of `part-e.tsv` for rows EE1 (31) and DE3 (`semantics/scopes/ea0007/0005`, `eval("let x; eval('var x;')")`) move classified-divergence to match; FF4's `scopes/ff4/0002` and FF5's `scopes/ff5/0004` do not move (commit 3); the D42 vectors `ee0097`, `ee0111`, `ee0147` stay `error: SyntaxError` (commit 2's); every other vector, no move. **Bundle probes**: the 83 timing probes move to `THROWS (template) SyntaxError`; **V046 moves to `THROWS SyntaxError`** (at the lost commit 1 it did not; reading (h)); V010, V015, V039, V041, V042 do not move (commit 3); the 39 message probes keep their SyntaxError at the same point, their texts may move (M; V047's to `Identifier 'x' has already been declared` with section 3.6's text). **New B-1 probes**: as written and hashed before the reference run (the set `SESSION-RESPONSE-rb2a-draft.md` decision 9 names), each at the edition's answer. **Window 1**: not taken (89a). | `part-e.tsv`, `probes.tsv`, predeclared.md sections 5-6 (each is an allowed move: "an entry is what a move may be"); the model reports each row at the parse with the request commit 1 sends [inference]; the vector and bundle-probe answers at `9b31b903` are [LOST] |
+| c | **exactly one failure**: `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` (SyntaxError at the parse, EE0075 by the session's reading); admitted by answer 93a's dated one-row list (section 7), at commit 1 only. The parser test project, whose facade tests now parse with the model on, has **no failure** [inference: the lost commit 1 moved P (48a), so its facade requested the model, and 48d records one failing test at its step c, a compiler test; no parser-test failure is recorded]. The timing test `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` passes [inference: 48d's test was commit 1's only step-c failure at A-3]; a fail-then-pass is host timing, both failing stops (90a). No new build warning (reading (o), from commit 1 under answer 92a). No test asserts a message commit 1 moves [scan: `git grep` of the test projects for the moved texts finds only comments and the parser tests' bridge texts, which the bridge keeps] | 48d; 12-04b item 5; 90a |
+| d | **Vectors**: the 32 vectors of `part-e.tsv` for rows EE1 (31) and DE3 (`semantics/scopes/ea0007/0005`, `eval("let x; eval('var x;')")`) move classified-divergence to match; FF4's `scopes/ff4/0002` and FF5's `scopes/ff5/0004` do not move (commit 3); the D42 vectors `ee0097`, `ee0111`, `ee0147` stay `error: SyntaxError` (commit 2's); every other vector, no move. **Bundle probes**: the 83 timing probes move to `THROWS (template) SyntaxError`; **V046 moves to `THROWS SyntaxError`** (at the lost commit 1 it did not; reading (h)); V010, V015, V039, V041, V042 do not move (commit 3); the 39 message probes keep their SyntaxError at the same point, their texts may move (M; V047's to `Identifier 'x' has already been declared` with section 3.6's text). **New B-1 probes** (`s155/b1probes/probes/`: 78 probes, `probes-b1.js` with `expected.tsv` holding node v22's answers, each probe's purpose and design basis in `s155/b1probes/manifest.tsv`): each MATCH against its manifest from commit 1 on (answer 99a; a DIFF stops the step; a move against the reference or commit 1a that matches is recorded, not judged); among them those of V046's kind (`de3-indirect-block-let`, `de3-indirect-nested-direct`, `de3-function-indirect-inner-conflict` and `msg-ea0007-indirect-let`; not `de3-indirect-no-conflict`, which has no conflict and MATCHes at the reference too), which DIFF at the reference and MATCH from commit 1, and the two `msg-ea0007-*` probes, which read section 3.6's text with the name; at the reference the MATCH/DIFF reading is recorded only (`REFDIFF`, `FLAG`: spec-v13.md 2.6 item 3, the session's reading of 99a at the reference, which the owner may overturn; any other probe that DIFFs there goes to the owner before RB-5 as the conditional question drafted in `SESSION-RESPONSE-rb2a-draft.md`). No probe of FF4's, FF5's or NE1's shape (V010, V015, V039, V041, V042, which commit 1 does not move) is in the set [checked by RB-1b's review and fixer]. 6 further probes are held for Q-155-57 (`s155/b1probes/held-q155-57/`, not in the set). **Snippets** (`s155/b1probes/snippets-1-2/`, 4 files, 71 rows, answer 94a): each output equal to the reference's at every step d (no commit is designed to move one); in the development checks each expected row as `expected.tsv` gives it. RB-1b's fixer dropped the row `fk-closure-in-default` (FF4's shape, V010's: Broiler.JS answers `5,5` [inference from V010's `"2,2"`, correspondence row FF4] until commit 3 corrects it, so the row would fail the development checks of commits 1 and 2 and its snippet would move at 3a's or 3b's step d); no other row has FF4's, FF5's, NE1's or V046's shape. The set is hashed for RB-4 as one set with the snippets and probes RB-2b's and RB-2c's designs add (or a record that they add none), since v13 reads one `B1_SNIPPETS` and one `B1_PROBES` at every step d. **Window 1**: not taken (89a). | `part-e.tsv`, `probes.tsv`, predeclared.md sections 5-6 (each is an allowed move: "an entry is what a move may be"); the model reports each row at the parse with the request commit 1 sends [inference]; the vector and bundle-probe answers at `9b31b903` are [LOST] |
 | e-eval-neg | equal to the reference: 694 = 660/34 (and 0 failed, by arithmetic) | the lost B-1c2s verifier's recomputation: "These equal 3a and the reference (ref == c2 == c3a4 at all three steps)" (transcript L1698), a lost run's result seen before writing; for commit 1 alone [inference]; reach [scan]: 287 files with a direct eval, 55 with an indirect one; eval texts naming `arguments` 192, `super` 12, `new.target` 4, a labelled jump 4, a `var` or function declaration 262; a direct eval inside an indirect eval's literal text: **0** (V046's change reaches none); 13 files assert a SyntaxError from eval; acorn refused none of the 347 |
 | e-annexb-neg | equal: 2102 = 1999/99/4 | as above; reach: 311 direct, 160 indirect; eval texts with a `var` or function declaration 469 (DE3's EA0007 reach), labelled jumps 24; dynamic functions 6 (48c: the check is unmoved; the compile's model adds no row to HTML-comment tokens); direct in indirect: 0; acorn refused 12 files (7 positive), checked by pattern, none reaches (section 8, acorn's coverage) |
 | e-class-neg | equal: 5924 = 5144/747/33 | as above; reach: 106 direct, 80 indirect; eval texts naming `super` 120, `new.target` 24, `arguments` 20, a private name 20 (FF6's and PN1's reach: the model's flags and names must equal the compiler's for each, or a row moves and stops); an eval in a computed key or a class heritage: 0 files in all three subsets [scan: `wide-check.py` part 3]; sloppy duplicate parameters 0; acorn refused 708 files (2 positive), checked by pattern, none reaches |
@@ -572,14 +610,40 @@ an indirect eval's text, a heritage or a computed key) [scan: `rb2a/work/escan-o
 ### 8.2 Commit 1a
 
 Steps a, b, d, e-eval-neg, e-annexb-neg and e-class-neg: **equal to commit 1's** (a test file only; the test is not in
-a closure suite, 48d). Step c: the revised test passes and nothing else moves; the timing test as at commit 1 (90a).
+a closure suite, 48d). Step c: the revised test passes and nothing else moves; the timing test as at commit 1 (90a). Against commit 1 the
+revised test moves `['Failed']` to `['Passed']`, the reference's answer: the one row of commit 1a's allow file (section
+8.4, answer 98a).
 
 ### 8.3 Under "Re-create each as recorded"
 
 Commit 1 as 8.1 but V046 does not move (its recorded answer); 1a moves V046 to `THROWS SyntaxError`; 1b and 1c equal
 to 1a at every step, 1b with four new CS0419 warnings (not a stop at 1b: reading (o) applies "from here"), 1c with none.
 
+### 8.4 Allow files under answer 98a (each commit's predicted moves against the commit before it)
+
+Answer 98a allows a move against the previous commit only when its new answer is admitted against the reference and
+this reviewed design predicted it, in an allow file written before the commit's first gated step (v13:
+`PREV_RULE=admitted-and-predicted`; form `<step label> TAB <key> TAB <previous answer> TAB <now answer> TAB <design
+reference>`, the answers as `rows.tsv` writes them). The session writes each file at RB-5 from these rows, copying
+the previous answer from the previous commit's `rows.tsv`; a row whose previous answer is not the one predicted here
+is not written (the move then stops, Q-155-7).
+
+| Commit | Rows | Why |
+|---|---|---|
+| 1 | none | its previous commit is the reference itself (`A3_PREV=ref`); its moves are read against the hashed list and answer 93a's list only |
+| 1a | `c` TAB `c\|Broiler.JavaScript.Compiler.Tests\|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` TAB `['Failed']` TAB `['Passed']` TAB `design-1-1c.md 8.2 (48d; 93a)` | 48d's revision; the new answer is the reference's, so admitted against it |
+| 1a | none at steps a, b, d and e | a test file only (section 8.2); the B-1 probes are read against their manifest (99a), not by this file |
+
+Commit 2's rows are in `design-2.md` section 4.1.
+
 ## 9. Owner-reserved points (drafted questions; the full texts are in `s155/questions-48/QUESTIONS.md`)
+
+**All answered 2026-12-11, each with its first option** (section 1): Q-155-48 91a, Q-155-49 92a, Q-155-50 93a,
+Q-155-51 94a, Q-155-52 95a, Q-155-53 96a, Q-155-54 97a, Q-155-55 98a, Q-155-56 99a. RB-1b drafts one more,
+**Q-155-57** (B-1 probes where node v22 departs from the edition, `SESSION-RESPONSE-rb2a-draft.md`, "Owner questions"),
+and a conditional one (a B-1 probe that DIFFs at the reference, which commit 1's design does not move). Q-155-57 is
+drafted, not asked; NEXT_Q after it is Q-155-58 (v13's `OWNER-QUESTIONS-v13.md` and spec section 9 read the same since
+RB-1b's fixer). As first drafted, the questions this design raised:
 
 One set of nine unconditional questions for RB-1 and RB-2a, numbered by the questions writer in the order they block
 work (2026-12-11); those this design raises or depends on:
@@ -595,7 +659,7 @@ work (2026-12-11); those this design raises or depends on:
 - RB-1's **Q-155-48** (PR-155-20 in the redo), **Q-155-55** (a move against the previous commit; was RB-1's
   Q-155-48) and **Q-155-56** (how step d reads the new B-1 probes).
 
-### 9.1 Outline of the dated text Q-155-50's first option asks for (written only after the answer)
+### 9.1 Outline of the dated text Q-155-50's first option asks for (written at RB-1b under 93a: section 7)
 
 A new dated text in the house form of the merged dated files, with a companion list of one row: written on the day of
 the answer, after the lost B-1 runs were seen and before the redo's reference run; whose decision: Q-155-50's answer,
@@ -628,3 +692,6 @@ closure-suite test", the same docstring), so this option needs RB-1 to add the s
 7. **Context of a key or a heritage**: FF6's containment by a function's own code and PN1's heritage rule (section 3.3)
    against the specification text ([oracle, run by the fixer on 2026-12-11]: node v22 accepts `class C extends (eval("(o) => #x in o"), Object) { #x }`, which the
    specification refuses, so the edition's answer there is read from the specification, not from V8).
+8. **B-1 probes at the reference** (RB-1b): under 99a a probe that DIFFs at the reference and that no design moves
+   would stop commit 1's step d; the reference run's `probes-b1.txt` is read before RB-5a, and such a probe goes to the
+   owner as the conditional question drafted in `SESSION-RESPONSE-rb2a-draft.md` before commit 1 runs.

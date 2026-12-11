@@ -14,7 +14,12 @@
 # overlaid c-35c, the next commit against it), the reference's 35c and the build's 35c are taken end to end; section
 # 18 takes steps a, b and e to their end the same way (the fake dotnet emulates the parse-corpus tool and the codes
 # aid; the fixture repository carries fake classify_c.py, compare_parse_corpus.py and run_test262.py) and runs
-# check-ref-v13.py facts on fixtures. Section 17 checks the output confinement; section 14 the backup's hygiene on real
+# check-ref-v13.py facts on fixtures. Section 19 takes merge-v13.sh (answer 97a) in the throwaway repository: its
+# refusals, a merge to its end with the backup after, the 12-08 rule (freeze_at) and docs-only commits before a step.
+# RB-1b fixer: 6u (the B-1 probes read at the reference, recorded), 6v (reading (o)'s warning stop, 92a), 16s-16x
+# (RB-4's inputs checked by prestart before the lock; B1_SNIPPETS and the step-c list listed too late; a new build warning
+# stops a commit's step; a commit id recorded as not made), 19o (91) and 19p-19q (docs-only hops: a step input, an id).
+# Section 17 checks the output confinement; section 14 the backup's hygiene on real
 # inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
 # path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
 # EXIT/INT/TERM trap removes section 14's copies of the exact trailers and section 17's probe path (a sibling of
@@ -89,6 +94,7 @@ case "${1:-}" in
   build-server) exit 0 ;;
   build) n=$(cat "$d/build-fails" 2>/dev/null || echo 0)
          if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$d/build-fails"; echo "fake: build failed"; exit 1; fi
+         [ ! -f "$d/build-warn" ] || cat "$d/build-warn"
          echo "fake: Build succeeded"; exit 0 ;;
   test) res=""; log=""; filt=""; shift 2
         while [ $# -gt 0 ]; do case "$1" in --results-directory) res=$2; shift 2 ;; --logger) log=$2; shift 2 ;; --filter) filt=$2; shift 2 ;; *) shift ;; esac; done
@@ -175,6 +181,10 @@ REV_PASS_ABSENT_SHA256=$RPASUM
 FREEZE_BASE=$C0
 FROZEN=("docs/evidence/frozen.md:$FROZENBLOB")
 FROZEN_ABSENT_AT_REF=none
+MERGE_RULE=\${SELFTEST_MERGE_RULE_ENV:-after-commit-2}
+MERGE_MAIN=\${SELFTEST_MERGE_MAIN_ENV:-0000000000000000000000000000000000000000}
+MERGE_MAIN_REF=refs/heads/selftest-main
+if [ -n "\${SELFTEST_LATE_BLOB_ENV:-}" ]; then FROZEN+=("docs/evidence/late.md:\$SELFTEST_LATE_BLOB_ENV"); FROZEN_ABSENT_AT_REF=docs/evidence/late.md; fi
 VM_COMMIT=$VMC
 TEST262_TAR_PATH=pins/test262-fake.tar.gz
 TEST262_TAR_SHA256=$TARSUM
@@ -187,6 +197,7 @@ SAMPLE_S=1
 KILL_GRACE_S=2
 SELFTEST_STOP_AFTER_HEAD=\${SELFTEST_STOP_AFTER_HEAD_ENV:-1}
 STEPS_ALL="\${SELFTEST_STEPS_ALL_ENV:-a b c}"
+if [ -n "\${SELFTEST_STEPC_LIST_ENV:-}" ]; then STEPC_ADMIT_LIST=\$SELFTEST_STEPC_LIST_ENV; fi
 EOF
 S=$ROOT/s; N=$S/b1; LG=$N/logs-v13; mkdir -p "$N/notes" "$N/scripts" "$LG" "$S/ref"
 ACT=$N/notes/actions-v13.log
@@ -301,6 +312,11 @@ t "4d running-stages with two rows" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 
 sed -i '/^st5 /d' "$RSF"
 echo "a\tk\tp\tn\td" > "$ROOT/fixtures/allow-unlisted.tsv"
 t "4f an A3_ALLOW not in the cont list is refused (91)" 91 "$(A3_ALLOW=$ROOT/fixtures/allow-unlisted.tsv rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+printf 'a\tk\tp\tn\n' > "$ROOT/fixtures/allow-4f2.tsv"; printf 'a\ta|P|J1|strict\taccepted|-|-\trefused|X|m\tdesign 8.1 (fixture)\n' > "$ROOT/fixtures/allow-4f3.tsv"
+{ echo "# batch $(utcnow) selftest allow files"; sha256sum "$ROOT/fixtures/allow-4f2.tsv" "$ROOT/fixtures/allow-4f3.tsv"; } >> "$CONT"
+t "4f2 a listed A3_ALLOW not of 98a's form is refused (91)" 91 "$(A3_ALLOW=$ROOT/fixtures/allow-4f2.tsv rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
+t "4f2 its line in the prestart log" yes "$(has "^REFUSED A3_ALLOW is not of the allow file's form" "$N/notes/st4-prestart.log")"
+t "4f3 a listed A3_ALLOW of 98a's form passes prestart" 0 "$(A3_ALLOW=$ROOT/fixtures/allow-4f3.tsv rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1")"
 mkdir -p "$ROOT/build/lab4"
 t "4g a leftover build of the label is refused" 1 "$(rc_of bash "$HERE/prestart-v13.sh" st4 lab4 "$C1" c)"
 rmdir "$ROOT/build/lab4"
@@ -468,15 +484,30 @@ t "6c a: an unlisted move is a STOP" 10 "$(ck a a-unlisted)"
 t "6c the summary line counts" yes "$(has '^SUMMARY a stop=1 note=0 rows=4 rc=10$' "$F6/a-unlisted/check-step.txt")"
 t "6d a: a K move of no row is a STOP" 10 "$(ck a a-krow)"
 t "6e a: an incomplete report is a run failure (20)" 20 "$(ck a a-cut)"
-for rule in strict reference-only admitted admitted-predicted; do
+for rule in strict reference-only admitted admitted-and-predicted; do
   rm -f "$F6/a-eq/rows.tsv"
   r=$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --prev-rule "$rule")
-  case $rule in strict|admitted-predicted) want=10 ;; *) want=0 ;; esac
+  case $rule in strict|admitted-and-predicted) want=10 ;; *) want=0 ;; esac
   t "6f previous-commit difference under PREV_RULE $rule" "$want" "$r"
 done
+t "6f under admitted-and-predicted (98a) the STOP names the missing allow row" yes "$(has '^STOP a a\|P\|J3\|sloppy prev=refused\|X\|m now=accepted\|-\|- \(against the previous commit, not allowed; PREV_RULE admitted-and-predicted; no allow-file row names it with both answers\)$' "$F6/a-eq/check-step.txt")"
+t "6f the old value name admitted-predicted is refused (2)" 2 "$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --prev-rule admitted-predicted)"
 printf 'a\ta|P|J3|sloppy\trefused|X|m\taccepted|-|-\tdesign 9.9\n' > "$F6/allow.tsv"
-t "6f admitted-predicted with the allow file row" 0 "$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --allow "$F6/allow.tsv" --prev-rule admitted-predicted)"
+t "6f admitted-and-predicted with the allow file row" 0 "$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --allow "$F6/allow.tsv" --prev-rule admitted-and-predicted)"
 t "6f the allowed NOTE line" yes "$(has 'NOTE a a\|P\|J3\|sloppy prev=refused\|X\|m now=accepted\|-\|- \(against the previous commit, allowed \(.*allow.tsv:1\)\)$' "$F6/a-eq/check-step.txt")"
+printf 'a\ta|P|J3|sloppy\taccepted|-|-\trefused|X|m\tdesign 9.9\n' > "$F6/allow-a.tsv"
+t "6f admitted-and-predicted: an allowed row whose new answer is not admitted against the reference is a STOP" 10 "$(rc_of $CS check --step a --dir "$F6/a-unlisted" --ref "$F6/ref-a" --prev "$F6/ref-a" --admit "$F6/admit.tsv" --allow "$F6/allow-a.tsv" --prev-rule admitted-and-predicted)"
+t "6f its reason" yes "$(has 'PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference\)$' "$F6/a-unlisted/check-step.txt")"
+printf 'a\ta|P|J9|sloppy\taccepted|-|-\trefused|X|m\tdesign 9.8\n' >> "$F6/allow.tsv"
+t "6f2 allow-check: a good allow file (98a's form)" 0 "$(rc_of $CS allow-check --allow "$F6/allow.tsv")"
+t "6f2 its ALLOW OK line" yes "$(has '^ALLOW OK .*allow.tsv rows=2 sha256=[0-9a-f]{64}$')"
+t "6f2 an allow row not used at the step is an INFO line" yes "$($CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --allow "$F6/allow.tsv" --prev-rule admitted-and-predicted > /dev/null; has '^INFO a allow row .*allow.tsv:2 not used at this step' "$F6/a-eq/check-step.txt")"
+for bad in "a\ta|P|J3|sloppy\trefused|X|m\taccepted|-|-" "x\ta|P|J3|sloppy\trefused|X|m\taccepted|-|-\td" "a\tc|P|J3\trefused\taccepted\td" \
+           "a\ta|P|J3|sloppy\tsame\tsame\td" "a\ta|P|J3|sloppy\trefused|X|m\taccepted|-|-\t " "dup"; do
+  if [ "$bad" = dup ]; then cat "$F6/allow.tsv" "$F6/allow.tsv" > "$F6/allow-bad.tsv"; else printf "$bad\n" > "$F6/allow-bad.tsv"; fi
+  t "6f2 allow-check refuses a malformed allow file (2): $(printf "$bad" | tr '\t' ' ' | cut -c1-40)" 2 "$(rc_of $CS allow-check --allow "$F6/allow-bad.tsv")"
+done
+t "6f2 check-step refuses to compare with a malformed allow file (2)" 2 "$(rc_of $CS check --step a --dir "$F6/a-eq" --ref "$F6/ref-a" --prev "$F6/prev-a" --admit "$F6/admit.tsv" --allow "$F6/allow-bad.tsv" --prev-rule admitted-and-predicted)"
 t "6g b: 41c's pass column and the J9 row admitted, J8 unclassified a STOP" 10 "$(ck b b-now --classify-ref "$F6/b-now/classify-ref" --classify-ref-k "$F6/b-now/classify-ref-k")"
 t "6g b: the 41c NOTE" yes "$(has '^NOTE b b\|dump\|J1\|strict .*fixture 41c' "$F6/b-now/check-step.txt")"
 t "6g b: J9 NOTE, J8 STOP" yes "$( (grep -q '^NOTE b b|unclassified|K|J9|sloppy' "$F6/b-now/check-step.txt" && grep -q '^STOP b b|unclassified|K|J8|sloppy' "$F6/b-now/check-step.txt") && echo yes || echo no)"
@@ -495,7 +526,7 @@ t "6k3 e: a failure message moved with the status unchanged is rc 0" 0 "$(ck e-e
 t "6k3 its INFO line (status only, spec 2.7)" yes "$(has '^INFO e-eval-neg e\|test/a.js\|original status failed unchanged, failure message moved' "$F6/e-msg/check-step.txt")"
 t "6l2 d: under B1PROBE_RULE manifest a b1 probe DIFF is a STOP" yes "$(ck d d-now --b1probe-rule manifest > /dev/null; has '^STOP d d\|b1probe\|b01 .*B1PROBE_RULE manifest' "$F6/d-now/check-step.txt")"
 t "6l2 and its move against the reference is not compared" no "$(has '^STOP d d\|b1probe\|b01 ref=' "$F6/d-now/check-step.txt")"
-# 6s: step d's snippet rows (d|snippet|<name>, SNIPPETS_RULE / Q-155-51; spec 2.6), on fixture snippets/*.out.txt
+# 6s: step d's snippet rows (d|snippet|<name>, SNIPPETS_RULE, answer 94a; spec 2.6), on fixture snippets/*.out.txt
 mkfold() { # mkfold <name>: a step-d folder like ref-d (vectors and probes equal to it), with no rows or hashes yet
   rm -rf "$F6/$1"; cp -a "$F6/ref-d" "$F6/$1"; rm -f "$F6/$1"/{rows.tsv,hashes.txt,check-step.txt,check-stops.tsv,check-step.rc}; mkdir -p "$F6/$1/snippets"
 }
@@ -517,6 +548,89 @@ t "6s a snippet the reference lacks is a STOP under dev-and-d" yes "$($CS "${CKS
 rm -f "$F6/dsn-eq/check-step.txt"
 t "6s an unknown --snippets-rule is rc 2" 2 "$(rc_of $CS "${CKS[@]}" --dir "$F6/dsn-eq" --snippets-rule dev-and-later)"
 t "6s and it writes no check-step.txt" no "$([ -e "$F6/dsn-eq/check-step.txt" ] && echo yes || echo no)"
+# 6l3-6l4: answer 99a, the B-1 probes read against their manifest (B1PROBE_RULE manifest)
+mkfold d-b1mv; printf 'id\tanswer\nb01\t2\n' > "$F6/d-b1mv/probes-b1/answers.tsv"; printf '# folder x\nid\tanswer\texpected\tread\nb01\t2\t2\tMATCH\n# MATCH 1\n' > "$F6/d-b1mv/probes-b1.txt"
+CKD=(check --step d --ref "$F6/ref-d" --prev-is-ref --admit "$F6/admit.tsv")
+t "6l3 manifest: a B-1 probe move that matches its manifest is not a STOP (99a)" 0 "$(rc_of $CS "${CKD[@]}" --dir "$F6/d-b1mv" --b1probe-rule manifest)"
+t "6l3 the move is recorded as an INFO line" yes "$(has '^INFO d d\|b1probe\|b01 ref=1 now=2 \(a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a' "$F6/d-b1mv/check-step.txt")"
+t "6l3 under strict the same move is a STOP" 10 "$(rc_of $CS "${CKD[@]}" --dir "$F6/d-b1mv" --b1probe-rule strict)"
+mkfold d-b1nr; printf 'id\tanswer\nb01\t1\nb02\t3\n' > "$F6/d-b1nr/probes-b1/answers.tsv"; printf '# folder x\nid\tanswer\texpected\tread\nb01\t1\t1\tMATCH\n' > "$F6/d-b1nr/probes-b1.txt"
+t "6l4 manifest: a B-1 probe row with no MATCH/DIFF reading is a STOP" yes "$($CS "${CKD[@]}" --dir "$F6/d-b1nr" --b1probe-rule manifest > /dev/null 2>&1; has '^STOP d d\|b1probe\|b02 now=3 \(a B-1 probe with no MATCH/DIFF reading' "$F6/d-b1nr/check-step.txt")"
+# 6t: answer 93a, the dated one-row step-c list (commit 1 only, a SyntaxError at the parse), and 98a at commit 1a
+SK='c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype'
+python3 -I - "$F6" "${SK#c|Broiler.JavaScript.Compiler.Tests|}" <<'PY'
+import os, sys
+r, fq = sys.argv[1], sys.argv[2]
+ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+def trx(path, results):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    body = "".join('<UnitTestResult testName="%s" outcome="%s" duration="%s"><Output><ErrorInfo><Message>%s</Message></ErrorInfo></Output></UnitTestResult>' % x for x in results)
+    open(path, "w").write('<?xml version="1.0"?><TestRun xmlns="%s"><Results>%s</Results><ResultSummary><Counters total="%d"/></ResultSummary></TestRun>' % (ns, body, len(results)))
+SE = "Broiler.JavaScript.Runtime.JSException : &apos;super&apos; keyword unexpected here"
+for name, out, msg, other in (("ref-ct", "Passed", "", "Passed"), ("ct-adm", "Failed", SE, "Passed"), ("ct-other", "Failed", "Assert.Equal() Failure: 8", "Passed"),
+                              ("ct-two", "Failed", SE, "Failed"), ("ct-pass", "Passed", "", "Passed")):
+    trx(os.path.join(r, name, "trx", "Broiler.JavaScript.Compiler.Tests.trx"), [(fq, out, "00:00:01", msg), ("N.C.T1", other, "00:00:01", "x" if other == "Failed" else "")])
+PY
+$CS check --step c --dir "$F6/ref-ct" --reference > /dev/null; hashf "$F6/ref-ct"
+LST=$F6/stepc-admit.tsv
+SM="glob:*'super' keyword unexpected here*"   # config STEPC_ADMIT_MSG (spec 2.5 item 6)
+mklst() { printf 'commit\tstep\tkey\treference answer\tanswer\tmessage\tsource\n'; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${1:-1}" c "${2:-$SK}" "exact:['Passed']" "${3:-exact:['Failed']}" "${4:-$SM}" "dated 2026-12-11, one row (fixture)"; }
+mklst > "$LST"
+SCA=(--stepc-admit "$LST" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")
+ckc() { local d=$1; shift; rc_of $CS check --step c --dir "$F6/$d" --ref "$F6/ref-ct" --prev-is-ref --admit "$F6/admit.tsv" "$@"; }
+t "6t commit 1: exactly that test failing with a SyntaxError is admitted (93a; rc 0)" 0 "$(ckc ct-adm "${SCA[@]}" --commit-id 1)"
+t "6t its NOTE line names the list and 93a" yes "$(has "^NOTE c c\|.*PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype ref=\['Passed'\] now=\['Failed'\] \(stepc-admit.tsv:2: dated 2026-12-11, one row \(fixture\); answer 93a: commit 1's step c only; message=.*JSException : 'super' keyword unexpected here" "$F6/ct-adm/check-step.txt")"
+t "6t the failure message is kept beside the outcome in rows.tsv" yes "$(has "PropertyStoreCacheTests.*	\['Failed'\]	.*'super' keyword unexpected here" "$F6/ct-adm/rows.tsv")"
+t "6t commit 1a: the same failure stops (10)" 10 "$(ckc ct-adm "${SCA[@]}" --commit-id 1a)"
+t "6t its STOP line names 93a's commit" yes "$(has "^STOP c .*PropertyStoreCacheTests.* \(not in the list; answer 93a's step-c admission \(stepc-admit.tsv:2\) is commit 1's alone; at commit 1a this test's failure stops\)$" "$F6/ct-adm/check-step.txt")"
+t "6t commit 1: another failure message of that test stops (10)" 10 "$(ckc ct-other "${SCA[@]}" --commit-id 1)"
+t "6t its reason" yes "$(has "admits only a failure whose message matches \\*'super' keyword unexpected here\\*" "$F6/ct-other/check-step.txt")"
+t "6t commit 1: another test failing beside it stops (10), the admitted one still a NOTE" yes "$(ckc ct-two "${SCA[@]}" --commit-id 1 > /dev/null; [ "$(has '^STOP c c\|Broiler.JavaScript.Compiler.Tests\|N.C.T1 ' "$F6/ct-two/check-step.txt")" = yes ] && [ "$(has '^NOTE c .*PropertyStoreCacheTests' "$F6/ct-two/check-step.txt")" = yes ] && echo yes || echo no)"
+t "6t commit 1 without the list: a STOP (10)" 10 "$(ckc ct-adm --commit-id 1)"
+t "6t stepc-admit-check: the one row" 0 "$(rc_of $CS stepc-admit-check "${SCA[@]}")"
+t "6t its STEPC-ADMIT OK line" yes "$(has "^STEPC-ADMIT OK .*commit=1 key=c\\|.*message=\\*'super' keyword unexpected here\\*$")"
+{ mklst; mklst | tail -1; } > "$F6/stepc-bad.tsv"
+t "6t2 two data rows are refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+mklst 1 'c|Broiler.JavaScript.Compiler.Tests|N.C.T1' > "$F6/stepc-bad.tsv"
+t "6t2 another key is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+mklst 1a > "$F6/stepc-bad.tsv"
+t "6t2 another commit is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+mklst 1 "$SK" 'glob:*' > "$F6/stepc-bad.tsv"
+t "6t2 an answer pattern other than exact:['Failed'] is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+mklst 1 "$SK" "exact:['Failed']" 'glob:*' > "$F6/stepc-bad.tsv"
+t "6t2 a message pattern other than the configured one is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+mklst 1 "$SK" "exact:['Failed']" 'glob:*SyntaxError*' > "$F6/stepc-bad2.tsv"
+t "6t2 the earlier pattern glob:*SyntaxError* (which the trx message never holds) is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$F6/stepc-bad2.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM")"
+t "6t2 its reason names STEPC_ADMIT_MSG" yes "$(has 'STEPC-ADMIT-REFUSED .*is not the configured .*STEPC_ADMIT_MSG')"
+t "6t2 a configured pattern of wildcards only is refused (2)" 2 "$(rc_of $CS stepc-admit-check --stepc-admit "$LST" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg 'glob:*')"
+t "6t2 check-step refuses to compare with a malformed list (2)" 2 "$(ckc ct-adm --stepc-admit "$F6/stepc-bad.tsv" --stepc-admit-key "$SK" --stepc-admit-commit 1 --stepc-admit-msg "$SM" --commit-id 1)"
+ckc ct-adm "${SCA[@]}" --commit-id 1 > /dev/null; hashf "$F6/ct-adm"   # commit 1's folder, admitted
+t "6t3 commit 1a (98a): the revised test passing again, no allow row: a STOP against commit 1 (10)" 10 "$(rc_of $CS check --step c --dir "$F6/ct-pass" --ref "$F6/ref-ct" --prev "$F6/ct-adm" --admit "$F6/admit.tsv" "${SCA[@]}" --commit-id 1a --prev-rule admitted-and-predicted)"
+printf 'c\t%s\t%s\t%s\tdesign-1-1c.md 8.2 (fixture)\n' "$SK" "['Failed']" "['Passed']" > "$F6/allow-c.tsv"
+t "6t3 with the design's allow row (written before the step) it is allowed (0)" 0 "$(rc_of $CS check --step c --dir "$F6/ct-pass" --ref "$F6/ref-ct" --prev "$F6/ct-adm" --admit "$F6/admit.tsv" "${SCA[@]}" --commit-id 1a --allow "$F6/allow-c.tsv" --prev-rule admitted-and-predicted)"
+t "6t3 the allowed NOTE line" yes "$(has "^NOTE c .*PropertyStoreCacheTests.* prev=\['Failed'\] now=\['Passed'\] \(against the previous commit, allowed \(.*allow-c.tsv:1\)\)$" "$F6/ct-pass/check-step.txt")"
+# 6u: the B-1 probes read at the reference (spec 2.6 item 3; the session's reading of 99a at the reference): recorded
+mkfold ref-dx; printf 'id\tanswer\nb01\t2\nb02\t5\n' > "$F6/ref-dx/probes-b1/answers.tsv"; printf '# folder x\nid\tanswer\texpected\tread\nb01\t2\t1\tDIFF\n# MATCH 0\n' > "$F6/ref-dx/probes-b1.txt"
+t "6u reference mode at step d: a B-1 probe DIFF is recorded, not a STOP (0)" 0 "$(rc_of $CS check --step d --dir "$F6/ref-dx" --reference)"
+t "6u its REFDIFF line" yes "$(has '^REFDIFF d d\|b1probe\|b01 now=2 expected=1 \(a B-1 probe DIFF at the reference: recorded, not a STOP' "$F6/ref-dx/check-step.txt")"
+t "6u a probe row with no reading is a REFDIFF line too" yes "$(has '^REFDIFF d d\|b1probe\|b02 now=5 \(a B-1 probe row with no MATCH/DIFF reading' "$F6/ref-dx/check-step.txt")"
+t "6u the count line and the FLAG" yes "$([ "$(has '^REFERENCE-B1PROBES d match=0 diff=1 noread=1$' "$F6/ref-dx/check-step.txt")" = yes ] && [ "$(has '^FLAG d B-1 probes: 1 DIFF and 1 unread at the reference' "$F6/ref-dx/check-step.txt")" = yes ] && echo yes || echo no)"
+t "6u the reference ref-d (all MATCH) has its count line and no FLAG" yes "$([ "$(has '^REFERENCE-B1PROBES d match=1 diff=0 noread=0$' "$F6/ref-d/check-step.txt")" = yes ] && [ "$(has '^FLAG ' "$F6/ref-d/check-step.txt")" = no ] && echo yes || echo no)"
+# 6v: reading (o)'s warning stop from commit 1 (answer 92a; spec 1.2 item 4): check-step-v13.py warnings
+mkdir -p "$F6/wref" "$F6/wnow" "$F6/wmv" "$F6/wgone"
+printf 'src/A.cs(10,5): warning CS0168: The variable '"'"'e'"'"' is declared but never used [p.csproj]\n' > "$F6/wref/build-warnings.txt"; hashf "$F6/wref"
+printf 'src/A.cs(10,5): warning CS0168: The variable '"'"'e'"'"' is declared but never used [p.csproj]\nsrc/B.cs(3,1): warning CS0219: The variable '"'"'x'"'"' is assigned but its value is never used [p.csproj]\n' > "$F6/wnow/build-warnings.txt"
+printf 'SUMMARY c stop=0 note=0 rows=3 rc=0\n' > "$F6/wnow/check-step.txt"; echo 0 > "$F6/wnow/check-step.rc"
+t "6v a build warning the reference does not have stops (10)" 10 "$(rc_of $CS warnings --step c --dir "$F6/wnow" --ref "$F6/wref")"
+t "6v its WARNSTOP line names the new warning" yes "$(has '^WARNSTOP c src/B.cs\(3,1\): warning CS0219' "$F6/wnow/warnings-check.txt")"
+t "6v check-step.txt ends in a SUMMARY with rc=10, and check-step.rc is 10" yes "$([ "$(tail -1 "$F6/wnow/check-step.txt")" = "SUMMARY c stop=1 note=0 rows=0 rc=10" ] && [ "$(cat "$F6/wnow/check-step.rc")" = 10 ] && echo yes || echo no)"
+printf 'src/A.cs(42,9): warning CS0168: The variable '"'"'e'"'"' is declared but never used [p.csproj]\n' > "$F6/wmv/build-warnings.txt"
+t "6v the same warning on a moved line passes (0)" 0 "$(rc_of $CS warnings --step c --dir "$F6/wmv" --ref "$F6/wref")"
+: > "$F6/wgone/build-warnings.txt"
+t "6v a warning the reference has and this step lacks passes (0), as an INFO line" yes "$([ "$(rc_of $CS warnings --step c --dir "$F6/wgone" --ref "$F6/wref")" = 0 ] && [ "$(has '^INFO c warning at the reference, not here: ' "$F6/wgone/warnings-check.txt")" = yes ] && echo yes || echo no)"
+echo "x" >> "$F6/wref/build-warnings.txt"
+t "6v a reference build-warnings.txt not at its hashes is refused (2)" 2 "$(rc_of $CS warnings --step c --dir "$F6/wmv" --ref "$F6/wref")"
+sed -i '$d' "$F6/wref/build-warnings.txt"
 t "6n c: equal" 0 "$(ck c c-eq)"
 t "6o a tampered reference rows.tsv is refused (2)" 2 "$(echo 'x' >> "$F6/ref-c/rows.tsv"; ck c c-eq)"
 t "6p reference mode: a failing step-c test stops RB-4 (10)" 10 "$(rc_of $CS check --step c --dir "$F6/c-reffail" --reference)"
@@ -795,9 +909,10 @@ def trx(path, results):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     body = "".join('<UnitTestResult testName="%s" outcome="%s" duration="%s"><Output><ErrorInfo><Message>%s</Message></ErrorInfo></Output></UnitTestResult>' % r for r in results)
     open(path, "w").write('<?xml version="1.0"?><TestRun xmlns="%s"><Results>%s</Results><ResultSummary><Counters total="%d"/></ResultSummary></TestRun>' % (ns, body, len(results)))
-def scenario(name, timing, rerun=None):
+ADM = "Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype"
+def scenario(name, timing, rerun=None, adm=(ADM, "Passed", "00:00:01", "")):
     d = os.path.join(root, name)
-    trx(os.path.join(d, "Broiler.JavaScript.Compiler.Tests.trx"), [timing, ("N.C.T1", "Passed", "00:00:01", "")])
+    trx(os.path.join(d, "Broiler.JavaScript.Compiler.Tests.trx"), [timing, ("N.C.T1", "Passed", "00:00:01", ""), adm])
     trx(os.path.join(d, "Broiler.JavaScript.Parser.Tests.trx"), [("N.P.T1", "Passed", "00:00:01", "")])
     trx(os.path.join(d, "Broiler.JavaScript.Integration.Tests.trx"), [("N.I.T1", "Passed", "00:00:01", "")])
     if rerun is not None:
@@ -809,11 +924,20 @@ scenario("ftp", F, [P])
 scenario("both", F, [(tq, "Failed", "00:00:20.9", FAIL2)])
 scenario("rerun-empty", F, [("N.C.Other", "Passed", "00:00:01", "")])
 scenario("ref-fail", F, [P])
+scenario("adm", P, adm=(ADM, "Failed", "00:00:01", "Broiler.JavaScript.Runtime.JSException : &apos;super&apos; keyword unexpected here"))
 PY
 export SELFTEST_STOP_AFTER_HEAD_ENV=0
 echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo 0 > "$ROOT/fake/build-fails"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 WR() { local lab=$1 st=$2 c=$3 o=$4; rc_of bash "$HERE/wrap-v13.sh" "$lab" "$o" bash "$HERE/run-step-v13.sh" "$lab" "$st" "$c" "$o"; }
+# answer 93a's dated one-row list, listed in a cont list recorded before RB-4's first HELD (commit 1's step c needs it)
+SL=$S/b1/notes/dated/stepc-admit-2026-12-11.tsv; mkdir -p "$(dirname "$SL")"
+{ printf 'commit\tstep\tkey\treference answer\tanswer\tmessage\tsource\n'
+  printf '1\tc\t%s\t%s\t%s\t%s\t%s\n' 'c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype' \
+    "exact:['Passed']" "exact:['Failed']" "glob:*'super' keyword unexpected here*" 'dated 2026-12-11 (fixture), answer 93a'; } > "$SL"
+{ echo "# batch $(utcnow) selftest 93a step-c list"; sha256sum "$SL"; } >> "$CONT"
+echo "$(date -u -d '-12 min' +%Y-%m-%dT%H:%M:%SZ) $(sha256sum "$CONT" | cut -d' ' -f1) $(stat -c %s "$CONT") 0" >> "$LG/cont-recorded.txt"
+echo "$(date -u -d '-10 min' +%Y-%m-%dT%H:%M:%SZ) lock ref-a HELD" >> "$LG/gate.log"
 idfile() { mkdir -p "$S/b1/$1"; printf '%s\t%s\n' "$2" "$3" > "$S/b1/$1/commit-id.txt"; { echo "# batch $(utcnow) selftest $1"; sha256sum "$S/b1/$1/commit-id.txt"; } >> "$CONT"; }
 echo pass > "$ROOT/fake/scenario"
 t "16a the reference's step c to its end (rc 0)" 0 "$(WR ref-c c "$C1" "$S/ref/c")"
@@ -824,7 +948,8 @@ idfile x1 1 "$CAND"; echo ftp > "$ROOT/fake/scenario"
 t "16b commit 1 (90a): timing fail, rerun passes: the stage continues (rc 0)" 0 "$(A3_PREV=ref WR x1-c c "$CAND" "$S/b1/x1/c")"
 t "16b STEPC.txt hands c -> c-35c to the label map" yes "$(has '^fail-then-pass-90a c -> c-35c$' "$S/b1/x1/c/STEPC.txt")"
 t "16b the STEPC line with the first taking's ratio and times" yes "$(has '^STEPC fail-then-pass first=9.1 \(1830/201\) rerun=passed \(00:00:02.1\)$' "$S/b1/x1/c/check-step.txt")"
-t "16b c-35c/rows.tsv is the whole population (the rerun overlaid)" 4 "$(grep -c . "$S/b1/x1/c-35c/rows.tsv")"
+t "16b c-35c/rows.tsv is the whole population (the rerun overlaid)" 5 "$(grep -c . "$S/b1/x1/c-35c/rows.tsv")"
+t "16b commit 1's step c read answer 93a's list (env.txt)" yes "$(has '^STEPC_ADMIT .*stepc-admit-2026-12-11.tsv [0-9a-f]{64} in the cont list recorded at .*; commit 1$' "$S/b1/x1/c/env.txt")"
 t "16b c-35c/rerun-rows.tsv is the rerun alone" 1 "$(grep -c . "$S/b1/x1/c-35c/rerun-rows.tsv")"
 t "16b c-35c checks at its hashes" 0 "$(cd "$S/b1/x1/c-35c" && rc_of sha256sum -c --quiet hashes.txt)"
 bash "$HERE/cleanup-v13.sh" > /dev/null
@@ -880,9 +1005,64 @@ bash "$HERE/cleanup-v13.sh" > /dev/null
 r16n=$(SELFTEST_SNIPPETS_RULE_ENV=dev-only B1_PROBES=$ROOT/b1q rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd5/d")
 t "16n under SNIPPETS_RULE=dev-only step d asks for no snippet set (it runs on, here to the fake's missing vectors: 6)" 6 "$r16n"
 t "16n no B1_SNIPPETS refusal" no "$(has 'B1_SNIPPETS is required' "$ROOT/refd5/d/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# 16t: a snippet set listed (cont-recorded) only after RB-4's first HELD is refused at step d (91, 89a, 94a)
+mkdir -p "$ROOT/b1s"; echo "print('s1 => 1');" > "$ROOT/b1s/s1.js"; ( cd "$ROOT/b1s" && sha256sum s1.js > MANIFEST.sha256 )
+{ echo "# batch $(utcnow) selftest snippets"; sha256sum "$ROOT/b1s/MANIFEST.sha256"; } >> "$CONT"; bash "$L" cont-record
+t "16t B1_SNIPPETS listed after RB-4's first HELD is refused (91)" 91 "$(B1_PROBES=$ROOT/b1q B1_SNIPPETS=$ROOT/b1s rc_of bash "$HERE/run-step-v13.sh" refd-d d "$C1" "$ROOT/refd6/d")"
+t "16t the refusal names it" yes "$(has "B1_SNIPPETS: .*was not in a recorded cont list by RB-4's first HELD" "$ROOT/refd6/d/logs/run-step.log")"
 bash "$HERE/cleanup-v13.sh" > /dev/null; unset SELFTEST_STEPS_ALL_ENV
-t "16o WORK_BASE_RULE pending (no WORK_BASE): A3_PREV=ref is refused (2)" 2 "$(SELFTEST_WORK_BASE_ENV= A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x5c-c c "$X5" "$S/b1/x5/c3")"
-t "16o the refusal names the owner-reserved base" yes "$(has 'the work branch base is owner-reserved and not set' "$S/b1/x5/c3/logs/run-step.log")"
+# 16s: RB-4's inputs checked by prestart before the lock, at every reference launch (label ref-*; spec 4.4; 89a, 93a, 94a)
+mkdir -p "$ROOT/b1u"; echo "print('u => 1');" > "$ROOT/b1u/u.js"; ( cd "$ROOT/b1u" && sha256sum u.js > MANIFEST.sha256 )
+PS() { rc_of bash "$HERE/prestart-v13.sh" st4 "$@"; }
+t "16s a reference launch without B1_PROBES is refused before the lock (91)" 91 "$(PS ref-a "$C1")"
+t "16s its line" yes "$(has "^REFUSED B1_PROBES='': not an absolute folder" "$N/notes/st4-prestart.log")"
+t "16s with B1_PROBES but no B1_SNIPPETS (dev-and-d): refused (91)" 91 "$(B1_PROBES=$ROOT/b1q PS ref-a "$C1")"
+t "16s with a snippet manifest not in the cont list: refused (91)" 91 "$(B1_PROBES=$ROOT/b1q B1_SNIPPETS=$ROOT/b1u PS ref-a "$C1")"
+t "16s its HASHCHECK FAIL line" yes "$(has '^REFUSED B1_SNIPPETS: .*b1u/MANIFEST.sha256 HASHCHECK FAIL' "$N/notes/st4-prestart.log")"
+t "16s with a B1_PROBES set holding no dynfn- probe: refused (91)" 91 "$(B1_PROBES=$ROOT/b1p B1_SNIPPETS=$ROOT/b1s PS ref-a "$C1")"
+t "16s all listed and of their form: prestart passes (0)" 0 "$(B1_PROBES=$ROOT/b1q B1_SNIPPETS=$ROOT/b1s PS ref-a "$C1")"
+t "16s its STEPC-ADMIT OK line" yes "$(has '^STEPC-ADMIT OK .*stepc-admit-2026-12-11.tsv' "$N/notes/st4-prestart.log")"
+mv "$SL" "$SL.away"
+t "16s without the step-c list: refused (91)" 91 "$(B1_PROBES=$ROOT/b1q B1_SNIPPETS=$ROOT/b1s PS ref-a "$C1")"
+mv "$SL.away" "$SL"
+t "16s a launch that is not the reference's is not held to them (0)" 0 "$(PS lab4 "$C1")"
+t "16o no WORK_BASE (WORK_BASE_RULE pending): A3_PREV=ref is refused (2)" 2 "$(SELFTEST_WORK_BASE_ENV= A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x5c-c c "$X5" "$S/b1/x5/c3")"
+t "16o the refusal names the missing base" yes "$(has 'gives no work branch base' "$S/b1/x5/c3/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+export SELFTEST_STOP_AFTER_HEAD_ENV=0
+X8=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x8"); idfile x8 1 "$X8"; echo adm > "$ROOT/fake/scenario"
+t "16p commit 1's step c with exactly that test failing with a SyntaxError (93a) is rc 0" 0 "$(A3_PREV=ref WR x8-c c "$X8" "$S/b1/x8/c")"
+t "16p its NOTE line" yes "$(has "^NOTE c .*PropertyStoreCacheTests.* ref=\['Passed'\] now=\['Failed'\] \(stepc-admit-2026-12-11.tsv:2: .*answer 93a: commit 1's step c only" "$S/b1/x8/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X9=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x9"); idfile x9 1a "$X9"
+t "16q the same failure at commit 1a stops (10)" 10 "$(A3_PREV=ref WR x9-c c "$X9" "$S/b1/x9/c")"
+t "16q its STOP line" yes "$(has "^STOP c .*PropertyStoreCacheTests.*is commit 1's alone; at commit 1a this test's failure stops" "$S/b1/x9/c/check-step.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+mv "$SL" "$SL.away"; X10=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x10"); idfile x10 1 "$X10"
+t "16r commit 1's step c without answer 93a's list is refused (91)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x10-c c "$X10" "$S/b1/x10/c")"
+mv "$SL.away" "$SL"; echo "# an edit" >> "$SL"
+t "16r a list no longer at its listed sum is refused (91)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x10b-c c "$X10" "$S/b1/x10/c2")"
+sed -i '$d' "$SL"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# 16u: a step-c list listed (cont-recorded) only after RB-4's first HELD is refused at commit 1's step c (91, 93a)
+SL2=$S/b1/notes/dated/stepc-admit-late.tsv; cp "$SL" "$SL2"
+{ echo "# batch $(utcnow) selftest a late step-c list"; sha256sum "$SL2"; } >> "$CONT"; bash "$L" cont-record
+t "16u a step-c list listed after RB-4's first HELD is refused (91)" 91 "$(SELFTEST_STEPC_LIST_ENV=$SL2 A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x10c-c c "$X10" "$S/b1/x10/c3")"
+t "16u the refusal names it" yes "$(has "stepc-admit-late.tsv was not in a recorded cont list by RB-4's first HELD" "$S/b1/x10/c3/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null; echo pass > "$ROOT/fake/scenario"
+# 16v: reading (o)'s warning stop at a commit's step, end to end (answer 92a; the reference's step c built with none)
+printf 'Broiler.JS/X.cs(7,3): warning CS0168: The variable '"'"'e'"'"' is declared but never used [Broiler.JS/X.csproj]\n' > "$ROOT/fake/build-warn"
+X11=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x11"); idfile x11 1 "$X11"
+t "16v commit 1's step c with a build warning the reference lacks stops (10)" 10 "$(A3_PREV=ref WR x11-c c "$X11" "$S/b1/x11/c")"
+t "16v its WARNSTOP line in check-step.txt, and its last SUMMARY rc=10" yes "$([ "$(has '^WARNSTOP c Broiler.JS/X.cs\(7,3\): warning CS0168' "$S/b1/x11/c/check-step.txt")" = yes ] && [ "$(grep '^SUMMARY ' "$S/b1/x11/c/check-step.txt" | tail -1 | sed 's/.* rc=//')" = 10 ] && echo yes || echo no)"
+t "16v warnings-check.txt is in the folder's hashes.txt" yes "$(has '  \./warnings-check.txt$' "$S/b1/x11/c/hashes.txt")"
+rm -f "$ROOT/fake/build-warn"; bash "$HERE/cleanup-v13.sh" > /dev/null
+t "16v the reference's own step records its warnings, compares none (16a: rc 0, no warnings-check.txt)" no "$([ -e "$S/ref/c/warnings-check.txt" ] && echo yes || echo no)"
+# 16x: a commit-id.txt naming 1b or 1c, recorded as not made by answer 92a, is refused (2)
+X12=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x12"); idfile x12 1b "$X12"
+t "16x a commit id 1b (92a: not made) is refused (2)" 2 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x12-c c "$X12" "$S/b1/x12/c")"
+t "16x its reason" yes "$(has 'names commit 1b, which answer 92a records as not made' "$S/b1/x12/c/logs/run-step.log")"
 bash "$HERE/cleanup-v13.sh" > /dev/null
 unset SELFTEST_STOP_AFTER_HEAD_ENV
 
@@ -995,6 +1175,128 @@ t "18l the MISMATCH line" yes "$(has '^MISMATCH a K J000072 sloppy refused with 
 rm -f "$ROOT/cr/facts3.txt"
 t "18m --pa-blob with --ref outside \$V13/selftest is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$(dirname "$V13DIR")/ref" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts3.txt" --pa-blob "$PAB")"
 t "18m its refusal line, nothing written" yes "$([ "$(has '^PA-BLOB-REFUSED ')" = yes ] && [ ! -e "$ROOT/cr/facts3.txt" ] && echo yes || echo no)"
+
+echo "== 19. the merge after commit 2, the 12-08 file, docs-only commits before a step (answer 97a; spec 5.8, 1.2 items 5, 8)"
+# main: a docs-only child of the base C1 (a late frozen file, as the 12-08 file is to 783e5759), at refs/heads/selftest-main;
+# MAIN19B adds a path outside docs/. The fixture repository's own branch main is left at C1.
+G -C "$R" checkout -q --detach "$C1"
+echo "late frozen text" > "$R/docs/evidence/late.md"; echo "main's records" > "$R/docs/main-only.md"
+G -C "$R" add -A; G -C "$R" commit -qm "main19"; MAIN19=$(git -C "$R" rev-parse HEAD)
+echo "outside" > "$R/outside19.txt"; G -C "$R" add -A; G -C "$R" commit -qm "main19b"; MAIN19B=$(git -C "$R" rev-parse HEAD)
+G -C "$R" checkout -q main
+G -C "$R" branch -f selftest-main "$MAIN19"
+LATE=$(git -C "$R" rev-parse "$MAIN19:docs/evidence/late.md")
+export SELFTEST_MERGE_MAIN_ENV=$MAIN19 SELFTEST_LATE_BLOB_ENV=$LATE
+FZ() { rc_of bash -c '. "$1"; freeze_at "$2" "$3" "$4"' x "$L" "$R" "$@"; }
+t "19a freeze: commit 1 before the merge, the late file absent (97a)" 0 "$(FZ "$CAND" 1)"
+t "19a the absent-before-the-merge line" yes "$(has '^frozen absent-before-the-merge docs/evidence/late.md \(commit 1 contains ')"
+t "19a freeze: commit 3a without the merge, the file absent: FAIL" 1 "$(FZ "$CAND" 3a)"
+t "19a freeze: the reference, absent-at-reference" 0 "$(FZ "$C1" -)"
+t "19a freeze: main holds the file at its blob" 0 "$(FZ "$MAIN19" -)"
+AM=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$MAIN19" -m "am19")
+t "19a freeze: after the merge the file is required (absent: FAIL)" 1 "$(FZ "$AM" -)"
+t "19a freeze: under MERGE_RULE=refuse commit 1's absence is a FAIL" 1 "$(SELFTEST_MERGE_RULE_ENV=refuse FZ "$CAND" 1)"
+# commit 2 (the branch head CAND, closed: its id file, its label map) and the merge's messages
+C19=$S/b1/c19; idfile c19 2 "$CAND"
+printf 'a\ta\nb\tb\nc\tc\n' > "$C19/label-map.txt"; sha256sum "$C19/label-map.txt" > "$C19/label-map.sha256"
+mkdir -p "$C19/c"; echo "commit $CAND" > "$C19/c/archive.txt"; hashf "$C19/c"
+{ echo "# batch $(utcnow) selftest c19 label map"; sha256sum "$C19/label-map.txt"; } >> "$CONT"
+good "merge main into the branch after commit 2" "Docs only." > "$ROOT/msg19.txt"
+mkdir -p "$S/b1/merge"; good "backup after the merge" "Body." > "$S/b1/merge/backup-message.txt"
+MG=(bash "$HERE/merge-v13.sh" "$C19" "$ROOT/msg19.txt")
+t "19b HEAD is commit 2 and clean" "$CAND" "$(git -C "$WT" rev-parse HEAD)"
+G -C "$R" branch -f selftest-main "$MAIN19B"
+t "19b main moved: refused (1)" 1 "$(rc_of "${MG[@]}" --no-backup)"
+t "19b its reason (conditional NEXT_Q, main moved)" yes "$(has '^REFUSED refs/heads/selftest-main is [0-9a-f]{40}, not [0-9a-f]{40}: main moved')"
+t "19c main changing a path outside docs/: refused (1)" 1 "$(SELFTEST_MERGE_MAIN_ENV=$MAIN19B rc_of "${MG[@]}" --no-backup)"
+t "19c its reason" yes "$(has '^REFUSED main changes paths outside docs/')"
+G -C "$R" branch -f selftest-main "$MAIN19"
+# 19c2: a commit 2 that changed docs/ itself (not the docs-only union this procedure makes)
+export GIT_INDEX_FILE=$ROOT/index19d
+git -C "$WT" read-tree "$CAND"; git -C "$WT" update-index --add --cacheinfo "100644,$(echo d2 | git -C "$WT" hash-object -w --stdin),docs/d2.md"; TD2=$(git -C "$WT" write-tree)
+unset GIT_INDEX_FILE
+D2=$(git -C "$WT" commit-tree "$TD2" -p "$CAND" -m "d2"); idfile c19d 2 "$D2"
+printf 'a\ta\nb\tb\nc\tc\n' > "$S/b1/c19d/label-map.txt"; sha256sum "$S/b1/c19d/label-map.txt" > "$S/b1/c19d/label-map.sha256"
+{ echo "# batch $(utcnow) selftest c19d label map"; sha256sum "$S/b1/c19d/label-map.txt"; } >> "$CONT"
+G -C "$WT" merge -q --ff-only "$D2"
+t "19c2 a commit 2 that changed docs/: refused (1)" 1 "$(rc_of bash "$HERE/merge-v13.sh" "$S/b1/c19d" "$ROOT/msg19.txt" --no-backup)"
+t "19c2 its reason" yes "$(has '^REFUSED the branch changed docs/ ')"
+G -C "$WT" reset -q --hard "$CAND"
+t "19d a commit folder whose id is not 2: refused (1)" 1 "$(rc_of bash "$HERE/merge-v13.sh" "$S/b1/x1" "$ROOT/msg19.txt" --no-backup)"
+t "19d its reason" yes "$(has '^REFUSED .*names commit 1, not 2')"
+printf 'Merge branch main\n' > "$ROOT/msg19b.txt"
+t "19e a default merge message: refused by msgcheck (1)" 1 "$(rc_of bash "$HERE/merge-v13.sh" "$C19" "$ROOT/msg19b.txt" --no-backup)"
+( flock "$LG/gate.lock" sleep 3 ) & lk=$!; sleep 1
+t "19f while the gate lock is held: refused (1)" 1 "$(rc_of "${MG[@]}" --no-backup)"
+wait "$lk" || true
+t "19g MERGE_RULE=refuse: no merge (1)" 1 "$(SELFTEST_MERGE_RULE_ENV=refuse rc_of "${MG[@]}" --no-backup)"
+t "19h --plan: the object made and checked, nothing moved (0)" 0 "$(rc_of "${MG[@]}" --plan)"
+t "19h the MERGE-PLAN line" yes "$(has '^MERGE-PLAN OK [0-9a-f]{40} \(nothing moved\)$')"
+t "19h HEAD unchanged" "$CAND" "$(git -C "$WT" rev-parse HEAD)"
+tipb=$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)
+t "19i the merge: rc 0" 0 "$(rc_of "${MG[@]}")"
+M19=$(awk -F'\t' '$1=="merge"{print $2}' "$S/b1/merge/merge-id.txt")
+t "19i HEAD is the merge (a fast-forward to the checked object)" "$M19" "$(git -C "$WT" rev-parse HEAD)"
+t "19i its parents: commit 2, then main" "$M19 $CAND $MAIN19" "$(git -C "$WT" rev-list --parents -n1 "$M19")"
+t "19i outside docs/ its tree is commit 2's" 0 "$(rc_of git -C "$WT" diff --quiet "$CAND" "$M19" -- . ':(exclude)docs')"
+t "19i its docs/ is main's" "$(git -C "$WT" rev-parse "$MAIN19:docs")" "$(git -C "$WT" rev-parse "$M19:docs")"
+t "19i the path guard read main's paths only" yes "$(has '^pathguard [0-9a-f]{40}\.\.[0-9a-f]{40}: 2 changed, 2 declared \(incl\. 0 deleted\)$' "$S/b1/merge/merge.txt")"
+t "19i the 12-08-like file required and present at the merge" yes "$(has '^frozen OK docs/evidence/late.md ' "$S/b1/merge/merge.txt")"
+t "19i the bundle verifies" 0 "$(rc_of git -C "$WT" bundle verify "$S/b1/bundle/sjl-15-5.bundle")"
+t "19i the backup after: parents the previous tip, then the merge" "$tipb $M19" "$(git -C "$R" rev-list --parents -n1 "$(git -C "$ROOT/backup-remote.git" rev-parse refs/heads/claude/busy-lamport-m3yprr-sjl155-backup)" | cut -d' ' -f2-)"
+t "19i the merge folder checks at its hashes.txt" 0 "$(cd "$S/b1/merge" && rc_of sha256sum -c --quiet hashes.txt)"
+t "19i no gated step: nothing launched (launch-events.log names no merge label)" no "$(has 'merge' "$LG/launch-events.log")"
+t "19j --resume takes the bundle and the backup only (0)" 0 "$(rc_of "${MG[@]}" --resume --no-backup)"
+t "19j a second merge is refused (HEAD is no longer commit 2)" 1 "$(rc_of "${MG[@]}" --no-backup)"
+{ echo "# batch $(utcnow) selftest merge id"; sha256sum "$S/b1/merge/merge-id.txt"; } >> "$CONT"
+# a step after the merge and R1 (docs only), compared with commit 2's folders (spec 1.2 item 8; the head only)
+export GIT_INDEX_FILE=$ROOT/index19
+git -C "$WT" read-tree "$M19"; git -C "$WT" update-index --add --cacheinfo "100644,$(echo r1 | git -C "$WT" hash-object -w --stdin),docs/r1.md"; T19=$(git -C "$WT" write-tree)
+git -C "$WT" read-tree "$M19"; git -C "$WT" update-index --add --cacheinfo "100644,$(echo n | git -C "$WT" hash-object -w --stdin),Broiler.JS/Broiler.JavaScript.Compiler/N19.cs"; T19B=$(git -C "$WT" write-tree)
+unset GIT_INDEX_FILE
+R119=$(git -C "$WT" commit-tree "$T19" -p "$M19" -m "r1"); X3A=$(git -C "$WT" commit-tree "$T19" -p "$R119" -m "x3a"); idfile x19a 3a "$X3A"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "19k 3a over R1 over the merge, A3_PREV commit 2's folder: the head passes (0)" 0 "$(A3_PREV=b1/c19 rc_of bash "$HERE/run-step-v13.sh" x19a-c c "$X3A" "$S/b1/x19a/c")"
+t "19k env.txt records both docs-only commits" yes "$([ "$(has "^docs-only hop $R119 docs-only " "$S/b1/x19a/c/env.txt")" = yes ] && [ "$(has "^docs-only hop $M19 merge " "$S/b1/x19a/c/env.txt")" = yes ] && echo yes || echo no)"
+t "19k the late file at its blob at 3a" yes "$(has '^frozen OK docs/evidence/late.md ' "$S/b1/x19a/c/freeze.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+N19=$(git -C "$WT" commit-tree "$T19B" -p "$M19" -m "n19"); X3B=$(git -C "$WT" commit-tree "$T19B" -p "$N19" -m "x3b"); idfile x19b 3b "$X3B"
+t "19l a commit between that changes a path outside docs/: refused (2)" 2 "$(A3_PREV=b1/c19 rc_of bash "$HERE/run-step-v13.sh" x19b-c c "$X3B" "$S/b1/x19b/c")"
+t "19l its reason" yes "$(has 'changes paths outside docs/ against its first parent' "$S/b1/x19b/c/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X3C=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$CAND" -m "x3c"); idfile x19c 3a "$X3C"
+t "19m 3a without the merge: the late file absent after commit 2 is refused (91)" 91 "$(A3_PREV=b1/c19 rc_of bash "$HERE/run-step-v13.sh" x19c-c c "$X3C" "$S/b1/x19c/c")"
+t "19m its freeze line" yes "$(has '^frozen FAIL docs/evidence/late.md want [0-9a-f]{40} found absent \(commit 3a\)$' "$S/b1/x19c/c/freeze.txt")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+X1L=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x1l"); idfile x19d 1 "$X1L"
+t "19n commit 1 before the merge, the late file absent: the head passes (0)" 0 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x19d-c c "$X1L" "$S/b1/x19d/c")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+echo "# edited" >> "$S/b1/merge/merge-id.txt"
+t "19o merge-id.txt not at its listed sum: the hop is refused (91, a hash refusal)" 91 "$(A3_PREV=b1/c19 rc_of bash "$HERE/run-step-v13.sh" x19e-c c "$X3A" "$S/b1/x19a/c2")"
+t "19o its reason" yes "$(has 'merge-id.txt: HASHCHECK FAIL' "$S/b1/x19a/c2/logs/run-step.log")"
+sed -i '$d' "$S/b1/merge/merge-id.txt"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# 19p: a docs-only commit between that changes a step input (STEP_INPUT_PATHS: the probe harness) is refused (2)
+export GIT_INDEX_FILE=$ROOT/index19p
+git -C "$WT" read-tree "$M19"; git -C "$WT" update-index --add --cacheinfo "100644,$(echo 'echo changed' | git -C "$WT" hash-object -w --stdin),docs/evidence/sjl-15-001/probes/run_probes.sh"; T19P=$(git -C "$WT" write-tree)
+unset GIT_INDEX_FILE
+R1P=$(git -C "$WT" commit-tree "$T19P" -p "$M19" -m "r1p"); X3P=$(git -C "$WT" commit-tree "$T19P" -p "$R1P" -m "x3p"); idfile x19p 3a "$X3P"
+t "19p an R1 that changes the probe harness under docs/: refused (2)" 2 "$(A3_PREV=b1/c19 rc_of bash "$HERE/run-step-v13.sh" x19p-c c "$X3P" "$S/b1/x19p/c")"
+t "19p its reason names the step input" yes "$(has 'changes docs/evidence/sjl-15-001/probes, a step input' "$S/b1/x19p/c/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# 19q: docs-only hops are 3a's and 3b's only (87a): a 1a over a docs-only commit over commit 1 is refused (2)
+C19Q=$S/b1/c19q; idfile c19q 1 "$X1L"
+printf 'a\ta\nb\tb\nc\tc\n' > "$C19Q/label-map.txt"; sha256sum "$C19Q/label-map.txt" > "$C19Q/label-map.sha256"
+mkdir -p "$C19Q/c"; echo "commit $X1L" > "$C19Q/c/archive.txt"; hashf "$C19Q/c"
+{ echo "# batch $(utcnow) selftest c19q label map"; sha256sum "$C19Q/label-map.txt"; } >> "$CONT"
+export GIT_INDEX_FILE=$ROOT/index19q
+git -C "$WT" read-tree "$X1L"; git -C "$WT" update-index --add --cacheinfo "100644,$(echo dq | git -C "$WT" hash-object -w --stdin),docs/dq.md"; T19Q=$(git -C "$WT" write-tree)
+unset GIT_INDEX_FILE
+DQ=$(git -C "$WT" commit-tree "$T19Q" -p "$X1L" -m "dq"); X1Q=$(git -C "$WT" commit-tree "$T19Q" -p "$DQ" -m "x1q"); idfile x19q 1a "$X1Q"
+t "19q a 1a over a docs-only commit: refused (2)" 2 "$(A3_PREV=b1/c19q rc_of bash "$HERE/run-step-v13.sh" x19q-c c "$X1Q" "$S/b1/x19q/c")"
+t "19q its reason" yes "$(has 'commit 1a may not stand over docs-only commits' "$S/b1/x19q/c/logs/run-step.log")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+unset SELFTEST_MERGE_MAIN_ENV SELFTEST_LATE_BLOB_ENV
 
 echo "== 15. syntax"
 for f in "$HERE"/*.sh; do t "15 bash -n $(basename "$f")" 0 "$(rc_of bash -n "$f")"; done

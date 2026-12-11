@@ -1,0 +1,79 @@
+name	kind	expected	expected from	purpose	required by
+de3-indirect-block-let	script	"SyntaxError"	node 22	V046 kind: a direct eval in an indirect eval's code (global code, caller list empty, not none) declares a var past a block's let of that code: EA0007	design-1-1c 3.3 (V046; readings (h), (n)); decision 9(a); 8.1 step d (predicted to the edition's answer from commit 1)
+de3-indirect-nested-direct	script	"SyntaxError"	node 22	V046 kind through a constant nested direct eval (TryGetNestedDirectEvalText passes the outer call's records): EA0007	design-1-1c 3.3 (TryGetNestedDirectEvalText; V046); decision 9(a)
+de3-indirect-no-conflict	script	"number"	node 22	the empty caller list refuses nothing that does not conflict: a direct eval's var in an indirect eval's code reaches the global variable environment	design-1-1c 3.3 (empty list, not null); decision 9(a)
+de3-function-indirect-inner-ok	script	"ok"	node 22	an indirect eval called in a function: its code's direct eval sees the indirect code's records only, not the function's let	design-1-1c 3.3 (V046: the indirect eval's own records, then none); decision 9(a)
+de3-function-indirect-inner-conflict	script	"SyntaxError"	node 22	the same, the direct eval's var against the indirect code's own let: EA0007	design-1-1c 3.3 (V046); decision 9(a)
+de3-catch-simple-in-function	script	3	node 22	a var of eval code may name a simple catch parameter (B.3.4), in a function body	decision 9(a) (catch parameter, simple: accepted, Annex B.3.4); row DE3
+de3-paren-eval-reads-local	script	"local"	node 22	a parenthesised callee is a direct eval and reads the caller's binding (the map's key rule: the Identifier inside the parentheses)	design-1-1c 3.3 (key rule; T053160's shape); decision 9(a); K5 (no row beyond FF5's arrow)
+de3-paren-paren-eval-declares	script	"number"	node 22	two pairs of parentheses: still a direct eval, its var in the function's variable environment	design-1-1c 3.3 (every ParenthesizedExpression unwrapped); decision 9(a)
+de3-paren-eval-strict	script	"undefined"	node 22	a parenthesised direct eval in strict code keeps its var in its own environment	design-1-1c 3.3 (key rule); decision 9(a)
+de3-optional-eval-is-indirect	script	"undefined"	node 22	an optional call of eval is never a direct eval (the compiler's coalesce guard is the model's 'not optional')	design-1-1c 3.3 (shapes that do not reach the direct-eval branch)
+ff6-field-direct-arguments	script	"SyntaxError"	node 22	a direct eval in a field initialiser may not contain arguments (PerformEval, inClassFieldInitializer)	design-1-1c 3.3 FF6 (InClassFieldInitializer); decision 9(b); 8.1 e-class reach
+ff6-field-direct-newtarget	script	"ok"	node 22	a field initialiser is a function for PerformEval: new.target is allowed in its eval	design-1-1c 3.3 FF6 (InFunction for FieldInitializer); decision 9(b)
+ff6-field-direct-super-property	script	"ok"	node 22	a field initialiser is a method for PerformEval: a super property is allowed in its eval	design-1-1c 3.3 FF6 (InMethod for FieldInitializer); decision 9(b)
+ff6-field-direct-super-call	script	"SyntaxError"	node 22	a field initialiser of a derived class is no constructor: a super call in its eval is refused	design-1-1c 3.3 FF6 (InDerivedConstructor false); decision 9(b)
+ff6-field-arrow-arguments	script	"SyntaxError"	node 22	an arrow inside a field initialiser takes the initialiser's flags (GetThisEnvironment passes arrows): arguments refused	design-1-1c 3.3 FF6 (innermost non-arrow function); decision 9(b); section 10 risk 1
+ff6-field-arrow-newtarget	script	"ok"	node 22	the same arrow: new.target allowed	design-1-1c 3.3 FF6; decision 9(b)
+ff6-field-indirect-arguments	script	"ok"	node 22	an indirect eval in a field initialiser is global code: arguments is an ordinary reference there	design-1-1c 3.3 (indirect: top-level context); decision 9(b) (each by a direct and an indirect eval)
+ff6-static-block-newtarget	script	"ok"	node 22	a static block is a function for PerformEval: new.target is allowed in its eval	design-1-1c 3.3 FF6 (StaticBlock: InFunction); decision 9(b)
+ff6-static-block-super-property	script	"ok"	node 22	a static block is a method: a super property is allowed in its eval	design-1-1c 3.3 FF6; decision 9(b)
+ff6-static-block-super-call	script	"SyntaxError"	node 22	a static block is no constructor: a super call in its eval is refused	design-1-1c 3.3 FF6; decision 9(b)
+ff6-derived-ctor-direct-super-call	script	"ok"	node 22	a direct eval in a derived constructor may contain a super call	design-1-1c 3.3 FF6 (InDerivedConstructor); decision 9(b)
+ff6-derived-ctor-indirect-super-call	script	"SyntaxError"	node 22	an indirect eval in a derived constructor is global code: a super call is refused	design-1-1c 3.3; decision 9(b) (direct and indirect)
+ff6-derived-ctor-arrow-super-call	script	"ok"	node 22	an arrow in a derived constructor takes the constructor's flags: a super call is allowed in its eval	design-1-1c 3.3 FF6 (innermost non-arrow function); decision 9(b)
+ff6-base-ctor-direct-super-call	script	"SyntaxError"	node 22	a base class's constructor: a super call in its eval is refused	design-1-1c 3.3 FF6 (ClassConstructor, not DerivedConstructor); decision 9(b)
+ff6-base-ctor-direct-super-property	script	"ok"	node 22	a base class's constructor is a method: a super property in its eval is allowed	design-1-1c 3.3 FF6 (InMethod for ClassConstructor); decision 9(b)
+ff6-method-indirect-super-property	script	"SyntaxError"	node 22	an indirect eval in a method is global code: a super property is refused	design-1-1c 3.3; decision 9(b) (direct and indirect)
+ff6-method-nested-direct-super-property	script	"ok"	node 22	a direct eval in eval code inherits the eval code's own request flags (none found in eval code)	design-1-1c 3.3 FF6 ('none found in eval code: the eval code's own request's flags'); section 10 risk 1
+ff6-function-direct-newtarget	script	"ok"	node 22	a direct eval in a plain function may contain new.target	design-1-1c 3.3 FF6 (InFunction); decision 9(b)
+ff6-top-direct-newtarget	script	"SyntaxError"	node 22	a direct eval at the top level of global code: new.target refused	design-1-1c 3.3 FF6 (top level: all false); decision 9(b)
+ff6-key-method-in-function-super	script	"SyntaxError"	node 22	a class method's computed key is in the surrounding context (a plain function): a super property in its eval is refused	design-1-1c 3.3 FF6 (containment in a function's own code, not its node's span); decision 9(b) (computed key)
+ff6-key-method-in-method-super	script	"ok"	node 22	the same key inside a method's body: the surrounding method allows a super property	design-1-1c 3.3 FF6; decision 9(b) (computed key)
+ff6-key-field-in-function-arguments	script	"ok"	node 22	a field's computed key is no part of its initialiser: arguments allowed in its eval	design-1-1c 3.3 FF6 (a field initialiser's span is FieldDefinition.Value alone); decision 9(b) (field's key)
+ff6-key-static-field-top-newtarget	script	"SyntaxError"	node 22	a static field's computed key at the top level of global code: new.target refused	design-1-1c 3.3 FF6; decision 9(b) (static field's key)
+ff6-key-static-field-in-function-newtarget	script	"ok"	node 22	the same key inside a plain function: new.target allowed	design-1-1c 3.3 FF6; decision 9(b) (static field's key)
+ff6-key-object-method-in-field	script	"SyntaxError"	node 22	an object-literal method's computed key inside a field initialiser is in the initialiser: arguments refused	design-1-1c 3.3 FF6 (the key is in the surrounding context, here the initialiser); section 10 risk 7
+pn1-no-class-function	script	"SyntaxError"	node 22	a direct eval where no class holds the call: a private name is undeclared	design-1-1c 3.3 PN1 (an empty list where no class holds the call); decision 9(c)
+pn1-nested-class-both	script	"ok"	node 22	a direct eval inside a nested class sees the inner and the outer class's private names	design-1-1c 3.3 PN1 (from ScopeOf(call) outward, each ClassBody's names); decision 9(c)
+pn1-heritage-outer-name	script	"ok"	node 22	a direct eval in a nested class's heritage sees the enclosing class's private names (the skip is of the heritage's own class only)	design-1-1c 3.3 PN1 (heritage skip, one class); decision 9(c)
+pn1-field-arrow	script	"ok"	node 22	a direct eval in an arrow in a field initialiser sees the class's private names	design-1-1c 3.3 PN1; decision 9(c)
+pn1-static-block	script	"ok"	node 22	a direct eval in a static block sees the class's private names	design-1-1c 3.3 PN1; decision 9(c)
+ff2-destructured-shadow-var	script	4	node 22	a destructured parameter shadowing a body var: the var starts with the parameter's value	design-2 2.3 risk 2 (review item 2-5: a destructured parameter shadowing a body name); decision 9(d)
+ff2-default-shadow-var	script	6	node 22	a defaulted parameter shadowing a body var	design-2 2.3 risk 2 (defaulted); decision 9(d)
+ff2-rest-shadow-var	script	3	node 22	a rest parameter shadowing a body var	design-2 2.3 risk 2 (review item 2-5: a rest parameter); decision 9(d)
+ff2-destructured-shadow-function	script	"function"	node 22	a destructured parameter shadowed by a body function declaration	design-2 2.3 risk 2 (ParameterNames, BoundNames of a pattern); decision 9(d)
+ff2-default-unmapped	script	1	node 22	a non-simple parameter list gives an unmapped arguments object (HasSimpleParameterList false)	design-2 2.3 (HasSimpleParameterList read from FunctionFacts); row FF2
+ff2-rest-unmapped	script	1	node 22	a rest parameter makes the list non-simple: unmapped	design-2 2.3; row FF2
+ff2-method-destructured	script	2	node 22	an object-literal method's destructured parameter (the method's node begins at its key: the offset key)	design-2 2.3 risk 1 (offset key per function kind) and risk 2
+ff2-setter-destructured	script	8	node 22	a setter's destructured parameter	design-2 2.3 risk 1 (accessors) and risk 2
+ff2-class-ctor-destructured	script	3	node 22	a class constructor's destructured parameter	design-2 2.3 risk 1 (class constructors) and risk 2
+ff2-generator-default	script	1	node 22	a generator's defaulted parameter	design-2 2.3 risk 1 (generators) and risk 2
+ff2-arrow-destructured	script	5	node 22	an arrow's destructured parameter	design-2 2.3 risk 1 (arrows) and risk 2
+ff2-class-method-rest-arguments	script	"2:2"	node 22	a class method's rest parameter and its arguments object	design-2 2.3 risk 1 (class methods)
+dup-sloppy-plain-function	script	2	node 22	a sloppy plain function with a simple list may bind a name twice (the last wins)	design-2 2.5 (ScalarParameterTests' sloppy function accepted at both commits) and 4 step c
+dup-strict-generator	script	"SyntaxError"	node 22	a strict generator may not (50a's strict variant: refused at every commit)	design-2 2.5 and 4 step a (strict variants stay refused); answer 50a
+dup-strict-async	script	"SyntaxError"	node 22	a strict async function may not (50a's strict variant)	design-2 2.5 and 4 step a; answer 50a
+dup-sloppy-arrow	script	"SyntaxError"	node 22	an arrow's parameters are UniqueFormalParameters in sloppy code too	design-2 2.5 (the neighbouring test (x, x) => x stays refused)
+dup-sloppy-method	script	"SyntaxError"	node 22	a method's parameters are UniqueFormalParameters in sloppy code too	design-2 2.5 (the neighbouring test ({ m(a, a) {} }) stays refused)
+dup-sloppy-non-simple	script	"SyntaxError"	node 22	a sloppy function whose list is not simple may not bind a name twice	design-2 2.3 and 2.5 (the deleted check's other case; the library's early error)
+msg-ea0007-function-block	script	THROWS SyntaxError: Identifier 'y' has already been declared	node 22	EA0007's message from the moved table (eval.var.lexical-collision), as section 3.6 chooses it and the edition gives it	design-1-1c 3.6 (the text; checked at review: the first argument is the name); decision 9(f); 8.1 step d (V047's form)
+msg-ea0007-indirect-let	script	THROWS SyntaxError: Identifier 'z' has already been declared	node 22	the same message where V046's defect left it unrefused: a direct eval in an indirect eval's code against that code's let	design-1-1c 3.3 and 3.6 (V046 and the text); decision 9(f)
+dynfn-valid-params-body	script	42	node 22	a dynamic function the check accepts: parameters and body assembled, compiled and called	12-04b item 4 (the check, then the compile of the assembled source); answer 95a; the scripts spec of version 13, section 2.6 item 4 (at least one dynfn- probe)
+dynfn-body-closes-early	script	"SyntaxError"	node 22	a body that closes the assembled function early is refused (the body is parsed as a FunctionBody alone)	12-04b item 4 (CheckDynamicFunction, model off, unmoved); answer 95a
+dynfn-params-close-early	script	"SyntaxError"	node 22	parameters that close the parameter list early are refused (the parameters are parsed as FormalParameters alone)	12-04b item 4; answer 95a
+dynfn-params-open-comment	script	"SyntaxError"	node 22	a comment opened in the parameters and closed in the body is refused	12-04b item 4; answer 95a
+dynfn-body-html-comment	script	4	node 22	an HTML-like comment in a dynamic function's body (Annex B.1.1, Script goal) is accepted	12-04b item 4; design-1-1c 8.1 e-annexb ('the compile's model adds no row to HTML-comment tokens'); answer 95a
+dynfn-generator-constructor	script	5	node 22	the GeneratorFunction constructor, the dynamic function's generator kind	12-04b item 4; answer 95a
+dynfn-strict-body-duplicate	script	"SyntaxError"	node 22	a strict body with a parameter bound twice is refused	12-04b item 4; answer 95a
+dynfn-default-parameter	script	2	node 22	a defaulted parameter in a dynamic function	12-04b item 4; answer 95a
+dynfn-global-scope	script	"undefined"	node 22	a dynamic function's scope is the global environment, not its caller's	12-04b item 4; answer 95a
+blockargs-function-before-after	script	"object|function"	node 22	in a non-arrow function: arguments is the arguments object before the block, the function after its declaration runs (B.3.2.1 evaluation, no var binding)	K14 (predeclared list section 7); design-2 6.1 and 2.3 (FastCompiler.cs:685, :770); answer 95a
+blockargs-function-copy-out-call	script	"copied"	node 22	the Annex B copy-out of a block function named arguments, called after the block	K14; design-2 6.1 (its copy-out); answer 95a
+blockargs-function-non-simple	script	"object|function"	node 22	the same in a non-arrow function whose parameters are not simple (a separate variable environment)	K14; design-2 2.3 (HasSimpleParameterList at :685, :770); answer 95a
+blockargs-arrow-non-simple-after	script	"function|fn"	node 22	in an arrow with non-simple parameters, read after the block: the declaration's evaluation has set arguments to the function	K14; design-2 6.1 ('in an arrow with non-simple parameters', 'its copy-out'); answer 95a
+blockargs-arrow-simple-after	script	"function|fn"	node 22	the same arrow with a simple parameter list, read after the block	K14; design-2 2.3 (:770's HasSimpleParameterList, the simple branch); answer 95a
+blockargs-parameter-named-arguments	script	"number"	node 22	no copy-out where a parameter is named arguments (B.3.2.1: F not in parameterNames)	K14; design-2 2.3 (ParameterNamesContain at :792, K14's copy-out); answer 95a
+blockargs-non-simple-parameter-named-arguments	script	"number"	node 22	the same with a defaulted parameter named arguments	K14; design-2 2.3 (:792 with a non-simple list); answer 95a
+blockargs-let-blocks-copy-out	script	"number"	node 22	no copy-out where a var arguments would conflict with a lexical declaration it hoists through	K14; B.3.2.1's early-error condition; answer 95a
+blockargs-method	script	"object|function"	node 22	in an object-literal method (sloppy): as in a function	K14; design-2 2.3 risk 1 (function kinds); answer 95a

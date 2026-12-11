@@ -2,10 +2,11 @@
 """check-step-v13.py: the comparison every v13 step ends with (spec-v13.md 2.1-2.7, 3). Run with python3 -I.
 
   check-step-v13.py check --step <label> --dir <step folder> [--ref <folder>|-] [--prev <folder>|-] [--prev-is-ref]
-        [--admit <admit-v13.tsv>] [--allow <allow file>|-] [--prev-rule strict|admitted-predicted|admitted|reference-only]
-        [--b1probe-rule strict|manifest] [--snippets-rule dev-and-d|dev-only] [--norm <TOKEN>=<abs path>]... [--classify-ref <dir>] [--classify-ref-k <dir>]
+        [--admit <admit-v13.tsv>] [--allow <allow file>|-] [--prev-rule admitted-and-predicted|strict|admitted|reference-only]
+        [--b1probe-rule manifest|strict] [--snippets-rule dev-and-d|dev-only] [--norm <TOKEN>=<abs path>]... [--classify-ref <dir>] [--classify-ref-k <dir>]
         [--classify-prev <dir>] [--classify-prev-k <dir>] [--rerun-keys-only [--overlay-base <dir>]
         [--expect-keys <check-stops.tsv>]] [--reference]
+        [--stepc-admit <list> --stepc-admit-key <key> --stepc-admit-commit <id> --stepc-admit-msg <glob:pattern> --commit-id <id>]
       Extracts this folder's rows into <dir>/rows.tsv (normalised: each --norm path replaced by its token), compares
       them with the reference folder's and the previous commit's rows.tsv (each first checked against its folder's
       hashes.txt), and writes <dir>/check-step.txt, <dir>/check-stops.tsv and <dir>/check-step.rc.
@@ -13,28 +14,60 @@
       or an unreadable comparison folder).
       --reference: reference mode (RB-4, spec 3): rows and counts, "REFERENCE <step> rows=<n> ..."; rc 0, but rc 10
         when a step-b or step-c test does not pass at the reference (REFSTOP lines; RB-4 stops to the owner, spec 3).
+        At step d it also reads probes-b1.txt (spec 2.6 item 3, the session's reading of 99a at the reference): each
+        B-1 probe MATCH an INFO line, each DIFF (or a probe row with no reading) a REFDIFF line, then one
+        "REFERENCE-B1PROBES d match=<m> diff=<n> noread=<k>" line, and a "FLAG ..." line when any DIFF or unread row is
+        found (brought to the session before RB-5; recorded, not a STOP: the reference is the basis of comparison).
       --rerun-keys-only: a 35c rerun folder of tests (c-35c, or b-35c at the reference): its trx rows are written to
         rerun-rows.tsv; with --overlay-base, rows.tsv is the base folder's rows.tsv with the rerun's rows overlaid (the
         whole population, which a label map's c -> c-35c hands the next commit); only the rerun's keys are compared;
         with --expect-keys, every key of that stops file must be answered by the rerun, else rc 20.
-      --snippets-rule (89a's "snippets", owner-reserved): dev-and-d (the strict default) reads the step-d snippet
+      --snippets-rule (89a's "snippets", answer 94a: dev-and-d, the value run-step passes) reads the step-d snippet
         outputs snippets/<name>.out.txt as rows d|snippet|<name> (answer: the SHA-256 of the normalised text) compared
         like any row; dev-only leaves every d|snippet row out of both comparisons.
-      --b1probe-rule (the B-1 probe question, owner-reserved): strict (default until answered) compares the d|b1probe rows like any row; manifest
-        leaves them out of both comparisons and reads probes-b1.txt instead, a DIFF against the manifest being a STOP.
+      --prev-rule (answer 98a: admitted-and-predicted, the value run-step passes): a move against the previous commit is
+        a NOTE only when the new answer is admitted against the reference (equal to it, or a NOTE) and the allow file
+        names the row with both answers (<step> TAB <key> TAB <prev answer> TAB <now answer> TAB <design reference>,
+        answers as rows.tsv writes them); anything else a STOP. strict: every such move a STOP; admitted: allowed
+        whenever admitted against the reference; reference-only: recorded, never a STOP. The CLI default is strict.
+      --b1probe-rule (answer 99a: manifest, the value run-step passes) leaves the d|b1probe rows out of both comparisons
+        and reads probes-b1.txt instead: a DIFF against the manifest is a STOP, a probe row with no MATCH/DIFF reading is
+        a STOP, and a move against the reference or the previous commit is an INFO line (recorded, not judged by the
+        list). strict (the CLI default) compares the d|b1probe rows like any row.
+      --stepc-admit (answer 93a): the dated one-row list (header "commit TAB step TAB key TAB reference answer TAB
+        answer TAB message TAB source", one data row: commit <--stepc-admit-commit>, step c, key <--stepc-admit-key>,
+        exact:['Passed'], exact:['Failed'], the message pattern <--stepc-admit-msg> exactly (config STEPC_ADMIT_MSG: a
+        glob: pattern of the SyntaxError's own text, spec 2.5 item 6), a source). At --commit-id equal to the row's
+        commit, that one test moving ['Passed'] -> ['Failed'] against the reference with its failure message matching
+        the pattern is a NOTE; at any other commit, or with any other answer or message, its move is a STOP that names
+        the list.
       --classify-ref/-prev take classify_c.py's run with the P codes (entries P and dump are read from it), and
         --classify-ref-k/-prev-k its run with the K codes (entry K is read from it). Against the reference, each
         classified part C move is also held to the list's rows (predeclared.md 3.1, 3.3, 3.5; 12-04b item 2), from the
         "partc-row" lines of the admission table.
   check-step-v13.py stepc-class --stops <check-stops.tsv> --timing-key <key>
       Prints none | timing-only | other (spec 2.5 items 1 and 4).
+  check-step-v13.py stepc-admit-check --stepc-admit <list> --stepc-admit-key <key> --stepc-admit-commit <id>
+        --stepc-admit-msg <glob:pattern>
+      Checks the dated one-row step-c list's form (answer 93a); STEPC-ADMIT OK, rc 0, or STEPC-ADMIT-REFUSED, rc 2.
+  check-step-v13.py allow-check --allow <allow file>
+      Checks an allow file's form (answer 98a; spec 2.2): five fields, a step label, a key of that step's kind, two
+      different answers, a design reference, each (step, key, previous answer) once. ALLOW OK, rc 0, or ALLOW-REFUSED, rc 2.
+  check-step-v13.py warnings --step <label> --dir <step folder> --ref <reference step folder>
+      Reading (o)'s warning stop, from commit 1 (answer 92a; spec 1.2 item 4): compares <dir>/build-warnings.txt with
+      the reference folder's (first checked against that folder's hashes.txt), each line keyed with its "(line,col)"
+      positions removed. A warning the reference does not have is a WARNSTOP line; one the reference has and this step
+      lacks an INFO line. Writes <dir>/warnings-check.txt; with a WARNSTOP it also appends the WARNSTOP lines and a new
+      last line "SUMMARY <step> stop=<n> note=0 rows=0 rc=10" to <dir>/check-step.txt and writes 10 to check-step.rc.
+      rc 0 (no new warning), 10 (a new warning), 2 (a file missing or the reference's not at its hashes).
   check-step-v13.py timing --dir <step folder> --project <name> --fqn <test fqn>
       Writes <dir>/timing.txt: the timing test's outcome, duration and, when it failed, the two times and the ratio
       parsed from its assertion message (DeclarationDenseSourceTests.cs L86-L89).
 
 Row keys (the step label's kind first): a|<entry>|<id>|<variant>; b|dump|<id>|<variant>, b|test|<project>|<test>;
 c|<project>|<test>; d|vec|<id>, d|probe|<id>, d|b1probe|<id>, d|snippet|<name>; e|<path>|<variant>. Answers: a "outcome|type|message";
-b dump "parse|parser-sha256|pass|pass-sha256"; tests the outcome list as Python writes it (['Passed']); d vectors
+b dump "parse|parser-sha256|pass|pass-sha256"; tests the outcome list as Python writes it (['Passed']), with the first
+non-passing result's message (normalised, at most 300 characters) beside it in column 3, never compared; d vectors
 "verdict|rendered", probes the answer; e the status only (spec 2.7): the failure message is kept beside it (column 3 of
 rows.tsv) and a message move with the status unchanged is an INFO line, never a NOTE or STOP. An e result marked
 "infrastructure" (run_test262.py's _infrastructure_failure_result) is a run failure (rc 20, the 35c path).
@@ -47,7 +80,9 @@ import fnmatch, glob, gzip, hashlib, json, os, re, sys, xml.etree.ElementTree as
 
 ACCEPTANCE_COLUMNS = ["id", "variant", "entry", "outcome", "type", "message"]
 DUMP_COLUMNS = ["id", "variant", "slot", "parse", "parser-sha256", "pass", "pass-sha256"]
-PREV_RULES = ("strict", "admitted-predicted", "admitted", "reference-only")
+PREV_RULES = ("strict", "admitted-and-predicted", "admitted", "reference-only")
+STEP_LABELS = ("a", "b", "c", "d", "e-eval-neg", "e-annexb-neg", "e-class-neg")
+STEPC_HEADER = ["commit", "step", "key", "reference answer", "answer", "message", "source"]
 TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 ABSENT = "<absent>"
 
@@ -180,11 +215,13 @@ def trx_rows(folder, prefix, norm):
     rows = {}
     for f in files:
         project = os.path.basename(f)[:-4]
-        acc = {}
-        for name, outcome, _, _ in read_trx(f):
+        acc, msgs = {}, {}
+        for name, outcome, _, msg in read_trx(f):
             acc.setdefault(name, []).append(outcome)
+            if outcome != "Passed" and name not in msgs:
+                msgs[name] = norm(msg).replace("\r", " ").replace("\n", " ")[:300]
         for name, outs in acc.items():
-            rows["%s|%s|%s" % (prefix, project, norm(name))] = (repr(outs), "")
+            rows["%s|%s|%s" % (prefix, project, norm(name))] = (repr(outs), msgs.get(name, ""))
     return rows
 
 
@@ -493,17 +530,87 @@ def admitted(admit, kind, key, ref, now):
 
 
 def load_allow(path):
+    """The commit's allow file (answer 98a; spec 2.2), its form checked: <step label> TAB <key of that step's kind> TAB
+    <previous answer> TAB <now answer> TAB <design reference>, the answers as rows.tsv writes them and different, each
+    (step, key, previous answer) once. Any other form is refused (Usage, rc 2): a file the check cannot read exactly
+    must not admit anything."""
     out = {}
     if not path or path == "-":
         return out
+    seen = {}
     for n, line in enumerate(open(path, encoding="utf-8"), start=1):
         if not line.strip() or line.startswith("#"):
             continue
         f = line.rstrip("\n").split("\t")
         if len(f) != 5:
             raise Usage("%s:%d: %d fields, 5 expected (step, key, prev, now, design reference)" % (path, n, len(f)))
-        out[(f[0], f[1], f[2], f[3])] = "%s:%d" % (path, n)
+        st, key, pa, na, ref = f
+        if st not in STEP_LABELS:
+            raise Usage("%s:%d: step %r is not one of %s" % (path, n, st, " ".join(STEP_LABELS)))
+        if not key.startswith(kind_of(st) + "|"):
+            raise Usage("%s:%d: key %r is not a step-%s key" % (path, n, key[:80], kind_of(st)))
+        if pa == na:
+            raise Usage("%s:%d: the previous and the new answer are equal" % (path, n))
+        if not ref.strip():
+            raise Usage("%s:%d: no design reference" % (path, n))
+        if (st, key, pa) in seen:
+            raise Usage("%s:%d: step %s key %s from %s is already at line %d" % (path, n, st, key[:80], pa[:40], seen[(st, key, pa)]))
+        seen[(st, key, pa)] = n
+        out[(st, key, pa, na)] = "%s:%d" % (path, n)
     return out
+
+
+def read_stepc_list(path, key, commit, msg):
+    """Answer 93a's dated one-row list (spec 2.5 item 6), its form checked exactly; any other form is refused (Usage)."""
+    rows, header = [], None
+    for n, line in enumerate(open(path, encoding="utf-8"), start=1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if header is None:
+            if f != STEPC_HEADER:
+                raise Usage("%s:%d: the header is not %s" % (path, n, "<TAB>".join(STEPC_HEADER)))
+            header = f
+            continue
+        rows.append((n, f))
+    if header is None or len(rows) != 1:
+        raise Usage("%s: %d data rows; answer 93a's list has exactly one" % (path, len(rows)))
+    n, f = rows[0]
+    if len(f) != 7:
+        raise Usage("%s:%d: %d fields, 7 expected" % (path, n, len(f)))
+    c, st, k, rp, np_, mp, src = f
+    bad = []
+    if c != commit:
+        bad.append("commit %r is not %r" % (c, commit))
+    if st != "c":
+        bad.append("step %r is not c" % st)
+    if k != key:
+        bad.append("key %r is not the configured %r" % (k, key))
+    if rp != "exact:['Passed']":
+        bad.append("reference answer %r is not exact:['Passed']" % rp)
+    if np_ != "exact:['Failed']":
+        bad.append("answer %r is not exact:['Failed']" % np_)
+    if not (msg.startswith("glob:") and msg[5:].strip("*?") != ""):
+        bad.append("the configured message pattern %r is not a glob: pattern with text" % msg)
+    elif mp != msg:
+        bad.append("message %r is not the configured %r (STEPC_ADMIT_MSG: the SyntaxError's own text, spec 2.5 item 6)" % (mp, msg))
+    if not src.strip():
+        bad.append("no source")
+    if bad:
+        raise Usage("%s:%d: %s" % (path, n, "; ".join(bad)))
+    return {"commit": c, "key": k, "msg": mp[5:], "where": "%s:%d" % (os.path.basename(path), n), "source": src}
+
+
+def stepc_reading(sc, cid, ref, now):
+    """None when answer 93a admits the move, else the reason it does not."""
+    if cid != sc["commit"]:
+        return "answer 93a's step-c admission (%s) is commit %s's alone; at commit %s this test's failure stops" % (sc["where"], sc["commit"], cid)
+    if ref[0] != "['Passed']" or now[0] != "['Failed']":
+        return "answer 93a (%s) admits only ['Passed'] -> ['Failed']" % sc["where"]
+    if not fnmatch.fnmatchcase(now[1], sc["msg"]):
+        return "answer 93a (%s) admits only a failure whose message matches %s; message=%s" % (sc["where"], sc["msg"], now[1][:200])
+    return None
 
 
 # --- the comparison -------------------------------------------------------------------------------------------------
@@ -512,6 +619,11 @@ def cmd_check(o):
     kind = kind_of(step)
     norm = Norm(o["norm"])
     prev_rule = o.get("--prev-rule", "strict")
+    stepc, cid = None, o.get("--commit-id", "-")
+    if o.get("--stepc-admit"):
+        if kind != "c":
+            raise Usage("--stepc-admit is read at step c only")
+        stepc = read_stepc_list(o["--stepc-admit"], o["--stepc-admit-key"], o["--stepc-admit-commit"], o["--stepc-admit-msg"])
     if prev_rule not in PREV_RULES:
         raise Usage("prev rule %s" % prev_rule)
     b1rule = o.get("--b1probe-rule", "strict")
@@ -559,6 +671,8 @@ def cmd_check(o):
     allow_path = o.get("--allow", "-")
     head.append("# admit=%s %s" % (admit_path, sha256(admit_path) if admit_path != "-" else "-"))
     head.append("# allow=%s %s" % (allow_path, sha256(allow_path) if allow_path != "-" else "-"))
+    if stepc:
+        head.append("# stepc-admit=%s %s commit=%s; this commit %s" % (o["--stepc-admit"], sha256(o["--stepc-admit"]), stepc["commit"], cid))
 
     if "--reference" in o:
         extra = ""
@@ -576,6 +690,28 @@ def cmd_check(o):
                     lines.append("REFSTOP %s %s now=%s (does not pass at the reference; part D / step c expect every test to pass)" % (step, k, now_e[k][0]))
             if rerun:
                 lines.append("REFERENCE-35C %s rerun keys=%d still not passing=%d" % (step, len(only), len(refstops)))
+        if kind == "d" and not rerun:  # spec 2.6 item 3: the B-1 probes read at the reference, recorded (99a, session's reading)
+            pb = os.path.join(folder, "probes-b1.txt")
+            readings, nm, nd = {}, 0, 0
+            if os.path.isfile(pb):
+                for line in open(pb, encoding="utf-8"):
+                    f = line.rstrip("\n").split("\t")
+                    if len(f) == 4 and f[3] in ("MATCH", "DIFF"):
+                        readings[f[0]] = f[3]
+                        if f[3] == "MATCH":
+                            nm += 1
+                            lines.append("INFO %s d|b1probe|%s MATCH (read %s, manifest %s)" % (step, f[0], esc(f[1]), esc(f[2])))
+                        else:
+                            nd += 1
+                            lines.append("REFDIFF %s d|b1probe|%s now=%s expected=%s (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3)" % (
+                                step, f[0], esc(f[1]), esc(f[2])))
+            unread = sorted(k for k in now_e if k.startswith("d|b1probe|") and k[len("d|b1probe|"):] not in readings)
+            for k in unread:
+                lines.append("REFDIFF %s %s now=%s (a B-1 probe row with no MATCH/DIFF reading at the reference: recorded, not a STOP)" % (step, k, now_e[k][0]))
+            lines.append("REFERENCE-B1PROBES %s match=%d diff=%d noread=%d" % (step, nm, nd, len(unread)))
+            if nd or unread:
+                lines.append("FLAG %s B-1 probes: %d DIFF and %d unread at the reference; brought to the session before RB-5 "
+                             "(each would stop a commit's step d under 99a unless that commit moves it to its manifest answer)" % (step, nd, len(unread)))
         rc = 10 if refstops else 0
         lines.insert(0, "REFERENCE %s rows=%d%s" % (step, len(now_e), extra))
         lines.append("SUMMARY %s stop=%d note=0 rows=%d rc=%d" % (step, len(refstops), len(now_e), rc))
@@ -583,6 +719,7 @@ def cmd_check(o):
 
     admit = load_admit(admit_path)
     allow = load_allow(allow_path)
+    allow_used = set()
     ref = load_rows(o["--ref"]) if o.get("--ref", "-") != "-" else None
     prev = load_rows(o["--prev"]) if o.get("--prev", "-") != "-" and "--prev-is-ref" not in o else None
     if ref is None:
@@ -607,11 +744,16 @@ def cmd_check(o):
         k6 = " (K6: conditional Q-155-8)" if "FreeNameScanTests" in k else ""
         if a[0] != b[0]:
             src = admitted(admit, kind, k, a[0], b[0])
+            why = stepc_reading(stepc, cid, a, b) if (stepc and not src and k == stepc["key"]) else "-"
             if src:
                 lines.append("NOTE %s %s ref=%s now=%s (%s)" % (step, k, a[0], b[0], src)); notes += 1
                 ref_ok[k] = True
+            elif why is None:
+                lines.append("NOTE %s %s ref=%s now=%s (%s: %s; answer 93a: commit %s's step c only; message=%s)" % (
+                    step, k, a[0], b[0], stepc["where"], stepc["source"], stepc["commit"], b[1][:200])); notes += 1
+                ref_ok[k] = True
             else:
-                stop("STOP %s %s ref=%s now=%s (not in the list)%s" % (step, k, a[0], b[0], k6), k, "ref", a[0], b[0])
+                stop("STOP %s %s ref=%s now=%s (not in the list%s)%s" % (step, k, a[0], b[0], "" if why == "-" else "; " + why, k6), k, "ref", a[0], b[0])
                 ref_ok[k] = False
         else:
             ref_ok[k] = True
@@ -619,16 +761,31 @@ def cmd_check(o):
                 lines.append("INFO %s %s status %s unchanged, failure message moved: ref-message=%s now-message=%s" % (step, k, b[0], a[1], b[1]))
     if kind == "d":
         pb = os.path.join(folder, "probes-b1.txt")
+        readings = {}
         if os.path.isfile(pb):
             for line in open(pb, encoding="utf-8"):
                 f = line.rstrip("\n").split("\t")
                 if len(f) == 4 and f[3] in ("MATCH", "DIFF"):
                     k = "d|b1probe|%s" % f[0]
+                    readings[f[0]] = f[3]
                     if f[3] == "DIFF" and b1rule == "manifest":
                         stop("STOP %s %s now=%s expected=%s (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)" % (step, k, esc(f[1]), esc(f[2])),
                              k, "manifest", f[2], f[1])
                     else:
                         lines.append("INFO %s %s %s (read %s, manifest %s)" % (step, k, f[3], esc(f[1]), esc(f[2])))
+        if b1rule == "manifest":  # answer 99a: every B-1 probe read against its manifest; a move that matches is recorded
+            for k in sorted(x for x in now_e if x.startswith("d|b1probe|")):
+                if k[len("d|b1probe|"):] not in readings:
+                    stop("STOP %s %s now=%s (a B-1 probe with no MATCH/DIFF reading in probes-b1.txt; B1PROBE_RULE manifest)" % (step, k, now_e[k][0]),
+                         k, "manifest", "-", now_e[k][0])
+            for side, other in (("ref", ref), ("prev", prev)):
+                if other is None:
+                    continue
+                for k in sorted(x for x in set(now_e) | set(other) if x.startswith("d|b1probe|")):
+                    x0, y0 = other.get(k, (ABSENT, ""))[0], now_e.get(k, (ABSENT, ""))[0]
+                    if x0 != y0:
+                        lines.append("INFO %s %s %s=%s now=%s (a B-1 probe move, manifest reading %s: recorded, not judged by the list; answer 99a, carry-forward 25)" % (
+                            step, k, side, x0, y0, readings.get(k[len("d|b1probe|"):], "none")))
     if kind == "b":
         for k in sorted(now_e):
             if k.startswith("b|test|") and now_e[k][0] != "['Passed']":
@@ -668,7 +825,7 @@ def cmd_check(o):
                         ref_ok[key] = False
                 else:
                     counter = [0]
-                    prev_judge(step, key, base_v, after_v, prev_rule, ref_ok.get(key, True), allow, lines, stop, counter)
+                    prev_judge(step, key, base_v, after_v, prev_rule, ref_ok.get(key, True), allow, lines, stop, counter, allow_used)
                     notes += counter[0]
 
     if "--prev-is-ref" in o:
@@ -684,14 +841,18 @@ def cmd_check(o):
             b = now_e.get(k, (ABSENT, ""))
             if a[0] != b[0]:
                 c = [0]
-                prev_judge(step, k, a[0], b[0], prev_rule, ref_ok.get(k, a[0] == b[0]), allow, lines, stop, c)
+                prev_judge(step, k, a[0], b[0], prev_rule, ref_ok.get(k, a[0] == b[0]), allow, lines, stop, c, allow_used)
                 notes += c[0]
+    if not rerun:  # an allow row of this step that no move used (recorded only)
+        for (st, key, pa, na), where in sorted(allow.items(), key=lambda kv: kv[1]):
+            if st == step.split("-35c")[0] and where not in allow_used:
+                lines.append("INFO %s allow row %s not used at this step (%s %s -> %s)" % (step, where, key, pa, na))
     rc = 10 if stops else 0
     lines.append("SUMMARY %s stop=%d note=%d rows=%d rc=%d" % (step, len(stops), notes, len(now_e), rc))
     return finish(folder, head, lines, stoprows, rc)
 
 
-def prev_judge(step, key, a, b, rule, ref_ok, allow, lines, stop, counter):
+def prev_judge(step, key, a, b, rule, ref_ok, allow, lines, stop, counter, used=None):
     if rule == "reference-only":
         lines.append("NOTE %s %s prev=%s now=%s (against the previous commit, recorded: PREV_RULE reference-only)" % (step, key, a, b))
         counter[0] += 1
@@ -700,13 +861,16 @@ def prev_judge(step, key, a, b, rule, ref_ok, allow, lines, stop, counter):
         lines.append("NOTE %s %s prev=%s now=%s (against the previous commit, allowed (admitted against the reference))" % (step, key, a, b))
         counter[0] += 1
         return
-    if rule == "admitted-predicted" and ref_ok:
+    if rule == "admitted-and-predicted" and ref_ok:
         where = allow.get((step, key, a, b)) or allow.get((step.split("-35c")[0], key, a, b))
         if where:
+            if used is not None:
+                used.add(where)
             lines.append("NOTE %s %s prev=%s now=%s (against the previous commit, allowed (%s))" % (step, key, a, b, where))
             counter[0] += 1
             return
-    stop("STOP %s %s prev=%s now=%s (against the previous commit, not allowed; PREV_RULE %s)" % (step, key, a, b, rule), key, "prev", a, b)
+    why = "" if rule != "admitted-and-predicted" else ("; the new answer is not admitted against the reference" if not ref_ok else "; no allow-file row names it with both answers")
+    stop("STOP %s %s prev=%s now=%s (against the previous commit, not allowed; PREV_RULE %s%s)" % (step, key, a, b, rule, why), key, "prev", a, b)
 
 
 def finish(folder, head, lines, stoprows, rc):
@@ -731,6 +895,71 @@ def cmd_stepc_class(o):
     else:
         print("other")
     return 0
+
+
+def cmd_stepc_admit_check(o):
+    try:
+        sc = read_stepc_list(o["--stepc-admit"], o["--stepc-admit-key"], o["--stepc-admit-commit"], o["--stepc-admit-msg"])
+    except (Usage, OSError, KeyError) as e:
+        print("STEPC-ADMIT-REFUSED %s" % e)
+        return 2
+    print("STEPC-ADMIT OK %s %s commit=%s key=%s message=%s" % (o["--stepc-admit"], sha256(o["--stepc-admit"]), sc["commit"], sc["key"], sc["msg"]))
+    return 0
+
+
+def cmd_allow_check(o):
+    try:
+        rows = load_allow(o["--allow"])
+    except (Usage, OSError) as e:
+        print("ALLOW-REFUSED %s" % e)
+        return 2
+    print("ALLOW OK %s rows=%d sha256=%s" % (o["--allow"], len(rows), sha256(o["--allow"])))
+    return 0
+
+
+WARN_POS = re.compile(r"\(\d+(?:,\d+){1,3}\)")
+
+
+def warning_keys(path):
+    """build-warnings.txt's lines, each keyed with its (line,col) positions removed (a moved line is the same warning)."""
+    keys = {}
+    for line in open(path, encoding="utf-8", errors="replace"):
+        line = line.rstrip("\n").strip()
+        if line:
+            keys.setdefault(WARN_POS.sub("", line), line)
+    return keys
+
+
+def cmd_warnings(o):
+    step, folder, ref = o["--step"], o["--dir"], o["--ref"]
+    now_p, ref_p = os.path.join(folder, "build-warnings.txt"), os.path.join(ref, "build-warnings.txt")
+    hp = os.path.join(ref, "hashes.txt")
+    if not os.path.isfile(now_p) or not os.path.isfile(ref_p) or not os.path.isfile(hp):
+        raise Usage("warnings: %s or %s (with its hashes.txt) missing" % (now_p, ref_p))
+    want = None
+    for line in open(hp, encoding="utf-8"):
+        s, _, p = line.rstrip("\n").partition("  ")
+        if p in ("./build-warnings.txt", "build-warnings.txt"):
+            want = s
+    if want is None or want != sha256(ref_p):
+        raise Usage("%s is not at the sum its hashes.txt lists" % ref_p)
+    now, base = warning_keys(now_p), warning_keys(ref_p)
+    new = sorted(k for k in now if k not in base)
+    gone = sorted(k for k in base if k not in now)
+    out = ["# warnings %s: %s against %s (%s); answer 92a: reading (o)'s warning stop from commit 1" % (step, now_p, ref_p, want)]
+    out += ["WARNSTOP %s %s (a build warning the reference does not have; reading (o), answer 92a)" % (step, now[k]) for k in new]
+    out += ["INFO %s warning at the reference, not here: %s" % (step, base[k]) for k in gone]
+    out.append("WARNINGS %s now=%d ref=%d new=%d gone=%d rc=%d" % (step, len(now), len(base), len(new), len(gone), 10 if new else 0))
+    with open(os.path.join(folder, "warnings-check.txt"), "w", encoding="utf-8", newline="\n") as w:
+        w.write("\n".join(out) + "\n")
+    if new:
+        with open(os.path.join(folder, "check-step.txt"), "a", encoding="utf-8", newline="\n") as w:
+            w.write("".join(l + "\n" for l in out if l.startswith("WARNSTOP ")))
+            w.write("SUMMARY %s stop=%d note=0 rows=0 rc=10\n" % (step, len(new)))
+        with open(os.path.join(folder, "check-step.rc"), "w") as w:
+            w.write("10\n")
+    print(out[-1])
+    return 10 if new else 0
 
 
 def cmd_timing(o):
@@ -759,7 +988,7 @@ def parse(argv):
     flags = {"--prev-is-ref", "--rerun-keys-only", "--reference"}
     known = {"--step", "--dir", "--ref", "--prev", "--admit", "--allow", "--prev-rule", "--b1probe-rule", "--snippets-rule", "--classify-ref",
              "--classify-ref-k", "--classify-prev", "--classify-prev-k", "--overlay-base", "--expect-keys", "--stops",
-             "--timing-key", "--project", "--fqn"}
+             "--timing-key", "--project", "--fqn", "--stepc-admit", "--stepc-admit-key", "--stepc-admit-commit", "--stepc-admit-msg", "--commit-id"}
     while i < len(argv):
         a = argv[i]
         if a in flags:
@@ -781,14 +1010,20 @@ def main():
     try:
         o = parse(sys.argv[2:])
         cmd = sys.argv[1]
-        if cmd in ("check", "timing"):  # both write into --dir
+        if cmd in ("check", "timing", "warnings"):  # each writes into --dir
             confine(o["--dir"], "--dir")
         if cmd == "check":
             return cmd_check(o)
         if cmd == "stepc-class":
             return cmd_stepc_class(o)
+        if cmd == "stepc-admit-check":
+            return cmd_stepc_admit_check(o)
+        if cmd == "allow-check":
+            return cmd_allow_check(o)
         if cmd == "timing":
             return cmd_timing(o)
+        if cmd == "warnings":
+            return cmd_warnings(o)
         raise Usage("unknown command " + cmd)
     except (Usage, KeyError, IndexError) as e:
         print("check-step-v13.py: %s" % e, file=sys.stderr)

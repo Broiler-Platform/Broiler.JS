@@ -1,0 +1,74 @@
+# SJL-15.5 B-1 redo: expected rows of the snippets for commits 1 and 2 (answer 94a), written 2026-12-11 at
+# stage RB-1b before any run; values are node 22's (work/oracle-b1.js). Form: id, kind, expected value, snippet.
+# RB-1b's fixer dropped fk-closure-in-default (FF4's shape: Broiler.JS answers otherwise until commit 3).
+ba-function	DECISIVE	object|function	s12-blockargs
+ba-function-non-simple	EXPECT	object|function	s12-blockargs
+ba-function-call-after	EXPECT	copied	s12-blockargs
+ba-arrow-non-simple-after	EXPECT	function|fn	s12-blockargs
+ba-arrow-simple-after	EXPECT	function|fn	s12-blockargs
+ba-parameter-named-arguments	DECISIVE	number	s12-blockargs
+ba-default-parameter-named-arguments	EXPECT	number	s12-blockargs
+ba-let-blocks-copy-out	EXPECT	number	s12-blockargs
+ba-method	EXPECT	object|function	s12-blockargs
+ba-generator	EXPECT	object|function	s12-blockargs
+es-script-let-outside-function	EXPECT	undefined	s12-eval-scopes
+es-function-block-let	EXPECT	THROWS SyntaxError	s12-eval-scopes
+es-function-no-conflict	EXPECT	2	s12-eval-scopes
+es-catch-simple	EXPECT	3	s12-eval-scopes
+es-parameter-against-var	EXPECT	4	s12-eval-scopes
+es-method-super-property	EXPECT	ok	s12-eval-scopes
+es-function-super-property	EXPECT	THROWS SyntaxError	s12-eval-scopes
+es-field-arguments	EXPECT	THROWS SyntaxError	s12-eval-scopes
+es-field-new-target	EXPECT	ok	s12-eval-scopes
+es-derived-constructor-super-call	EXPECT	ok	s12-eval-scopes
+es-base-constructor-super-call	EXPECT	THROWS SyntaxError	s12-eval-scopes
+es-private-name-visible	EXPECT	1	s12-eval-scopes
+es-private-name-undeclared	EXPECT	THROWS SyntaxError	s12-eval-scopes
+es-private-name-nested	EXPECT	3	s12-eval-scopes
+fk-declaration-simple	DECISIVE	9,number	s12-function-kinds
+fk-declaration-non-simple	DECISIVE	1,number	s12-function-kinds
+fk-expression-named-simple	EXPECT	9,number	s12-function-kinds
+fk-expression-destructured	EXPECT	1,number	s12-function-kinds
+fk-arrow-simple	EXPECT	1,number	s12-function-kinds
+fk-arrow-non-simple	DECISIVE	1,number	s12-function-kinds
+fk-object-method-simple	DECISIVE	9,number	s12-function-kinds
+fk-object-method-rest	DECISIVE	1,number	s12-function-kinds
+fk-object-computed-method	EXPECT	9	s12-function-kinds
+fk-object-getter	EXPECT	object,0	s12-function-kinds
+fk-object-setter-simple	EXPECT	9	s12-function-kinds
+fk-object-setter-destructured	EXPECT	1	s12-function-kinds
+fk-object-generator-method	EXPECT	1	s12-function-kinds
+fk-object-async-method	DIAG	9	s12-function-kinds
+fk-generator-declaration	EXPECT	9	s12-function-kinds
+fk-generator-expression-default	EXPECT	1	s12-function-kinds
+fk-async-declaration	DIAG	1	s12-function-kinds
+fk-async-arrow	DIAG	1,number	s12-function-kinds
+fk-class-constructor	EXPECT	1	s12-function-kinds
+fk-derived-constructor	EXPECT	1	s12-function-kinds
+fk-class-method	DECISIVE	1,number	s12-function-kinds
+fk-class-static-method	EXPECT	1,2,3	s12-function-kinds
+fk-class-accessors	EXPECT	0,4	s12-function-kinds
+fk-class-generator-method	EXPECT	1	s12-function-kinds
+fk-class-field-arrow	EXPECT	3	s12-function-kinds
+fk-default-constructor-with-field	DIAG	1,2	s12-function-kinds
+fk-nested-same-shape	EXPECT	9,1	s12-function-kinds
+key-plain	DECISIVE	local	s12-offset-key
+key-paren	DECISIVE	local	s12-offset-key
+key-paren-twice	DECISIVE	local	s12-offset-key
+key-two-on-one-line	EXPECT	3	s12-offset-key
+key-in-eval-code	DECISIVE	outerinner	s12-offset-key
+key-in-eval-code-paren	DECISIVE	innerouter	s12-offset-key
+key-template-source	DECISIVE	6	s12-offset-key
+key-in-arrow	EXPECT	arrow	s12-offset-key
+key-in-method	EXPECT	method	s12-offset-key
+key-in-field	EXPECT	field	s12-offset-key
+key-in-static-block	DIAG	static	s12-offset-key
+key-in-computed-key	EXPECT	key	s12-offset-key
+key-in-default-parameter	EXPECT	7	s12-offset-key
+key-in-catch	EXPECT	caught	s12-offset-key
+key-in-strict-function	EXPECT	strict	s12-offset-key
+key-in-generator	EXPECT	gen	s12-offset-key
+key-comma-is-indirect	EXPECT	undefined	s12-offset-key
+key-member-is-indirect	EXPECT	undefined	s12-offset-key
+key-optional-is-indirect	DIAG	undefined	s12-offset-key
+key-in-heritage	DIAG	heritage	s12-offset-key

@@ -2,7 +2,8 @@
 # lib-v13.sh: shared functions of the v13 scripts (spec 6.2-6.4, 4.4 live(), 4.6). Sourced by the other scripts, or run
 # directly for one function:  bash lib-v13.sh v13c <abs path> | hc <abs path> | dep <event UTC> <what> <why> <alt>
 #                              | cont-record | cont-check | live [<root pid>] | utc | listed-by <abs path> <UTC>
-#                              | confine <abs path> <what>
+#                              | confine <abs path> <what> | freeze_at <repo> <commit40> [<id>]
+#                              | docs_hops <repo> <from40> <to40> <commit id>
 # V13CHECK: a v13-list file checked against the v13 list (reading (iii)); HASHCHECK: any other file checked against the
 # cont list; hc() refuses a v13-list path (the "hc() fix"); dep() refuses a backdated DEPARTURE (spec 6.4).
 set -euo pipefail
@@ -180,6 +181,68 @@ stepc_decide() { # stepc_decide <class: timing-only|other> <c-35c check rc> <com
   else echo stop-other; fi
 }
 
+# --- the freeze re-read (spec 1.2 item 5; 5.8, answer 97a) -----------------------------------------------------------
+freeze_at() { # freeze_at <repo> <commit40> [<commit id>|-]: the frozen blobs and the Frontend freeze at the commit; rc 0/1
+  # The 12-08 file (FROZEN_ABSENT_AT_REF) may be absent only at REF_BASE, and, under MERGE_RULE=after-commit-2 on a
+  # branch based at REF_BASE, at a commit before the merge: one that contains REF_BASE, does not contain MERGE_MAIN, and
+  # whose id is one of MERGE_BEFORE_IDS (or "-": a development object, read by ancestry alone). At the merge and after
+  # it the file is required at its blob, like the other four.
+  local repo=$1 c=$2 id=${3:--} e p b got rc=0 before=0 x
+  if [ "$MERGE_RULE" = after-commit-2 ] && [ -n "${WORK_BASE:-}" ] && [ "$WORK_BASE" = "$REF_BASE" ] \
+     && git -C "$repo" merge-base --is-ancestor "$REF_BASE" "$c" 2>/dev/null \
+     && ! git -C "$repo" merge-base --is-ancestor "$MERGE_MAIN" "$c" 2>/dev/null; then
+    if [ "$id" = - ]; then before=1; else for x in $MERGE_BEFORE_IDS; do [ "$id" != "$x" ] || before=1; done; fi
+  fi
+  for e in "${FROZEN[@]}"; do
+    p=${e%%:*}; b=${e##*:}
+    got=$(git -C "$repo" rev-parse -q --verify "$c:$p" 2>/dev/null || echo absent)
+    if [ "$got" = "$b" ]; then echo "frozen OK $p $b"
+    elif [ "$got" = absent ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ] && [ "$c" = "$REF_BASE" ]; then echo "frozen absent-at-reference $p (filed after $REF_BASE)"
+    elif [ "$got" = absent ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ] && [ "$before" = 1 ]; then
+      echo "frozen absent-before-the-merge $p (commit $id contains $REF_BASE, not $MERGE_MAIN; answer 97a)"
+    else echo "frozen FAIL $p want $b found $got (commit $id)"; rc=1; fi
+  done
+  if git -C "$repo" diff --quiet "$FREEZE_BASE" "$c" -- "$FREEZE_PATHSPEC"; then echo "frontend freeze OK (git diff --quiet $FREEZE_BASE $c -- $FREEZE_PATHSPEC)"
+  else echo "frontend freeze FAIL"; rc=1; fi
+  return $rc
+}
+
+# --- docs-only commits between a step's commit and its previous gated commit (spec 1.2 item 8; 5.8, answer 97a) --------
+docs_hops() { # docs_hops <repo> <from40> <to40> <commit id>: walks first parents from <from> (the commit's parent) to <to>
+  # (the previous gated commit, its folder's commit-id.txt). Hops are allowed only for a step of a commit whose id is in
+  # DOCS_HOP_IDS (87a: the merge and R1 before 3a, R2 before 3b); every commit passed must change nothing outside docs/
+  # against its first parent and none of STEP_INPUT_PATHS (what a step reads from its tree under docs/); a two-parent one
+  # must be the recorded merge (MERGE_RULE=after-commit-2, second parent MERGE_MAIN, $MERGE_DIR/$MERGE_ID_FILE at
+  # HASHCHECK OK naming it); at most DOCS_HOPS_MAX. Prints one "hop" line each; rc 0, 1 (refused), 2 (merge-id.txt not at
+  # its listed sum: a hash refusal, run-step's 91).
+  local repo=$1 c=$2 to=$3 id=${4:--} n=0 np p1 mf x ok=0 ip
+  if [ "$c" != "$to" ]; then
+    for x in $DOCS_HOP_IDS; do [ "$id" != "$x" ] || ok=1; done
+    [ "$ok" = 1 ] || { echo "docs-hops FAIL: commit $id may not stand over docs-only commits (only $DOCS_HOP_IDS: the merge and R1 before 3a, R2 before 3b; 87a, 97a)"; return 1; }
+  fi
+  while [ "$c" != "$to" ]; do
+    n=$((n + 1))
+    [ "$n" -le "$DOCS_HOPS_MAX" ] || { echo "docs-hops FAIL: $to not reached within $DOCS_HOPS_MAX first-parent steps"; return 1; }
+    p1=$(git -C "$repo" rev-parse -q --verify "$c^1" 2>/dev/null) || { echo "docs-hops FAIL: $c has no parent ($to not reached)"; return 1; }
+    np=$(git -C "$repo" rev-list --parents -n1 "$c" | wc -w)
+    git -C "$repo" diff --quiet "$p1" "$c" -- . ":(exclude)${MERGE_PREFIX%/}" || { echo "docs-hops FAIL: $c changes paths outside $MERGE_PREFIX against its first parent"; return 1; }
+    for ip in $STEP_INPUT_PATHS; do
+      git -C "$repo" diff --quiet "$p1" "$c" -- "$ip" || { echo "docs-hops FAIL: $c changes $ip, a step input, against its first parent"; return 1; }
+    done
+    if [ "$np" = 3 ]; then
+      [ "$MERGE_RULE" = after-commit-2 ] || { echo "docs-hops FAIL: $c is a merge, MERGE_RULE=$MERGE_RULE"; return 1; }
+      [ "$(git -C "$repo" rev-parse "$c^2")" = "$MERGE_MAIN" ] || { echo "docs-hops FAIL: merge $c's second parent is not $MERGE_MAIN"; return 1; }
+      mf=$MERGE_DIR/$MERGE_ID_FILE
+      hc "$mf" 2> /dev/null || { echo "docs-hops FAIL: $mf: HASHCHECK FAIL (the session lists it after the merge)"; return 2; }
+      [ "$(awk -F'\t' '$1=="merge"{print $2}' "$mf")" = "$c" ] || { echo "docs-hops FAIL: $mf does not name $c"; return 1; }
+      echo "hop $c merge (parents $p1 $MERGE_MAIN; $mf; docs only)"
+    elif [ "$np" = 2 ]; then echo "hop $c docs-only (parent $p1)"
+    else echo "docs-hops FAIL: $c has $((np - 1)) parents"; return 1; fi
+    c=$p1
+  done
+  return 0
+}
+
 # --- archsize (spec 4.8)---------------------------------------------------------------------------------------------
 archsize_line() { # archsize_line <repo> <commit40>: "<MiB> <files> <bytes>"
   local bytes files
@@ -191,10 +254,10 @@ archsize_line() { # archsize_line <repo> <commit40>: "<MiB> <files> <bytes>"
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   fn=${1:-}; shift || true
   case "$fn" in
-    v13c|hc|dep|cont_record|cont_check|live|utc|confine) "$fn" "$@" ;;
+    v13c|hc|dep|cont_record|cont_check|live|utc|confine|freeze_at|docs_hops) "$fn" "$@" ;;
     cont-record) cont_record ;;
     cont-check) cont_check ;;
     listed-by) listed_by "$@" ;;
-    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine ..." >&2; exit 2 ;;
+    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops ..." >&2; exit 2 ;;
   esac
 fi

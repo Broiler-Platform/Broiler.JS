@@ -1,0 +1,6 @@
+id	expected
+rs2-arrow-block-arguments-enclosing	"function|object"
+rs2-arrow-block-arguments-program	"function|undefined"
+rs2-arrow-eval-shadowed-var	"2:1"
+rs2-arrow-eval-closure	"3:undefined"
+rs2-for-let-direct-eval	"0,1,2"

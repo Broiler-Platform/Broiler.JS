@@ -13,7 +13,11 @@
   branch routes without choosing, and section 6 drafts two proposals, now asked as Q-155-52 and Q-155-54 in the
   questions writer's one set (`s155/questions-48/QUESTIONS.md`; pre-edit copy `rb2a/work/pre-q/design-2.md`). Commit 2 sits
   over the redo's commit 1a (or the last commit of 1 to 1c that the owner's answers to Q-155-49 and Q-155-50 leave
-  made).
+  made). **Updated by stage RB-1b on 2026-12-11** to the owner's answers 92a to 99a (pre-edit copy
+  `rb2a/work/pre-rb1b/design-2.md`; quoted in `design-1-1c.md` section 1): commit 2 sits over commit 1a (92a, 93a);
+  route (A) is taken (97a, section 3.0); commit 2's allow-file rows are section 4.1 (98a); step d reads the new B-1
+  probes against their manifest (99a) and the snippets as rows (94a); K14's and the dynamic functions' probes are
+  written (95a, section 6.1).
 
 ## 1. What binds commit 2
 
@@ -275,7 +279,13 @@ quoting the old line (50a).
 
 ## 3. The merge and R1
 
-### 3.0 The branch's base and the merge: two routes, not chosen here
+### 3.0 The branch's base and the merge: route (A), by answer 97a
+
+**Answered 2026-12-11 by 97a, "Base 783e5759, merge after 2"** (Q-155-54's first option): the redo's branch starts at
+`783e5759`; `main` (docs only) is merged after commit 2, R1 on top; v13 first gains, reviewed and self-tested, a
+merge procedure and the 2026-12-08 frozen file's absence before the merge (`WORK_BASE_RULE=ref-783e5759`,
+`MERGE_RULE=after-commit-2` in v13's `config-v13.sh`, RB-1b). Route (B) is not taken. The two routes are kept below as
+the reconciliation fixer described them.
 
 **Revised by the RB-1/RB-2a reconciliation fixer on 2026-12-11.** This design's first text chose route (A) below as a
 session point; RB-1's scripts v13 are written for route (B) (`s155/v13/spec-v13.md` section 5.8, a session point there,
@@ -307,7 +317,7 @@ changes `docs/` alone, so its product tree equals commit 2's: the stage would ch
   arrive with the merge. The branch has the recorded shape of the lost one (based at `783e5759`, `main` merged after
   commit 2); its object ids are new either way.
 
-**(B) Branch at `18345e2b`; no merge.** The branch starts at `main`, which already contains `783e5759`; the merge 87a
+**(B) Branch at `18345e2b`; no merge** (not taken: 97a). The branch starts at `main`, which already contains `783e5759`; the merge 87a
 names is read as already contained, and none is made while `main` stays at `18345e2b` (if `main` has moved when RB-5 reaches R1, v13 makes no
 merge and the case goes to the owner as the conditional NEXT_Q (main moved), `s155/questions-48/QUESTIONS.md` section 6). R1 sits over commit 2.
 - *For v13:* the scripts as written, with `WORK_BASE_RULE=main-18345e2b` (`WORK_BASE=18345e2b`), every commit single-parent through `commit-candidate-v13.sh`,
@@ -346,14 +356,14 @@ changes docs only; the product tree equals commit 2's.
 *Not taken:* a default merge message (fails the message check's subject), or no message check on the merge (every
 commit the branch carries is checked alike).
 
-**R1, the records commit** (docs only; over the merge under (A), over commit 2 under (B)), holds [S]: reading (p)'s `docs/public-api.md` row for commit 1's
+**R1, the records commit** (docs only; over the merge, answer 97a), holds [S]: reading (p)'s `docs/public-api.md` row for commit 1's
 `Execute` overload ("goes in A-3's records commit"; the precedent row is `docs/public-api.md:124`); the dated text of
-2026-12-11 under 89a and, if Q-155-50 is so answered, its dated text and companion list, each byte-identical to the
+2026-12-11 under 89a and the dated text and one-row list of 2026-12-11 under 93a (`rb2a/dated-2026-12-11-commit1-stepc/`), each byte-identical to the
 text whose SHA-256 was logged before the reference run, under `docs/evidence/sjl-15-001/` (the text under 89a at
 `docs/evidence/sjl-15-001/dated-2026-12-11-window1-lost.md` [S], the name its draft carries); and a README note naming the
 redo, the loss and the records rebuilt (the reconstruction is cited by its backup commit, not copied). *Not taken:*
 carrying the reconstruction into the bundle (it is a scratch record, kept on the backup branch). What the lost R1 held
-is [LOST]. The backup push follows each of commit 2, the merge (under (A)) and R1 (86a).
+is [LOST]. The backup push follows each of commit 2, the merge and R1 (86a).
 
 R1's message (draft):
 
@@ -363,8 +373,9 @@ SJL-15: SJL-15.5's records after commit 2: the public-api row, the dated texts o
 Records only. docs/public-api.md gains the row the session's reading (p) owes for
 DirectEvalSupport.Execute's overload with the caller's records (SJL-15.5 commit 1).
 Bundle sjl-15-001 files the dated text of 2026-12-11 under the owner's answer 89a (window
-1's probe sets lost and not taken at B-1's step d; the rows admitted in them not read),
-byte-identical to the text logged before the redo's reference run, and its README names
+1's probe sets lost and not taken at B-1's step d; the rows admitted in them not read) and
+the dated text and one-row list of 2026-12-11 under answer 93a (commit 1's step-c admission),
+byte-identical to the texts logged before the redo's reference run, and its README names
 the redo of B-1 after the container loss of 2026-12-10/11.
 
 <the two attribution trailers, exact, last: inserted only into the message file written at commit time ($TRAILERS_FILE), which the message check reads>
@@ -377,17 +388,36 @@ the redo of B-1 after the container loss of 2026-12-10/11.
 | a | **K**: exactly `J000072` (`async function f(a, a) {}`) and `J001979` (`function* g(a, a) {}`), variant sloppy, refused (`Duplicate parameter name not allowed in this context`) to **accepted**; their strict variants stay refused at P and K (`JSE1580`, `JSE1530`, `scope.parameter.duplicate`); **P**: no move against commit 1 (the library's parse does not change); no other K outcome moves against commit 1. Against the reference, commit 1's moves (section 8.1 of `design-1-1c.md`) plus these two. | 50a, 59a (admitted; companion list 2026-12-05 and the 12-08 file); field 5 ("no outcome moves against 1"); **[scan] `cscan.js` over every sloppy Script row of the parse corpus (53,893 rows; 4,578 that acorn refuses checked by a pattern, which covers `function*` and `async function` with the duplicate in the first two places only), widened by `wide-check.py` part 1 (python3 -I; every simple list of a generator, async or async-generator function, any position, over all 53,893 rows, acorn or not): a generator or async function with a simple list binding a name twice in sloppy code occurs in exactly these two inputs** (`rb2a/work/escan-out/wide-check.out`) |
 | b | as commit 1, but part C reads the two K moves as admitted by row (59a); `parser-sha256` unchanged (both are accepted at P at both commits, and no node field moves); every closure-suite test passes | 59a; predeclared.md 3.4 |
 | c | the two revised tests pass; no other test moves [scan: the test projects' other duplicate-parameter programs are arrows, methods or plain sloppy functions, refused or accepted alike at both commits]. **The timing test** `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` (bound 8.0x, top-level functions, 500 against 2,000): it passed at A-3 for `358fec68` and `27d7db41` (their steps went past c) and **failed both takings at B-1r (8.9x, then 9.5x)**, then passed a third taking after 72a's measurement [inference on A-3; VERBATIM transcript L1615 for B-1r]. Under 90a a fail-then-pass taking is host timing and the stage continues; **both failing stops to the owner**. The design keeps every per-function read O(1) through the one map (section 2.3). | 50a; 90a; `facts-1-2.md` section 10 |
-| d | **Vectors**: `syntax/functions-and-classes/ee0097/0001`, `ee0111/0001`, `ee0147/0001` move `error: SyntaxError` (classified divergence D42) to their expected values (53a); their strict twins (`/0002`) stay refused [scan: the only vectors with a sloppy generator's or async function's duplicate simple parameters are these three]; every other vector equal to commit 1. **Bundle probes**: equal to commit 1 (each early error is refused at the parse since commit 1; field 5). **New B-1 probes**, among them review item 2-5's destructured and rest parameter shadowing a body name and, if section 6.1's proposal is taken, K14's shapes (the set `SESSION-RESPONSE-rb2a-draft.md` decision 9 names): equal to commit 1 and to the edition. **Window 1**: not taken (89a). | 53a (admitted; companion list 2026-12-06); predeclared.md sections 5-6 |
+| d | **Vectors**: `syntax/functions-and-classes/ee0097/0001`, `ee0111/0001`, `ee0147/0001` move `error: SyntaxError` (classified divergence D42) to their expected values (53a); their strict twins (`/0002`) stay refused [scan: the only vectors with a sloppy generator's or async function's duplicate simple parameters are these three]; every other vector equal to commit 1. **Bundle probes**: equal to commit 1 (each early error is refused at the parse since commit 1; field 5). **New B-1 probes** (`s155/b1probes/probes/`), among them review item 2-5's destructured, defaulted and rest parameters shadowing a body name (`ff2-*`), the duplicate-parameter shapes no redo commit moves (`dup-*`; the sloppy generator and async shapes, which only commit 2 moves, are left to step a's `J000072`/`J001979` and step d's vectors, since under 99a they would DIFF at commits 1 and 1a), and under answer 95a K14's shapes (`blockargs-*`) and the dynamic functions (`dynfn-*`): each MATCH against its manifest (99a), equal to commit 1. **Snippets** (`s155/b1probes/snippets-1-2/`, 94a; 71 rows since RB-1b's fixer dropped `fk-closure-in-default`, FF4's shape, which commit 3 moves): equal to commit 1 and to the reference; hashed for RB-4 as one set with any snippets and probes RB-2b's and RB-2c's designs add (`design-1-1c.md` 8.1 step d). **Window 1**: not taken (89a). | 53a (admitted; companion list 2026-12-06); predeclared.md sections 5-6 |
 | e-eval-neg | equal to the reference: 694 = 660/34 (0 failed, by arithmetic) | the lost B-1c2s verifier's recomputation, "These equal 3a and the reference (ref == c2 == c3a4 at all three steps)" (VERBATIM transcript L1698), a lost run's result seen before writing; [scan] duplicate parameters in sloppy generators or async functions: 0 files (acorn refused none of the 347); K13's shape (`var arguments` by an eval in a parameter initialiser): reached by the eval-code files whose eval text declares a `var` (262), none predicted to move |
 | e-annexb-neg | equal: 2102 = 1999/99/4 (the 16 `global-*-eval-global-existing-block-fn-update.js` rows pass at commit 2, VERBATIM transcript L749) | as above; duplicate parameters 0 (acorn refused 12 files, 7 positive; checked by pattern, `wide-check.py` part 2: none has a duplicate simple parameter in any function) |
 | e-class-neg | equal: 5924 = 5144/747/33 | as above; class code is strict, so the deleted check's only move cannot reach it |
 
 The predictions are for the commit made over the redo's 1a; each compares against A-2's reference and against the
 commit before it. A move outside them, or one of them at another answer, stops (Q-155-7, or a step-c stop under 90a).
-If Q-155-55 (RB-1's former Q-155-48) is answered "Admitted and predicted", the moves this section predicts against commit 1 (`J000072`,
-`J001979` sloppy at K; `ee0097`, `ee0111`, `ee0147` at d; the two revised tests at c) are written as rows of commit 2's
-allow file before its first gated step, and the design of commit 1a names its own (the revised test, failed at 1 and
-passing at 1a); this text does not write those files.
+Answer 98a (Q-155-55, "Admitted and predicted") makes the moves this section predicts against commit 1a the rows of
+commit 2's allow file, written before its first gated step (section 4.1); commit 1a's own row is in `design-1-1c.md`
+section 8.4. (The first text also named "the two revised tests at c": they pass at commit 1a and at commit 2, so they
+do not move and take no row; RB-1b's correction.)
+
+### 4.1 Commit 2's allow file under answer 98a
+
+Form and writing as `design-1-1c.md` section 8.4: the session writes the file at RB-5 before commit 2's first gated
+step, each previous answer copied from commit 1a's `rows.tsv`, and leaves out any row whose previous answer is not the
+one predicted here. Each new answer is admitted against the reference by the hashed list (the addenda of 2026-12-05
+and 2026-12-06).
+
+| Step | Key | Previous (commit 1a) | Now (commit 2) | Design reference |
+|---|---|---|---|---|
+| a | `a\|K\|J000072\|sloppy` | refused, `Duplicate parameter name not allowed in this context` | accepted | section 4 step a; 50a; 59a |
+| a | `a\|K\|J001979\|sloppy` | refused, the same message | accepted | section 4 step a; 50a; 59a |
+| d | `d\|vec\|syntax/functions-and-classes/ee0097/0001` | classified divergence, `error: SyntaxError` | match, the expected value | section 4 step d; 53a |
+| d | `d\|vec\|syntax/functions-and-classes/ee0111/0001` | as ee0097 | as ee0097 | section 4 step d; 53a |
+| d | `d\|vec\|syntax/functions-and-classes/ee0147/0001` | as ee0097 | as ee0097 | section 4 step d; 53a |
+
+Step b: part C's reading of the same two K moves (59a, admitted at part C by the 2026-12-08 file) is v13's step-b
+comparison; if it gives a previous-commit row for them, that row's key and answers are copied into the file with the
+same design reference [open: the key form is v13's]. Steps c and e: no row (section 4).
 
 ## 5. Admissions by row: what stands, and what must be filed before the run
 
@@ -403,8 +433,9 @@ re-filed (88a; 90a governs).
 
 ## 6. Owner-reserved points
 
-Commit 2's step c is 90a's and its moves are admitted. Q-155-49 and Q-155-50 (`design-1-1c.md` section 9) decide which
-commit commit 2 sits over. Two points are drafted below as **session proposals**; the questions writer put them to
+Commit 2's step c is 90a's and its moves are admitted. Q-155-49 and Q-155-50 (`design-1-1c.md` section 9) decided which
+commit commit 2 sits over (answers 92a and 93a: commit 1a). **Both points below are answered** (2026-12-11): 6.1 by
+95a (its first option), 6.2 by 97a (its first option). Two points are drafted below as **session proposals**; the questions writer put them to
 the owner as **Q-155-52** (6.1, together with v13's dynamic-function probe) and **Q-155-54** (6.2), `s155/questions-48/QUESTIONS.md`;
 neither is asked or decided here.
 
@@ -415,7 +446,7 @@ the owner may overturn". RB-2a's verifier found that this made the dated text sa
 the text named the matter the owner's with no drafted question. The plan is therefore taken out of the dated text,
 which now says nothing of how K14's rows are checked otherwise, and is put here as a proposal.
 
-**The proposal** [S, drafted, not decided]: the session checks K14's family at step d by new B-1 probes of the same
+**The proposal** [S; taken by the owner's answer 95a, and carried out at RB-1b: `s155/b1probes/`, probes `blockargs-*` and `dynfn-*`, with the window-1 check `s155/b1probes/work/window1-check.out`, no hit]: the session checks K14's family at step d by new B-1 probes of the same
 shapes, written and hashed before any run under 89a's "new B-1 probes and snippets": a block function named
 `arguments` in a non-arrow function, in an arrow with non-simple parameters, and its copy-out (the three readers
 commit 2 changes, `FastCompiler.cs:685`, `:770`, `:792` [code]; section 2.3). Each is written from the merged words of
@@ -445,7 +476,7 @@ step d names no K14 probe.
 
 ### 6.2 The branch's base and the merge (section 3.0)
 
-**The point** [drafted, not decided]: route (A), branch at `783e5759` and merge `main` after commit 2 (87a's words), or
+**The point** [answered by 97a: route (A)]: route (A), branch at `783e5759` and merge `main` after commit 2 (87a's words), or
 route (B), branch at `18345e2b` with no merge (the merge read as contained). The RB-2a draft took (A), RB-1's v13 took
 (B), each as a session point. Section 3.0 gives each route's consequences for v13 (`WORK_BASE`, the freeze re-read's
 absent-at-reference allowance, `commit-candidate-v13.sh`'s single-parent rule and a merge procedure) and for the

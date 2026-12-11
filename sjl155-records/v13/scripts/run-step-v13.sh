@@ -4,7 +4,13 @@
 # <commit folder>/<step> (spec 1.4); a 35c rerun goes to the sibling <out>-35c (for step c: <commit folder>/c-35c).
 # Environment interface (spec 1.3): B1_LIST_SHA256 (required), A3_PREV, A3_PREV_LABEL, A3_A_LABEL, A3_ALLOW, B1_LABEL,
 # B1_DEV_SNIPPETS, B1_SNIPPETS (step d under SNIPPETS_RULE=dev-and-d), B1_PROBES, B1_COMMIT_ID (optional: if set it must equal the id in the commit folder's commit-id.txt,
-# which alone gives answer 90a's scope).
+# which alone gives answer 90a's scope). Answers 91a-99a (spec 9): the freeze reads lib-v13.sh freeze_at (the 12-08 file
+# absent only before the merge, 97a); the previous commit is its folder's commit-id.txt, reached through docs-only
+# commits only (docs_hops: the merge and R1, 97a); at step c the dated one-row list STEPC_ADMIT_LIST (93a) is required at
+# commit STEPC_ADMIT_COMMIT and passed to check-step; PREV_RULE (98a) and B1PROBE_RULE (99a) are passed as configured;
+# outside the reference a build warning the reference's same step lacks is a stop from commit 1 (reading (o), 92a); a
+# commit-id.txt naming 1b or 1c (NOT_MADE_IDS, 92a) is refused; docs-only hops only for 3a and 3b, none touching a step
+# input (DOCS_HOP_IDS, STEP_INPUT_PATHS; 87a, 97a).
 # Exit codes: 0 clean; 10 check-step STOP (incl. step c's stops and a reference step with a non-passing test); 2 usage
 # or a refused input; 3 a folder that must not exist exists, or the archive failed; 4 check-step could not compare; 5
 # build failed twice; 6 run failure after its one 35c rerun, or a build that passed only at its 35c second build (a stop
@@ -58,21 +64,13 @@ TREE=$BUILD/$LABEL
 } > "$OUT/env.txt"
 note "start $LABEL $STEP $COMMIT"
 
-# ---- 1.2 item 5: the freeze re-read (before anything is written under BUILD) ----------------------------------------
-freeze_check() {
-  local e p b got rc=0
-  for e in "${FROZEN[@]}"; do
-    p=${e%%:*}; b=${e##*:}
-    got=$(git -C "$REPO" rev-parse -q --verify "$COMMIT:$p" 2>/dev/null || echo absent)
-    if [ "$got" = "$b" ]; then echo "frozen OK $p $b"
-    elif [ "$got" = absent ] && [ "$COMMIT" = "$REF_BASE" ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ]; then echo "frozen absent-at-reference $p (filed after $REF_BASE)"
-    else echo "frozen FAIL $p want $b found $got"; rc=1; fi
-  done
-  if git -C "$REPO" diff --quiet "$FREEZE_BASE" "$COMMIT" -- "$FREEZE_PATHSPEC"; then echo "frontend freeze OK (git diff --quiet $FREEZE_BASE $COMMIT -- $FREEZE_PATHSPEC)"
-  else echo "frontend freeze FAIL"; rc=1; fi
-  return $rc
-}
-freeze_check > "$OUT/freeze.txt" 2>&1 || stopx 91 "frozen blob or Frontend freeze changed (freeze.txt)"
+# ---- 1.2 item 5: the freeze re-read (before anything is written under BUILD); the 12-08 file by answer 97a ------------
+# freeze_at reads the commit's id for the 12-08 rule (absent allowed before the merge at MERGE_BEFORE_IDS only); the id
+# is taken here as the folder's commit-id.txt states it and is verified (HASHCHECK, the commit) just below, before
+# anything is built; with no file it is "-" (ancestry alone), and the step is then refused below (rc 2).
+FID=-
+if [ "$STEP" != dev ] && [ "$REFMODE" = 0 ] && [ -f "$CD/$COMMIT_ID_FILE" ]; then FID=$(awk -F'\t' 'NF==2{print $1; exit}' "$CD/$COMMIT_ID_FILE"); FID=${FID:--}; fi
+freeze_at "$REPO" "$COMMIT" "$FID" > "$OUT/freeze.txt" 2>&1 || stopx 91 "frozen blob or Frontend freeze changed (freeze.txt)"
 
 # ---- the commit's id (answer 90a's scope) from its folder's hashed commit-id.txt -----------------------------------
 CID=-
@@ -83,8 +81,11 @@ if [ "$STEP" != dev ] && [ "$REFMODE" = 0 ]; then
   CID=$(awk -F'\t' 'NF==2{print $1}' "$f" | head -1); fc=$(awk -F'\t' 'NF==2{print $2}' "$f" | head -1)
   [ "$(grep -c . "$f")" = 1 ] && [ -n "$CID" ] && [ "$fc" = "$COMMIT" ] || stopx 2 "$f does not name $COMMIT (it reads '$(head -1 "$f")')"
   [ -z "${B1_COMMIT_ID:-}" ] || [ "$B1_COMMIT_ID" = "$CID" ] || stopx 2 "B1_COMMIT_ID=$B1_COMMIT_ID but $f names $CID"
+  [ "$FID" = "$CID" ] || stopx 2 "the freeze read commit id $FID, $f gives $CID"
+  case " $NOT_MADE_IDS " in *" $CID "*) stopx 2 "$f names commit $CID, which answer 92a records as not made (NOT_MADE_IDS)" ;; esac
   echo "commit id $CID from $f ($(sha "$f"))" >> "$OUT/env.txt"
 fi
+
 
 # ---- the previous commit's folders: label map, commit and hashes (spec 2.2) ----------------------------------------
 verify_folder() { # verify_folder <dir> <commit40>: taken at that commit, and at its hashes
@@ -95,11 +96,21 @@ MAPLAB() { awk -F'\t' -v s="$1" '$1==s{print $2}' "$PREVDIR/label-map.txt"; }
 if [ "$REFMODE" = 0 ] && [ "$STEP" != dev ]; then
   PARENT=$(git -C "$REPO" rev-parse "$COMMIT^" 2>/dev/null || echo none)
   if [ "$PREVDIR" = "$REF" ]; then
-    [ -n "$WORK_BASE" ] || stopx 2 "A3_PREV=ref, but WORK_BASE_RULE=$WORK_BASE_RULE: the work branch base is owner-reserved and not set (spec 0.3, 1.2 item 8); set it from the owner's answer, make a new v13 list and take the self-test again"
+    [ -n "$WORK_BASE" ] || stopx 2 "A3_PREV=ref, but WORK_BASE_RULE=$WORK_BASE_RULE gives no work branch base (spec 0.3, 1.2 item 8; answer 97a sets ref-783e5759)"
     [ "$PARENT" = "$WORK_BASE" ] || stopx 2 "A3_PREV=ref, but $COMMIT's parent is $PARENT, not the work branch base $WORK_BASE ($WORK_BASE_RULE)"
     PREVC=$REF_BASE
   else
-    PREVC=$PARENT
+    # the previous gated commit is its folder's commit-id.txt; between it and this commit's parent only docs-only
+    # commits may stand (the merge after commit 2 and R1, answer 97a; spec 1.2 item 8)
+    pf=$PREVDIR/$COMMIT_ID_FILE
+    [ -f "$pf" ] || stopx 2 "$pf missing (the previous commit's id)"
+    hc "$pf" 2>/dev/null || stopx 91 "$pf: HASHCHECK FAIL (not in the cont list at its sum)"
+    PREVC=$(awk -F'\t' 'NF==2{print $2}' "$pf" | head -1)
+    is_hex40 "$PREVC" || stopx 2 "$pf names no 40-hex commit"
+    hrc=0; hops=$(docs_hops "$REPO" "$PARENT" "$PREVC" "$CID") || hrc=$?
+    [ "$hrc" != 2 ] || stopx 91 "the previous commit $PREVC: a docs-only hop's record is not at its listed sum: $(echo "$hops" | tail -1)"
+    [ "$hrc" = 0 ] || stopx 2 "the previous commit $PREVC is not reached from the parent $PARENT through docs-only commits: $(echo "$hops" | tail -1)"
+    [ -z "$hops" ] || echo "$hops" | sed 's/^/docs-only /' >> "$OUT/env.txt"
     [ -f "$PREVDIR/label-map.txt" ] && [ -f "$PREVDIR/label-map.sha256" ] || stopx 2 "$PREVDIR has no label map (the previous commit is not committed)"
     sha256sum -c --quiet "$PREVDIR/label-map.sha256" > /dev/null 2>&1 || stopx 2 "$PREVDIR/label-map.sha256 does not check"
     hc "$PREVDIR/label-map.txt" 2>/dev/null || stopx 91 "$PREVDIR/label-map.txt: HASHCHECK FAIL (not in the cont list at its sum)"
@@ -128,6 +139,7 @@ fi
 # ---- A3_ALLOW: hashed before the commit's first gated step (spec 2.2), proved from cont-recorded.txt --------------
 if [ -n "${A3_ALLOW:-}" ]; then
   hc "$A3_ALLOW" 2>/dev/null || stopx 91 "A3_ALLOW $A3_ALLOW: HASHCHECK FAIL"
+  python3 -I "$HERE/check-step-v13.py" allow-check --allow "$A3_ALLOW" >> "$ST" 2>&1 || stopx 91 "A3_ALLOW $A3_ALLOW is not of the allow file's form (answer 98a; spec 2.2; see run-step.log)"
   first=$(awk -v cd="$CD/" '$2=="start" { for (i=3;i<=NF;i++) if (index($i, "out=" cd) == 1) { print $1; exit } }' "$LOGS/launch-events.log" 2>/dev/null || true)
   first=${first:-$(utc)}
   when=$(listed_by "$A3_ALLOW" "$first") || stopx 91 "A3_ALLOW $A3_ALLOW was not in a recorded cont list by the commit's first launch ($first)"
@@ -402,8 +414,22 @@ run_dev() {
 }
 kind=$STEP; case "$STEP" in e-*) kind=e ;; esac
 [ "$kind" != d ] || b1_probes_check
+# answer 93a: the dated one-row step-c list (spec 2.5 item 6). At commit STEPC_ADMIT_COMMIT it is required; at any other
+# commit's step c it is passed when it exists, so the same test's failure there names the list in its STOP line.
+STEPC_ARGS=()
+if [ "$kind" = c ] && [ "$REFMODE" = 0 ] && { [ "$CID" = "$STEPC_ADMIT_COMMIT" ] || [ -e "$STEPC_ADMIT_LIST" ]; }; then
+  [ -f "$STEPC_ADMIT_LIST" ] || stopx 91 "commit $CID's step c needs answer 93a's dated one-row list $STEPC_ADMIT_LIST"
+  hc "$STEPC_ADMIT_LIST" 2>/dev/null || stopx 91 "$STEPC_ADMIT_LIST: HASHCHECK FAIL (not in the cont list at its sum)"
+  sfirst=$(rb4_first_held)
+  [ -n "$sfirst" ] || stopx 91 "the step-c list: no RB-4 'lock ref-* HELD' line in $LOGS/gate.log"
+  swhen=$(listed_by "$STEPC_ADMIT_LIST" "$sfirst") || stopx 91 "$STEPC_ADMIT_LIST was not in a recorded cont list by RB-4's first HELD $sfirst (93a: hashed before the reference run)"
+  python3 -I "$HERE/check-step-v13.py" stepc-admit-check --stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" \
+    --stepc-admit-commit "$STEPC_ADMIT_COMMIT" --stepc-admit-msg "$STEPC_ADMIT_MSG" >> "$ST" 2>&1 || stopx 91 "$STEPC_ADMIT_LIST is not answer 93a's one row (see run-step.log)"
+  echo "STEPC_ADMIT $STEPC_ADMIT_LIST $(sha "$STEPC_ADMIT_LIST") in the cont list recorded at $swhen, by RB-4's first HELD $sfirst; commit $CID" >> "$OUT/env.txt"
+  STEPC_ARGS=(--stepc-admit "$STEPC_ADMIT_LIST" --stepc-admit-key "$STEPC_ADMIT_KEY" --stepc-admit-commit "$STEPC_ADMIT_COMMIT" --stepc-admit-msg "$STEPC_ADMIT_MSG" --commit-id "$CID")
+fi
 if [ "$kind" = d ] && [ "$SNIPPETS_RULE" = dev-and-d ]; then
-  [ -n "${B1_SNIPPETS:-}" ] || stopx 91 "B1_SNIPPETS is required at step d under SNIPPETS_RULE=dev-and-d (89a's snippets; the owner-reserved reading is not decided)"
+  [ -n "${B1_SNIPPETS:-}" ] || stopx 91 "B1_SNIPPETS is required at step d under SNIPPETS_RULE=dev-and-d (89a's snippets; answer 94a)"
   snippets_check "$B1_SNIPPETS" B1_SNIPPETS
 fi
 if [ "$kind" = e ]; then
@@ -419,6 +445,7 @@ check() { # check <step label> <folder> [extra args]: rows, comparison, check-st
         --norm "<OUT>=$o" --norm "<TREE>=$TREE" --norm "<BUILD>=$BUILD" --norm "<SUITE>=$SUITE")
   if [ "$REFMODE" = 1 ]; then args+=(--reference)
   else args+=(--ref "$refd" --prev "$prevd"); [ "$PREVDIR" != "$REF" ] || args+=(--prev-is-ref); fi
+  args+=(${STEPC_ARGS[@]+"${STEPC_ARGS[@]}"})
   local rc=0
   python3 -I "$HERE/check-step-v13.py" check "${args[@]}" "$@" >> "$ST" 2>&1 || rc=$?
   return $rc
@@ -474,6 +501,19 @@ esac
 if [ "$BUILD35C" = 1 ]; then # 35c (PR-W2-16): "a failing build is kept, rerun once ..., recorded and brought to the owner"
   echo "BUILD-35C the first build failed, the second build in the same tree passed; check-step rc $crc; brought to the owner before judgement (35c)" >> "$OUT/check-step.txt"
   finish 6
+fi
+
+# ---- reading (o)'s warning stop, from commit 1 (answer 92a; spec 1.2 item 4) ------------------------------------------
+# Outside the reference, a build warning the reference's same step does not have stops the step (rc 10), before step c's
+# timing rule: check-step-v13.py warnings writes warnings-check.txt and, on a stop, its WARNSTOP lines and a last SUMMARY
+# with rc=10 into check-step.txt and check-step.rc.
+if [ "$REFMODE" = 0 ]; then
+  wrc=0; python3 -I "$HERE/check-step-v13.py" warnings --step "$STEP" --dir "$OUT" --ref "$REF/$STEP" >> "$ST" 2>&1 || wrc=$?
+  case "$wrc" in
+    0) ;;
+    10) note "a build warning the reference does not have (reading (o), answer 92a): a stop (warnings-check.txt)"; finish 10 ;;
+    *) note "the build warnings could not be compared with the reference's (rc $wrc)"; finish 4 ;;
+  esac
 fi
 
 # ---- the reference (RB-4): a test that does not pass at the reference is not taken silently (spec 3; 88a, 35c) ------

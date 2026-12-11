@@ -1,0 +1,5 @@
+id	expected
+rs2-function-block-arguments-eval	"function|function"
+rs2-strict-arrow-eval-var	"undefined"
+rs2-arrow-param-eval-arguments	"param|undefined"
+rs2-with-direct-eval	"o"

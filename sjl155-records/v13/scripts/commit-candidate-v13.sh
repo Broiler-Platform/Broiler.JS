@@ -11,7 +11,8 @@
 # "exit <label> rc=0"; step c either rc 0 or answer 90a's fail-then-pass (c/STEPC.txt), whose c-35c is then rc 0 at
 # its hashes; the candidate's parent = HEAD = <parent40>, one parent, its tree = <tree40>, its message cmp-equal to
 # <message file> and passing msgcheck-v13.sh; the worktree on $BRANCH with `git status --porcelain --ignored` empty;
-# the second path guard and greps; the frozen blobs and the Frontend freeze at the candidate; unless --no-backup, the
+# the second path guard and greps; the frozen blobs and the Frontend freeze at the candidate (lib-v13.sh freeze_at: the
+# 12-08 file absent only before the merge, answer 97a); one parent (a merge is merge-v13.sh's); unless --no-backup, the
 # backup message present and its hygiene passing (backup-v13.sh --no-push). Then label-map.txt is written (and hashed
 # into label-map.sha256) BEFORE `git merge --ff-only <candidate40>`, so the committed object IS the gated object (never
 # amended, no new commit made here); HEAD = candidate checked; the bundle remade and verified (PR-155-16);
@@ -107,8 +108,8 @@ fi
 # the object
 [ "$(git -C "$WT" rev-parse HEAD)" = "$PAR" ] || no "HEAD is not $PAR"
 [ "$(git -C "$WT" rev-parse "$CAND^")" = "$PAR" ] || no "the candidate's parent is not $PAR"
-[ "$MERGE_RULE" = refuse ] || no "MERGE_RULE=$MERGE_RULE: v13 implements only 'refuse' (spec 5.8; a merge needs its own reviewed script)"
-[ "$(git -C "$WT" rev-list --parents -n1 "$CAND" | wc -w)" = 2 ] || no "the candidate has more than one parent (MERGE_RULE=refuse: a merge is not made by this script; spec 5.8)"
+case "$MERGE_RULE" in refuse|after-commit-2) ;; *) no "MERGE_RULE=$MERGE_RULE is not refuse or after-commit-2" ;; esac
+[ "$(git -C "$WT" rev-list --parents -n1 "$CAND" | wc -w)" = 2 ] || no "the candidate has more than one parent (a merge is made only by merge-v13.sh; spec 5.8)"
 [ "$(git -C "$WT" rev-parse "$CAND^{tree}")" = "$TREE40" ] || no "the candidate's tree is not $TREE40"
 git -C "$WT" cat-file commit "$CAND" | sed '1,/^$/d' > "$CD/.candidate-message"
 cmp -s "$CD/.candidate-message" "$MSG" || { rm -f "$CD/.candidate-message"; no "the candidate's message is not cmp-equal to $MSG"; }
@@ -121,11 +122,7 @@ v13run "$HERE/msgcheck-v13.sh" "$MSG" "$TRAILERS_FILE" ${mc_args[@]+"${mc_args[@
 v13run "$HERE/pathguard-v13.sh" "$WT" "$PAR" "$CAND" "$DECL" "$DEL" ${guard_args[@]+"${guard_args[@]}"} >> "$LOGC" 2>&1 || no "path guard (see $LOGC)"
 gf=(); for ((i = 0; i < ${#guard_args[@]}; i += 2)); do [ "${guard_args[i]}" != --folder ] || gf=(--folder "${guard_args[i+1]}"); done
 v13run "$HERE/greps-v13.sh" "$WT" "$PAR" "$CAND" ${gf[@]+"${gf[@]}"} >> "$LOGC" 2>&1 || no "greps (see $LOGC)"
-for e in "${FROZEN[@]}"; do
-  p=${e%%:*}; b=${e##*:}
-  [ "$(git -C "$WT" rev-parse -q --verify "$CAND:$p" || echo absent)" = "$b" ] || no "frozen $p is not $b at the candidate"
-done
-git -C "$WT" diff --quiet "$FREEZE_BASE" "$CAND" -- "$FREEZE_PATHSPEC" || no "the Frontend freeze moved"
+freeze_at "$WT" "$CAND" "$CID" >> "$LOGC" 2>&1 || no "a frozen blob or the Frontend freeze at the candidate (see $LOGC; the 12-08 file by answer 97a)"
 say "path guard, greps, msgcheck, frozen blobs and Frontend freeze: OK"
 if [ "$backup" = 1 ]; then # the backup's prerequisites before anything moves
   [ -f "$CD/backup-message.txt" ] || no "$CD/backup-message.txt missing"

@@ -43,6 +43,8 @@ BACKUP_SRC=$S/sjl155-backup                       # what backup-v13.sh puts unde
 BACKUP_REMOTE=origin
 BACKUP_BRANCH=claude/busy-lamport-m3yprr-sjl155-backup
 BACKUP_PLAN=$S/b1/notes/plan.md
+STEPC_ADMIT_LIST=$S/b1/notes/dated/stepc-admit-2026-12-11.tsv   # answer 93a's dated one-row list (spec 2.5 item 6)
+MERGE_DIR=$S/b1/merge                            # merge-v13.sh's folder (spec 5.8)
 V13_TMP=$V13/tmp                                 # backup's temporary index (spec 5.5); never ${TMPDIR:-/tmp}
 HOME_FS=/home/user
 SHM_FS=/dev/shm
@@ -52,19 +54,37 @@ NODE_BIN=node
 
 # --- pins (spec 0.3) ------------------------------------------------------------------------------------------------
 REF_BASE=783e57592d09ac4410a169de6300fb8b7c9e7400
-# The work branch's base and commit 2's merge are owner-reserved and NOT decided here: Q-155-54 (RB-1 verify problem
-# 3; s155/questions-48/QUESTIONS.md). Strict default: WORK_BASE_RULE=pending gives no WORK_BASE, so a step with A3_PREV=ref
-# (the first commit after the reference) is refused (rc 2) until the session sets the rule from the owner's answer;
-# the reference run (RB-4) does not read it. Values: pending | main-18345e2b | ref-783e5759.
-WORK_BASE_RULE=pending
+# The work branch's base and commit 2's merge: answer 97a (Q-155-54, "Base 783e5759, merge after 2"): the redo's branch
+# starts at 783e5759 (A-2's base, REF_BASE), main (docs only) is merged after commit 2 by merge-v13.sh, R1 on top. A step
+# with A3_PREV=ref (the first commit after the reference) needs its commit's parent to be WORK_BASE (spec 1.2 item 8).
+# Values: ref-783e5759 (97a) | main-18345e2b (97a's option not taken) | pending (no WORK_BASE: every A3_PREV=ref step
+# refused, rc 2).
+WORK_BASE_RULE=ref-783e5759
 case "$WORK_BASE_RULE" in
   main-18345e2b) WORK_BASE=18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d ;;
   ref-783e5759) WORK_BASE=783e57592d09ac4410a169de6300fb8b7c9e7400 ;;
   *) WORK_BASE="" ;;
 esac
-# MERGE_RULE (Q-155-54): refuse (strict default, the only value v13 implements): commit-candidate refuses any object with more than
-# one parent and mk-tree takes one parent; a merge needs its own reviewed script (spec 5.8).
-MERGE_RULE=refuse
+# MERGE_RULE (answer 97a; spec 5.8): after-commit-2: merge-v13.sh makes the one merge of the redo, index-free, from commit 2
+# (the branch head, its commit folder's id MERGE_AFTER_ID) and MERGE_MAIN (main, read at MERGE_MAIN_REF, read-only), takes
+# no gated step on it, fast-forwards to it like a commit and backs up after; commit-candidate still refuses any object
+# with more than one parent. refuse: no merge object is made at all (merge-v13.sh refuses).
+MERGE_RULE=after-commit-2
+MERGE_MAIN=18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d          # main when 97a was answered (docs only against REF_BASE)
+MERGE_MAIN_REF=refs/heads/main                                # read in $REPO; another commit there is conditional NEXT_Q (main moved)
+MERGE_AFTER_ID=2                                              # the merge follows this commit (87a "commit 2 with merge and R1")
+MERGE_BEFORE_IDS="1 1a 2"                                     # the commits made before the merge (the 12-08 file may be absent at these only;
+                                                              # 1b and 1c are recorded as not made by answer 92a, NOT_MADE_IDS)
+MERGE_PREFIX=docs/                                            # the merge brings main's paths under this prefix and nothing else
+MERGE_ID_FILE=merge-id.txt                                    # "merge TAB <merge40>" in $MERGE_DIR, cont-listed by the session after the merge
+DOCS_HOPS_MAX=3                                               # docs-only commits (the merge, R1, R2) a step may pass between it and its A3_PREV
+DOCS_HOP_IDS="3a 3b"                                          # the only commit ids whose step may stand over docs-only commits (87a: "commit 2 with
+                                                              # merge and R1, 3a, R2, 3b": the merge and R1 before 3a, R2 before 3b); any other id: none
+# Paths a step reads from the archived tree under docs/ (run-step-v13.sh: the step-a tool, the probe harness, the closure
+# classes) or that classify_c.py's records hold: a docs-only commit between a step and its previous gated commit must
+# change none of them (docs_hops), so what a step is compared on cannot move without a gated step.
+STEP_INPUT_PATHS="docs/evidence/sjl-12-001/tools/parse-corpus docs/evidence/sjl-15-001/probes docs/evidence/sjl-15-001/corrections docs/evidence/sjl-15-001/inputs/closure-suites.txt"
+NOT_MADE_IDS="1b 1c"                                          # answer 92a: "1b and 1c recorded as not made"; a commit-id.txt naming one is refused
 PARTC_COMMIT=18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d      # where classify_c.py, codes-aid/ and the lists are filed
 CLASSIFY_SHA256=6477d52f87ca398e98859bfdbb654c35fa81f91a00bd0e01d45386840c2c9a8b   # a0-hashes.txt item 2
 REV_PASS_ABSENT_PATH=docs/evidence/sjl-15-001/decision-rule-revised-2026-12-03.md
@@ -80,7 +100,9 @@ TERSER_LOCK_PATH=.github/actions/run-test262-shard/terser/package-lock.json
 TERSER_LOCK_SHA256=ef5f027c0598dad83f489cf9893db187c9db3176693925e74c9d19deb1d56cfa
 FREEZE_BASE=159fd811f74d0f43e7ed7327081267a96f8f1196
 FREEZE_PATHSPEC='Broiler.ECMAScript/Broiler.ECMAScript.Frontend*'
-# path:blob, the five frozen blobs (RECOVERED report L24, L539); the 12-08 file is absent at REF_BASE (filed later).
+# path:blob, the five frozen blobs (RECOVERED report L24, L539). The 12-08 file is absent at REF_BASE (filed later): absent
+# allowed at REF_BASE, and (answer 97a) before the merge, at the commits MERGE_BEFORE_IDS on a branch based at REF_BASE
+# that do not contain MERGE_MAIN; required at its blob at the merge and every commit after it (lib-v13.sh freeze_at).
 FROZEN=(
   "docs/evidence/sjl-15-001/decision-rule.md:0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e"
   "docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md:e97aa70b71cd030b74905a5fd64601aa5b7de1be"
@@ -101,13 +123,27 @@ KEEP_MARGIN=300             # projected low and worktree keep margin
 SHM_FLOOR=64                # watchdog /dev/shm floor (exit 90)
 SHM_SUITE_NEED_MIB=600      # /dev/shm free needed before extraction: 2 x RB-4's extracted size; 600 until RB-4
 NEAR_CONSTANT_MIB=16        # FLAG near-constant when consumption-peak >= CONSUMPTION_MIB - this
-PREV_RULE=strict            # Q-155-55: strict (default until answered) | admitted-predicted | admitted | reference-only
-B1PROBE_RULE=strict         # Q-155-56, how step d reads the B-1 probes: strict (default until answered:
-                            # any move a STOP) | manifest (MATCH/DIFF, outside the list check)
-SNIPPETS_RULE=dev-and-d     # Q-155-51, how 89a's "snippets" reads (owner-reserved). Strict default
-                            # dev-and-d: the snippet set (B1_SNIPPETS, hashed before RB-4's first HELD) also runs at every
-                            # step d, the reference's included, and its rows are compared like any row | dev-only
-STEPC_90A_COMMITS="1 1a 1b 1c 2 3a 3b"   # answer 90a's scope; the commit's id is read from its folder's commit-id.txt
+PREV_RULE=admitted-and-predicted   # answer 98a (Q-155-55): a move against the previous commit is allowed only when its
+                            # new answer is admitted against the reference AND the commit's allow file (A3_ALLOW, written
+                            # before its first gated step) names it; anything else a STOP | strict | admitted | reference-only
+B1PROBE_RULE=manifest       # answer 99a (Q-155-56): each B-1 probe read against its hashed expected answer, MATCH or DIFF;
+                            # a DIFF stops the step; a move that matches is recorded (INFO), not judged by the list | strict
+SNIPPETS_RULE=dev-and-d     # answer 94a (Q-155-51): the snippet set (B1_SNIPPETS, hashed before RB-4's first HELD) runs in
+                            # the development checks and at every step d, the reference's included, its rows compared like
+                            # any row (a snippet a commit is designed to move stops, Q-155-7) | dev-only (not taken)
+# Answer 93a (Q-155-50): a dated one-row list, hashed before the reference run, admits exactly this test failing with a
+# SyntaxError at commit STEPC_ADMIT_COMMIT's step c; the same test failing at 1a or later stops (spec 2.5 item 6).
+STEPC_ADMIT_COMMIT=1
+STEPC_ADMIT_KEY='c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype'
+# A pattern of the failure message, the trx's ErrorInfo/Message: context.Eval turns the bridge's FastParseException into
+# JSEngine.NewSyntaxError (CoreScript.Compile's catch at 783e5759), whose JSException.Message is the error's message
+# property alone (no "SyntaxError" in it); EE0075's text "'super' keyword unexpected here" (BridgeMessages.cs L94-96) is
+# rendered only by the bridge's refusal, so a message holding it is that SyntaxError's (spec 2.5 item 6; the session's
+# reading of 93a's "that SyntaxError failure"). The list's message field must be exactly this.
+STEPC_ADMIT_MSG="glob:*'super' keyword unexpected here*"
+STEPC_90A_COMMITS="1 1a 1b 1c 2 3a 3b"   # answer 90a's scope, as its words name it (1b, 1c: NOT_MADE_IDS, refused before); the id is read from commit-id.txt
+# Answer 91a (Q-155-48): $LOGS/gate.lock and run-v13.sh's gate are the machine's only gated lock while SJL-15.5 runs:
+# every gated run of any repository goes through them; PR-155-20's window-2 clauses are recorded as spent (spec 4.2).
 GATE_POLL_S=10              # gate poll (VM-REF gate logs: 10-s polls)
 GATE_STALL_S=1800           # a "gate <label> STALL" line once the gate has waited this long (the run is not stopped)
 GATE_LOAD_MAX=1.00          # PASS needs load1 <= this
@@ -130,7 +166,7 @@ DF_CMD=df
 LOADAVG_FILE=/proc/loadavg
 PROC_ROOT=/proc
 SELFTEST_STOP_AFTER_HEAD=0
-DYNFN_PREFIX=dynfn-         # B-1 probe ids that measure SharedSyntaxBridge.CheckDynamicFunction (12-04b item 4; spec 2.6; Q-155-52)
+DYNFN_PREFIX=dynfn-         # B-1 probe ids that measure SharedSyntaxBridge.CheckDynamicFunction (12-04b item 4; spec 2.6; answer 95a keeps the rule)
 # Backup hygiene (spec 5.5). MODEL_RE is anchored on model-name tokens: a family name as a word or right after the
 # vendor word ("<vendor><family>", "<vendor>-<family>"), an old instant-tier id, or the vendor word with a version not inside a
 # path ("<vendor> 2", "<vendor>2", "<vendor> 3.7", "<vendor>-3-7", "<vendor>-4-x": the version starts 1-9, is not
@@ -161,6 +197,7 @@ if [ "${V13_SELFTEST:-0}" = 1 ]; then
   TERSER_DIR=$_st_root/tools/terser; TERSER_DIGEST_FILE=$_st_root/terser-digest-v13.txt
   TRAILERS_FILE=$_st_root/trailers.txt; BUNDLE_PATH=$S/b1/bundle/sjl-15-5.bundle; BACKUP_SRC=$S/sjl155-backup
   BACKUP_REMOTE=$_st_root/backup-remote.git; BACKUP_PLAN=$S/b1/notes/plan.md
+  STEPC_ADMIT_LIST=$S/b1/notes/dated/stepc-admit-2026-12-11.tsv; MERGE_DIR=$S/b1/merge
   V13_TMP=$_st_root/tmp; HOME_FS=$_st_root; SHM_FS=$_st_root/shm; DOTNET_ROOT_DIR=$_st_root/fake; DOTNET_BIN=$_st_root/fake/dotnet
   DF_CMD=${DF_CMD_OVERRIDE:-df}; LOADAVG_FILE=${LOADAVG_FILE_OVERRIDE:-/proc/loadavg}; PROC_ROOT=${PROC_ROOT_OVERRIDE:-/proc}
   # Test-only knobs and pins (fake repository, fake suite tar, short timers), from the self-test's own file.

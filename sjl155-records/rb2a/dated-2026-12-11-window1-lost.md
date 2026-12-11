@@ -1,33 +1,22 @@
 # Bundle SJL-15-001's B-1 step d (Broiler.JS), dated 2026-12-11, written after SJL-15.5's lost B-1 runs were seen and before the redo's reference run: window 1's probe sets recorded as lost and not taken at B-1's step d, and the rows admitted in them recorded as not read, as the owner's answer 89a of 2026-12-11 names, and nothing wider
 
-**Status of this file: a DRAFT** (stage RB-2a of the B-1 redo, 2026-12-11; revised by the RB-2a fixer the same day,
-and again by the RB-1/RB-2a reconciliation fixer the same day: a referent made explicit in "What changed" item 3, and a
-session plan for K14's shapes moved out of this text into `rb2a/design-2.md` section 6.1).
-It becomes the dated text 89a orders when the session fixes it and logs its SHA-256 with the time, before the redo's
-reference run. Until then it is not filed and decides nothing. Everything below is written as the text will read once
-fixed. **At fixing, before the SHA-256 is logged:** (1) this status paragraph is deleted, so that the hashed file
-starts at its title line, a blank line, and the "Written" paragraph; (2) every placeholder in angle brackets is filled:
-`<BACKUP>` by the commit on the session's backup branch that first holds the records file with its lines L923-L928
-(B0, `75ab7695`, was pushed at 2026-12-11T07:06:07Z, the time the answers 87a to 90a carry, and the session record
-after them reports B0's push, so B0 is not assumed to hold them), and `<P-RULES>`, `<P-INV>` and `<P-REPLAN>` by the
-paths there of the records file, the loss inventory and the re-plan draft, each read by `git ls-tree`; (3) each
-`[RECORDS ...]` quote is re-cut from that commit and checked byte-equal; the fixing step fails if any `<` placeholder
-`>` of these four names remains.
-
 **Written:** 2026-12-11, at milestone SJL-15 (work package SJL-15.5), read at Broiler.JS
 `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d` (`main`, Broiler-Platform/Broiler.JS#1157, which is A-2's base `783e5759` plus
 `docs/` only) and at Broiler.VM `731c0afc53060139f3b9ed93d468e3d2427051d6`. SJL-15.5's local branch `sjl-15-5` does not
 exist: it was lost with its container between 2026-12-10T20:40:19Z and 2026-12-11T05:26:08Z, with commits 1 to 1c, commit
-2, its merge, R1, 3a and R2, every scratch output and every scratch record (the loss inventory, `<BACKUP>:<P-INV>`,
-sections 1 and 2). It is written **after SJL-15.5's B-1 runs were seen** (B-1r, B-1c1 to B-1c1b, B-1c2, B-1c2r, and the paper stage
+2, its merge, R1, 3a and R2, every scratch output and every scratch record (the loss inventory, `3beedd4f:sjl155-records/loss-inventory.md`,
+sections 1 and 2; `3beedd4f` is Broiler.JS commit `3beedd4f28f95bf7bad064f1fd99c1ae42bc1bf8` on the session's backup branch
+`claude/busy-lamport-m3yprr-sjl155-backup`, and `3beedd4f:<path>` names a file there). It is written **after SJL-15.5's B-1 runs were seen** (B-1r, B-1c1 to B-1c1b, B-1c2, B-1c2r, and the paper stage
 B-1c2s), after the loss, after the records rebuild under the owner's answer 85a, and after the owner's answers 87a to
-90a. It is written **before the redo's reference run** at `783e5759` and before any gated step of the redo. None of
+90a; its draft was written before the owner's answers 91a to 99a, and it was fixed after they were given and seen
+(stage RB-1b's fixing filled its citations and removed its status paragraph; no reading changed, and answer 95a's
+"no window-1 name or text" is the reading its item "What step d keeps" already took). It is written **before the redo's reference run** at `783e5759` and before any gated step of the redo. None of
 those runs is a run of this bundle's rule: the rule reads "**No run is taken before the base it names exists**"
 (`decision-rule.md:81-83`), and SJL-15.5's base commit does not exist. Seen before it was written, besides those runs:
 the revisions of 2026-12-03 to 2026-12-08 and what each says it saw; SJL-15.5's predeclared list with its addenda of
-2026-12-04b, 2026-12-05 and 2026-12-06; the records rebuild's reconstruction (`<BACKUP>:<P-RULES>`, titled a
+2026-12-04b, 2026-12-05 and 2026-12-06; the records rebuild's reconstruction (`3beedd4f:sjl155-records/common-rules-1118-reconstructed.md`, titled a
 RECONSTRUCTION, whose last section "Records after the loss" holds original records, not reconstructed ones), its loss
-inventory (`<BACKUP>:<P-INV>`) and re-plan (`<BACKUP>:<P-REPLAN>`); and readings of both repositories by `git show` and
+inventory (`3beedd4f:sjl155-records/loss-inventory.md`) and re-plan (`3beedd4f:sjl155-records/b1-replan-draft.md`); and readings of both repositories by `git show` and
 `git grep`. `SCRATCH` below names the lost scratchpad, as this bundle's dated files use it. **Owner:** the Broiler.JS
 maintainer. **Reviewer:** none; every role is one person (the programme's EX-30), and this text does not claim that anyone independent has read it.
 
@@ -45,7 +34,7 @@ lost B-1 runs, the loss and the rebuilt records were seen. The records file hold
 option's label and the session's record of its text, and the labels of the options not taken), quoted here as it holds
 it; **that text is this file's decision**:
 
-[RECORDS <BACKUP>:<P-RULES> L926] (in its section "Records after the loss", original records)
+[RECORDS 3beedd4f:sjl155-records/common-rules-1118-reconstructed.md L926] (in its section "Records after the loss", original records)
 
 ~~~~~text
 89a (Q-155-46). "Record lost, drop from d (Recommended)": a dated text written before the redo's reference run records window 1's probe sets as lost and not taken at B-1's step d; rows admitted in them (48b's eight items, 79a's four) are recorded as not read; step d keeps the engine vectors, the bundle's probes and new B-1 probes and snippets written and hashed before any run. Not taken: "Hold for a copy"; "Re-write the sets on paper".
@@ -58,7 +47,7 @@ what was asked** (that it was asked as drafted is the session's inference), and 
 above (it adds, among other wording, "which makes 79a's re-filing under Q-155-45 moot" and "written on paper"), the
 answer line decides:
 
-[RECORDS <BACKUP>:<P-REPLAN> L282, L286] (section 9.2, the drafted call; raw JSON lines)
+[RECORDS 3beedd4f:sjl155-records/b1-replan-draft.md L282, L286] (section 9.2, the drafted call; raw JSON lines)
 
 ~~~~~text
       "question": "SJL-15.5 (Q-155-46): step d takes window 1's probe sets (the predeclared list's section 6 and the 2026-12-04b dated file), and answers 48b, 53b with reading (u), 78b and 79a admit or route rows in them (s04/fix/probes, s05/probes, s06/wprobes, s07/rv-corr/probes). Their programs lived only in the lost scratch: neither repository holds them; only the 2026-12-04b companion list pins three of them by SHA-256 (k04-dynfn.js, k06-early.js, k09-gate-forms.js), and of the others only y04-eval-read-nested-gated.js survives as text. B-1's own 12 probes and every development-check snippet set are lost too. Seen before writing: the merged predeclared list and the 12-04b and 12-06 dated files, a search of both repositories for the probe file names, and the transcript. How should step d treat the lost probe sets?",
@@ -67,7 +56,7 @@ answer line decides:
 
 It is read with the answer given with it on the lost answers' words (88a), whose sentence on 79a 89a makes moot:
 
-[RECORDS <BACKUP>:<P-RULES> L925] (in its section "Records after the loss", original records)
+[RECORDS 3beedd4f:sjl155-records/common-rules-1118-reconstructed.md L925] (in its section "Records after the loss", original records)
 
 ~~~~~text
 88a (Q-155-45). "Words carry, lost re-asked (Recommended)": 74a, 76a, 77a and 83a carry as their surviving words read; a lost text (78a/78b, and 80a outside step c) is not applied from a summary: where it would govern, the merged 35c ("rerun once, then ask") applies and the case comes to the owner. 79a's re-filing applies only if window 1 is taken at step d (moot under 89a). Not taken: "All carry as reconstructed"; "None carries; re-ask each".
@@ -122,7 +111,7 @@ and the later sets the surviving records name: `s04/fix/probes`, `s05/probes`, `
 Neither repository holds them: a `git grep` for their file names at Broiler.JS `18345e2b` and Broiler.VM `731c0afc` (the
 records rebuild's check of 2026-12-11) finds only this bundle's companion list of 2026-12-04b and the dated files, which pin three programs by SHA-256
 (`k04-dynfn.js`, `k06-early.js`, `k09-gate-forms.js`); of the others only `y04-eval-read-nested-gated.js` survives, as text,
-in the session's transcript (the loss inventory, `<BACKUP>:<P-INV>`, section 2.10). So step d cannot take them as defined, and the
+in the session's transcript (the loss inventory, `3beedd4f:sjl155-records/loss-inventory.md`, section 2.10). So step d cannot take them as defined, and the
 rows that admit answers in them cannot be read against any run.
 
 ## What changed
@@ -168,7 +157,7 @@ rows that admit answers in them cannot be read against any run.
      2026-12-10 are lost (`faad58b8`, `35117dc8`, `SCRATCH/sjl-rest/s155/b1/c3b/allow-prev.txt` `8d9ab527`); 79a as the
      records file holds it:
 
-[RECORDS <BACKUP>:<P-RULES> L200] (in its reconstructed section 3: rules line 447, byte-exact from the transcript as that section records it)
+[RECORDS 3beedd4f:sjl155-records/common-rules-1118-reconstructed.md L200] (in its reconstructed section 3: rules line 447, byte-exact from the transcript as that section records it)
 
 ~~~~~text
 - **79a (3b's predicted moves against 3a, each to the edition's answer: w06-with-eval-before-after (s06/wprobes) number:number to number:function; y03-eval-read-with-around-gated (s04/fix/probes and s05/probes) number:number to number:function; w15-eval-call-with (s06/wprobes) false:false to true:fn, superseding its 2026-12-09 row under 78b; d2-18 object to number; every other window-1, corpus, test and vector answer predicted unchanged; latent moves carried to B-2):** "Admit them by row now (Recommended)": A dated text and companion list, written before 3b runs, admit the four rows at their edition answers; w15's new row supersedes its 2026-12-09 row. The session writes 3b's allow file with the same four rows against 3a, and 3b runs once. Any other 3b answer, or one of these rows at another answer, still stops at Q-155-7, and route 2 then applies. Not taken: "Admit after the run" (3b runs, stops at Q-155-7 at step d, then a dated file, a new script version and a retake of 3b); "Keep F5 out of 3b" (F5 to a later commit, reopening 78b).

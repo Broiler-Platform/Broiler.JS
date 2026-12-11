@@ -1,0 +1,5 @@
+name	kind	expected	expected from	purpose	required by
+rs2-function-block-arguments-eval	script	"function|function"	node v22	a simple function's copy-out of a block function arguments, read directly and by its direct eval (Static, answer 53b)	K14; AB1 (53b's alias test); design-3a 3.5; answer 95a; base answer equal to node's: high [inference]
+rs2-strict-arrow-eval-var	script	"undefined"	node v22	strict eval code in an arrow keeps its own variable environment (no Dynamic answer)	RS2 (SloppyDirectEval only); FF5; design-3a 3.3; base answer equal to node's: high [inference]
+rs2-arrow-param-eval-arguments	script	"param|undefined"	node v22	an arrow's parameter eval declares arguments in the arrow's environment; the global object gains no property arguments	FF5 (per function and arrow); RS2 (an arrow's arguments under its own sloppy direct eval, 74a); design-3a 3.3, 3.4; base answer equal to node's: high [inference]
+rs2-with-direct-eval	script	"o"	node v22	a direct eval under with reads the object environment first (with stays the run-time lookup at 3a)	RS2 (With); probe V018's row; design-3a 3.7; base answer equal to node's: high [inference]
