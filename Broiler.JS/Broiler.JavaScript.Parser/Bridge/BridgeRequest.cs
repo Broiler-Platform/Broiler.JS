@@ -92,4 +92,12 @@ internal sealed record BridgeRequest
     /// passes its options' provider (window W2, decision D50), as the old parser's scanner read it.
     /// </summary>
     internal Broiler.Unicode.Algorithms.IUnicodeTables? UnicodeTables { get; init; }
+
+    /// <summary>
+    /// Whether the parse also builds the shared library's semantic model, so that the model's early errors refuse the
+    /// source at the parse, in the library's order; false by default (milestone SJL-15.5, decision PR-155-6: the obsolete
+    /// parser facade requests the model by a per-request flag). The facade's whole-text parses set it; the bridge's other
+    /// callers, dynamic functions' check, module analysis and the token chains, never do, and do not move.
+    /// </summary>
+    internal bool BuildSemanticModel { get; init; }
 }

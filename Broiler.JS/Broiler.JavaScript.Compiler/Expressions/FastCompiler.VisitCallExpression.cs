@@ -13,9 +13,10 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
+    // Rows DE3 and FF6 (commit 1): the overload with the caller's records and the inherited context before tailCall.
     private static readonly System.Reflection.MethodInfo DirectEvalMethod = typeof(DirectEvalSupport)
-        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(bool)])
-        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, bool) not found");
+        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(string[]), typeof(int), typeof(bool)])
+        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, string[], int, bool) not found");
 
     protected override BExpression VisitCallExpression(AstCallExpression callExpression)
     {
@@ -112,7 +113,12 @@ partial class FastCompiler
             var shadowedBindings = CaptureDirectEvalShadowedBindings();
             var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
             var parameterBindings = CaptureDirectEvalParameterBindings();
-            var privateNames = CaptureDirectEvalPrivateNames();
+            // Rows DE3, FF6 and PN1 (commit 1): the call's entry of the direct-eval map, by the callee's offset, gives the
+            // eval code's requests the caller's records, the inherited flags and the visible private names the caller's
+            // model gives (an empty list where no class holds the call), in place of the compiler's own private names.
+            var directEvalEntry = DirectEvalEntryFor(identifier);
+            var privateNames = ConstantStrings(directEvalEntry.PrivateNames);
+            var callerScopes = ConstantStrings(directEvalEntry.CallerScopes);
             var disallowArgumentsDeclaration = scope.Top.Function != null && !scope.Top.Function.IsArrowFunction;
             var allowSuperProperty = scope.Top.Super != null;
             // A SuperCall is only permitted in a direct eval inside the derived
@@ -202,7 +208,7 @@ partial class FastCompiler
             // call, so a function compiled here names its eval code's temporaries apart from its own
             // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
             // generator, which passes true in a tail position.
-            return BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor));
+            return BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, BExpression.Constant(directEvalEntry.InheritedContext));
         }
 
         // A parenthesized optional chain closes the chain at the parens (per spec ECMAScript
@@ -748,6 +754,21 @@ partial class FastCompiler
         return BExpression.NewArrayInit(typeof(string), bindings);
     }
 
+    // The array of constants <paramref name="values"/> holds, as the compiled call passes it; null for null.
+    private static BExpression ConstantStrings(string[] values)
+    {
+        if (values == null)
+            return BExpression.Constant(null, typeof(string[]));
+
+        var constants = new Sequence<BExpression>(values.Length);
+        foreach (var value in values)
+            constants.Add(BExpression.Constant(value));
+
+        return BExpression.NewArrayInit(typeof(string), constants);
+    }
+
+    // No longer called from commit 1 (the caller's model gives the visible private names, row PN1); kept, not deleted, so
+    // that commit 1 deletes nothing commit 3 owns.
     private BExpression CaptureDirectEvalPrivateNames()
     {
         var privateNames = scope.Top.DirectEvalPrivateNames;

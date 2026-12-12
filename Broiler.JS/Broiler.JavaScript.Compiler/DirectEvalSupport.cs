@@ -110,7 +110,21 @@ public static class DirectEvalSupport
     // nested eval inherits it). allowSuperCall alone holds in a base class's constructor too, where super() is an early
     // error in the eval code, not a TypeError at run time; the library's inherited context receives this flag, and the
     // super-call early error below reads both.
+    // The signature every compile emitted from window W2 until milestone SJL-15.5's commit 1, kept so that code compiled
+    // against it still binds: its eval code's caller is "not described" (no caller's records, and the flags it passes).
     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, bool tailCall = false)
+        => Execute(arguments, callee, @this, activationOwner, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, capturedBindings, shadowedBindings, capturedLexicalBindingNames, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall, useActivationBinding, directEvalSuper, inFieldInitializer, rejectNewTarget, directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, directEvalDepth, inDerivedConstructor, callerScopes: null, inheritedContext: 0, tailCall: tailCall);
+
+    // Rows DE3 and FF6 (commit 1): the caller's records (CallerScopesOf, encoded) and the context the caller's model gives
+    // the eval request. inheritedContext's bit 4 (16) says "described" and bits 0-3 are InFunction, InMethod,
+    // InDerivedConstructor, InClassFieldInitializer, so a top-level call is 16, not 0; 0 (bit 4 clear) says "not
+    // described": the request then takes the flags below, as code compiled against the older overloads passes them.
+    // callerScopes null is "no caller's records"; an empty array is the empty list (an indirect eval's). Both reach the
+    // validating parse here and the compile, which the engine holds them around (CompileDirectEvalCodeAt), alone. The
+    // flags already passed (allowSuperProperty, allowSuperCall, inFieldInitializer, rejectNewTarget, inDerivedConstructor)
+    // keep their run-time uses: the super value, the shared this binding, new.target. (The encoding is
+    // EvalContextEncoding's.)
+    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
 
@@ -142,7 +156,10 @@ public static class DirectEvalSupport
             // The caller's strictness reaches the eval code as the library's forced strictness, in the validating parse
             // and in the compile's (window W2; decision D44, as JSD-0083 revised it, and decision D41). Until W2 the code
             // was prefixed with "use strict"; and two places skipped the prefixed directive; the prefix and both go here.
-            program = Validate(text, directEvalDepth, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget);
+            // A constant nested eval("...") flattened below (TryGetNestedDirectEvalText) is validated again here with the
+            // same encoded records: the inner call's records are the outer eval program's lexical names, none (its program
+            // is one expression statement), followed by the outer's records, so the same list is the model's answer.
+            program = Validate(text, directEvalDepth, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
 
             // Nothing to run: PerformEval owes an empty StatementList the undefined completion,
             // and a body with no statements declares nothing, so none of the scope, activation
@@ -224,7 +241,8 @@ public static class DirectEvalSupport
             // passes on, one deeper, to the direct evals it emits; a compile the eval code starts as it runs
             // (the Function constructor's, an indirect eval's) is at 0 again.
             JSFunctionDelegate compiled;
-            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode))
+            // The caller's records and flags are held around the compile alone too (reading (n)'s extent).
+            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode, callerScopes, inheritedContext))
                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
             var result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
             if (declaredBindings?.Length > 0 && capturedBindings?.Length > 0)
@@ -691,37 +709,38 @@ public static class DirectEvalSupport
     /// <summary>
     /// Runs the indirect-eval early errors over <paramref name="text"/> and reports whether
     /// its body has any statements at all, so an inert body can skip compilation the same
-    /// way <c>Execute</c> does.
+    /// way <c>Execute</c> does. Indirect eval code is global code (V046; commit 1): its request takes the empty list of
+    /// caller's records, not none, and the top level's context.
     /// </summary>
     public static bool ValidateIndirectEval(string text)
-        => Validate(text, 0, false, false, null, null, null, false, false, rejectNewTarget: true)
+        => Validate(text, 0, false, false, null, null, null, false, false, rejectNewTarget: true, callerScopes: Array.Empty<string>(), inheritedContext: EvalContextEncoding.TopLevel)
             .Statements.Count > 0;
 
     /// <summary>
     /// Enforces the eval early errors and returns the program they were checked against, so
     /// the caller can reuse that parse rather than paying for another one.
     /// </summary>
-    private static AstProgram Validate(string text, int directEvalDepth, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false)
+    private static AstProgram Validate(string text, int directEvalDepth, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false, string[] callerScopes = null, int inheritedContext = 0)
     {
         // The token re-scan for a strict reserved word used as a binding went at window W2 (decision D41, as JSD-0083
         // revised it): the library checks those rows at the parse, since the request carries the caller's strictness.
         var options = EvalOptions;
         try
         {
-            // The bridge parses the eval code as eval code (milestone SJL-14.3, window W2, which removes SJL-14.2's
-            // test-only switch), with the context it inherits from its caller (decision D44): the caller's strictness
-            // as its forced strictness, the function, method, derived-constructor and field-initialiser
-            // flags, and the private names visible at the call, which this engine checks at the parse of eval code.
-            var parsed = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(text, new Broiler.JavaScript.Parser.Bridge.BridgeRequest
-            {
-                Goal = Broiler.JavaScript.Parser.Bridge.BridgeGoal.Eval,
-                ForcedStrict = inheritStrictMode,
-                InFunction = !rejectNewTarget,
-                InMethod = allowSuperProperty,
-                InDerivedConstructor = allowSuperCall,
-                InClassFieldInitializer = rejectArguments,
-                VisiblePrivateNames = privateNamesInScope,
-            });
+            // Rows EE1, DE3, FF6 and PN1 (commit 1): the compiler parses the eval code as eval code with the library itself,
+            // the model requested (FastCompiler.ParseProgram), with the context it inherits from its caller (decision D44),
+            // built once for both of its parses (F-4): the caller's strictness as its forced strictness; the function,
+            // method, derived-constructor and field-initialiser flags, the caller's model's where the call passes them
+            // described (inheritedContext), else the flags passed; the private names visible at the call, which the
+            // caller's model gives; and the caller's records, from which the model refuses a var that one of them binds.
+            var context = FastCompiler.EvalRequestFor(inheritedContext, inFunction: !rejectNewTarget, inMethod: allowSuperProperty, inDerivedConstructor: allowSuperCall, inClassFieldInitializer: rejectArguments, privateNamesInScope, callerScopes);
+            var parsed = FastCompiler.ParseProgram(text, Broiler.ECMAScript.Syntax.ParseGoal.Eval, inheritStrictMode, topLevelAwait: false, context).Program;
+
+            // new.target's early error in eval code (PerformEval step 11.e) is the request's: where the caller's model
+            // described the call, the check below reads the request's InFunction, as the library's parse did, so that the
+            // two read one flag. The other flags keep the values the compiled call passes.
+            if (EvalContextEncoding.IsDescribed(inheritedContext))
+                rejectNewTarget = !context.InFunction;
 
             // The for-loop pass prepares the tree before any check reads it, as FastCompiler does.
             var program = ForLoopPreparation.Prepare(parsed, directEvalDepth);

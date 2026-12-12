@@ -82,6 +82,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // level (scope.Top.Function == null).
     private HashSet<string> directEvalProgramLexicalNames;
 
+    // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
+    // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
+    // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
+    // returns. Deferred bodies keep the compiler alive, so this map is what lives with them.
+    private readonly Dictionary<int, DirectEvalEntry> directEvalCalls;
+
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
     // is permitted, so a direct eval appearing here must reject `super()`.
@@ -114,36 +120,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         (true, true) => FastParserOptions.Module,
         (true, false) => ModuleWithoutTopLevelAwait,
     };
-
-    /// <summary>
-    /// The bridge's request for a compilation (milestone SJL-14.2, decision D44): the goal and the permission to
-    /// await at the top level the parser's options carry, and, for direct eval code, the context it inherits from
-    /// its caller as the running direct eval pushed it: the function, method and derived-constructor flags and the
-    /// visible private names, and the caller's strictness as the library's forced strictness (window W2, decision D44;
-    /// until W2 it reached the code as the "use strict" directive <see cref="DirectEvalSupport"/> put before it). The
-    /// field-initialiser flag is DirectEvalSupport's to check before this compile, as it is today.
-    /// </summary>
-    private static Broiler.JavaScript.Parser.Bridge.BridgeRequest BridgeRequestFor(in JSCompilationOptions options, JSContext context, bool isDirectEval, string[] privateNames)
-    {
-        if (isDirectEval && context != null)
-        {
-            return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
-            {
-                Goal = Broiler.JavaScript.Parser.Bridge.BridgeGoal.Eval,
-                ForcedStrict = context.DirectEvalCodeIsStrict,
-                InFunction = !context.DirectEvalRejectsNewTarget,
-                InMethod = context.HasDirectEvalSuper,
-                InDerivedConstructor = context.DirectEvalSuperCallInDerivedConstructor,
-                VisiblePrivateNames = privateNames,
-            };
-        }
-
-        return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
-        {
-            Goal = options.IsModule ? Broiler.JavaScript.Parser.Bridge.BridgeGoal.Module : Broiler.JavaScript.Parser.Bridge.BridgeGoal.Script,
-            AllowTopLevelAwait = options.AllowTopLevelAwait,
-        };
-    }
 
     /// <summary>
     /// Compiles <paramref name="code"/> as a script without top-level <c>await</c>.
@@ -192,10 +168,17 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // add top level...
 
-        // The bridge parses with the shared syntax library and builds the tree this compiler reads (milestone
-        // SJL-14.3, window W2; Broiler.VM's JSD-0083, decision D41). Until W2 it did so only behind the test-only switch
-        // of SJL-14.2 (decision D43), which W2 removes; the old parser no longer parses any compile.
-        var jScript = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(code, BridgeRequestFor(options, context, isDirectEvalCompilation, directEvalPrivateNames));
+        // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
+        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)).
+        // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
+        // the library's forced strictness, and the flags, private names and caller's records of the request built once
+        // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
+        // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
+        var evalContext = isDirectEvalCompilation && context != null ? CompileEvalRequestFor(context, directEvalPrivateNames) : null;
+        var (jScript, model) = evalContext != null
+            ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
+            : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
+        directEvalCalls = MapDirectEvalCalls(model, evalContext);
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before validation reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22).

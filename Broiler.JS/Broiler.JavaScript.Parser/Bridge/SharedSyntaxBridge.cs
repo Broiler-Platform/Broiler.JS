@@ -3,8 +3,7 @@
 using System;
 using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.ExpressionCompiler;
-using Broiler.JavaScript.Runtime.Unicode;
+using Broiler.JavaScript.Parser.SharedSyntax;
 
 namespace Broiler.JavaScript.Parser.Bridge;
 
@@ -26,27 +25,26 @@ namespace Broiler.JavaScript.Parser.Bridge;
 /// engine's proposal flags (decorators, <c>accessor</c>, and the two import-phase call forms, decision D17), the
 /// <c>m</c> suffix through the lexer extension, the library's supported maximum nesting (decision D47), the first
 /// error, this engine's Unicode tables and its regular-expression validator (<see cref="BridgeRegularExpressions"/>,
-/// decision D51).
+/// decision D51). From milestone SJL-15.5 it is built by <see cref="SyntaxRequests"/> (decision PR-155-5), which the
+/// compiler's own parses use too, and it carries one more per-request flag, <see cref="BridgeRequest.BuildSemanticModel"/>,
+/// which only the obsolete parser facade's whole-text parses set (decision PR-155-6).
 /// </para>
 /// <para>
 /// <b>The parse thread</b> (decision D47 (a)): the parse and the tree's construction run on a thread whose stack is at
 /// least the library's documented <see cref="ParseLimits.StackBytes"/>: on the calling thread when it is a compile
 /// worker the engine started with such a stack, and otherwise on a compile worker of at least that stack, whatever
 /// size the engine's compile stack is configured to (<c>CompilationStack.RunOnFreshStack(work, minimumStackBytes)</c>).
-/// The parse uses no <c>StackSegment</c>.
+/// The parse uses no <c>StackSegment</c>. The hop is <see cref="SyntaxThread"/>'s from milestone SJL-15.5.
 /// </para>
 /// <para>
 /// <b>A refusal</b> is the library's first diagnostic, thrown as today's exception type,
 /// <see cref="FastParseException"/>, at the token where the diagnostic's span begins, with the text this engine's
-/// message table renders (<see cref="BridgeMessages"/>, decision D46).
+/// message table renders (<see cref="BridgeMessages"/>, decision D46), made by <see cref="SyntaxThread"/> from milestone
+/// SJL-15.5.
 /// </para>
 /// </remarks>
 internal static class SharedSyntaxBridge
 {
-    // Decision D17: what this engine parses today among the proposals' forms.
-    private const ProposalFlags Proposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
-        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;
-
     /// <summary>Parses <paramref name="code"/> under <paramref name="request"/> and returns this engine's tree.</summary>
     /// <exception cref="FastParseException">The library refused the source, or the bridge refused what this engine cannot honour.</exception>
     internal static AstProgram Parse(in StringSpan code, BridgeRequest request)
@@ -145,7 +143,11 @@ internal static class SharedSyntaxBridge
         });
     }
 
-    /// <summary>The library's request for <paramref name="request"/> over <paramref name="code"/>.</summary>
+    /// <summary>
+    /// The library's request for <paramref name="request"/> over <paramref name="code"/>, built by
+    /// <see cref="SyntaxRequests"/> (milestone SJL-15.5, decision PR-155-5), the semantic model on only where
+    /// <paramref name="request"/>'s own flag says so (decision PR-155-6).
+    /// </summary>
     internal static ParseRequest Request(in StringSpan code, BridgeRequest request, bool retainTokens = false)
     {
         var goal = request.Goal switch
@@ -158,57 +160,33 @@ internal static class SharedSyntaxBridge
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Goal, "Not a goal."),
         };
 
-        var switches = ParseSwitches.For(goal) with
+        var context = goal == ParseGoal.Eval
+            ? new InheritedContext
+            {
+                InFunction = request.InFunction,
+                InMethod = request.InMethod,
+                InDerivedConstructor = request.InDerivedConstructor,
+                InClassFieldInitializer = request.InClassFieldInitializer,
+                VisiblePrivateNames = request.VisiblePrivateNames,
+            }
+            : null;
+
+        var functionKind = request.FunctionKind switch
         {
-            ForcedStrict = request.ForcedStrict,
-            TopLevelAwait = goal is ParseGoal.Script or ParseGoal.Module && request.AllowTopLevelAwait,
+            BridgeFunctionKind.Generator => DynamicFunctionKind.Generator,
+            BridgeFunctionKind.Async => DynamicFunctionKind.Async,
+            BridgeFunctionKind.AsyncGenerator => DynamicFunctionKind.AsyncGenerator,
+            _ => DynamicFunctionKind.Normal,
         };
 
-        var source = new SourceText(code.Value ?? string.Empty, string.Empty, code.Offset);
-        return new ParseRequest(source, goal, request.UnicodeTables ?? JSUnicodeTables.Instance, BridgeRegularExpressions.Instance)
-        {
-            Switches = switches,
-            Context = goal == ParseGoal.Eval
-                ? new InheritedContext
-                {
-                    InFunction = request.InFunction,
-                    InMethod = request.InMethod,
-                    InDerivedConstructor = request.InDerivedConstructor,
-                    InClassFieldInitializer = request.InClassFieldInitializer,
-                    VisiblePrivateNames = request.VisiblePrivateNames,
-                }
-                : null,
-            Proposals = Proposals,
-            RetainTokens = retainTokens,
-            Extensions = LexerExtensions.DecimalSuffix,
-            Limits = ParseLimits.Default,
-            FunctionKind = goal is ParseGoal.FormalParameters or ParseGoal.FunctionBody
-                ? request.FunctionKind switch
-                {
-                    BridgeFunctionKind.Generator => DynamicFunctionKind.Generator,
-                    BridgeFunctionKind.Async => DynamicFunctionKind.Async,
-                    BridgeFunctionKind.AsyncGenerator => DynamicFunctionKind.AsyncGenerator,
-                    _ => DynamicFunctionKind.Normal,
-                }
-                : DynamicFunctionKind.Normal,
-        };
+        return SyntaxRequests.For(code, goal, request.ForcedStrict, request.AllowTopLevelAwait, context, functionKind, retainTokens,
+            request.BuildSemanticModel, request.UnicodeTables);
     }
 
+    // The refusal at its place and the parse thread are SyntaxThread's from milestone SJL-15.5 (decision PR-155-5), which
+    // the compiler's own parses use too.
     private static FastParseException Refusal(ParseResult result, in StringSpan code, BridgeRequest request, BridgeTokens tokens)
-    {
-        if (result.Diagnostics.Count == 0)
-            return new FastParseException(tokens.Eof, "The shared syntax library gave no answer for the source (" + result.Outcome + ")");
+        => SyntaxThread.Refusal(result, code, request.Goal == BridgeGoal.Module, tokens.At, () => tokens.Eof);
 
-        var diagnostic = result.Diagnostics[0];
-        var text = code.Value ?? string.Empty;
-        var message = BridgeMessages.Render(diagnostic, text, code.Offset, request.Goal == BridgeGoal.Module);
-        return new FastParseException(tokens.At(diagnostic.Span.Offset), message);
-    }
-
-    // Decision D47 (a): the library's documented stack, the hop skipped on a compile worker that has it. The hop's
-    // worker has at least that stack whatever CompilationStack.SizeBytes is configured to.
-    private static T OnParseThread<T>(Func<T> parse)
-        => CompilationStack.CurrentWorkerStackBytes >= ParseLimits.StackBytes
-            ? parse()
-            : CompilationStack.RunOnFreshStack(parse, ParseLimits.StackBytes);
+    private static T OnParseThread<T>(Func<T> parse) => SyntaxThread.OnParseThread(parse);
 }
