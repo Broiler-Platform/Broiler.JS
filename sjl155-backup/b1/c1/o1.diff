@@ -1,0 +1,1736 @@
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj b/Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj
+index 40be408a..27482dc5 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj
+@@ -12,6 +12,13 @@
+     <ProjectReference Include="..\Broiler.JavaScript.Engine\Broiler.JavaScript.Engine.csproj" />
+   </ItemGroup>
+ 
++  <!-- The shared syntax library, referenced directly (milestone SJL-15.5, decision PR-155-12): the compiler parses with
++       its SyntaxParser.Parse itself, the semantic model requested (decision PR-155-4), and reads the model's facts. Until
++       SJL-15.5 the library reached the compiler only through the parser's reference. -->
++  <ItemGroup>
++    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript.Frontend\Broiler.ECMAScript.Frontend.csproj" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <PackageReference Update="Microsoft.CodeAnalysis.BannedApiAnalyzers">
+       <IncludeAssets>build; analyzers; buildtransitive</IncludeAssets>
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs b/Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs
+index 2cb1f86b..446090bf 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs
+@@ -110,7 +110,21 @@ public static class DirectEvalSupport
+     // nested eval inherits it). allowSuperCall alone holds in a base class's constructor too, where super() is an early
+     // error in the eval code, not a TypeError at run time; the library's inherited context receives this flag, and the
+     // super-call early error below reads both.
++    // The signature every compile emitted from window W2 until milestone SJL-15.5's commit 1, kept so that code compiled
++    // against it still binds: its eval code's caller is "not described" (no caller's records, and the flags it passes).
+     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, bool tailCall = false)
++        => Execute(arguments, callee, @this, activationOwner, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, capturedBindings, shadowedBindings, capturedLexicalBindingNames, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall, useActivationBinding, directEvalSuper, inFieldInitializer, rejectNewTarget, directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, directEvalDepth, inDerivedConstructor, callerScopes: null, inheritedContext: 0, tailCall: tailCall);
++
++    // Rows DE3 and FF6 (commit 1): the caller's records (CallerScopesOf, encoded) and the context the caller's model gives
++    // the eval request. inheritedContext's bit 4 (16) says "described" and bits 0-3 are InFunction, InMethod,
++    // InDerivedConstructor, InClassFieldInitializer, so a top-level call is 16, not 0; 0 (bit 4 clear) says "not
++    // described": the request then takes the flags below, as code compiled against the older overloads passes them.
++    // callerScopes null is "no caller's records"; an empty array is the empty list (an indirect eval's). Both reach the
++    // validating parse here and the compile, which the engine holds them around (CompileDirectEvalCodeAt), alone. The
++    // flags already passed (allowSuperProperty, allowSuperCall, inFieldInitializer, rejectNewTarget, inDerivedConstructor)
++    // keep their run-time uses: the super value, the shared this binding, new.target. (The encoding is
++    // EvalContextEncoding's.)
++    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
+     {
+         ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
+ 
+@@ -142,7 +156,10 @@ public static class DirectEvalSupport
+             // The caller's strictness reaches the eval code as the library's forced strictness, in the validating parse
+             // and in the compile's (window W2; decision D44, as JSD-0083 revised it, and decision D41). Until W2 the code
+             // was prefixed with "use strict"; and two places skipped the prefixed directive; the prefix and both go here.
+-            program = Validate(text, directEvalDepth, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget);
++            // A constant nested eval("...") flattened below (TryGetNestedDirectEvalText) is validated again here with the
++            // same encoded records: the inner call's records are the outer eval program's lexical names, none (its program
++            // is one expression statement), followed by the outer's records, so the same list is the model's answer.
++            program = Validate(text, directEvalDepth, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
+ 
+             // Nothing to run: PerformEval owes an empty StatementList the undefined completion,
+             // and a body with no statements declares nothing, so none of the scope, activation
+@@ -224,7 +241,8 @@ public static class DirectEvalSupport
+             // passes on, one deeper, to the direct evals it emits; a compile the eval code starts as it runs
+             // (the Function constructor's, an indirect eval's) is at 0 again.
+             JSFunctionDelegate compiled;
+-            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode))
++            // The caller's records and flags are held around the compile alone too (reading (n)'s extent).
++            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode, callerScopes, inheritedContext))
+                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
+             var result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
+             if (declaredBindings?.Length > 0 && capturedBindings?.Length > 0)
+@@ -691,37 +709,38 @@ public static class DirectEvalSupport
+     /// <summary>
+     /// Runs the indirect-eval early errors over <paramref name="text"/> and reports whether
+     /// its body has any statements at all, so an inert body can skip compilation the same
+-    /// way <c>Execute</c> does.
++    /// way <c>Execute</c> does. Indirect eval code is global code (V046; commit 1): its request takes the empty list of
++    /// caller's records, not none, and the top level's context.
+     /// </summary>
+     public static bool ValidateIndirectEval(string text)
+-        => Validate(text, 0, false, false, null, null, null, false, false, rejectNewTarget: true)
++        => Validate(text, 0, false, false, null, null, null, false, false, rejectNewTarget: true, callerScopes: Array.Empty<string>(), inheritedContext: EvalContextEncoding.TopLevel)
+             .Statements.Count > 0;
+ 
+     /// <summary>
+     /// Enforces the eval early errors and returns the program they were checked against, so
+     /// the caller can reuse that parse rather than paying for another one.
+     /// </summary>
+-    private static AstProgram Validate(string text, int directEvalDepth, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false)
++    private static AstProgram Validate(string text, int directEvalDepth, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false, string[] callerScopes = null, int inheritedContext = 0)
+     {
+         // The token re-scan for a strict reserved word used as a binding went at window W2 (decision D41, as JSD-0083
+         // revised it): the library checks those rows at the parse, since the request carries the caller's strictness.
+         var options = EvalOptions;
+         try
+         {
+-            // The bridge parses the eval code as eval code (milestone SJL-14.3, window W2, which removes SJL-14.2's
+-            // test-only switch), with the context it inherits from its caller (decision D44): the caller's strictness
+-            // as its forced strictness, the function, method, derived-constructor and field-initialiser
+-            // flags, and the private names visible at the call, which this engine checks at the parse of eval code.
+-            var parsed = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(text, new Broiler.JavaScript.Parser.Bridge.BridgeRequest
+-            {
+-                Goal = Broiler.JavaScript.Parser.Bridge.BridgeGoal.Eval,
+-                ForcedStrict = inheritStrictMode,
+-                InFunction = !rejectNewTarget,
+-                InMethod = allowSuperProperty,
+-                InDerivedConstructor = allowSuperCall,
+-                InClassFieldInitializer = rejectArguments,
+-                VisiblePrivateNames = privateNamesInScope,
+-            });
++            // Rows EE1, DE3, FF6 and PN1 (commit 1): the compiler parses the eval code as eval code with the library itself,
++            // the model requested (FastCompiler.ParseProgram), with the context it inherits from its caller (decision D44),
++            // built once for both of its parses (F-4): the caller's strictness as its forced strictness; the function,
++            // method, derived-constructor and field-initialiser flags, the caller's model's where the call passes them
++            // described (inheritedContext), else the flags passed; the private names visible at the call, which the
++            // caller's model gives; and the caller's records, from which the model refuses a var that one of them binds.
++            var context = FastCompiler.EvalRequestFor(inheritedContext, inFunction: !rejectNewTarget, inMethod: allowSuperProperty, inDerivedConstructor: allowSuperCall, inClassFieldInitializer: rejectArguments, privateNamesInScope, callerScopes);
++            var parsed = FastCompiler.ParseProgram(text, Broiler.ECMAScript.Syntax.ParseGoal.Eval, inheritStrictMode, topLevelAwait: false, context).Program;
++
++            // new.target's early error in eval code (PerformEval step 11.e) is the request's: where the caller's model
++            // described the call, the check below reads the request's InFunction, as the library's parse did, so that the
++            // two read one flag. The other flags keep the values the compiled call passes.
++            if (EvalContextEncoding.IsDescribed(inheritedContext))
++                rejectNewTarget = !context.InFunction;
+ 
+             // The for-loop pass prepares the tree before any check reads it, as FastCompiler does.
+             var program = ForLoopPreparation.Prepare(parsed, directEvalDepth);
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+index 54bc242b..a51b5c91 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+@@ -13,9 +13,10 @@ namespace Broiler.JavaScript.Compiler;
+ 
+ partial class FastCompiler
+ {
++    // Rows DE3 and FF6 (commit 1): the overload with the caller's records and the inherited context before tailCall.
+     private static readonly System.Reflection.MethodInfo DirectEvalMethod = typeof(DirectEvalSupport)
+-        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(bool)])
+-        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, bool) not found");
++        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(string[]), typeof(int), typeof(bool)])
++        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, string[], int, bool) not found");
+ 
+     protected override BExpression VisitCallExpression(AstCallExpression callExpression)
+     {
+@@ -112,7 +113,12 @@ partial class FastCompiler
+             var shadowedBindings = CaptureDirectEvalShadowedBindings();
+             var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
+             var parameterBindings = CaptureDirectEvalParameterBindings();
+-            var privateNames = CaptureDirectEvalPrivateNames();
++            // Rows DE3, FF6 and PN1 (commit 1): the call's entry of the direct-eval map, by the callee's offset, gives the
++            // eval code's requests the caller's records, the inherited flags and the visible private names the caller's
++            // model gives (an empty list where no class holds the call), in place of the compiler's own private names.
++            var directEvalEntry = DirectEvalEntryFor(identifier);
++            var privateNames = ConstantStrings(directEvalEntry.PrivateNames);
++            var callerScopes = ConstantStrings(directEvalEntry.CallerScopes);
+             var disallowArgumentsDeclaration = scope.Top.Function != null && !scope.Top.Function.IsArrowFunction;
+             var allowSuperProperty = scope.Top.Super != null;
+             // A SuperCall is only permitted in a direct eval inside the derived
+@@ -202,7 +208,7 @@ partial class FastCompiler
+             // call, so a function compiled here names its eval code's temporaries apart from its own
+             // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
+             // generator, which passes true in a tail position.
+-            return BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor));
++            return BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, BExpression.Constant(directEvalEntry.InheritedContext));
+         }
+ 
+         // A parenthesized optional chain closes the chain at the parens (per spec ECMAScript
+@@ -748,6 +754,21 @@ partial class FastCompiler
+         return BExpression.NewArrayInit(typeof(string), bindings);
+     }
+ 
++    // The array of constants <paramref name="values"/> holds, as the compiled call passes it; null for null.
++    private static BExpression ConstantStrings(string[] values)
++    {
++        if (values == null)
++            return BExpression.Constant(null, typeof(string[]));
++
++        var constants = new Sequence<BExpression>(values.Length);
++        foreach (var value in values)
++            constants.Add(BExpression.Constant(value));
++
++        return BExpression.NewArrayInit(typeof(string), constants);
++    }
++
++    // No longer called from commit 1 (the caller's model gives the visible private names, row PN1); kept, not deleted, so
++    // that commit 1 deletes nothing commit 3 owns.
+     private BExpression CaptureDirectEvalPrivateNames()
+     {
+         var privateNames = scope.Top.DirectEvalPrivateNames;
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs b/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+index 5dbb341f..141beef2 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+@@ -82,6 +82,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
+     // level (scope.Top.Function == null).
+     private HashSet<string> directEvalProgramLexicalNames;
+ 
++    // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
++    // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
++    // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
++    // returns. Deferred bodies keep the compiler alive, so this map is what lives with them.
++    private readonly Dictionary<int, DirectEvalEntry> directEvalCalls;
++
+     // True while compiling a class field (member) initializer. A SuperCall is a
+     // Syntax Error inside a field initializer even though super property access
+     // is permitted, so a direct eval appearing here must reject `super()`.
+@@ -115,36 +121,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
+         (true, false) => ModuleWithoutTopLevelAwait,
+     };
+ 
+-    /// <summary>
+-    /// The bridge's request for a compilation (milestone SJL-14.2, decision D44): the goal and the permission to
+-    /// await at the top level the parser's options carry, and, for direct eval code, the context it inherits from
+-    /// its caller as the running direct eval pushed it: the function, method and derived-constructor flags and the
+-    /// visible private names, and the caller's strictness as the library's forced strictness (window W2, decision D44;
+-    /// until W2 it reached the code as the "use strict" directive <see cref="DirectEvalSupport"/> put before it). The
+-    /// field-initialiser flag is DirectEvalSupport's to check before this compile, as it is today.
+-    /// </summary>
+-    private static Broiler.JavaScript.Parser.Bridge.BridgeRequest BridgeRequestFor(in JSCompilationOptions options, JSContext context, bool isDirectEval, string[] privateNames)
+-    {
+-        if (isDirectEval && context != null)
+-        {
+-            return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
+-            {
+-                Goal = Broiler.JavaScript.Parser.Bridge.BridgeGoal.Eval,
+-                ForcedStrict = context.DirectEvalCodeIsStrict,
+-                InFunction = !context.DirectEvalRejectsNewTarget,
+-                InMethod = context.HasDirectEvalSuper,
+-                InDerivedConstructor = context.DirectEvalSuperCallInDerivedConstructor,
+-                VisiblePrivateNames = privateNames,
+-            };
+-        }
+-
+-        return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
+-        {
+-            Goal = options.IsModule ? Broiler.JavaScript.Parser.Bridge.BridgeGoal.Module : Broiler.JavaScript.Parser.Bridge.BridgeGoal.Script,
+-            AllowTopLevelAwait = options.AllowTopLevelAwait,
+-        };
+-    }
+-
+     /// <summary>
+     /// Compiles <paramref name="code"/> as a script without top-level <c>await</c>.
+     /// </summary>
+@@ -192,10 +168,17 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
+ 
+         // add top level...
+ 
+-        // The bridge parses with the shared syntax library and builds the tree this compiler reads (milestone
+-        // SJL-14.3, window W2; Broiler.VM's JSD-0083, decision D41). Until W2 it did so only behind the test-only switch
+-        // of SJL-14.2 (decision D43), which W2 removes; the old parser no longer parses any compile.
+-        var jScript = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(code, BridgeRequestFor(options, context, isDirectEvalCompilation, directEvalPrivateNames));
++        // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
++        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)).
++        // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
++        // the library's forced strictness, and the flags, private names and caller's records of the request built once
++        // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
++        // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
++        var evalContext = isDirectEvalCompilation && context != null ? CompileEvalRequestFor(context, directEvalPrivateNames) : null;
++        var (jScript, model) = evalContext != null
++            ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
++            : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
++        directEvalCalls = MapDirectEvalCalls(model, evalContext);
+         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
+         // heads into the shapes the rest of the compiler lowers, before validation reads the tree. Its
+         // temporaries are named by the direct-eval depth this compilation is at (decision D22).
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/EvalContextEncoding.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/EvalContextEncoding.cs
+new file mode 100644
+index 00000000..14a3b880
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/EvalContextEncoding.cs
+@@ -0,0 +1,124 @@
++using System;
++using System.Collections.Generic;
++using Broiler.ECMAScript.Syntax;
++
++namespace Broiler.JavaScript.Compiler;
++
++/// <summary>
++/// The constants a compiled direct eval passes for its eval code's request (milestone SJL-15.5, commit 1; rows DE3 and
++/// FF6): the caller's records, the declarative Environment Records between the call and its VariableEnvironment
++/// (<see cref="InheritedContext.CallerScopes"/>), as an array of strings, and the four inherited flags as one integer;
++/// and their decoding into the library's <see cref="InheritedContext"/>.
++/// </summary>
++/// <remarks>
++/// <para>
++/// <b>The records.</b> Null is "no caller's records" (the request does not describe the caller); an empty array is the
++/// empty list, an indirect eval's. Each element is one record: <c>c:</c> for a <c>Catch</c> clause's record or
++/// <c>b:</c> for any other, then every name it binds, joined by commas (no IdentifierName holds a comma), in the order
++/// the model gives them.
++/// </para>
++/// <para>
++/// <b>The flags.</b> Bit 4 (<see cref="Described"/>) says the caller's model described the call, and bits 0 to 3 are
++/// <see cref="InheritedContext.InFunction"/>, <see cref="InheritedContext.InMethod"/>,
++/// <see cref="InheritedContext.InDerivedConstructor"/> and <see cref="InheritedContext.InClassFieldInitializer"/>; so a
++/// call at a script's top level is 16, not 0. A value with bit 4 clear is "not described": the request then takes the
++/// flags the compiled call passes as before, as code compiled against the older <c>DirectEvalSupport.Execute</c>
++/// overloads passes them. The engine holds both around the eval code's compile alone
++/// (<c>JSContext.CompileDirectEvalCodeAt</c>), and an indirect eval's code is held at <see cref="TopLevel"/> with the
++/// empty list (<c>JSContext.EvaluateIndirectEvalCode</c>, which writes the same value).
++/// </para>
++/// </remarks>
++internal static class EvalContextEncoding
++{
++    internal const int InFunction = 1;
++    internal const int InMethod = 2;
++    internal const int InDerivedConstructor = 4;
++    internal const int InClassFieldInitializer = 8;
++    internal const int Described = 16;
++
++    /// <summary>The context of code at a script's or a module's top level, and of an indirect eval's code: described, every flag false.</summary>
++    internal const int TopLevel = Described;
++
++    private const string CatchRecord = "c:";
++    private const string OtherRecord = "b:";
++
++    /// <summary>Whether <paramref name="inheritedContext"/> was described by the caller's model.</summary>
++    internal static bool IsDescribed(int inheritedContext) => (inheritedContext & Described) != 0;
++
++    /// <summary>The described value of the four flags.</summary>
++    internal static int Encode(bool inFunction, bool inMethod, bool inDerivedConstructor, bool inClassFieldInitializer)
++        => Described
++            | (inFunction ? InFunction : 0)
++            | (inMethod ? InMethod : 0)
++            | (inDerivedConstructor ? InDerivedConstructor : 0)
++            | (inClassFieldInitializer ? InClassFieldInitializer : 0);
++
++    /// <summary>The records as the compiled call passes them; null for null.</summary>
++    internal static string[] EncodeScopes(IReadOnlyList<CallerScope> scopes)
++    {
++        if (scopes == null)
++            return null;
++
++        var encoded = new string[scopes.Count];
++        for (var i = 0; i < encoded.Length; i++)
++        {
++            var scope = scopes[i];
++            encoded[i] = (scope.IsCatch ? CatchRecord : OtherRecord) + string.Join(",", scope.Names);
++        }
++
++        return encoded;
++    }
++
++    /// <summary>The library's records for <paramref name="encoded"/>; null for null.</summary>
++    /// <exception cref="ArgumentException">An element is not a record as <see cref="EncodeScopes"/> writes one.</exception>
++    internal static IReadOnlyList<CallerScope> DecodeScopes(string[] encoded)
++    {
++        if (encoded == null)
++            return null;
++
++        var scopes = new CallerScope[encoded.Length];
++        for (var i = 0; i < scopes.Length; i++)
++        {
++            var record = encoded[i];
++            if (record == null || record.Length < CatchRecord.Length
++                || !(record.StartsWith(CatchRecord, StringComparison.Ordinal) || record.StartsWith(OtherRecord, StringComparison.Ordinal)))
++                throw new ArgumentException("A caller's record is written as 'c:' or 'b:' and its names.", nameof(encoded));
++
++            var names = record.Length == CatchRecord.Length
++                ? Array.Empty<string>()
++                : record.Substring(CatchRecord.Length).Split(',');
++            scopes[i] = new CallerScope
++            {
++                Names = names,
++                IsCatch = record.StartsWith(CatchRecord, StringComparison.Ordinal),
++            };
++        }
++
++        return scopes;
++    }
++
++    /// <summary>
++    /// Eval code's inherited context: the flags of <paramref name="inheritedContext"/> when it is described, otherwise the
++    /// four flags given, with the visible private names and the caller's records.
++    /// </summary>
++    internal static InheritedContext Decode(int inheritedContext, bool inFunction, bool inMethod, bool inDerivedConstructor, bool inClassFieldInitializer, IReadOnlyList<string> visiblePrivateNames, string[] callerScopes)
++    {
++        if (IsDescribed(inheritedContext))
++        {
++            inFunction = (inheritedContext & InFunction) != 0;
++            inMethod = (inheritedContext & InMethod) != 0;
++            inDerivedConstructor = (inheritedContext & InDerivedConstructor) != 0;
++            inClassFieldInitializer = (inheritedContext & InClassFieldInitializer) != 0;
++        }
++
++        return new InheritedContext
++        {
++            InFunction = inFunction,
++            InMethod = inMethod,
++            InDerivedConstructor = inDerivedConstructor,
++            InClassFieldInitializer = inClassFieldInitializer,
++            VisiblePrivateNames = visiblePrivateNames,
++            CallerScopes = DecodeScopes(callerScopes),
++        };
++    }
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+new file mode 100644
+index 00000000..3a60038c
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+@@ -0,0 +1,224 @@
++using System;
++using System.Collections.Generic;
++using Lib = Broiler.ECMAScript.Syntax;
++using Sem = Broiler.ECMAScript.Semantics;
++
++namespace Broiler.JavaScript.Compiler;
++
++partial class FastCompiler
++{
++    /// <summary>
++    /// What the caller's model gives one direct-<c>eval</c> candidate's eval code (milestone SJL-15.5, commit 1; rows
++    /// DE3, FF6 and PN1): the caller's records as <see cref="EvalContextEncoding"/> writes them (null where the call is in
++    /// sloppy eval code whose own request gave none), the four inherited flags, described, and the private names visible
++    /// at the call, an empty list where no class holds it.
++    /// </summary>
++    internal sealed class DirectEvalEntry(string[] callerScopes, int inheritedContext, string[] privateNames)
++    {
++        internal string[] CallerScopes { get; } = callerScopes;
++
++        internal int InheritedContext { get; } = inheritedContext;
++
++        internal string[] PrivateNames { get; } = privateNames;
++    }
++
++    /// <summary>
++    /// The direct-eval map of one compile (reading (i)): the model is read once, here, and dropped when the constructor
++    /// returns, so that the map is all a compiler, and the deferred bodies that keep it alive, holds of it. Keyed by the
++    /// offset of the call's <c>eval</c> IdentifierReference: on the library's side the <see cref="Lib.Identifier"/>
++    /// reached by unwrapping every <see cref="Lib.ParenthesizedExpression"/> around the candidate's callee (a candidate's
++    /// callee is such an identifier through any number of them), on the compiler's the callee identifier's own token,
++    /// which the bridge keeps at its offset with the parentheses dropped; one base offset for both.
++    /// </summary>
++    /// <remarks>
++    /// <para>
++    /// <b>One pass</b> over <see cref="Sem.SemanticModel.DirectEvalCalls"/>, in the order of the key, beside one
++    /// offset-ordered sweep over <see cref="Sem.SemanticModel.Functions"/>: no per-call scan of the functions.
++    /// </para>
++    /// <para>
++    /// <b>The flags</b> (row FF6; PerformEval steps 7 and 11.e to 11.h, through GetThisEnvironment) are those of the
++    /// innermost non-arrow function holding the call. "Holding" is containment in the function's own code, not in its
++    /// node's span: a method's node begins at its element, key included, and a field initialiser's node is the field
++    /// definition, key and value; so the sweep reads, for a function, the span from its first parameter (or its body
++    /// where it has none) to its end, and for a field initialiser the span of its value alone. An eval in a computed key
++    /// is thereby in the context around the class, as ClassDefinitionEvaluation evaluates the key. Any such function sets
++    /// <c>InFunction</c>; a method, a getter, a setter, either constructor, a field initialiser and a static block set
++    /// <c>InMethod</c>; a derived constructor <c>InDerivedConstructor</c>; a field initialiser
++    /// <c>InClassFieldInitializer</c>. With none found, eval code takes its own request's flags, and a script's or a
++    /// module's top level none.
++    /// </para>
++    /// <para>
++    /// <b>The private names</b> (row PN1) are the names of each class environment from the call's scope outwards, a class's
++    /// own environment skipped where the call lies in its heritage (which is resolved in the environment around the
++    /// class); in eval code the request's own names follow.
++    /// </para>
++    /// <para>
++    /// <b>The records</b> (row DE3) are <see cref="Sem.SemanticModel.CallerScopesOf"/>'s answer.
++    /// </para>
++    /// <para>
++    /// A second candidate at one offset throws, as does a miss in <see cref="DirectEvalEntryFor"/>: a fault of the key is
++    /// an internal error, never a silent request that describes nothing.
++    /// </para>
++    /// </remarks>
++    /// <param name="model">The compile's semantic model.</param>
++    /// <param name="evalContext">The inherited context of the eval code compiled; null for a script or a module.</param>
++    private static Dictionary<int, DirectEvalEntry> MapDirectEvalCalls(Sem.SemanticModel model, Lib.InheritedContext evalContext)
++    {
++        var calls = model.DirectEvalCalls;
++        var map = new Dictionary<int, DirectEvalEntry>(calls.Count);
++        if (calls.Count == 0)
++            return map;
++
++        // The candidates in the order of their key.
++        var keyed = new List<(int Key, Lib.CallExpression Call)>(calls.Count);
++        foreach (var call in calls)
++            keyed.Add((EvalKeyOf(call), call));
++        keyed.Sort(static (a, b) => a.Key.CompareTo(b.Key));
++
++        // The non-arrow functions' own code, in the order of its start, an outer one before the ones it holds.
++        var holders = new List<(int Start, int End, Sem.FunctionKind Kind)>();
++        foreach (var facts in model.Functions)
++        {
++            if (CodeSpanOf(facts) is { } span)
++                holders.Add((span.Start, span.End, facts.Kind));
++        }
++
++        holders.Sort(static (a, b) => a.Start != b.Start ? a.Start.CompareTo(b.Start) : b.End.CompareTo(a.End));
++
++        var open = new List<(int Start, int End, Sem.FunctionKind Kind)>();
++        var next = 0;
++        foreach (var (key, call) in keyed)
++        {
++            while (next < holders.Count && holders[next].Start <= key)
++            {
++                var holder = holders[next++];
++                while (open.Count > 0 && open[^1].End <= holder.Start)
++                    open.RemoveAt(open.Count - 1);
++                open.Add(holder);
++            }
++
++            while (open.Count > 0 && open[^1].End <= key)
++                open.RemoveAt(open.Count - 1);
++
++            int inheritedContext;
++            if (open.Count > 0)
++            {
++                var kind = open[^1].Kind;
++                inheritedContext = EvalContextEncoding.Encode(
++                    inFunction: true,
++                    inMethod: kind is Sem.FunctionKind.Method or Sem.FunctionKind.Getter or Sem.FunctionKind.Setter
++                        or Sem.FunctionKind.ClassConstructor or Sem.FunctionKind.DerivedConstructor
++                        or Sem.FunctionKind.FieldInitializer or Sem.FunctionKind.StaticBlock,
++                    inDerivedConstructor: kind == Sem.FunctionKind.DerivedConstructor,
++                    inClassFieldInitializer: kind == Sem.FunctionKind.FieldInitializer);
++            }
++            else if (evalContext != null)
++            {
++                inheritedContext = EvalContextEncoding.Encode(evalContext.InFunction, evalContext.InMethod, evalContext.InDerivedConstructor, evalContext.InClassFieldInitializer);
++            }
++            else
++            {
++                inheritedContext = EvalContextEncoding.TopLevel;
++            }
++
++            var entry = new DirectEvalEntry(
++                EvalContextEncoding.EncodeScopes(model.CallerScopesOf(call)),
++                inheritedContext,
++                VisiblePrivateNamesOf(model, call, key, evalContext));
++            if (!map.TryAdd(key, entry))
++                throw new InvalidOperationException("Two direct-eval candidates at one offset of the source: the direct-eval map is keyed by the offset of the eval identifier.");
++        }
++
++        return map;
++    }
++
++    /// <summary>The offset of the <c>eval</c> identifier a candidate's callee is, through its parentheses.</summary>
++    private static int EvalKeyOf(Lib.CallExpression call)
++    {
++        var callee = call.Callee;
++        while (callee is Lib.ParenthesizedExpression parenthesized)
++            callee = parenthesized.Expression;
++
++        return callee is Lib.Identifier identifier
++            ? identifier.Span.Offset
++            : throw new InvalidOperationException("A direct-eval candidate's callee is not an identifier.");
++    }
++
++    /// <summary>
++    /// The span of a non-arrow function's own code, from its first parameter (or its body where it has none) to its end; a
++    /// field initialiser's value; a static block's body. Null for an arrow, for a function with no parameter and an empty
++    /// body (nothing can be held there), and for the program.
++    /// </summary>
++    private static (int Start, int End)? CodeSpanOf(Sem.FunctionFacts facts)
++    {
++        switch (facts.Node)
++        {
++            case Lib.FunctionNode function when !function.IsArrow:
++            {
++                var end = function.Span.Offset + function.Span.Length;
++                int start;
++                if (function.Parameters.Count > 0)
++                    start = function.Parameters[0].Span.Offset;
++                else if (function.Body.Count > 0)
++                    start = function.Body[0].Span.Offset;
++                else if (function.ExpressionBody != null)
++                    start = function.ExpressionBody.Span.Offset;
++                else
++                    return null;
++
++                return (start, end);
++            }
++
++            case Lib.FieldDefinition { Value: { } value }:
++                return (value.Span.Offset, value.Span.Offset + value.Span.Length);
++
++            case Lib.StaticBlock block:
++                return (block.Span.Offset, block.Span.Offset + block.Span.Length);
++
++            default:
++                return null;
++        }
++    }
++
++    /// <summary>
++    /// The private names visible at <paramref name="call"/> (row PN1): each class environment's names from the call's scope
++    /// outwards, a class's own skipped where the call lies in its heritage; then, in eval code, the request's own names.
++    /// </summary>
++    private static string[] VisiblePrivateNamesOf(Sem.SemanticModel model, Lib.CallExpression call, int key, Lib.InheritedContext evalContext)
++    {
++        List<string> names = null;
++        for (var around = model.ScopeOf(call); around != null; around = model.ParentOf(around))
++        {
++            if (around.Kind != Sem.ScopeKind.ClassBody || around.Node is not Lib.ClassNode @class)
++                continue;
++
++            if (@class.Heritage is { } heritage && key >= heritage.Span.Offset && key < heritage.Span.Offset + heritage.Span.Length)
++                continue;
++
++            foreach (var binding in model.PrivateEnvironmentOf(@class).Names)
++                (names ??= new List<string>()).Add(binding.Name);
++        }
++
++        if (evalContext?.VisiblePrivateNames is { } own)
++        {
++            foreach (var name in own)
++                (names ??= new List<string>()).Add(name);
++        }
++
++        return names == null ? Array.Empty<string>() : names.ToArray();
++    }
++
++    /// <summary>
++    /// The caller's-model entry of the direct-eval call whose callee is <paramref name="callee"/>: the map's entry at the
++    /// identifier's offset. Every <c>eval</c> identifier callee the compiler meets outside an optional chain is a model
++    /// candidate, so a miss is an internal error, not a <see cref="Broiler.JavaScript.Ast.Misc.FastParseException"/>.
++    /// </summary>
++    private DirectEvalEntry DirectEvalEntryFor(AstIdentifier callee)
++    {
++        var key = callee.Start.Span.Offset;
++        if (directEvalCalls != null && directEvalCalls.TryGetValue(key, out var entry))
++            return entry;
++
++        throw new InvalidOperationException("No direct-eval candidate of the caller's semantic model at the offset of this eval call: the direct-eval map is keyed by the offset of the eval identifier.");
++    }
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Parse.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Parse.cs
+new file mode 100644
+index 00000000..f1c237b9
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Parse.cs
+@@ -0,0 +1,88 @@
++using System.Collections.Generic;
++using Broiler.ECMAScript.Semantics;
++using Broiler.ECMAScript.Syntax;
++using Broiler.JavaScript.Ast.Misc;
++using Broiler.JavaScript.Engine;
++using Broiler.JavaScript.Parser.Bridge;
++using Broiler.JavaScript.Parser.SharedSyntax;
++
++namespace Broiler.JavaScript.Compiler;
++
++partial class FastCompiler
++{
++    /// <summary>
++    /// The compiler's parse (milestone SJL-15.5, commit 1; decision PR-155-4; rows EE1, LB1, PN1, MR1 and EE2): the shared
++    /// library's <c>SyntaxParser.Parse</c>, called here with the semantic model requested, on the library's documented
++    /// stack; a refusal is the library's first diagnostic, in its order, thrown as <see cref="FastParseException"/> at the
++    /// token where its span begins with this engine's text; an accepted source gives the compiler's tree, built through
++    /// the bridge's tree builder until the lowering reads the library's tree (commits 4 to 9), with the model.
++    /// </summary>
++    /// <remarks>
++    /// Both of the compiler's parses run here: the compile's (the constructor) and eval code's validating parse
++    /// (<c>DirectEvalSupport</c>). With the model on, the library reports the model's early errors among its diagnostics
++    /// and the tree, side tables and other diagnostics are as with it off, so no model member is read for these rows: the
++    /// refusal is the parse's.
++    /// </remarks>
++    /// <param name="code">The source; its offset is the base offset of every span.</param>
++    /// <param name="goal">The goal: a script, a module, or eval code.</param>
++    /// <param name="forcedStrict">Whether the code is strict from its start: eval code whose caller is strict.</param>
++    /// <param name="topLevelAwait">Whether <c>await</c> may stand at the top level of a script or a module.</param>
++    /// <param name="context">Eval code's inherited context (<see cref="EvalRequestFor"/>); null for the other goals.</param>
++    /// <exception cref="FastParseException">The library refused the source.</exception>
++    internal static (AstProgram Program, SemanticModel Model) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context)
++    {
++        var span = code;
++        var request = SyntaxRequests.For(span, goal, forcedStrict, topLevelAwait, goal == ParseGoal.Eval ? context : null, buildSemanticModel: true);
++        var bridgeRequest = new BridgeRequest
++        {
++            Goal = goal switch
++            {
++                ParseGoal.Module => BridgeGoal.Module,
++                ParseGoal.Eval => BridgeGoal.Eval,
++                _ => BridgeGoal.Script,
++            },
++            AllowTopLevelAwait = topLevelAwait,
++            ForcedStrict = forcedStrict,
++            BuildSemanticModel = true,
++        };
++
++        return SyntaxThread.OnParseThread(() =>
++        {
++            var tokens = new BridgeTokens(span);
++            var result = SyntaxParser.Parse(request);
++            if (result.Outcome != ParseOutcome.Accepted || result.Tree is null || result.Declarations is null || result.Model is null)
++                throw SyntaxThread.Refusal(result, span, goal == ParseGoal.Module, tokens.At, () => tokens.Eof);
++
++            var program = new BridgeTreeBuilder(span, tokens, result.Declarations, bridgeRequest).Build(result.Tree);
++            tokens.Link();
++            return (program, result.Model);
++        });
++    }
++
++    /// <summary>
++    /// Eval code's inherited context, built once for both of its parses (F-4): the validating parse's
++    /// (<c>DirectEvalSupport</c>, from the compiled call's arguments) and the compile's (the constructor, from the
++    /// <see cref="JSContext"/> the compile runs under). Where <paramref name="inheritedContext"/> is described (rows DE3
++    /// and FF6), the four flags are the caller's model's, so that a field initialiser's flag reaches the compile's request
++    /// too; otherwise the four flags given, as code compiled before this commit passes them. The visible private names
++    /// and the caller's records (<see cref="EvalContextEncoding"/>) are passed as given.
++    /// </summary>
++    internal static InheritedContext EvalRequestFor(int inheritedContext, bool inFunction, bool inMethod, bool inDerivedConstructor, bool inClassFieldInitializer, IReadOnlyList<string> visiblePrivateNames, string[] callerScopes)
++        => EvalContextEncoding.Decode(inheritedContext, inFunction, inMethod, inDerivedConstructor, inClassFieldInitializer, visiblePrivateNames, callerScopes);
++
++    /// <summary>
++    /// The inherited context of the eval code compiled now under <paramref name="context"/>: the caller's records and flags
++    /// the running direct eval holds around this compile (<c>JSContext.CompileDirectEvalCodeAt</c>) or an indirect eval's
++    /// (<c>JSContext.EvaluateIndirectEvalCode</c>); where none is held, the flags the running direct eval pushed, as
++    /// before; and the visible private names.
++    /// </summary>
++    private static InheritedContext CompileEvalRequestFor(JSContext context, string[] privateNames)
++        => EvalRequestFor(
++            context.DirectEvalInheritedContext,
++            inFunction: !context.DirectEvalRejectsNewTarget,
++            inMethod: context.HasDirectEvalSuper,
++            inDerivedConstructor: context.DirectEvalSuperCallInDerivedConstructor,
++            inClassFieldInitializer: false,
++            privateNames,
++            context.DirectEvalCallerScopes);
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs b/Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs
+index adae774b..21970122 100644
+--- a/Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs
++++ b/Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs
+@@ -978,33 +978,67 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
+     /// </summary>
+     internal bool DirectEvalCodeIsStrict => directEvalCodeIsStrict;
+ 
++    // The caller's records and inherited flags of the eval code being compiled now, as the compiled call passed them;
++    // null and 0 ("not described") at any other time (milestone SJL-15.5, commit 1).
++    private string[] directEvalCallerScopes;
++    private int directEvalInheritedContext;
++
++    /// <summary>
++    /// The caller's records of the eval code being compiled now (rows DE3, FF6; milestone SJL-15.5, commit 1), as the
++    /// compiled direct eval passes them from its caller's semantic model, or the empty list of an indirect eval's code
++    /// (<see cref="EvaluateIndirectEvalCode"/>); null for every other compilation, a compilation the eval code starts as
++    /// it runs among them. The compiler gives them to the eval code's request; their encoding is the compiler's.
++    /// </summary>
++    internal string[] DirectEvalCallerScopes => directEvalCallerScopes;
++
++    /// <summary>
++    /// The inherited flags of the eval code being compiled now, as the compiled direct eval passes them from its caller's
++    /// semantic model (bit 4 set, "described"), or an indirect eval's (described, every flag false); 0, "not described",
++    /// for every other compilation, whose request then reads the flags the running direct eval pushed, as before.
++    /// </summary>
++    internal int DirectEvalInheritedContext => directEvalInheritedContext;
++
++    // An indirect eval's code is global code: its context is described with every flag false (bit 4 alone, as the
++    // compiler encodes it), and its caller's records are the empty list, not none (V046).
++    private const int IndirectEvalInheritedContext = 16;
++
+     /// <summary>
+-    /// Sets <see cref="DirectEvalCodeDepth"/> to <paramref name="depth"/> and <see cref="DirectEvalCodeIsStrict"/> to
+-    /// <paramref name="strict"/> until the returned scope is disposed. <c>DirectEvalSupport.Execute</c> holds it around
+-    /// the compile of the eval code alone, not around its evaluation, so a compilation that code starts as it runs reads
+-    /// 0 and false.
++    /// Sets <see cref="DirectEvalCodeDepth"/> to <paramref name="depth"/>, <see cref="DirectEvalCodeIsStrict"/> to
++    /// <paramref name="strict"/>, and the caller's records and inherited flags (<see cref="DirectEvalCallerScopes"/>,
++    /// <see cref="DirectEvalInheritedContext"/>) to <paramref name="callerScopes"/> and <paramref name="inheritedContext"/>
++    /// until the returned scope is disposed. <c>DirectEvalSupport.Execute</c> holds it around the compile of the eval code
++    /// alone, not around its evaluation, so a compilation that code starts as it runs reads 0, false, null and 0.
+     /// </summary>
+-    internal IDisposable CompileDirectEvalCodeAt(int depth, bool strict = false) => new DirectEvalCodeDepthScope(this, depth, strict);
++    internal IDisposable CompileDirectEvalCodeAt(int depth, bool strict = false, string[] callerScopes = null, int inheritedContext = 0)
++        => new DirectEvalCodeDepthScope(this, depth, strict, callerScopes, inheritedContext);
+ 
+     private sealed class DirectEvalCodeDepthScope : IDisposable
+     {
+         private readonly JSContext context;
+         private readonly int previous;
+         private readonly bool previousStrict;
++        private readonly string[] previousCallerScopes;
++        private readonly int previousInheritedContext;
+ 
+-        public DirectEvalCodeDepthScope(JSContext context, int depth, bool strict)
++        public DirectEvalCodeDepthScope(JSContext context, int depth, bool strict, string[] callerScopes, int inheritedContext)
+         {
+             this.context = context;
+             previous = context.directEvalCodeDepth;
+             previousStrict = context.directEvalCodeIsStrict;
++            previousCallerScopes = context.directEvalCallerScopes;
++            previousInheritedContext = context.directEvalInheritedContext;
+             context.directEvalCodeDepth = depth;
+             context.directEvalCodeIsStrict = strict;
++            context.directEvalCallerScopes = callerScopes;
++            context.directEvalInheritedContext = inheritedContext;
+         }
+ 
+         public void Dispose()
+         {
+             context.directEvalCodeDepth = previous;
+             context.directEvalCodeIsStrict = previousStrict;
++            context.directEvalCallerScopes = previousCallerScopes;
++            context.directEvalInheritedContext = previousInheritedContext;
+         }
+     }
+ 
+@@ -2704,6 +2738,20 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
+         => (JSValue)JSEngine.CreatePromiseFromDelegate((resolve, reject) => reject(reason));
+ 
+     public JSValue Eval(string code, string codeFilePath = null, JSValue @this = null)
++        => Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
++
++    /// <summary>
++    /// Evaluates an indirect eval's code (milestone SJL-15.5, commit 1; V046, readings (h) and (n)): as <c>Eval</c> does,
++    /// through one private core, but with the caller's records of global code, the empty list, and the top level's
++    /// inherited flags held around its compile alone, so that a direct eval inside it receives the records of the code
++    /// that holds it, and a compilation its code starts as it runs reads none.
++    /// </summary>
++    internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
++        => Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
++
++    // Eval's body, shared with EvaluateIndirectEvalCode: the realm entry, the microtask execution scope, the compile with
++    // the context's code cache and the debugger branch are one code; an indirect eval's code differs in its compile alone.
++    private JSValue Evaluate(string code, string codeFilePath, JSValue @this, bool indirectEvalCode)
+     {
+         using var realmScope = JSEngine.EnterContext(this);
+         // Marks this as a JavaScript execution, so jobs queued by anything it runs are drained on
+@@ -2714,13 +2762,13 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
+         // A script without top-level await, under this context's options.
+         if (Debugger == null)
+         {
+-            var fx = CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
++            var fx = CompileForEvaluate(code, codeFilePath, indirectEvalCode);
+             return JSTailCall.Resolve(fx(new Arguments(@this)));
+         }
+ 
+         try
+         {
+-            var f = CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
++            var f = CompileForEvaluate(code, codeFilePath, indirectEvalCode);
+             Debugger.ScriptParsed(ID, code, codeFilePath);
+             return JSTailCall.Resolve(f(new Arguments(@this)));
+         }
+@@ -2731,6 +2779,18 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
+         }
+     }
+ 
++    // The compile of Evaluate: an indirect eval's code holds the empty list of caller's records and the top level's flags
++    // around its compile alone (reading (n)), at direct-eval depth 0 and not strict, as every compile outside a direct
++    // eval's reads them.
++    private JSFunctionDelegate CompileForEvaluate(string code, string codeFilePath, bool indirectEvalCode)
++    {
++        if (!indirectEvalCode)
++            return CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
++
++        using (CompileDirectEvalCodeAt(0, strict: false, Array.Empty<string>(), IndirectEvalInheritedContext))
++            return CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
++    }
++
+     /// <summary>
+     /// Evaluates JavaScript code with top-level <c>await</c> enabled, then waits
+     /// for the returned promise and any pending host tasks before returning.
+diff --git a/Broiler.JS/Broiler.JavaScript.Globals/JSGlobal.cs b/Broiler.JS/Broiler.JavaScript.Globals/JSGlobal.cs
+index 83bb4530..aeaecbb7 100644
+--- a/Broiler.JS/Broiler.JavaScript.Globals/JSGlobal.cs
++++ b/Broiler.JS/Broiler.JavaScript.Globals/JSGlobal.cs
+@@ -144,7 +144,9 @@ public partial class JSGlobalStatic
+             using var suspension = context.SuspendDirectEvalOverlays();
+             using var compilationScope = context.PushDirectEvalCompilation();
+             using var evalScope = context.PushDirectEvalScope(Array.Empty<JSVariable>());
+-            return context.Eval(text, location, context);
++            // Row DE3, V046 (commit 1): indirect eval code is global code, whose caller's records are an empty list, not
++            // none; the list is held around its compile alone, so a compile its code starts as it runs reads none.
++            return context.EvaluateIndirectEvalCode(text, location, context);
+         }
+ 
+         return CoreScript.Evaluate(text, location);
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeMessages.cs b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeMessages.cs
+index 8484aec6..7b94b62b 100644
+--- a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeMessages.cs
++++ b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeMessages.cs
+@@ -1,194 +1,22 @@
+ #nullable enable
+ 
+-using System.Globalization;
+ using Broiler.ECMAScript.Syntax;
++using Broiler.JavaScript.Parser.SharedSyntax;
+ 
+ namespace Broiler.JavaScript.Parser.Bridge;
+ 
+ /// <summary>
+-/// This engine's message table (milestone SJL-14.2, decision D46): the V8-style text it renders for each of the
+-/// shared library's message identifiers, from the identifier and its arguments. The library renders no text of its
+-/// own (its design's section 3); each engine renders its own.
++/// This engine's message table (milestone SJL-14.2, decision D46), as the bridge names it. The table moved to
++/// <see cref="SyntaxMessages"/> at milestone SJL-15.5 (decision PR-155-5: out of
++/// <c>Broiler.JavaScript.Parser/Bridge/</c>, to a home the compiler may call, with the texts it lacked), and this type
++/// forwards to it, so that the compiler's refusals and the bridge's are rendered by one table.
+ /// </summary>
+-/// <remarks>
+-/// <para>
+-/// <b>Kept texts.</b> The texts this engine's tests read are kept: "is already defined in current scope", which
+-/// tests read for a redeclaration, and in a module "has already been declared" and "Duplicate
+-/// export name", which the compiler's module checks gave; the old parser's texts for a unary operator before
+-/// <c>**</c> and for an unexpected character with its code point; "Invalid attribute key", the import attribute this engine
+-/// cannot honour (catalogue row EX0021), which the bridge refuses itself. Every other text differs from the old
+-/// parser's where the old parser's differs from this table: class M of bundle <c>sjl-14-001</c>'s rule, listed in
+-/// the generated message table the side-by-side run writes, and stated once in the changelog.
+-/// </para>
+-/// <para>
+-/// A refusal of the grammar or of a regular-expression literal keeps the old parser's form, the position after the
+-/// text ("Unexpected token ... at line, column"), so that a message read for its position still finds one. A
+-/// script's top-level <c>await</c> has no text of its own: the old parser never read one as an expression, so the
+-/// text the shell's top-level-<c>await</c> retry reads never came from a script's parse, and the library's
+-/// diagnostic is rendered as any other.
+-/// </para>
+-/// </remarks>
+ internal static class BridgeMessages
+ {
+-    // The text of each identifier, {0} standing for its first argument; null for one this table does not name.
+-    private static string? Text(string messageId) => messageId switch
+-    {
+-        "syntax.token.unexpected" => "Unexpected token {0}",
+-        "syntax.token.missing" => "Expected {0}",
+-        "syntax.character.unexpected" => "Unexpected character {0}",
+-        "syntax.comment.unterminated" => "Unterminated comment",
+-        "syntax.string.unterminated" => "Unterminated string literal",
+-        "syntax.string.escape.invalid" => "Invalid escape sequence in a string literal",
+-        "syntax.template.unterminated" => "Unterminated template literal",
+-        "syntax.regexp.unterminated" => "Unterminated regular expression literal",
+-        "syntax.numeric-literal.invalid" => "Invalid numeric literal",
+-        "syntax.identifier.escape.invalid" => "Invalid Unicode escape sequence in an identifier",
+-        "syntax.return.outside-function" => "Illegal return statement",
+-        "syntax.return.in-static-block" => "Illegal return statement in a class static block",
+-        "syntax.module-item.in-script" => "Cannot use import or export outside a module",
+-        "identifier.escape.invalid-start" => "Invalid Unicode escape sequence",
+-        "identifier.escape.invalid-part" => "Invalid Unicode escape sequence",
+-        "identifier.reserved-word.escaped" => "Keyword must not contain escaped characters",
+-        "identifier.yield.in-generator" => "Unexpected yield: 'yield' is a reserved word in a generator",
+-        "identifier.await.in-async" => "Unexpected await: 'await' is a reserved word in an async function",
+-        "identifier.await.in-module" => "Unexpected await: 'await' is reserved in module code",
+-        "strict.legacy-octal-literal" => "Octal literals are not allowed in strict mode",
+-        "strict.legacy-octal-escape" => "Octal escape sequences are not allowed in strict mode",
+-        "strict.binding.eval-or-arguments" => "Unexpected eval or arguments in strict mode",
+-        "strict.reserved-word" => "Unexpected strict mode reserved word",
+-        "strict.with" => "Strict mode code may not include a with statement",
+-        "strict.delete.unqualified-or-private" => "Delete of an unqualified identifier in strict mode",
+-        "strict.labelled-function" => "In strict mode code, functions can only be declared at top level or inside a block",
+-        "scope.lexical.duplicate" => "{0} is already defined in current scope",
+-        "scope.lexical.var-collision" => "{0} is already defined in current scope",
+-        "scope.parameter.duplicate" => "Duplicate parameter name {0} not allowed in this context",
+-        "scope.parameter.lexical-collision" => "{0} is already defined in current scope",
+-        "scope.catch.duplicate" => "Duplicate binding {0} in catch parameter",
+-        "scope.catch.lexical-collision" => "{0} is already defined in current scope",
+-        "scope.catch.var-collision" => "{0} is already defined in current scope",
+-        "declaration.const.missing-initializer" => "Missing initializer in const declaration",
+-        "declaration.let.bound-name" => "let is disallowed as a lexically bound name",
+-        "assignment.target.invalid" => "Invalid left-hand side in assignment",
+-        "assignment.target.not-simple" => "Invalid left-hand side expression",
+-        "assignment.rest-property.nested-pattern" => "`...` must be followed by an assignable reference in assignment contexts",
+-        "cover.assignment-pattern" => "Invalid destructuring assignment target",
+-        "cover.parenthesized-expression" => "Invalid parenthesized expression",
+-        "cover.arrow-formal-parameters" => "Invalid arrow function parameters",
+-        "cover.async-arrow-head" => "Invalid async arrow function parameters",
+-        "cover.await-using-declaration-head" => "Invalid await using declaration",
+-        "expression.shorthand-initializer" => "Invalid shorthand property initializer",
+-        "expression.optional-chain.tagged-template" => "Tagged template expressions are not permitted in an optional chain",
+-        "object.proto.duplicate" => "Duplicate __proto__ fields are not allowed in object literals",
+-        "object.method.private-name" => "Private field '{0}' must be declared in an enclosing class",
+-        "template.escape.invalid" => "Invalid escape sequence in template",
+-        "regexp.literal.invalid" => "Invalid regular expression: {0}",
+-        "jump.label.duplicate" => "Label '{0}' has already been declared",
+-        "jump.break.undefined-label" => "Undefined label '{0}'",
+-        "jump.continue.undefined-label" => "Undefined label '{0}'",
+-        "jump.continue.no-iteration" => "Illegal continue statement: no surrounding iteration statement",
+-        "jump.break.no-target" => "Illegal break statement",
+-        "statement.labelled-function" => "Function declarations are not allowed as the body of a loop or with statement",
+-        "function.use-strict.non-simple-parameters" => "Illegal 'use strict' directive in function with non-simple parameter list",
+-        "function.parameters.yield" => "Yield expression not allowed in formal parameter",
+-        "function.parameters.await" => "Illegal await-expression in formal parameters of async function",
+-        "super.property.outside-method" => "'super' keyword unexpected here",
+-        "super.call.outside-derived-constructor" => "'super' keyword unexpected here",
+-        "super.outside-method" => "'super' keyword unexpected here",
+-        "meta.new-target.outside-function" => "new.target expression is not allowed here",
+-        "meta.import-meta.outside-module" => "Cannot use 'import.meta' outside a module",
+-        "class.constructor.duplicate" => "A class may only have one constructor",
+-        "class.constructor.special-method" => "Class constructor may not be an accessor, a generator or an async method",
+-        "class.field.constructor" => "Classes may not have a field named 'constructor'",
+-        "class.static-field.prototype-or-constructor" => "Classes may not have a static property named 'prototype' or 'constructor'",
+-        "class.static-method.prototype" => "Classes may not have a static property named 'prototype'",
+-        "class.private-name.duplicate" => "Identifier '{0}' has already been declared",
+-        "class.private-name.constructor" => "Classes may not have a private field named '#constructor'",
+-        "class.private-name.undeclared" => "Private field '{0}' must be declared in an enclosing class",
+-        "class.initializer.arguments" => "'arguments' is not allowed in class field initializer or static initialization block",
+-        "class.static-block.await" => "Unexpected await in a class static block",
+-        "module.export.duplicate" => "Duplicate export name '{0}'",
+-        "module.export.string-local-name" => "A string literal cannot be used as an exported binding without 'from'",
+-        "module.export.reserved-local-name" => "'{0}' is not a valid exported binding name",
+-        "module.export-name.ill-formed" => "A module export name must be well-formed Unicode",
+-        "module.import-attribute.duplicate-key" => "Import attribute has duplicate key '{0}'",
+-        "using.declaration.no-disposal-scope" => "'using' is not allowed at the top level of a script",
+-        "annexb.html-comment.module" => "HTML-like comments are not allowed in module code",
+-        "annexb.if-function.strict" => "In strict mode code, functions can only be declared at top level or inside a block",
+-        "annexb.for-in-initializer.strict" => "for-in loop variable declaration may not have an initializer",
+-        "annexb.regexp.unicode-mode" => "Invalid regular expression",
+-        "eval.source.invalid" => "Unexpected token in eval code",
+-        "dynamic-function.source.invalid" => "Unexpected token in the Function constructor's source",
+-        "dynamic-function.parameters.invalid" => "Unexpected token in the Function constructor's parameters",
+-        "dynamic-function.body.invalid" => "Unexpected token in the Function constructor's body",
+-        "decorator.not-in-edition" => "Decorators are not supported here",
+-        "decorator.auto-accessor.not-in-edition" => "Auto-accessors are not supported here",
+-        "limit.nesting.too-deep" => "The source is nested too deeply to parse (maximum depth {0})",
+-        "limit.tree.too-deep" => "The source's syntax tree is too deep to parse (maximum depth {0})",
+-        _ => null,
+-    };
+-
+     /// <summary>
+     /// The text this engine gives <paramref name="diagnostic"/>, at the line and column its span begins at, over
+     /// <paramref name="text"/> (the parse's text, whose offset 0 is <paramref name="baseOffset"/> in the spans).
+     /// </summary>
+     internal static string Render(SyntaxDiagnostic diagnostic, string text, int baseOffset, bool module = false)
+-    {
+-        var span = diagnostic.Span;
+-        var position = $"{span.Line.ToString(CultureInfo.InvariantCulture)}, {span.Column.ToString(CultureInfo.InvariantCulture)}";
+-        var relative = span.Offset - baseOffset;
+-        var positioned = diagnostic.MessageId.StartsWith("syntax.", System.StringComparison.Ordinal)
+-            || diagnostic.MessageId.StartsWith("regexp.", System.StringComparison.Ordinal);
+-
+-        var argument = diagnostic.Arguments.Count > 0 ? diagnostic.Arguments[0] : string.Empty;
+-        if (diagnostic.MessageId == "syntax.token.unexpected" && argument.Length == 0)
+-            argument = relative >= 0 && relative < text.Length ? text[relative].ToString() : "EOF";
+-
+-        if (Kept(diagnostic.MessageId, argument, text, relative, module) is { } kept)
+-            return positioned ? kept + " at " + position : kept;
+-
+-        var template = Text(diagnostic.MessageId)
+-            ?? (diagnostic.MessageId.StartsWith("regexp.", System.StringComparison.Ordinal)
+-                ? "Invalid regular expression: {0}"
+-                : "Unexpected token {0}");
+-        var message = template.Replace("{0}", argument, System.StringComparison.Ordinal);
+-        return positioned ? message + " at " + position : message;
+-    }
+-
+-    // The other kept texts (decision D46), each one a test of this engine reads: a module's second declaration of a
+-    // name and its second default export, as the compiler's module checks worded them (ModuleDuplicateBindingTests);
+-    // a unary operator or await before `**`, as the old parser worded it (Issue761Tests); and an unexpected
+-    // character with its code point, as the old scanner described it (MinifiedSourceTests).
+-    private static string? Kept(string messageId, string argument, string text, int relative, bool module)
+-    {
+-        if (messageId.StartsWith("scope.", System.StringComparison.Ordinal) && argument == "*default*")
+-            return "Duplicate export name 'default'";
+-        if (module && messageId is "scope.lexical.duplicate" or "scope.lexical.var-collision")
+-            return "Identifier '" + argument + "' has already been declared";
+-        if (messageId == "syntax.token.unexpected" && argument == "**")
+-            return "Unary operator used immediately before exponentiation expression; parentheses must be used to disambiguate operator precedence";
+-        if (messageId == "syntax.character.unexpected" && relative >= 0 && relative < text.Length)
+-            return "Unexpected character " + Describe(text, relative);
+-        return null;
+-    }
+-
+-    // As FastScanner.Unexpected describes a character: a surrogate pair's code point, U+FFFD's likely cause, a control
+-    // character or a lone surrogate by its code point, and any other character with its code point.
+-    private static string Describe(string text, int offset)
+-    {
+-        var c = text[offset];
+-        if (char.IsHighSurrogate(c) && offset + 1 < text.Length && char.IsLowSurrogate(text[offset + 1]))
+-        {
+-            var pair = char.ConvertToUtf32(c, text[offset + 1]);
+-            return "'" + char.ConvertFromUtf32(pair) + "' (U+" + pair.ToString("X4", CultureInfo.InvariantCulture) + ")";
+-        }
+-
+-        var code = "U+" + ((int)c).ToString("X4", CultureInfo.InvariantCulture);
+-        return c == '\uFFFD'
+-            ? "U+FFFD (the replacement character \u2014 the source is not valid text in the encoding it was decoded with)"
+-            : char.IsControl(c)
+-                ? code + " (a control character)"
+-                : char.IsSurrogate(c)
+-                    ? code + " (an unpaired surrogate)"
+-                    : "'" + c + "' (" + code + ")";
+-    }
++        => SyntaxMessages.Render(diagnostic, text, baseOffset, module);
+ }
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRegularExpressions.cs b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRegularExpressions.cs
+index fa8e51ec..a16ce46d 100644
+--- a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRegularExpressions.cs
++++ b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRegularExpressions.cs
+@@ -1,28 +1,16 @@
+ #nullable enable
+ 
+ using Broiler.ECMAScript.Syntax;
++using Broiler.JavaScript.Parser.SharedSyntax;
+ 
+ namespace Broiler.JavaScript.Parser.Bridge;
+ 
+ /// <summary>
+ /// This engine's regular-expression validator behind the shared library's provider (milestone SJL-14.2, decision
+-/// D51): the check <c>FastScanner</c> makes of a literal, Broiler.Regex's validate entry since SJL-11.5, answered as the
+-/// library's verdict.
++/// D51), as the bridge names it. Its body moved to <see cref="SyntaxRegularExpressions"/> at milestone SJL-15.5
++/// (decision PR-155-5: out of <c>Broiler.JavaScript.Parser/Bridge/</c>, to a home the compiler may call), and this type
++/// forwards to it, so that one validator answers the compiler and the bridge's remaining callers alike.
+ /// </summary>
+-/// <remarks>
+-/// <para>
+-/// Decision D51's order: SJL-11.5 lands before W2, so the provider wraps Broiler.Regex's validate entry
+-/// (<see cref="FastScanner.IsValidRegularExpressionLiteral"/>), as the scanner does. Until SJL-11.5 it answered the
+-/// scanner's earlier checks, the parenthesis-balance patch, the braced-escape decoding under <c>u</c> and <c>v</c>, and
+-/// the parser's own .NET-based validator, which SJL-11.5 deleted; the body the compiler reads is now the body as written.
+-/// </para>
+-/// <para>
+-/// The validator tells conditions apart by nothing but its answer, so a refusal is the library's
+-/// <c>regexp.literal.invalid</c> (catalogue row EE0019) with the literal as written (<c>/body/flags</c>) as its
+-/// argument and code 0, at the literal's start; the message table renders it with the literal's position. Where <c>FastScanner</c> read an invalid literal as a division (the fallback, row S9), the
+-/// library refuses it: correction K5.
+-/// </para>
+-/// </remarks>
+ internal sealed class BridgeRegularExpressions : IRegularExpressionValidator
+ {
+     /// <summary>The one validator: it holds no state.</summary>
+@@ -34,7 +22,5 @@ internal sealed class BridgeRegularExpressions : IRegularExpressionValidator
+ 
+     /// <inheritdoc />
+     public RegularExpressionVerdict Validate(string pattern, string flags)
+-        => FastScanner.IsValidRegularExpressionLiteral(pattern, flags)
+-            ? RegularExpressionVerdict.Valid
+-            : RegularExpressionVerdict.Invalid("regexp.literal.invalid", "/" + pattern + "/" + flags, 0, 0, inFlags: false);
++        => SyntaxRegularExpressions.Instance.Validate(pattern, flags);
+ }
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRequest.cs b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRequest.cs
+index f2244f32..14361482 100644
+--- a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRequest.cs
++++ b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeRequest.cs
+@@ -92,4 +92,12 @@ internal sealed record BridgeRequest
+     /// passes its options' provider (window W2, decision D50), as the old parser's scanner read it.
+     /// </summary>
+     internal Broiler.Unicode.Algorithms.IUnicodeTables? UnicodeTables { get; init; }
++
++    /// <summary>
++    /// Whether the parse also builds the shared library's semantic model, so that the model's early errors refuse the
++    /// source at the parse, in the library's order; false by default (milestone SJL-15.5, decision PR-155-6: the obsolete
++    /// parser facade requests the model by a per-request flag). The facade's whole-text parses set it; the bridge's other
++    /// callers, dynamic functions' check, module analysis and the token chains, never do, and do not move.
++    /// </summary>
++    internal bool BuildSemanticModel { get; init; }
+ }
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/SharedSyntaxBridge.cs b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/SharedSyntaxBridge.cs
+index 8de7c973..2d4bec8c 100644
+--- a/Broiler.JS/Broiler.JavaScript.Parser/Bridge/SharedSyntaxBridge.cs
++++ b/Broiler.JS/Broiler.JavaScript.Parser/Bridge/SharedSyntaxBridge.cs
+@@ -3,8 +3,7 @@
+ using System;
+ using Broiler.ECMAScript.Syntax;
+ using Broiler.JavaScript.Ast.Misc;
+-using Broiler.JavaScript.ExpressionCompiler;
+-using Broiler.JavaScript.Runtime.Unicode;
++using Broiler.JavaScript.Parser.SharedSyntax;
+ 
+ namespace Broiler.JavaScript.Parser.Bridge;
+ 
+@@ -26,27 +25,26 @@ namespace Broiler.JavaScript.Parser.Bridge;
+ /// engine's proposal flags (decorators, <c>accessor</c>, and the two import-phase call forms, decision D17), the
+ /// <c>m</c> suffix through the lexer extension, the library's supported maximum nesting (decision D47), the first
+ /// error, this engine's Unicode tables and its regular-expression validator (<see cref="BridgeRegularExpressions"/>,
+-/// decision D51).
++/// decision D51). From milestone SJL-15.5 it is built by <see cref="SyntaxRequests"/> (decision PR-155-5), which the
++/// compiler's own parses use too, and it carries one more per-request flag, <see cref="BridgeRequest.BuildSemanticModel"/>,
++/// which only the obsolete parser facade's whole-text parses set (decision PR-155-6).
+ /// </para>
+ /// <para>
+ /// <b>The parse thread</b> (decision D47 (a)): the parse and the tree's construction run on a thread whose stack is at
+ /// least the library's documented <see cref="ParseLimits.StackBytes"/>: on the calling thread when it is a compile
+ /// worker the engine started with such a stack, and otherwise on a compile worker of at least that stack, whatever
+ /// size the engine's compile stack is configured to (<c>CompilationStack.RunOnFreshStack(work, minimumStackBytes)</c>).
+-/// The parse uses no <c>StackSegment</c>.
++/// The parse uses no <c>StackSegment</c>. The hop is <see cref="SyntaxThread"/>'s from milestone SJL-15.5.
+ /// </para>
+ /// <para>
+ /// <b>A refusal</b> is the library's first diagnostic, thrown as today's exception type,
+ /// <see cref="FastParseException"/>, at the token where the diagnostic's span begins, with the text this engine's
+-/// message table renders (<see cref="BridgeMessages"/>, decision D46).
++/// message table renders (<see cref="BridgeMessages"/>, decision D46), made by <see cref="SyntaxThread"/> from milestone
++/// SJL-15.5.
+ /// </para>
+ /// </remarks>
+ internal static class SharedSyntaxBridge
+ {
+-    // Decision D17: what this engine parses today among the proposals' forms.
+-    private const ProposalFlags Proposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
+-        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;
+-
+     /// <summary>Parses <paramref name="code"/> under <paramref name="request"/> and returns this engine's tree.</summary>
+     /// <exception cref="FastParseException">The library refused the source, or the bridge refused what this engine cannot honour.</exception>
+     internal static AstProgram Parse(in StringSpan code, BridgeRequest request)
+@@ -145,7 +143,11 @@ internal static class SharedSyntaxBridge
+         });
+     }
+ 
+-    /// <summary>The library's request for <paramref name="request"/> over <paramref name="code"/>.</summary>
++    /// <summary>
++    /// The library's request for <paramref name="request"/> over <paramref name="code"/>, built by
++    /// <see cref="SyntaxRequests"/> (milestone SJL-15.5, decision PR-155-5), the semantic model on only where
++    /// <paramref name="request"/>'s own flag says so (decision PR-155-6).
++    /// </summary>
+     internal static ParseRequest Request(in StringSpan code, BridgeRequest request, bool retainTokens = false)
+     {
+         var goal = request.Goal switch
+@@ -158,57 +160,33 @@ internal static class SharedSyntaxBridge
+             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Goal, "Not a goal."),
+         };
+ 
+-        var switches = ParseSwitches.For(goal) with
++        var context = goal == ParseGoal.Eval
++            ? new InheritedContext
++            {
++                InFunction = request.InFunction,
++                InMethod = request.InMethod,
++                InDerivedConstructor = request.InDerivedConstructor,
++                InClassFieldInitializer = request.InClassFieldInitializer,
++                VisiblePrivateNames = request.VisiblePrivateNames,
++            }
++            : null;
++
++        var functionKind = request.FunctionKind switch
+         {
+-            ForcedStrict = request.ForcedStrict,
+-            TopLevelAwait = goal is ParseGoal.Script or ParseGoal.Module && request.AllowTopLevelAwait,
++            BridgeFunctionKind.Generator => DynamicFunctionKind.Generator,
++            BridgeFunctionKind.Async => DynamicFunctionKind.Async,
++            BridgeFunctionKind.AsyncGenerator => DynamicFunctionKind.AsyncGenerator,
++            _ => DynamicFunctionKind.Normal,
+         };
+ 
+-        var source = new SourceText(code.Value ?? string.Empty, string.Empty, code.Offset);
+-        return new ParseRequest(source, goal, request.UnicodeTables ?? JSUnicodeTables.Instance, BridgeRegularExpressions.Instance)
+-        {
+-            Switches = switches,
+-            Context = goal == ParseGoal.Eval
+-                ? new InheritedContext
+-                {
+-                    InFunction = request.InFunction,
+-                    InMethod = request.InMethod,
+-                    InDerivedConstructor = request.InDerivedConstructor,
+-                    InClassFieldInitializer = request.InClassFieldInitializer,
+-                    VisiblePrivateNames = request.VisiblePrivateNames,
+-                }
+-                : null,
+-            Proposals = Proposals,
+-            RetainTokens = retainTokens,
+-            Extensions = LexerExtensions.DecimalSuffix,
+-            Limits = ParseLimits.Default,
+-            FunctionKind = goal is ParseGoal.FormalParameters or ParseGoal.FunctionBody
+-                ? request.FunctionKind switch
+-                {
+-                    BridgeFunctionKind.Generator => DynamicFunctionKind.Generator,
+-                    BridgeFunctionKind.Async => DynamicFunctionKind.Async,
+-                    BridgeFunctionKind.AsyncGenerator => DynamicFunctionKind.AsyncGenerator,
+-                    _ => DynamicFunctionKind.Normal,
+-                }
+-                : DynamicFunctionKind.Normal,
+-        };
++        return SyntaxRequests.For(code, goal, request.ForcedStrict, request.AllowTopLevelAwait, context, functionKind, retainTokens,
++            request.BuildSemanticModel, request.UnicodeTables);
+     }
+ 
++    // The refusal at its place and the parse thread are SyntaxThread's from milestone SJL-15.5 (decision PR-155-5), which
++    // the compiler's own parses use too.
+     private static FastParseException Refusal(ParseResult result, in StringSpan code, BridgeRequest request, BridgeTokens tokens)
+-    {
+-        if (result.Diagnostics.Count == 0)
+-            return new FastParseException(tokens.Eof, "The shared syntax library gave no answer for the source (" + result.Outcome + ")");
+-
+-        var diagnostic = result.Diagnostics[0];
+-        var text = code.Value ?? string.Empty;
+-        var message = BridgeMessages.Render(diagnostic, text, code.Offset, request.Goal == BridgeGoal.Module);
+-        return new FastParseException(tokens.At(diagnostic.Span.Offset), message);
+-    }
++        => SyntaxThread.Refusal(result, code, request.Goal == BridgeGoal.Module, tokens.At, () => tokens.Eof);
+ 
+-    // Decision D47 (a): the library's documented stack, the hop skipped on a compile worker that has it. The hop's
+-    // worker has at least that stack whatever CompilationStack.SizeBytes is configured to.
+-    private static T OnParseThread<T>(Func<T> parse)
+-        => CompilationStack.CurrentWorkerStackBytes >= ParseLimits.StackBytes
+-            ? parse()
+-            : CompilationStack.RunOnFreshStack(parse, ParseLimits.StackBytes);
++    private static T OnParseThread<T>(Func<T> parse) => SyntaxThread.OnParseThread(parse);
+ }
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/FastParser.cs b/Broiler.JS/Broiler.JavaScript.Parser/FastParser.cs
+index 1f95a187..cb0f10ec 100644
+--- a/Broiler.JS/Broiler.JavaScript.Parser/FastParser.cs
++++ b/Broiler.JS/Broiler.JavaScript.Parser/FastParser.cs
+@@ -91,9 +91,13 @@ public class FastParser(FastTokenStream stream) : IParser
+         }
+     }
+ 
+-    /// <summary>Parses the stream's text, under the stream's options, through the bridge.</summary>
++    /// <summary>
++    /// Parses the stream's text, under the stream's options, through the bridge, with the semantic model requested
++    /// (milestone SJL-15.5, decision PR-155-6), so that the model's early errors refuse the text here as the compiler's
++    /// parse refuses it.
++    /// </summary>
+     /// <exception cref="FastParseException">The text is not a program of the options' goal.</exception>
+-    public AstProgram ParseProgram() => SharedSyntaxBridge.Parse(stream.Text, RequestFor(Options));
++    public AstProgram ParseProgram() => SharedSyntaxBridge.Parse(stream.Text, RequestFor(Options) with { BuildSemanticModel = true });
+ 
+     /// <summary>
+     /// Parses <paramref name="code"/> with the Module goal symbol. <see cref="AstProgram.IsAsync"/> reports whether the
+@@ -105,7 +109,8 @@ public class FastParser(FastTokenStream stream) : IParser
+     /// <summary>
+     /// Parses <paramref name="code"/> with the Module goal symbol under <paramref name="options"/>, whose
+     /// goal is <see cref="FastParserGoal.Module"/>: their top-level-<c>await</c> permission and their
+-    /// provider apply.
++    /// provider apply. The semantic model is requested (milestone SJL-15.5, decision PR-155-6), so that the model's early
++    /// errors refuse the module here as the compiler's parse refuses it.
+     /// </summary>
+     /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
+     /// <exception cref="ArgumentException">The options' goal is not the Module goal.</exception>
+@@ -116,10 +121,14 @@ public class FastParser(FastTokenStream stream) : IParser
+         if (!options.IsModule)
+             throw new ArgumentException("ParseModule parses the Module goal, and the options' goal is " + options.Goal + ".", nameof(options));
+ 
+-        return SharedSyntaxBridge.Parse(code, RequestFor(options));
++        return SharedSyntaxBridge.Parse(code, RequestFor(options) with { BuildSemanticModel = true });
+     }
+ 
+-    /// <summary>The bridge's request for a parse under <paramref name="options"/>: the goal, the top-level-await permission and the provider.</summary>
++    /// <summary>
++    /// The bridge's request for a parse under <paramref name="options"/>: the goal, the top-level-await permission and the
++    /// provider, with the semantic model off. The token chains of <c>FastScanner</c> and <c>FastTokenStream</c> take it as
++    /// it is (decision PR-155-6 keeps them unmoved); the two whole-text parses above turn the model on.
++    /// </summary>
+     internal static BridgeRequest RequestFor(FastParserOptions options) => new()
+     {
+         Goal = options.IsModule ? BridgeGoal.Module : BridgeGoal.Script,
+@@ -198,6 +207,9 @@ public class FastParser(FastTokenStream stream) : IParser
+         return new AstBinaryExpression(left, type, right);
+     }
+ 
++    // A suffix of the text parsed for its first statement keeps the semantic model off (milestone SJL-15.5): the model's
++    // whole-program errors read over a suffix (an export of a name declared before it, a jump or a private name whose
++    // target lies outside it) would refuse correct programs.
+     private AstStatement FirstStatementFrom(FastToken from, BridgeGoal goal)
+     {
+         var text = stream.Text;
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxMessages.cs b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxMessages.cs
+new file mode 100644
+index 00000000..4b9ee8a5
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxMessages.cs
+@@ -0,0 +1,208 @@
++#nullable enable
++
++using System.Globalization;
++using Broiler.ECMAScript.Syntax;
++
++namespace Broiler.JavaScript.Parser.SharedSyntax;
++
++/// <summary>
++/// This engine's message table (milestone SJL-14.2, decision D46): the V8-style text it renders for each of the
++/// shared library's message identifiers, from the identifier and its arguments. The library renders no text of its
++/// own (its design's section 3); each engine renders its own. Moved out of <c>Broiler.JavaScript.Parser/Bridge/</c> at
++/// milestone SJL-15.5 (decision PR-155-5: the message table, "with the texts it lacks"), where the bridge's
++/// <c>BridgeMessages</c> now forwards to it, so that one table renders the compiler's refusals and the bridge's.
++/// </summary>
++/// <remarks>
++/// <para>
++/// <b>Kept texts.</b> The texts this engine's tests read are kept: "is already defined in current scope", which
++/// tests read for a redeclaration, and in a module "has already been declared" and "Duplicate
++/// export name", which the compiler's module checks gave; the old parser's texts for a unary operator before
++/// <c>**</c> and for an unexpected character with its code point; "Invalid attribute key", the import attribute this engine
++/// cannot honour (catalogue row EX0021), which the bridge refuses itself. Every other text differs from the old
++/// parser's where the old parser's differs from this table: class M of bundle <c>sjl-14-001</c>'s rule, listed in
++/// the generated message table the side-by-side run writes, and stated once in the changelog.
++/// </para>
++/// <para>
++/// <b>The texts it lacked</b> (milestone SJL-15.5, commit 1): the semantic model's rows the compiler's parse now reports
++/// had no text here and rendered "Unexpected token" with their argument. A <c>var</c> of eval code that one of its
++/// caller's records binds (<c>eval.var.lexical-collision</c>, rows EA0007 and EA0008) takes the engine's own run-time
++/// text for the same conflict; an export of a name the module does not declare (<c>module.export.undeclared</c>, row
++/// EE0171) the compiler's text for the same refusal, so that the message of a module the compiler refused does not
++/// move; and a template of too many strings (<c>template.too-many-strings</c>, row EE0021), which no source reaches, a
++/// text of its own without an argument.
++/// </para>
++/// <para>
++/// A refusal of the grammar or of a regular-expression literal keeps the old parser's form, the position after the
++/// text ("Unexpected token ... at line, column"), so that a message read for its position still finds one. A
++/// script's top-level <c>await</c> has no text of its own: the old parser never read one as an expression, so the
++/// text the shell's top-level-<c>await</c> retry reads never came from a script's parse, and the library's
++/// diagnostic is rendered as any other.
++/// </para>
++/// </remarks>
++internal static class SyntaxMessages
++{
++    // The text of each identifier, {0} standing for its first argument; null for one this table does not name.
++    private static string? Text(string messageId) => messageId switch
++    {
++        "syntax.token.unexpected" => "Unexpected token {0}",
++        "syntax.token.missing" => "Expected {0}",
++        "syntax.character.unexpected" => "Unexpected character {0}",
++        "syntax.comment.unterminated" => "Unterminated comment",
++        "syntax.string.unterminated" => "Unterminated string literal",
++        "syntax.string.escape.invalid" => "Invalid escape sequence in a string literal",
++        "syntax.template.unterminated" => "Unterminated template literal",
++        "syntax.regexp.unterminated" => "Unterminated regular expression literal",
++        "syntax.numeric-literal.invalid" => "Invalid numeric literal",
++        "syntax.identifier.escape.invalid" => "Invalid Unicode escape sequence in an identifier",
++        "syntax.return.outside-function" => "Illegal return statement",
++        "syntax.return.in-static-block" => "Illegal return statement in a class static block",
++        "syntax.module-item.in-script" => "Cannot use import or export outside a module",
++        "identifier.escape.invalid-start" => "Invalid Unicode escape sequence",
++        "identifier.escape.invalid-part" => "Invalid Unicode escape sequence",
++        "identifier.reserved-word.escaped" => "Keyword must not contain escaped characters",
++        "identifier.yield.in-generator" => "Unexpected yield: 'yield' is a reserved word in a generator",
++        "identifier.await.in-async" => "Unexpected await: 'await' is a reserved word in an async function",
++        "identifier.await.in-module" => "Unexpected await: 'await' is reserved in module code",
++        "strict.legacy-octal-literal" => "Octal literals are not allowed in strict mode",
++        "strict.legacy-octal-escape" => "Octal escape sequences are not allowed in strict mode",
++        "strict.binding.eval-or-arguments" => "Unexpected eval or arguments in strict mode",
++        "strict.reserved-word" => "Unexpected strict mode reserved word",
++        "strict.with" => "Strict mode code may not include a with statement",
++        "strict.delete.unqualified-or-private" => "Delete of an unqualified identifier in strict mode",
++        "strict.labelled-function" => "In strict mode code, functions can only be declared at top level or inside a block",
++        "scope.lexical.duplicate" => "{0} is already defined in current scope",
++        "scope.lexical.var-collision" => "{0} is already defined in current scope",
++        "scope.parameter.duplicate" => "Duplicate parameter name {0} not allowed in this context",
++        "scope.parameter.lexical-collision" => "{0} is already defined in current scope",
++        "scope.catch.duplicate" => "Duplicate binding {0} in catch parameter",
++        "scope.catch.lexical-collision" => "{0} is already defined in current scope",
++        "scope.catch.var-collision" => "{0} is already defined in current scope",
++        "declaration.const.missing-initializer" => "Missing initializer in const declaration",
++        "declaration.let.bound-name" => "let is disallowed as a lexically bound name",
++        "assignment.target.invalid" => "Invalid left-hand side in assignment",
++        "assignment.target.not-simple" => "Invalid left-hand side expression",
++        "assignment.rest-property.nested-pattern" => "`...` must be followed by an assignable reference in assignment contexts",
++        "cover.assignment-pattern" => "Invalid destructuring assignment target",
++        "cover.parenthesized-expression" => "Invalid parenthesized expression",
++        "cover.arrow-formal-parameters" => "Invalid arrow function parameters",
++        "cover.async-arrow-head" => "Invalid async arrow function parameters",
++        "cover.await-using-declaration-head" => "Invalid await using declaration",
++        "expression.shorthand-initializer" => "Invalid shorthand property initializer",
++        "expression.optional-chain.tagged-template" => "Tagged template expressions are not permitted in an optional chain",
++        "object.proto.duplicate" => "Duplicate __proto__ fields are not allowed in object literals",
++        "object.method.private-name" => "Private field '{0}' must be declared in an enclosing class",
++        "template.escape.invalid" => "Invalid escape sequence in template",
++        "template.too-many-strings" => "Too many strings in a template literal",
++        "regexp.literal.invalid" => "Invalid regular expression: {0}",
++        "jump.label.duplicate" => "Label '{0}' has already been declared",
++        "jump.break.undefined-label" => "Undefined label '{0}'",
++        "jump.continue.undefined-label" => "Undefined label '{0}'",
++        "jump.continue.no-iteration" => "Illegal continue statement: no surrounding iteration statement",
++        "jump.break.no-target" => "Illegal break statement",
++        "statement.labelled-function" => "Function declarations are not allowed as the body of a loop or with statement",
++        "function.use-strict.non-simple-parameters" => "Illegal 'use strict' directive in function with non-simple parameter list",
++        "function.parameters.yield" => "Yield expression not allowed in formal parameter",
++        "function.parameters.await" => "Illegal await-expression in formal parameters of async function",
++        "super.property.outside-method" => "'super' keyword unexpected here",
++        "super.call.outside-derived-constructor" => "'super' keyword unexpected here",
++        "super.outside-method" => "'super' keyword unexpected here",
++        "meta.new-target.outside-function" => "new.target expression is not allowed here",
++        "meta.import-meta.outside-module" => "Cannot use 'import.meta' outside a module",
++        "class.constructor.duplicate" => "A class may only have one constructor",
++        "class.constructor.special-method" => "Class constructor may not be an accessor, a generator or an async method",
++        "class.field.constructor" => "Classes may not have a field named 'constructor'",
++        "class.static-field.prototype-or-constructor" => "Classes may not have a static property named 'prototype' or 'constructor'",
++        "class.static-method.prototype" => "Classes may not have a static property named 'prototype'",
++        "class.private-name.duplicate" => "Identifier '{0}' has already been declared",
++        "class.private-name.constructor" => "Classes may not have a private field named '#constructor'",
++        "class.private-name.undeclared" => "Private field '{0}' must be declared in an enclosing class",
++        "class.initializer.arguments" => "'arguments' is not allowed in class field initializer or static initialization block",
++        "class.static-block.await" => "Unexpected await in a class static block",
++        "module.export.duplicate" => "Duplicate export name '{0}'",
++        "module.export.undeclared" => "Export '{0}' is not defined in module",
++        "module.export.string-local-name" => "A string literal cannot be used as an exported binding without 'from'",
++        "module.export.reserved-local-name" => "'{0}' is not a valid exported binding name",
++        "module.export-name.ill-formed" => "A module export name must be well-formed Unicode",
++        "module.import-attribute.duplicate-key" => "Import attribute has duplicate key '{0}'",
++        "using.declaration.no-disposal-scope" => "'using' is not allowed at the top level of a script",
++        "annexb.html-comment.module" => "HTML-like comments are not allowed in module code",
++        "annexb.if-function.strict" => "In strict mode code, functions can only be declared at top level or inside a block",
++        "annexb.for-in-initializer.strict" => "for-in loop variable declaration may not have an initializer",
++        "annexb.regexp.unicode-mode" => "Invalid regular expression",
++        "eval.source.invalid" => "Unexpected token in eval code",
++        "eval.var.lexical-collision" => "Identifier '{0}' has already been declared",
++        "dynamic-function.source.invalid" => "Unexpected token in the Function constructor's source",
++        "dynamic-function.parameters.invalid" => "Unexpected token in the Function constructor's parameters",
++        "dynamic-function.body.invalid" => "Unexpected token in the Function constructor's body",
++        "decorator.not-in-edition" => "Decorators are not supported here",
++        "decorator.auto-accessor.not-in-edition" => "Auto-accessors are not supported here",
++        "limit.nesting.too-deep" => "The source is nested too deeply to parse (maximum depth {0})",
++        "limit.tree.too-deep" => "The source's syntax tree is too deep to parse (maximum depth {0})",
++        _ => null,
++    };
++
++    /// <summary>
++    /// The text this engine gives <paramref name="diagnostic"/>, at the line and column its span begins at, over
++    /// <paramref name="text"/> (the parse's text, whose offset 0 is <paramref name="baseOffset"/> in the spans).
++    /// </summary>
++    internal static string Render(SyntaxDiagnostic diagnostic, string text, int baseOffset, bool module = false)
++    {
++        var span = diagnostic.Span;
++        var position = $"{span.Line.ToString(CultureInfo.InvariantCulture)}, {span.Column.ToString(CultureInfo.InvariantCulture)}";
++        var relative = span.Offset - baseOffset;
++        var positioned = diagnostic.MessageId.StartsWith("syntax.", System.StringComparison.Ordinal)
++            || diagnostic.MessageId.StartsWith("regexp.", System.StringComparison.Ordinal);
++
++        var argument = diagnostic.Arguments.Count > 0 ? diagnostic.Arguments[0] : string.Empty;
++        if (diagnostic.MessageId == "syntax.token.unexpected" && argument.Length == 0)
++            argument = relative >= 0 && relative < text.Length ? text[relative].ToString() : "EOF";
++
++        if (Kept(diagnostic.MessageId, argument, text, relative, module) is { } kept)
++            return positioned ? kept + " at " + position : kept;
++
++        var template = Text(diagnostic.MessageId)
++            ?? (diagnostic.MessageId.StartsWith("regexp.", System.StringComparison.Ordinal)
++                ? "Invalid regular expression: {0}"
++                : "Unexpected token {0}");
++        var message = template.Replace("{0}", argument, System.StringComparison.Ordinal);
++        return positioned ? message + " at " + position : message;
++    }
++
++    // The other kept texts (decision D46), each one a test of this engine reads: a module's second declaration of a
++    // name and its second default export, as the compiler's module checks worded them (ModuleDuplicateBindingTests);
++    // a unary operator or await before `**`, as the old parser worded it (Issue761Tests); and an unexpected
++    // character with its code point, as the old scanner described it (MinifiedSourceTests).
++    private static string? Kept(string messageId, string argument, string text, int relative, bool module)
++    {
++        if (messageId.StartsWith("scope.", System.StringComparison.Ordinal) && argument == "*default*")
++            return "Duplicate export name 'default'";
++        if (module && messageId is "scope.lexical.duplicate" or "scope.lexical.var-collision")
++            return "Identifier '" + argument + "' has already been declared";
++        if (messageId == "syntax.token.unexpected" && argument == "**")
++            return "Unary operator used immediately before exponentiation expression; parentheses must be used to disambiguate operator precedence";
++        if (messageId == "syntax.character.unexpected" && relative >= 0 && relative < text.Length)
++            return "Unexpected character " + Describe(text, relative);
++        return null;
++    }
++
++    // As FastScanner.Unexpected describes a character: a surrogate pair's code point, U+FFFD's likely cause, a control
++    // character or a lone surrogate by its code point, and any other character with its code point.
++    private static string Describe(string text, int offset)
++    {
++        var c = text[offset];
++        if (char.IsHighSurrogate(c) && offset + 1 < text.Length && char.IsLowSurrogate(text[offset + 1]))
++        {
++            var pair = char.ConvertToUtf32(c, text[offset + 1]);
++            return "'" + char.ConvertFromUtf32(pair) + "' (U+" + pair.ToString("X4", CultureInfo.InvariantCulture) + ")";
++        }
++
++        var code = "U+" + ((int)c).ToString("X4", CultureInfo.InvariantCulture);
++        return c == '\uFFFD'
++            ? "U+FFFD (the replacement character \u2014 the source is not valid text in the encoding it was decoded with)"
++            : char.IsControl(c)
++                ? code + " (a control character)"
++                : char.IsSurrogate(c)
++                    ? code + " (an unpaired surrogate)"
++                    : "'" + c + "' (" + code + ")";
++    }
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRegularExpressions.cs b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRegularExpressions.cs
+new file mode 100644
+index 00000000..2ebc1863
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRegularExpressions.cs
+@@ -0,0 +1,41 @@
++#nullable enable
++
++using Broiler.ECMAScript.Syntax;
++
++namespace Broiler.JavaScript.Parser.SharedSyntax;
++
++/// <summary>
++/// This engine's regular-expression validator behind the shared library's provider (milestone SJL-14.2, decision
++/// D51): the check <c>FastScanner</c> makes of a literal, Broiler.Regex's validate entry since SJL-11.5, answered as the
++/// library's verdict. Moved out of <c>Broiler.JavaScript.Parser/Bridge/</c> unchanged at milestone SJL-15.5 (decision
++/// PR-155-5), where the bridge's <c>BridgeRegularExpressions</c> now forwards to it.
++/// </summary>
++/// <remarks>
++/// <para>
++/// Decision D51's order: SJL-11.5 lands before W2, so the provider wraps Broiler.Regex's validate entry
++/// (<see cref="FastScanner.IsValidRegularExpressionLiteral"/>), as the scanner does. Until SJL-11.5 it answered the
++/// scanner's earlier checks, the parenthesis-balance patch, the braced-escape decoding under <c>u</c> and <c>v</c>, and
++/// the parser's own .NET-based validator, which SJL-11.5 deleted; the body the compiler reads is now the body as written.
++/// </para>
++/// <para>
++/// The validator tells conditions apart by nothing but its answer, so a refusal is the library's
++/// <c>regexp.literal.invalid</c> (catalogue row EE0019) with the literal as written (<c>/body/flags</c>) as its
++/// argument and code 0, at the literal's start; the message table renders it with the literal's position. Where <c>FastScanner</c> read an invalid literal as a division (the fallback, row S9), the
++/// library refuses it: correction K5.
++/// </para>
++/// </remarks>
++internal sealed class SyntaxRegularExpressions : IRegularExpressionValidator
++{
++    /// <summary>The one validator: it holds no state.</summary>
++    internal static SyntaxRegularExpressions Instance { get; } = new();
++
++    private SyntaxRegularExpressions()
++    {
++    }
++
++    /// <inheritdoc />
++    public RegularExpressionVerdict Validate(string pattern, string flags)
++        => FastScanner.IsValidRegularExpressionLiteral(pattern, flags)
++            ? RegularExpressionVerdict.Valid
++            : RegularExpressionVerdict.Invalid("regexp.literal.invalid", "/" + pattern + "/" + flags, 0, 0, inFlags: false);
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRequests.cs b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRequests.cs
+new file mode 100644
+index 00000000..f0401100
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRequests.cs
+@@ -0,0 +1,76 @@
++#nullable enable
++
++using Broiler.ECMAScript.Syntax;
++using Broiler.JavaScript.Ast.Misc;
++using Broiler.JavaScript.Runtime.Unicode;
++
++namespace Broiler.JavaScript.Parser.SharedSyntax;
++
++/// <summary>
++/// The shared syntax library's request as this engine makes it (milestone SJL-15.5, decision PR-155-5: the request
++/// builder moved out of <c>Broiler.JavaScript.Parser/Bridge/</c> to a home the compiler may call): the goal, the forced
++/// strictness and the permission to await at the top level, eval code's inherited context, the dynamic function's kind,
++/// whether the result keeps its tokens and whether the parse builds the semantic model, with this engine's proposal flags
++/// (decision D17), the <c>m</c> suffix through the lexer extension, the library's supported maximum nesting (decision
++/// D47), this engine's Unicode tables and its regular-expression validator (<see cref="SyntaxRegularExpressions"/>,
++/// decision D51).
++/// </summary>
++/// <remarks>
++/// <para>
++/// The bridge's <c>SharedSyntaxBridge.Request</c> maps its own request onto this one, and the compiler builds its two
++/// parses' requests here (decision PR-155-4), so that both send the library the same request for the same source.
++/// </para>
++/// <para>
++/// <b>The semantic model</b> is built only where the caller asks for it: the compiler's parses and the obsolete parser
++/// facade's whole-text parses ask (decisions PR-155-4 and PR-155-6); dynamic functions' check, module analysis and the
++/// token chains do not (PR-155-6, PR-155-10, answer 48c). With the model on, the library reports the model's early errors
++/// among the diagnostics, in decision D11's order.
++/// </para>
++/// </remarks>
++internal static class SyntaxRequests
++{
++    // Decision D17: what this engine parses today among the proposals' forms.
++    private const ProposalFlags Proposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
++        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;
++
++    /// <summary>The library's request for <paramref name="code"/> under <paramref name="goal"/>.</summary>
++    /// <param name="code">The source; its offset is the base offset of the request's spans.</param>
++    /// <param name="goal">The goal symbol.</param>
++    /// <param name="forcedStrict">Whether the code is strict from its start: eval code whose caller is strict.</param>
++    /// <param name="topLevelAwait">Whether <c>await</c> may stand at the top level; read for a script and a module alone.</param>
++    /// <param name="context">Eval code's inherited context; read for the eval goal alone, where null is the top level's.</param>
++    /// <param name="functionKind">The dynamic function's kind; read for its two goals alone.</param>
++    /// <param name="retainTokens">Whether the result keeps the token stream.</param>
++    /// <param name="buildSemanticModel">Whether the parse builds the semantic model and reports its early errors.</param>
++    /// <param name="unicodeTables">The Unicode provider; null for this engine's own tables.</param>
++    internal static ParseRequest For(
++        in StringSpan code,
++        ParseGoal goal,
++        bool forcedStrict = false,
++        bool topLevelAwait = false,
++        InheritedContext? context = null,
++        DynamicFunctionKind functionKind = DynamicFunctionKind.Normal,
++        bool retainTokens = false,
++        bool buildSemanticModel = false,
++        Broiler.Unicode.Algorithms.IUnicodeTables? unicodeTables = null)
++    {
++        var switches = ParseSwitches.For(goal) with
++        {
++            ForcedStrict = forcedStrict,
++            TopLevelAwait = goal is ParseGoal.Script or ParseGoal.Module && topLevelAwait,
++        };
++
++        var source = new SourceText(code.Value ?? string.Empty, string.Empty, code.Offset);
++        return new ParseRequest(source, goal, unicodeTables ?? JSUnicodeTables.Instance, SyntaxRegularExpressions.Instance)
++        {
++            Switches = switches,
++            Context = goal == ParseGoal.Eval ? context ?? InheritedContext.TopLevel : null,
++            Proposals = Proposals,
++            RetainTokens = retainTokens,
++            Extensions = LexerExtensions.DecimalSuffix,
++            Limits = ParseLimits.Default,
++            FunctionKind = goal is ParseGoal.FormalParameters or ParseGoal.FunctionBody ? functionKind : DynamicFunctionKind.Normal,
++            BuildSemanticModel = buildSemanticModel,
++        };
++    }
++}
+diff --git a/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxThread.cs b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxThread.cs
+new file mode 100644
+index 00000000..ae16f59e
+--- /dev/null
++++ b/Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxThread.cs
+@@ -0,0 +1,58 @@
++#nullable enable
++
++using System;
++using Broiler.ECMAScript.Syntax;
++using Broiler.JavaScript.Ast.Misc;
++using Broiler.JavaScript.ExpressionCompiler;
++
++namespace Broiler.JavaScript.Parser.SharedSyntax;
++
++/// <summary>
++/// The parse thread and the refusal (milestone SJL-15.5, decision PR-155-5: moved out of
++/// <c>Broiler.JavaScript.Parser/Bridge/</c> to a home the compiler may call, the bridge using them as before).
++/// </summary>
++/// <remarks>
++/// <para>
++/// <b>The parse thread</b> (decision D47 (a)): the parse runs on a thread whose stack is at least the library's
++/// documented <see cref="ParseLimits.StackBytes"/>: on the calling thread when it is a compile worker the engine started
++/// with such a stack, and otherwise on a compile worker of at least that stack, whatever size the engine's compile stack
++/// is configured to (<c>CompilationStack.RunOnFreshStack(work, minimumStackBytes)</c>). The parse uses no
++/// <c>StackSegment</c>.
++/// </para>
++/// <para>
++/// <b>A refusal</b> is the library's first diagnostic, thrown as this engine's exception type,
++/// <see cref="FastParseException"/>, at the token where the diagnostic's span begins, with the text this engine's
++/// message table renders (<see cref="SyntaxMessages"/>, decision D46).
++/// </para>
++/// </remarks>
++internal static class SyntaxThread
++{
++    /// <summary>Runs <paramref name="parse"/> on a thread with the library's documented stack (decision D47 (a)).</summary>
++    // The hop is skipped on a compile worker that has that stack. The hop's worker has at least that stack whatever
++    // CompilationStack.SizeBytes is configured to.
++    internal static T OnParseThread<T>(Func<T> parse)
++        => CompilationStack.CurrentWorkerStackBytes >= ParseLimits.StackBytes
++            ? parse()
++            : CompilationStack.RunOnFreshStack(parse, ParseLimits.StackBytes);
++
++    /// <summary>
++    /// The refusal of <paramref name="result"/> over <paramref name="code"/>: its first diagnostic, at the token
++    /// <paramref name="tokenAt"/> gives for the offset where the diagnostic's span begins, with this engine's text; a
++    /// result with no diagnostic is refused at <paramref name="endOfFile"/>'s token.
++    /// </summary>
++    /// <param name="result">A parse that did not accept the source.</param>
++    /// <param name="code">The parsed source, whose offset is the spans' base offset.</param>
++    /// <param name="module">Whether the goal was a module, which two of the message table's kept texts read.</param>
++    /// <param name="tokenAt">This engine's token at a source offset.</param>
++    /// <param name="endOfFile">This engine's end-of-file token.</param>
++    internal static FastParseException Refusal(ParseResult result, in StringSpan code, bool module, Func<int, FastToken> tokenAt, Func<FastToken> endOfFile)
++    {
++        if (result.Diagnostics.Count == 0)
++            return new FastParseException(endOfFile(), "The shared syntax library gave no answer for the source (" + result.Outcome + ")");
++
++        var diagnostic = result.Diagnostics[0];
++        var text = code.Value ?? string.Empty;
++        var message = SyntaxMessages.Render(diagnostic, text, code.Offset, module);
++        return new FastParseException(tokenAt(diagnostic.Span.Offset), message);
++    }
++}

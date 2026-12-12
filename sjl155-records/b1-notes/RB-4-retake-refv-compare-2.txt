@@ -1,8 +1,0 @@
-EQUAL a rows=213926 differ=0
-EQUAL b rows=107196 differ=0
-EQUAL c rows=7552 differ=0
-EQUAL d rows=111716 differ=0
-EQUAL e-annexb-neg rows=2102 differ=0
-EQUAL e-class-neg rows=5924 differ=0
-EQUAL e-eval-neg rows=694 differ=0
-RETAKE EQUAL

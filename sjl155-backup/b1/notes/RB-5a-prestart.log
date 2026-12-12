@@ -1,0 +1,36 @@
+=== prestart RB-5a dev-c1-dev1 b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-12T17:45:27Z (pid 30046)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-12T17:44:52Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 2.89)
+cont list OK: 14b5075a7a0ff67c8d24aa146f69796bfdc69f53ed855b61adba9cccc2e14ef2 124 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50569 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50569 - 1391 - 1600 - 300 = 47278 (floor 6144)
+PRESTART OK
+=== prestart RB-5a dev-c1-dev2 b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-12T17:52:36Z (pid 6290)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-12T17:50:59Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.27)
+cont list OK: 11938353b5f0ef33037e78a1a7157365861248cefd505ffc79f0af998be6e8dd 125 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50569 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50569 - 1391 - 1600 - 300 = 47278 (floor 6144)
+PRESTART OK
+=== prestart RB-5a dev-c1-dev3 b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-12T17:57:40Z (pid 14461)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-12T17:57:09Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.80)
+cont list OK: 11938353b5f0ef33037e78a1a7157365861248cefd505ffc79f0af998be6e8dd 125 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50568 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50568 - 1391 - 1600 - 300 = 47277 (floor 6144)
+PRESTART OK
