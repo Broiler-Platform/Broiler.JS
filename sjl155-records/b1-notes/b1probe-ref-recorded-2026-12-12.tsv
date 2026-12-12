@@ -1,0 +1,11 @@
+# SJL-15.5's B-1 redo, step d: the answers answer 105a's dated text records for its two probes at RB-4's first taking at
+# 783e5759 (dated-2026-12-12-b1probes-reference-r2.md beside it, the corrected copy, L78-79, column 'Reference answer ... first
+# taking'; the same in the superseded dated-2026-12-12-b1probes-reference.md L76-77; read from the kept
+# ref-list62c97c31-20261212/d/probes-b1.txt L54 and L76, rows.tsv 5f04ee36). Written by v13 fix 6. check-ref-v13.py facts
+# (--b1ref-recorded, config B1REF_RECORDED) compares the retaken $REF/d's rows.tsv answer of each probe with this column, as
+# rows.tsv writes it (escaped): equal an OK line; a difference a REF105A-DIFF line and rc 10, so RB-4 stops to the session,
+# which brings it to the owner before commit 1 (the dated text: 'not read as admitting the new answer by itself'). It admits
+# nothing and is read by no commit's step: the commits are compared with the retaken $REF/d (B1REF_LIST).
+probe	recorded-answer
+ff2-arrow-destructured	undefined
+blockargs-arrow-non-simple-after	THROWS TypeError: undefined is not a function

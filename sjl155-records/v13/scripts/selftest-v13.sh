@@ -33,6 +33,24 @@
 # fake/planted.log (whether FAKE_TEST_TOKEN is set, its name only), and 18o checks that steps a and b ran them without
 # it, with a by-hand control call of each outside clean_env that sees it; 21 reads the stage scripts and finds no python3
 # call outside clean_env, pyclean or dotnet_env but procs-v13.py measure (with a control copy holding a bare call).
+# v13 fix 4 (RB-4's ref-b rc 5 and ref-c's 45 REFSTOP lines), section 22, from the real failing inputs copied as fixtures:
+# the fake dotnet's build emulates MSBuild's import of the first Directory.Build.props above a project as far as NU1015
+# needs it (a version-less PackageReference there, central versions off in the project); 22a-22e take step b with the
+# real codes-aid.csproj and the real Directory.Build.props lines in the archived tree (a control build of the aid inside
+# the tree gives ref-b's NU1015; run-step builds it outside, and refuses a parent folder holding such a file); 22f-22m
+# take ref-c's copied trx results (theory cases sharing one cut name, keys with a backslash): every result passed reads as
+# a pass, outcome lists compare as multisets, keys compare escaped, and a 35c overlay adds no twin key.
+# v13 fix 5 (answer 105a), section 23: check-step's per-probe reading at a commit's step d from the dated list (a listed
+# probe in a reference range read against the reference folder's answer: equal an INFO, a move a STOP; outside it 99a's
+# manifest rule; the reference run records as before; a commit id outside the order, a missing --commit-id or a malformed
+# list refused), b1ref-check on the fixture and on the real dated list, and prestart and run-step refusing a commit's
+# launch and step d while the list is missing, unlisted, unrecorded by the first launch of a commit, or malformed.
+# v13 fix 6, section 24: devcheck-v13.py reading answer 105a's list as check-step does at step d (a listed probe in a
+# reference range EQUAL to the reference step d's answer counts in place of a MATCH, a move or no answer NOT CLEAN; outside
+# it 99a's manifest rule; its refusals; its two list functions check-step's text for text), check-ref-v13.py facts'
+# REF105A check of the retaken reference's two answers against the recorded file (equal OK, a difference REF105A-DIFF and
+# rc 10, a malformed file refused) and its refusal of any --ref/--verify but the real $S/ref, $S/ref-verify or a self-test
+# folder, and the real recorded file and corrected dated text read against each other and the superseded text.
 # Section 17 checks the output confinement; section 14 the backup's hygiene on real
 # inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
 # path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
@@ -128,6 +146,18 @@ case "${1:-}" in
   build-server) exit 0 ;;
   build) n=$(cat "$d/build-fails" 2>/dev/null || echo 0)
          if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$d/build-fails"; echo "fake: build failed"; exit 1; fi
+         # v13 fix 4: MSBuild imports the first Directory.Build.props found from the project's folder up to /; a
+         # version-less PackageReference there in a project that turns central versions off is NU1015 at restore
+         # (RB-4's ref-b: the codes aid inside the archived tree). Only that much of MSBuild is emulated.
+         proj=""; shift
+         while [ $# -gt 0 ]; do case "$1" in -c|-o|-f|--artifacts-path|--output|--framework) shift 2 ;; -*) shift ;; *) proj=$1; shift ;; esac; done
+         [ -z "$proj" ] || [ ! -d "$proj" ] || proj=$(find "$proj" -maxdepth 1 -name '*.csproj' -print -quit)
+         if [ -n "$proj" ] && [ -f "$proj" ] && grep -q '<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>' "$proj"; then
+           pd=$(cd "$(dirname "$proj")" && pwd -P); pf=$pd/$(basename "$proj"); dbp=""
+           while :; do if [ -f "$pd/Directory.Build.props" ]; then dbp=$pd/Directory.Build.props; break; fi; [ "$pd" != / ] || break; pd=$(dirname "$pd"); done
+           nv=""; [ -z "$dbp" ] || nv=$(grep -oE '<PackageReference Include="[^"]+"[^>]*/>' "$dbp" | grep -v 'Version=' | sed -E 's/.*Include="([^"]+)".*/\1/' | head -1)
+           if [ -n "$nv" ]; then echo "$pf : error NU1015: The following PackageReference item(s) do not have a version specified: $nv"; echo "fake: Build FAILED"; exit 1; fi
+         fi
          [ ! -f "$d/build-warn" ] || cat "$d/build-warn"
          echo "fake: Build succeeded"; exit 0 ;;
   test) res=""; log=""; filt=""; shift 2
@@ -246,7 +276,7 @@ REF_BASE=$C1
 WORK_BASE_RULE=selftest
 WORK_BASE=\${SELFTEST_WORK_BASE_ENV-$C1}
 SNIPPETS_RULE=\${SELFTEST_SNIPPETS_RULE_ENV:-dev-and-d}
-PARTC_COMMIT=$C1
+PARTC_COMMIT=\${SELFTEST_PARTC_ENV:-$C1}
 CLASSIFY_SHA256=$CLASSUM
 REV_PASS_ABSENT_SHA256=$RPASUM
 FREEZE_BASE=$C0
@@ -269,6 +299,7 @@ KILL_GRACE_S=2
 SELFTEST_STOP_AFTER_HEAD=\${SELFTEST_STOP_AFTER_HEAD_ENV:-1}
 STEPS_ALL="\${SELFTEST_STEPS_ALL_ENV:-a b c}"
 if [ -n "\${SELFTEST_STEPC_LIST_ENV:-}" ]; then STEPC_ADMIT_LIST=\$SELFTEST_STEPC_LIST_ENV; fi
+if [ -n "\${SELFTEST_B1REF_LIST_ENV:-}" ]; then B1REF_LIST=\$SELFTEST_B1REF_LIST_ENV; fi
 EOF
 S=$ROOT/s; N=$S/b1; LG=$N/logs-v13; mkdir -p "$N/notes" "$N/scripts" "$LG" "$S/ref"
 ACT=$N/notes/actions-v13.log
@@ -1321,14 +1352,18 @@ SE='Broiler.JavaScript.Runtime.JSException:SyntaxError|Duplicate parameter name 
 { for i in J000916 J001961; do for v in strict sloppy; do printf 'a|P|%s|%s\taccepted|-|-\t\n' "$i" "$v"; done; done
   for i in J000072 J001979; do printf 'a|K|%s|sloppy\trefused|%s\t\n' "$i" "$SE"; done; } > "$CRF/a/rows.tsv"
 { for v in ee0097 ee0111 ee0147; do printf 'd|vec|syntax/functions-and-classes/%s/0001\tclassified-divergence|error: SyntaxError\t\n' "$v"; done
-  for n in $(seq -w 1 89); do printf 'd|probe|P%s\tanswer-%s\t\n' "$n" "$n"; done; } > "$CRF/d/rows.tsv"
+  for n in $(seq -w 1 89); do printf 'd|probe|P%s\tanswer-%s\t\n' "$n" "$n"; done
+  printf 'd|b1probe|ff2-arrow-destructured\tundefined\t\nd|b1probe|blockargs-arrow-non-simple-after\tTHROWS TypeError: undefined is not a function\t\n'; } > "$CRF/d/rows.tsv"
+# v13 fix 6: answer 105a's recorded answers (the first taking's), read by facts' REF105A check (section 24)
+printf '# fixture\nprobe\trecorded-answer\nff2-arrow-destructured\tundefined\nblockargs-arrow-non-simple-after\tTHROWS TypeError: undefined is not a function\n' > "$ROOT/cr/recorded.tsv"
 cp "$ROOT/fake/e/base/test262.json" "$CRF/e-eval-neg/test262.json"
 hashf "$CRF/a"; hashf "$CRF/d"
-CRA=(facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts.txt")
+CRA=(facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts.txt"
+     --b1ref-recorded "$ROOT/cr/recorded.tsv" --b1ref-probes "ff2-arrow-destructured blockargs-arrow-non-simple-after")
 t "18i check-ref facts on fixtures that hold every stated answer (rc 0)" 0 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
 t "18i the fixture blob is named on its INFO line" yes "$(has '^INFO     probes/answers.tsv blob [0-9a-f]{40} \(--pa-blob, a self-test fixture; not RB-4\)' "$ROOT/cr/facts.txt")"
 t "18j without --pa-blob the pinned blob is required (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}")"
-t "18k a population that differs is a MISMATCH (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 4:0:0" --out "$ROOT/cr/facts2.txt" --pa-blob "$PAB")"
+t "18k a population that differs is a MISMATCH (10)" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 4:0:0" --out "$ROOT/cr/facts2.txt" --pa-blob "$PAB" --b1ref-recorded "$ROOT/cr/recorded.tsv" --b1ref-probes "ff2-arrow-destructured blockargs-arrow-non-simple-after")"
 sed -i 's/Duplicate parameter name not allowed in this context/another text/' "$CRF/a/rows.tsv"
 t "18l a changed stated answer, rows.tsv not at its hashes, is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
 hashf "$CRF/a"
@@ -1337,6 +1372,422 @@ t "18l the MISMATCH line" yes "$(has '^MISMATCH a K J000072 sloppy refused with 
 rm -f "$ROOT/cr/facts3.txt"
 t "18m --pa-blob with --ref outside \$V13/selftest is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$(dirname "$V13DIR")/ref" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts3.txt" --pa-blob "$PAB")"
 t "18m its refusal line, nothing written" yes "$([ "$(has '^PA-BLOB-REFUSED ')" = yes ] && [ ! -e "$ROOT/cr/facts3.txt" ] && echo yes || echo no)"
+
+echo "== 22. v13 fix 4: the codes aid outside the archived tree; step c's multi-result keys and escaped keys (RB-4's ref-b, ref-c)"
+# The real failing inputs, copied as fixtures on 2026-12-12 (v13 fix 4), each held to its recorded sum below:
+# - DBP22: lines 1 and 168-171 of Directory.Build.props at 783e5759 (blob 6b100623), verbatim: the root's version-less
+#   PackageReference that RB-4's ref-b met (NU1015, both builds, rc 5);
+# - AIDP22: docs/evidence/sjl-15-001/tools/part-c/codes-aid/codes-aid.csproj at PARTC_COMMIT 18345e2b (blob 890597d0),
+#   whole and verbatim (its header: "scratch, outside any repository tree"; ManagePackageVersionsCentrally false);
+# - TRX22: 14 results of ref-c's trx files ($S/ref/c/trx, rows.tsv 94df923a), label, project, outcome, duration and
+#   testName per line, the last four verbatim: R1 (2 results) and R4 (1) GeneratorCatchFinallyTests keys with
+#   backslashes (R1 one of ref-c's 45 REFSTOP keys and of c-35c's 14 twins), R2 (5 results, a REFSTOP key) and R3 (1)
+#   Issue775Tests, R5 (2, a REFSTOP key) and R6 (1) BlockScopedVarNumericLocalTests, R7 the timing test (15.523 s), R8 a
+#   Parser test with a backslash.
+F22=$ROOT/f22; mkdir -p "$F22"; TB=$'\t'
+cat > "$F22/Directory.Build.props.excerpt" <<'DBP22'
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
+DBP22
+cat > "$F22/codes-aid.csproj" <<'AIDP22'
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SJL-15.5 A-3, the codes reading aid (scratch, outside any repository tree): the shared library's diagnostic codes
+       for corpus input variants, with the request SJL-15.5's commit 1 gives the compiler's own parse (model on). Built
+       against the published packages only; Manifest.cs is bundle sjl-12-001's tool's file at 783e5759 (blob 30479190). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>codes-aid</AssemblyName>
+    <RootNamespace>ParseCorpus</RootNamespace>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Broiler.ECMAScript.Frontend" Version="0.1.0-preview.13" />
+    <PackageReference Include="Broiler.Unicode.Algorithms" Version="0.1.0-preview.6" />
+    <PackageReference Include="Broiler.Unicode.Generation" Version="0.1.0-preview.6" />
+    <PackageReference Include="Broiler.Regex" Version="0.1.0-preview.6" />
+  </ItemGroup>
+</Project>
+AIDP22
+cat > "$F22/trx22.tsv" <<'TRX22'
+R1	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0470000	Broiler.JavaScript.Integration.Tests.GeneratorCatchFinallyTests.FinallyRunsAfterCatchCompletesAbruptly(code: "function* g(){ try { yield 1; throw 1; } catch (e)"···, expected: "{\"value\":\"f\",\"done\":true}")
+R1	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0410000	Broiler.JavaScript.Integration.Tests.GeneratorCatchFinallyTests.FinallyRunsAfterCatchCompletesAbruptly(code: "function* g(){ try { yield 1; throw 1; } catch (e)"···, expected: "{\"value\":\"f\",\"done\":true}")
+R2	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0490000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingIn"···)
+R2	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0330000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingIn"···)
+R2	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0400000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingIn"···)
+R2	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0270000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingIn"···)
+R2	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0230000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingIn"···)
+R3	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0210000	Broiler.JavaScript.Integration.Tests.Issue775Tests.DateTimeRoundOptionValidation(expr: "dt.round({ smallestUnit: 'nanoseconds', roundingMo"···)
+R4	Broiler.JavaScript.Integration.Tests	Passed	00:00:00.0580000	Broiler.JavaScript.Integration.Tests.GeneratorCatchFinallyTests.FinallyRunsAfterCatchCompletesAbruptly(code: "var log = []; async function f(){ try { await Prom"···, expected: "y[\"f\"]")
+R5	Broiler.JavaScript.Compiler.Tests	Passed	00:00:00.0070000	Broiler.JavaScript.Compiler.Tests.BlockScopedVarNumericLocalTests.AConfinedNameTouchedFromOutsideItsBlockKeepsItsCell(body: "var s = 0; for (var i = 0; i < 2; i++) { var t = 1"···, expected: "0,2")
+R5	Broiler.JavaScript.Compiler.Tests	Passed	00:00:00.0509999	Broiler.JavaScript.Compiler.Tests.BlockScopedVarNumericLocalTests.AConfinedNameTouchedFromOutsideItsBlockKeepsItsCell(body: "var s = 0; for (var i = 0; i < 2; i++) { var t = 1"···, expected: "0,2")
+R6	Broiler.JavaScript.Compiler.Tests	Passed	00:00:00.0070000	Broiler.JavaScript.Compiler.Tests.BlockScopedVarNumericLocalTests.AConfinedNameTouchedFromOutsideItsBlockKeepsItsCell(body: "var s = 0; for (var i = 0; i < 2; i++) { var t = 1"···, expected: "0,number")
+R7	Broiler.JavaScript.Compiler.Tests	Passed	00:00:15.5230000	Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount
+R8	Broiler.JavaScript.Parser.Tests	Passed	00:00:00.0010000	Broiler.JavaScript.Parser.Tests.UnicodeLexicalClassTests.A_property_name_ECMA_262_holds_is_read(source: "/\\p{Script=Katakana_Or_Hiragana}/u")
+TRX22
+t "22a the Directory.Build.props lines are 783e5759's, verbatim (sum)" 93bf8737b3aebb2c8b6d6fbe8d2b72217a51ce808fda136f12f57326494d2d2f "$(sha256sum "$F22/Directory.Build.props.excerpt" | cut -d' ' -f1)"
+t "22a codes-aid.csproj is PARTC_COMMIT's, verbatim (sum)" c28efe7fc5f554082bdf525babe8fd0ecccd51f8be338cfca3453e5415fb4dc1 "$(sha256sum "$F22/codes-aid.csproj" | cut -d' ' -f1)"
+t "22a the trx results are ref-c's, as copied (sum)" 81782279abccb1be392c99c41141b5f22e0339377b5b862bfffcd6da3c4045ad "$(sha256sum "$F22/trx22.tsv" | cut -d' ' -f1)"
+# mk22.py <table> <trx folder> [only:<labels>] [set:<label>:<n>:<outcome>] [drop:<label>:<n>] [swap:<label>]: one trx
+# file per project from the table, with the named changes (the n-th result of a label, 1-based)
+cat > "$ROOT/mk22.py" <<'PY'
+import os, sys
+from xml.sax.saxutils import quoteattr
+tab, out = sys.argv[1], sys.argv[2]
+rows = [l.rstrip("\n").split("\t") for l in open(tab, encoding="utf-8") if l.strip()]
+keep = None
+for m in sys.argv[3:]:
+    op, _, arg = m.partition(":")
+    at = lambda lab, n: [i for i, r in enumerate(rows) if r[0] == lab][int(n) - 1]
+    if op == "only":
+        keep = set(arg.split(","))
+    elif op == "set":
+        lab, n, oc = arg.split(":"); rows[at(lab, n)][2] = oc
+    elif op == "drop":
+        lab, n = arg.split(":"); del rows[at(lab, n)]
+    elif op == "swap":
+        i, j = at(arg, 1), at(arg, 2); rows[i], rows[j] = rows[j], rows[i]
+by = {}
+for lab, proj, oc, du, name in rows:
+    if keep is None or lab in keep:
+        by.setdefault(proj, []).append((name, oc, du))
+os.makedirs(out, exist_ok=True)
+ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+for proj, res in by.items():
+    body = "".join('<UnitTestResult testName=%s outcome="%s" duration="%s"><Output><ErrorInfo><Message>%s</Message></ErrorInfo></Output></UnitTestResult>'
+                   % (quoteattr(n), oc, du, "" if oc == "Passed" else "fixture: a result set to " + oc) for n, oc, du in res)
+    with open(os.path.join(out, proj + ".trx"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?><TestRun xmlns="%s"><Results>%s</Results><ResultSummary><Counters total="%d"/></ResultSummary></TestRun>' % (ns, body, len(res)))
+PY
+export SELFTEST_STOP_AFTER_HEAD_ENV=0 SELFTEST_STEPS_ALL_ENV="a b c"
+echo base > "$ROOT/fake/corpus-scenario"; echo pass > "$ROOT/fake/scenario"; echo 0 > "$ROOT/fake/build-fails"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# P22: C1's tree with the real codes-aid.csproj (PARTC_COMMIT for 22b-22e); X22: C1's tree with the copied lines as its
+# root Directory.Build.props, parent C1 (A3_PREV=ref); both written through an index of their own
+IX22=$ROOT/index22
+GIT_INDEX_FILE=$IX22 git -C "$R" read-tree "$C1"
+GIT_INDEX_FILE=$IX22 git -C "$R" update-index --cacheinfo "100644,$(git -C "$R" hash-object -w "$F22/codes-aid.csproj"),docs/evidence/sjl-15-001/tools/part-c/codes-aid/codes-aid.csproj"
+P22=$(git -C "$R" commit-tree "$(GIT_INDEX_FILE=$IX22 git -C "$R" write-tree)" -p "$C1" -m p22)
+GIT_INDEX_FILE=$IX22 git -C "$R" read-tree "$C1"
+GIT_INDEX_FILE=$IX22 git -C "$R" update-index --add --cacheinfo "100644,$(git -C "$R" hash-object -w "$F22/Directory.Build.props.excerpt"),Directory.Build.props"
+X22=$(git -C "$R" commit-tree "$(GIT_INDEX_FILE=$IX22 git -C "$R" write-tree)" -p "$C1" -m x22); rm -f "$IX22"
+idfile x22 1 "$X22"; export SELFTEST_PARTC_ENV=$P22
+t "22b commit x22's step a, its tree holding the copied Directory.Build.props (rc 0)" 0 "$(A3_PREV=ref WR x22-a a "$X22" "$S/b1/x22/a")"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+# 22c control: the aid laid out as fix 3's run-step laid it out (inside the archived tree, under the tree's root
+# Directory.Build.props), built by hand through the dotnet environment: ref-b's NU1015
+CT22=$ROOT/build/ctl22-tree; mkdir -p "$CT22/.partc/codes-aid"
+cp "$F22/Directory.Build.props.excerpt" "$CT22/Directory.Build.props"; cp "$F22/codes-aid.csproj" "$CT22/.partc/codes-aid/codes-aid.csproj"
+t "22c control: the aid built inside a tree holding those lines fails (1)" 1 "$(cd "$CT22" && rc_of bash "$L" dotnet-env ctl22 dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$CT22/.art" "$CT22/.partc/codes-aid/codes-aid.csproj")"
+t "22c control: its line is ref-b's NU1015 for Microsoft.Net.Compilers.Toolset" yes "$(has 'codes-aid\.csproj : error NU1015: The following PackageReference item\(s\) do not have a version specified: Microsoft\.Net\.Compilers\.Toolset$')"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+t "22d commit x22's step b: the aid built outside the archived tree, no NU1015 (rc 0)" 0 "$(A3_PREV=ref WR x22-b b "$X22" "$S/b1/x22/b")"
+t "22d env.txt names the aid's folder outside the tree" yes "$(has "^codes aid $ROOT/build/\.aid-x22-b/codes-aid \(outside the archived tree" "$S/b1/x22/b/env.txt")"
+t "22d no NU1015 in the step's build log" 0 "$(zcat "$S/b1/x22/b/build.log.gz" | grep -c NU1015 || true)"
+t "22d the aid ran (both codes files written)" yes "$([ -f "$S/b1/x22/b/codes-K.tsv" ] && [ -f "$S/b1/x22/b/codes-P.tsv" ] && echo yes || echo no)"
+bash "$HERE/cleanup-v13.sh" > /dev/null
+mkdir -p "$ROOT/build"; cp "$F22/Directory.Build.props.excerpt" "$ROOT/build/Directory.Build.props"
+t "22e a Directory.Build.props in a parent of the aid's folder (\$BUILD) is refused before the build (2)" 2 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x22e-b b "$X22" "$S/b1/x22/b2")"
+t "22e its reason names the file" yes "$(has "the codes aid would not be built outside any repository tree: $ROOT/build/Directory.Build.props" "$S/b1/x22/b2/logs/run-step.log")"
+t "22e no build was started" no "$([ -e "$S/b1/x22/b2/build.log.gz" ] && echo yes || echo no)"
+rm -f "$ROOT/build/Directory.Build.props"; bash "$HERE/cleanup-v13.sh" > /dev/null; unset SELFTEST_PARTC_ENV
+# 22f: the reference's step c end to end on ref-c's copied results (every result passed)
+python3 -I "$ROOT/mk22.py" "$F22/trx22.tsv" "$ROOT/fake/trx/fix4"; echo fix4 > "$ROOT/fake/scenario"
+t "22f the reference's step c on ref-c's copied results: every result passed, no REFSTOP (rc 0)" 0 "$(WR ref4-c c "$C1" "$ROOT/ref4/c")"
+t "22f no REFSTOP line" 0 "$(grep -c '^REFSTOP ' "$ROOT/ref4/c/check-step.txt" || true)"
+t "22f no 35c folder" no "$([ -e "$ROOT/ref4/c-35c" ] && echo yes || echo no)"
+t "22f R2's five results: one key, a sorted list of five" 1 "$(grep -cF "roundingIn\"···)$TB['Passed', 'Passed', 'Passed', 'Passed', 'Passed']$TB" "$ROOT/ref4/c/rows.tsv" || true)"
+t "22f rows.tsv: 8 keys, 3 of them with a backslash, written escaped" "8 3" "$(grep -c . "$ROOT/ref4/c/rows.tsv") $(cut -f1 "$ROOT/ref4/c/rows.tsv" | grep -cF '\\' || true)"
+bash "$HERE/cleanup-v13.sh" > /dev/null; echo pass > "$ROOT/fake/scenario"
+# 22g-22m: check-step on folders of the copied results (spec 2.1, 2.5 "Rows", 3)
+k22() { rc_of $CS check --step "$1" --dir "$F22/$2" "${@:3}"; }
+M22() { python3 -I "$ROOT/mk22.py" "$F22/trx22.tsv" "$F22/$1/trx" "${@:2}"; }
+M22 ref; M22 now; M22 ref-o set:R1:1:Failed; M22 now-o set:R1:2:Failed; M22 now-f set:R1:2:Failed; M22 now-d drop:R2:1; M22 rr only:R1,R4
+# ref-o holds R1's two outcomes in the document order Failed, Passed; now-o in the order Passed, Failed
+t "22g reference mode: every result of each key passed (R1, R2, R5 hold several): rc 0" 0 "$(k22 c ref --reference)"
+t "22g no REFSTOP" 0 "$(grep -c '^REFSTOP ' "$F22/ref/check-step.txt" || true)"
+hashf "$F22/ref"
+t "22h the same results at a commit against that reference: no STOP, keys with a backslash met escaped (rc 0)" 0 "$(k22 c now --ref "$F22/ref" --prev-is-ref)"
+t "22h no row read as absent on either side" 0 "$(grep -c '<absent>' "$F22/now/check-step.txt" || true)"
+t "22i a reference with one of R1's two results failed: REFSTOP (10)" 10 "$(k22 c ref-o --reference)"
+t "22i its REFSTOP names R1 with the sorted list" yes "$(has "^REFSTOP c c\|Broiler\.JavaScript\.Integration\.Tests\|.*GeneratorCatchFinallyTests.* now=\['Failed', 'Passed'\]" "$F22/ref-o/check-step.txt")"
+t "22i its stops file holds R1's key as rows.tsv writes it (escaped)" yes "$([ "$(cut -f1 "$F22/ref-o/check-stops.tsv")" = "$(cut -f1 "$F22/ref-o/rows.tsv" | grep -F 'expected: "{\\')" ] && echo yes || echo no)"
+hashf "$F22/ref-o"
+t "22i the same two outcomes in the other document order compare equal (multisets; rc 0)" 0 "$(k22 c now-o --ref "$F22/ref-o" --prev-is-ref)"
+t "22j one of R1's results failing against the reference stops (10)" 10 "$(k22 c now-f --ref "$F22/ref" --prev-is-ref)"
+t "22j its STOP line" yes "$(has "^STOP c c\|.*GeneratorCatchFinallyTests.* ref=\['Passed', 'Passed'\] now=\['Failed', 'Passed'\] \(not in the list\)" "$F22/now-f/check-step.txt")"
+t "22k one of R2's five results gone stops (10; part D: none deleted)" 10 "$(k22 c now-d --ref "$F22/ref" --prev-is-ref)"
+t "22k its STOP line" yes "$(has "^STOP c c\|.*Issue775Tests.*roundingIn.* ref=\['Passed', 'Passed', 'Passed', 'Passed', 'Passed'\] now=\['Passed', 'Passed', 'Passed', 'Passed'\]" "$F22/now-d/check-step.txt")"
+t "22l the 35c rerun of R1's method (R1, R4) answers the stopped key and passes (rc 0)" 0 "$(k22 c-35c rr --reference --rerun-keys-only --overlay-base "$F22/ref-o" --expect-keys "$F22/ref-o/check-stops.tsv")"
+t "22l the overlaid rows.tsv adds no twin key (8, as the base)" "8 8" "$(grep -c . "$F22/ref-o/rows.tsv") $(grep -c . "$F22/rr/rows.tsv")"
+t "22l its REFERENCE-35C line" yes "$(has '^REFERENCE-35C c-35c rerun keys=2 still not passing=0$' "$F22/rr/check-step.txt")"
+t "22l the overlay took the rerun's answer for R1" 1 "$(grep -F 'expected: "{\\' "$F22/rr/rows.tsv" | grep -cF "$TB['Passed', 'Passed']$TB" || true)"
+# 22m: step b's part D classes read the same way (a key of several results, every one passed)
+python3 -I - "$F22/b" <<'PY'
+import gzip, os, sys
+d = sys.argv[1]; os.makedirs(d, exist_ok=True)
+rows = [["J1", "strict", "1", "accepted", "a" * 64, "prepared", "a" * 64]]
+lines = ["#% format\tparse-corpus\t1", "#% rows\t1", "#% for-loop-pass\tfound: x", "\t".join(["id", "variant", "slot", "parse", "parser-sha256", "pass", "pass-sha256"])] + ["\t".join(r) for r in rows] + ["#% end\t1"]
+with gzip.open(os.path.join(d, "parse-corpus-d1.tsv.gz"), "wt", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n")
+PY
+python3 -I "$ROOT/mk22.py" "$F22/trx22.tsv" "$F22/b/trx" only:R5
+t "22m reference mode at step b: R5's two passed results are a pass (rc 0)" 0 "$(k22 b b --reference)"
+unset SELFTEST_STOP_AFTER_HEAD_ENV SELFTEST_STEPS_ALL_ENV
+
+echo "== 23. v13 fix 5: answer 105a's per-probe reading at a commit's step d, from its dated list (spec 2.6 item 3, N-33)"
+# Fixtures: step-d folders like 6's ref-d (vectors and bundle probes equal), whose B-1 probes are 105a's two, with the
+# answers RB-4's first taking gave at 783e5759 (ff2-arrow-destructured undefined, manifest 5; blockargs-arrow-non-simple-after
+# THROWS TypeError: undefined is not a function, manifest "function|fn"), and b01 (manifest 1), which no list names.
+P1=ff2-arrow-destructured; P2=blockargs-arrow-non-simple-after; RA1=undefined; RA2='THROWS TypeError: undefined is not a function'; MA2='"function|fn"'
+BRO="1 1a 1b 1c 2 3a 3b 3c 3d 3e 3f 3g"; BRP="$P1 $P2"
+pb23() { # pb23 <folder> <ff2 answer|-> <blockargs answer|-> <b01 answer>: answers.tsv and probes-b1.txt (- leaves the probe out)
+  local d=$F6/$1 r
+  mkfold "$1"
+  { printf 'id\tanswer\n'; [ "$2" = - ] || printf '%s\t%s\n' "$P1" "$2"; [ "$3" = - ] || printf '%s\t%s\n' "$P2" "$3"; printf 'b01\t%s\n' "$4"; } > "$d/probes-b1/answers.tsv"
+  { printf '# folder x\nid\tanswer\texpected\tread\n'
+    [ "$2" = - ] || { r=DIFF; [ "$2" = 5 ] && r=MATCH; printf '%s\t%s\t5\t%s\n' "$P1" "$2" "$r"; }
+    [ "$3" = - ] || { r=DIFF; [ "$3" = "$MA2" ] && r=MATCH; printf '%s\t%s\t%s\t%s\n' "$P2" "$3" "$MA2" "$r"; }
+    r=DIFF; [ "$4" = 1 ] && r=MATCH; printf 'b01\t%s\t1\t%s\n' "$4" "$r"; } > "$d/probes-b1.txt"
+}
+L23=$F6/b1ref-list.tsv
+printf '# fixture: answer 105a companion list (v13 fix 5)\nprobe\tfrom-commit\tto-commit\tread-against\n%s\t1\t*\treference\n%s\t1\t2\treference\n%s\t3a\t*\tmanifest\n' "$P1" "$P2" "$P2" > "$L23"
+BR=(--b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP")
+pb23 r5-ref "$RA1" "$RA2" 1
+t "23a the reference run with the list given: recorded as before, not judged (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F6/r5-ref" --reference "${BR[@]}")"
+t "23a its two REFDIFF lines and the FLAG" yes "$([ "$(grep -c '^REFDIFF d d|b1probe|' "$F6/r5-ref/check-step.txt")" = 2 ] && [ "$(has '^FLAG d B-1 probes: 2 DIFF and 0 unread at the reference' "$F6/r5-ref/check-step.txt")" = yes ] && echo yes || echo no)"
+t "23a its head names the list as not read at the reference" yes "$(has '^# b1ref-list=.*b1ref-list.tsv [0-9a-f]{64} probes=.*not read at the reference' "$F6/r5-ref/check-step.txt")"
+hashf "$F6/r5-ref"
+CK5=(check --step d --ref "$F6/r5-ref" --prev-is-ref --admit "$F6/admit.tsv" --b1probe-rule manifest)
+pb23 r5-eq "$RA1" "$RA2" 1
+t "23b commit 1, both probes at the reference's answers: read against the reference (105a), no STOP (rc 0)" 0 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" "${BR[@]}" --commit-id 1)"
+t "23b the INFO line for ff2-arrow-destructured" yes "$(has "^INFO d d\|b1probe\|$P1 read against the reference \(105a\) ref=undefined now=undefined manifest 5 reads DIFF \(b1ref-list.tsv:3; commit 1\)$" "$F6/r5-eq/check-step.txt")"
+t "23b the INFO line for blockargs-arrow-non-simple-after (until 3a)" yes "$(has "^INFO d d\|b1probe\|$P2 read against the reference \(105a\) ref=THROWS TypeError: undefined is not a function now=THROWS .* reads DIFF \(b1ref-list.tsv:4; commit 1\)$" "$F6/r5-eq/check-step.txt")"
+t "23b2 control: without the list both DIFFs stop as 99a reads (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq")"
+t "23b2 the two manifest STOP lines" 2 "$(grep -c '^STOP d d|b1probe|.*B1PROBE_RULE manifest)$' "$F6/r5-eq/check-step.txt" || true)"
+t "23b3 commit 2, both at the reference's answers (rc 0)" 0 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" "${BR[@]}" --commit-id 2)"
+pb23 r5-mv1 5 "$RA2" 1
+t "23c commit 1a, ff2-arrow-destructured moved to its manifest answer: a move from the reference stops (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-mv1" "${BR[@]}" --commit-id 1a)"
+t "23c its STOP line names 105a and the row" yes "$(has "^STOP d d\|b1probe\|$P1 ref=undefined now=5 \(a move from the reference: answer 105a reads it against the reference at commit 1a \(b1ref-list.tsv:3\); manifest 5 reads MATCH\)$" "$F6/r5-mv1/check-step.txt")"
+t "23c the probe's stops row (reference-105a)" yes "$(has "^d\|b1probe\|$P1${TB}reference-105a${TB}undefined${TB}5$" "$F6/r5-mv1/check-stops.tsv")"
+pb23 r5-mv2 "$RA1" "$MA2" 1
+t "23d commit 2, blockargs-arrow-non-simple-after moved to its manifest answer before 3a: stops (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-mv2" "${BR[@]}" --commit-id 2)"
+t "23d its STOP line" yes "$(has "^STOP d d\|b1probe\|$P2 ref=THROWS TypeError: undefined is not a function now=\"function\|fn\" \(a move from the reference: answer 105a reads it against the reference at commit 2 \(b1ref-list.tsv:4\)" "$F6/r5-mv2/check-step.txt")"
+t "23e commit 3a, the same answer (its manifest's): read against the manifest from 3a, a MATCH (rc 0)" 0 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-mv2" "${BR[@]}" --commit-id 3a)"
+t "23e its INFO MATCH line names the list's manifest row" yes "$(has "^INFO d d\|b1probe\|$P2 MATCH \(read \"function\|fn\", manifest \"function\|fn\"; answer 105a's list reads it against the manifest at commit 3a \(b1ref-list.tsv:5\)\)$" "$F6/r5-mv2/check-step.txt")"
+t "23e ff2-arrow-destructured still read against the reference at 3a" yes "$(has "^INFO d d\|b1probe\|$P1 read against the reference \(105a\) .*commit 3a\)$" "$F6/r5-mv2/check-step.txt")"
+t "23f commit 3b, blockargs-arrow-non-simple-after still at the reference's answer: a DIFF against the manifest stops (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" "${BR[@]}" --commit-id 3b)"
+t "23f its STOP line (99a's, the list's manifest row named)" yes "$(has "^STOP d d\|b1probe\|$P2 now=THROWS .* expected=\"function\|fn\" \(a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest; answer 105a's list reads it against the manifest at commit 3b \(b1ref-list.tsv:5\)\)$" "$F6/r5-eq/check-step.txt")"
+t "23f and no STOP for ff2-arrow-destructured" no "$(has "^STOP d d\|b1probe\|$P1 " "$F6/r5-eq/check-step.txt")"
+pb23 r5-un "$RA1" "$RA2" 2
+t "23g a probe the list does not name (b01) DIFF at commit 1: 99a's STOP (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-un" "${BR[@]}" --commit-id 1)"
+t "23g its STOP line has no list row" yes "$(has '^STOP d d\|b1probe\|b01 now=2 expected=1 \(a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest\)$' "$F6/r5-un/check-step.txt")"
+pb23 r5-gone - "$RA2" 1
+t "23h commit 1 with ff2-arrow-destructured unanswered (no row, no reading): a STOP (10)" 10 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-gone" "${BR[@]}" --commit-id 1)"
+t "23h its STOP line" yes "$(has "^STOP d d\|b1probe\|$P1 \(answer 105a reads it against the reference \(b1ref-list.tsv:3\), but probes-b1.txt gives it no MATCH/DIFF reading\)$" "$F6/r5-gone/check-step.txt")"
+pb23 r5-ref2 - "$RA2" 1; $CS check --step d --dir "$F6/r5-ref2" --reference > /dev/null; hashf "$F6/r5-ref2"
+t "23i a reference folder with no answer for a listed probe: a STOP (10)" 10 "$(rc_of $CS check --step d --ref "$F6/r5-ref2" --prev-is-ref --admit "$F6/admit.tsv" --b1probe-rule manifest --dir "$F6/r5-eq" "${BR[@]}" --commit-id 1)"
+t "23i its STOP line" yes "$(has "^STOP d d\|b1probe\|$P1 now=undefined \(answer 105a reads it against the reference \(b1ref-list.tsv:3\), but the reference folder has no answer for it\)$" "$F6/r5-eq/check-step.txt")"
+t "23j a commit id the order does not hold is refused (2)" 2 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" "${BR[@]}" --commit-id 4z)"
+t "23j the list without --commit-id is refused (2)" 2 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" "${BR[@]}")"
+t "23j the list under --b1probe-rule strict is refused (2)" 2 "$(rc_of $CS check --step d --ref "$F6/r5-ref" --prev-is-ref --admit "$F6/admit.tsv" --b1probe-rule strict --dir "$F6/r5-eq" "${BR[@]}" --commit-id 1)"
+t "23j the list at a step other than d is refused (2)" 2 "$(rc_of $CS check --step c --dir "$F6/c-eq" --ref "$F6/ref-c" --prev-is-ref --admit "$F6/admit.tsv" "${BR[@]}" --commit-id 1)"
+t "23k b1ref-check: the fixture list (rc 0)" 0 "$(rc_of $CS b1ref-check "${BR[@]}")"
+t "23k its B1REF OK line" yes "$(has "^B1REF OK .*b1ref-list.tsv [0-9a-f]{64} rows=3 $P1:reference $P2:reference $P2:manifest$")"
+RL23=$(dirname "$V13DIR")/b1/notes/dated/b1probe-ref-2026-12-12.tsv
+t "23k b1ref-check: the real dated list with config's order and probes (rc 0)" 0 "$(rc_of $CS b1ref-check --b1ref-list "$RL23" --b1ref-order "$(. "$HERE/config-v13.sh"; echo "$B1REF_COMMIT_ORDER")" --b1ref-probes "$(. "$HERE/config-v13.sh"; echo "$B1REF_PROBES")")"
+LB=$F6/b1ref-bad.tsv; H23=$'probe\tfrom-commit\tto-commit\tread-against'
+B23=("another header|probe${TB}from${TB}to${TB}read|$P1${TB}1${TB}*${TB}reference" "three fields|$H23|$P1${TB}1${TB}*" \
+     "read-against neither reference nor manifest|$H23|$P1${TB}1${TB}*${TB}admitted" "from-commit '*'|$H23|$P1${TB}*${TB}*${TB}reference" \
+     "a commit id outside the order|$H23|$P1${TB}4z${TB}*${TB}reference" "from-commit after to-commit|$H23|$P1${TB}3a${TB}2${TB}reference" \
+     "two rows of one probe overlapping|$H23|$P1${TB}1${TB}3a${TB}reference|$P1${TB}2${TB}*${TB}manifest" \
+     "a reference row for a probe 105a does not name|$H23|b01${TB}1${TB}*${TB}reference" "a header and no row|$H23" \
+     "no reference row|$H23|$P2${TB}3a${TB}*${TB}manifest" "an empty probe id|$H23|${TB}1${TB}*${TB}reference")
+for bad in "${B23[@]}"; do
+  printf '%s\n' "${bad#*|}" | tr '|' '\n' > "$LB"
+  t "23l b1ref-check refuses a malformed list (2): ${bad%%|*}" 2 "$(rc_of $CS b1ref-check --b1ref-list "$LB" --b1ref-order "$BRO" --b1ref-probes "$BRP")"
+done
+t "23l check-step refuses to compare with a malformed list (2)" 2 "$(rc_of $CS "${CK5[@]}" --dir "$F6/r5-eq" --b1ref-list "$LB" --b1ref-order "$BRO" --b1ref-probes "$BRP" --commit-id 1)"
+# 23p/23r: prestart and run-step hold a commit's launch and step d to the list (B1REF_LIST; v13 fix 5)
+echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo "none $(utcnow)" > "$LG/gated.txt"
+printf '# stage | repo | gate | holds | trees\nst4 | Broiler.JS | yes | no | -\n' > "$RSF"
+export SELFTEST_STEPS_ALL_ENV="a b c d" SELFTEST_STOP_AFTER_HEAD_ENV=0
+BL=$S/b1/notes/dated/b1probe-ref-2026-12-12.tsv; mkdir -p "$(dirname "$BL")"; rm -f "$BL"
+X23=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x23"); idfile x23 1 "$X23"
+t "23p a commit's launch without the list is refused (91)" 91 "$(PS c23-d "$X23")"
+t "23p its REFUSED line names 105a" yes "$(has "^REFUSED answer 105a's list .*b1probe-ref-2026-12-12.tsv is missing" "$N/notes/st4-prestart.log")"
+t "23p a reference launch (REF_BASE) is not held to it (0)" 0 "$(PS refv-x "$C1")"
+t "23p its note line" yes "$(has "^B1REF: commit $C1 is the reference's \(REF_BASE\)" "$N/notes/st4-prestart.log")"
+t "23r a commit's step d without the list is refused (91)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d1")"
+t "23r the refusal names it" yes "$(has "commit 1's step d needs answer 105a's list" "$S/b1/x23/d1/logs/run-step.log")"
+cp "$L23" "$BL"
+t "23p a list not in the cont list is refused (91)" 91 "$(PS c23-d "$X23")"
+t "23p its HASHCHECK FAIL line" yes "$(has '^REFUSED .*b1probe-ref-2026-12-12.tsv HASHCHECK FAIL' "$N/notes/st4-prestart.log")"
+t "23r a list not in the cont list is refused at step d (91)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d2")"
+{ echo "# batch $(utcnow) selftest 105a list"; sha256sum "$BL"; } >> "$CONT"
+t "23p the list listed and of its form: prestart passes (0)" 0 "$(PS c23-d "$X23")"
+t "23p its B1REF OK line" yes "$(has '^B1REF OK .*b1probe-ref-2026-12-12.tsv [0-9a-f]{64} rows=3 ' "$N/notes/st4-prestart.log")"
+t "23r listed but in no recorded cont list by the first launch of a commit: refused (91)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d3")"
+t "23r the refusal names 105a's 'before commit 1'" yes "$(has "was not in a recorded cont list by the first launch of a commit .*105a: written before commit 1" "$S/b1/x23/d3/logs/run-step.log")"
+bash "$L" cont-record
+r23=$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d4")
+t "23r listed and recorded: the step passes the list's checks (its env.txt line)" yes "$(has "^B1REF .*b1probe-ref-2026-12-12.tsv [0-9a-f]{64} in the cont list recorded at [0-9TZ:-]+, by the first launch of a commit [0-9TZ:-]+; commit 1$" "$S/b1/x23/d4/env.txt")"
+t "23r and goes on to the next check (here the fixture's missing reference step d, rc 2), not a list refusal" "2 no" "$r23 $(has '105a' "$S/b1/x23/d4/logs/run-step.log")"
+B2=$S/b1/notes/dated/b1probe-ref-bad.tsv; printf '%s\n%s\t1\t*\treference\nb01\t1\t*\treference\n' "$H23" "$P1" > "$B2"
+{ echo "# batch $(utcnow) selftest a malformed 105a list"; sha256sum "$B2"; } >> "$CONT"; bash "$L" cont-record
+t "23p a listed list not of its form is refused (91)" 91 "$(SELFTEST_B1REF_LIST_ENV=$B2 PS c23-d "$X23")"
+t "23p its REFUSED line" yes "$(has "^REFUSED answer 105a's list is not of its form: B1REF-REFUSED .*probe 'b01' may not be read against the reference" "$N/notes/st4-prestart.log")"
+t "23r a listed list not of its form is refused at step d (91)" 91 "$(SELFTEST_B1REF_LIST_ENV=$B2 A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d5")"
+X24=$(git -C "$WT" commit-tree "$CAND^{tree}" -p "$C1" -m "x24"); idfile x24 4z "$X24"
+t "23r a commit id outside B1REF_COMMIT_ORDER is refused at step d (2)" 2 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x24-d d "$X24" "$S/b1/x24/d1")"
+t "23r its reason" yes "$(has "commit 4z is not in B1REF_COMMIT_ORDER" "$S/b1/x24/d1/logs/run-step.log")"
+t "23r a reference step d is not held to the list (its refusal is 89a's B1_PROBES, not 105a's; 91)" "91 no" "$(rc_of bash "$HERE/run-step-v13.sh" refd23-d d "$C1" "$ROOT/refd23/d") $(has '105a' "$ROOT/refd23/d/logs/run-step.log")"
+echo "$(date -u -d '-30 min' +%Y-%m-%dT%H:%M:%SZ) start c23-a launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$X23 out=$S/b1/x23/a" >> "$LG/launch-events.log"
+t "23r a commit launched before the list was recorded: refused at step d (91; 105a, before commit 1)" 91 "$(A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" x23-d d "$X23" "$S/b1/x23/d6")"
+bash "$HERE/cleanup-v13.sh" > /dev/null; unset SELFTEST_STEPS_ALL_ENV SELFTEST_STOP_AFTER_HEAD_ENV
+
+echo "== 24. v13 fix 6: devcheck reads answer 105a's list as step d does; check-ref facts' REF105A check; the corrected dated text"
+# 24a-24i: devcheck-v13.py --b1ref-list ... --commit-id --ref <a folder named d>, on dev folders whose B-1 probes are 105a's
+# two (first-taking answers or moved) and b01 (manifest 1), against a reference step-d fixture holding the first taking's
+# two answers; the list is section 23's fixture ($L23, rows at b1ref-list.tsv:3-5).
+F24=$ROOT/f24; RD24=$F24/ref/d; mkdir -p "$RD24" "$F24/ref2/d"
+printf 'd|b1probe|%s\t%s\t\nd|b1probe|%s\t%s\t\nd|b1probe|b01\t1\t\n' "$P2" "$RA2" "$P1" "$RA1" > "$RD24/rows.tsv"; hashf "$RD24"
+printf 'd|b1probe|%s\t%s\t\nd|b1probe|b01\t1\t\n' "$P2" "$RA2" > "$F24/ref2/d/rows.tsv"; hashf "$F24/ref2/d"
+mkdir -p "$F24/b1p"; printf 'id\texpected\n%s\t5\n%s\t%s\nb01\t1\n' "$P1" "$P2" "$MA2" > "$F24/b1p/expected.tsv"
+dv24() { # dv24 <name> <ff2 answer|-> <blockargs answer|-> <b01 answer>: a hashed dev folder under $S/b1/dev
+  local d=$S/b1/dev/$1 r
+  rm -rf "$d"; mkdir -p "$d/snippets" "$d/probes-b1"; : > "$d/build-warnings.txt"; printf 'x1 => 1\n' > "$d/snippets/s1.out.txt"
+  { printf 'id\tanswer\n'; [ "$2" = - ] || printf '%s\t%s\n' "$P1" "$2"; [ "$3" = - ] || printf '%s\t%s\n' "$P2" "$3"; printf 'b01\t%s\n' "$4"; } > "$d/probes-b1/answers.tsv"
+  { printf '# folder x\nid\tanswer\texpected\tread\n'
+    [ "$2" = - ] || { r=DIFF; [ "$2" = 5 ] && r=MATCH; printf '%s\t%s\t5\t%s\n' "$P1" "$2" "$r"; }
+    [ "$3" = - ] || { r=DIFF; [ "$3" = "$MA2" ] && r=MATCH; printf '%s\t%s\t%s\t%s\n' "$P2" "$3" "$MA2" "$r"; }
+    r=DIFF; [ "$4" = 1 ] && r=MATCH; printf 'b01\t%s\t1\t%s\n' "$4" "$r"; } > "$d/probes-b1.txt"
+  hashf "$d"
+}
+DC24() { local dev=$1; shift; rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$S/b1/dev/$dev" --expected "$ROOT/expected11.tsv" --out "$ROOT/dc24.txt" --b1-probes "$F24/b1p" "$@"; }
+BRD=(--b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$RD24")
+dv24 c24-eq "$RA1" "$RA2" 1
+t "24a devcheck at commit 1, both of 105a's probes at the reference's answers, b01 MATCH: CLEAN (0)" 0 "$(DC24 c24-eq "${BRD[@]}" --commit-id 1)"
+t "24a ff2-arrow-destructured EQUAL to the reference, the list's row named" yes "$(has "^b1 probe $P1 EQUAL to the reference \(105a; b1ref-list.tsv:3; commit 1\): read undefined, reference undefined; manifest 5 reads DIFF$" "$ROOT/dc24.txt")"
+t "24a blockargs-arrow-non-simple-after EQUAL to the reference until 3a" yes "$(has "^b1 probe $P2 EQUAL to the reference \(105a; b1ref-list.tsv:4; commit 1\)" "$ROOT/dc24.txt")"
+t "24a the required line counts the two as EQUAL in place of a MATCH" yes "$(has '^b1 probes required: 3 in .*, 1 MATCH and 2 EQUAL to the reference \(105a\): OK$' "$ROOT/dc24.txt")"
+t "24a the head names the list, the reference rows and the commit" yes "$(has '^# b1ref-list=.*b1ref-list.tsv [0-9a-f]{64} probes=.*; ref=.*/f24/ref/d/rows.tsv [0-9a-f]{64}; commit 1 ' "$ROOT/dc24.txt")"
+t "24b control: the same folder without the list is NOT CLEAN (two DIFFs; 1)" 1 "$(DC24 c24-eq)"
+t "24b2 commit 2 and commit 1a with the list: CLEAN (0 0)" "0 0" "$(DC24 c24-eq "${BRD[@]}" --commit-id 2) $(DC24 c24-eq "${BRD[@]}" --commit-id 1a)"
+dv24 c24-mv1 5 "$RA2" 1
+t "24c ff2-arrow-destructured moved to its manifest answer: NOT CLEAN (a move from the reference; 1)" 1 "$(DC24 c24-mv1 "${BRD[@]}" --commit-id 1)"
+t "24c its line" yes "$(has "^b1 probe $P1 NOT CLEAN: a move from the reference \(105a; b1ref-list.tsv:3; commit 1\): read 5, reference undefined; manifest 5 reads MATCH$" "$ROOT/dc24.txt")"
+dv24 c24-mv2 "$RA1" "$MA2" 1
+t "24d blockargs-arrow-non-simple-after at its manifest answer at commit 3a: CLEAN (0)" 0 "$(DC24 c24-mv2 "${BRD[@]}" --commit-id 3a)"
+t "24d and ff2-arrow-destructured still read against the reference at 3a" yes "$(has "^b1 probe $P1 EQUAL to the reference \(105a; b1ref-list.tsv:3; commit 3a\)" "$ROOT/dc24.txt")"
+t "24d the same folder at commit 2: a move before 3a is NOT CLEAN (1)" 1 "$(DC24 c24-mv2 "${BRD[@]}" --commit-id 2)"
+t "24e blockargs-arrow-non-simple-after at the reference's answer at 3b: 99a's DIFF, NOT CLEAN (1)" 1 "$(DC24 c24-eq "${BRD[@]}" --commit-id 3b)"
+t "24e its DIFF line names the list's manifest row" yes "$(has "^b1 probe $P2 DIFF \(read THROWS TypeError: undefined is not a function, expected \"function\|fn\"; answer 105a's list reads it against the manifest at commit 3b \(b1ref-list.tsv:5\)\)$" "$ROOT/dc24.txt")"
+dv24 c24-un "$RA1" "$RA2" 2
+t "24f a probe the list does not name (b01) DIFF at commit 1: NOT CLEAN (1)" 1 "$(DC24 c24-un "${BRD[@]}" --commit-id 1)"
+dv24 c24-gone - "$RA2" 1
+t "24g ff2-arrow-destructured with no reading at commit 1: NOT CLEAN (1)" 1 "$(DC24 c24-gone "${BRD[@]}" --commit-id 1)"
+t "24g its line" yes "$(has "^b1 probe $P1 NOT CLEAN: answer 105a reads it against the reference \(b1ref-list.tsv:3; commit 1\), but probes-b1.txt gives it no MATCH/DIFF reading$" "$ROOT/dc24.txt")"
+t "24h a reference holding no answer for ff2-arrow-destructured: NOT CLEAN (1)" 1 "$(DC24 c24-eq --b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$F24/ref2/d" --commit-id 1)"
+t "24h its line" yes "$(has "^b1 probe $P1 NOT CLEAN: answer 105a reads it against the reference \(b1ref-list.tsv:3; commit 1\), but .*/f24/ref2/d/rows.tsv has no answer for it" "$ROOT/dc24.txt")"
+rm -f "$ROOT/dc24.txt"
+t "24i a commit id outside the order is refused (2)" 2 "$(DC24 c24-eq "${BRD[@]}" --commit-id 4z)"
+t "24i the list options without --commit-id are refused (2)" 2 "$(DC24 c24-eq "${BRD[@]}")"
+t "24i the list with --b1-probes none is refused (2)" 2 "$(rc_of python3 -I "$HERE/devcheck-v13.py" --dev "$S/b1/dev/c24-eq" --expected "$ROOT/expected11.tsv" --out "$ROOT/dc24.txt" --b1-probes none "${BRD[@]}" --commit-id 1)"
+t "24i a malformed list is refused (2)" 2 "$(DC24 c24-eq --b1ref-list "$LB" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$RD24" --commit-id 1)"
+t "24i its B1REF-REFUSED line" yes "$(has '^B1REF-REFUSED ')"
+t "24i --ref a folder not named d is refused (2)" 2 "$(DC24 c24-eq --b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$F6/r5-ref" --commit-id 1)"
+t "24i --ref the first taking's kept tree is refused (2)" 2 "$(DC24 c24-eq --b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$(dirname "$V13DIR")/ref-list62c97c31-20261212/d" --commit-id 1)"
+t "24i its B1REF-REF-REFUSED line" yes "$(has '^B1REF-REF-REFUSED --ref ')"
+mkdir -p "$F24/lnk"; ln -s "$RD24" "$F24/lnk/d"
+t "24i --ref through a symbolic link is refused (2)" 2 "$(DC24 c24-eq --b1ref-list "$L23" --b1ref-order "$BRO" --b1ref-probes "$BRP" --ref "$F24/lnk/d" --commit-id 1)"
+echo "d|b1probe|extra	x	" >> "$RD24/rows.tsv"
+t "24i a reference rows.tsv not at its hashes is refused (2)" 2 "$(DC24 c24-eq "${BRD[@]}" --commit-id 1)"
+sed -i '$d' "$RD24/rows.tsv"
+t "24i nothing written by a refusal" no "$([ -e "$ROOT/dc24.txt" ] && echo yes || echo no)"
+t "24i2 devcheck's read_b1ref_list and b1ref_row are check-step's, text for text (and B1REF_HEADER)" same "$(python3 -I - "$HERE/devcheck-v13.py" "$HERE/check-step-v13.py" <<'PY'
+import ast, sys
+def segs(p):
+    s = open(p, encoding="utf-8").read(); tr = ast.parse(s); out = {}
+    for n in tr.body:
+        if isinstance(n, ast.FunctionDef) and n.name in ("read_b1ref_list", "b1ref_row"):
+            out[n.name] = ast.get_source_segment(s, n)
+        if isinstance(n, ast.Assign) and any(getattr(x, "id", "") == "B1REF_HEADER" for x in n.targets):
+            out["B1REF_HEADER"] = ast.literal_eval(n.value)
+    return out
+a, b = segs(sys.argv[1]), segs(sys.argv[2])
+print("same" if len(a) == 3 and a == b else "differ")
+PY
+)"
+# 24j-24l: check-ref-v13.py facts' REF105A check on section 18's fixtures (CRF/d holds the first taking's two answers)
+REC24=$ROOT/cr/recorded.tsv
+sed -i 's/another text/Duplicate parameter name not allowed in this context/' "$CRF/a/rows.tsv"; hashf "$CRF/a"   # 18l's change undone
+t "24j facts with the recorded answers equal: rc 0 (18i's run)" 0 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
+t "24j two OK REF105A lines and the INFO line naming the file" yes "$([ "$(grep -c '^OK       REF105A d|b1probe|' "$ROOT/cr/facts.txt")" = 2 ] && [ "$(has '^INFO     REF105A recorded answers .*/cr/recorded.tsv [0-9a-f]{64} ' "$ROOT/cr/facts.txt")" = yes ] && echo yes || echo no)"
+printf '# fixture\nprobe\trecorded-answer\n%s\t%s\n%s\t%s\n' "$P1" 5 "$P2" "$RA2" > "$ROOT/cr/rec-diff.tsv"
+t "24k a retaken reference answering ff2-arrow-destructured otherwise than recorded: rc 10" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB" --b1ref-recorded "$ROOT/cr/rec-diff.tsv")"
+t "24k its REF105A-DIFF line" yes "$(has "^REF105A-DIFF d\|b1probe\|$P1 ref=undefined recorded=5 \(the retaken reference answers answer 105a's probe otherwise than the dated text records" "$ROOT/cr/facts.txt")"
+t "24k its RESULT line names it" yes "$(has '^RESULT MISMATCH: RB-4 stops \(conditional NEXT_Q; REF105A-DIFF 1: to the owner before commit 1\)$' "$ROOT/cr/facts.txt")"
+t "24k and the other probe still OK" yes "$(has "^OK       REF105A d\|b1probe\|$P2 " "$ROOT/cr/facts.txt")"
+grep -v "^d|b1probe|$P2	" "$CRF/d/rows.tsv" > "$ROOT/cr/rows-x.tsv"; cp "$CRF/d/rows.tsv" "$ROOT/cr/rows-keep.tsv"; cp "$ROOT/cr/rows-x.tsv" "$CRF/d/rows.tsv"; hashf "$CRF/d"
+t "24k a retaken reference with no answer for a probe: rc 10" 10 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB")"
+t "24k its REF105A-DIFF line (absent)" yes "$(has "^REF105A-DIFF d\|b1probe\|$P2 ref=<absent> recorded=THROWS" "$ROOT/cr/facts.txt")"
+cp "$ROOT/cr/rows-keep.tsv" "$CRF/d/rows.tsv"; hashf "$CRF/d"
+rm -f "$ROOT/cr/facts4.txt"
+CRB=(facts --ref "$CRF" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --out "$ROOT/cr/facts4.txt" --pa-blob "$PAB")
+t "24l facts without --b1ref-recorded is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRB[@]}" --b1ref-probes "$BRP")"
+B24=("one probe missing|probe${TB}recorded-answer|$P1${TB}$RA1" "a probe the list does not name|probe${TB}recorded-answer|$P1${TB}$RA1|$P2${TB}$RA2|b01${TB}1" \
+     "a probe twice|probe${TB}recorded-answer|$P1${TB}$RA1|$P2${TB}$RA2|$P1${TB}$RA1" "another header|probe${TB}answer|$P1${TB}$RA1|$P2${TB}$RA2" \
+     "three fields|probe${TB}recorded-answer|$P1${TB}$RA1${TB}x|$P2${TB}$RA2" "an empty answer|probe${TB}recorded-answer|$P1${TB}|$P2${TB}$RA2")
+for bad in "${B24[@]}"; do
+  printf '%s\n' "${bad#*|}" | tr '|' '\n' > "$ROOT/cr/rec-bad.tsv"
+  t "24l a malformed recorded file is refused (2): ${bad%%|*}" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRB[@]}" --b1ref-recorded "$ROOT/cr/rec-bad.tsv" --b1ref-probes "$BRP")"
+done
+t "24l its REF105A-REFUSED line, nothing written" yes "$([ "$(has '^REF105A-REFUSED ')" = yes ] && [ ! -e "$ROOT/cr/facts4.txt" ] && echo yes || echo no)"
+t "24m facts --ref the first taking's kept tree is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" facts --ref "$(dirname "$V13DIR")/ref-list62c97c31-20261212" --repo "$CRR" --partc-commit "$CRC" --ref-base "$CRC" --pop "e-eval-neg=2 4 0 3:1:0" --b1ref-recorded "$REC24" --b1ref-probes "$BRP" --out "$ROOT/cr/facts4.txt")"
+t "24m its REF-PATH-REFUSED line, nothing written" yes "$([ "$(has '^REF-PATH-REFUSED --ref ')" = yes ] && [ ! -e "$ROOT/cr/facts4.txt" ] && echo yes || echo no)"
+t "24m retake --verify the first taking's kept tree is refused (2)" 2 "$(rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$ROOT/rt/ref" --verify "$(dirname "$V13DIR")/ref-verify-list62c97c31-20261212" --out "$ROOT/rt/out24.txt")"
+t "24m its REF-PATH-REFUSED line" yes "$(has '^REF-PATH-REFUSED --verify ')"
+t "24m retake --ref a self-test folder through a symbolic link is refused (2)" 2 "$(ln -sfn "$ROOT/rt/ref" "$F24/lnk/rtref"; rc_of python3 -I "$HERE/check-ref-v13.py" retake --ref "$F24/lnk/rtref" --verify "$ROOT/rt/verify" --out "$ROOT/rt/out24.txt")"
+# 24n-24p: the real files of v13 fix 6 (config's B1REF_RECORDED and B1REF_PROBES; the corrected dated text beside them)
+RDT=$(dirname "$V13DIR")/b1/notes/dated
+RREC=$(unset V13_SELFTEST V13_SELFTEST_ROOT; . "$HERE/config-v13.sh"; echo "$B1REF_RECORDED"); RPRB=$(unset V13_SELFTEST V13_SELFTEST_ROOT; . "$HERE/config-v13.sh"; echo "$B1REF_PROBES")
+t "24n config's B1REF_RECORDED is the real dated folder's recorded file" "$RDT/b1probe-ref-recorded-2026-12-12.tsv" "$RREC"
+t "24n facts reads the real recorded file with config's probes; the fixture's first-taking answers equal it (0)" 0 "$(rc_of python3 -I "$HERE/check-ref-v13.py" "${CRA[@]}" --pa-blob "$PAB" --b1ref-recorded "$RREC" --b1ref-probes "$RPRB")"
+t "24o the real recorded answers are the corrected dated text's (its table, column 4)" same "$(python3 -I - "$RREC" "$RDT/dated-2026-12-12-b1probes-reference-r2.md" <<'PY'
+import sys
+rec = {}
+for l in open(sys.argv[1], encoding="utf-8"):
+    if l.strip() and not l.startswith("#") and not l.startswith("probe\t"):
+        p, a = l.rstrip("\n").split("\t"); rec[p] = a
+tab = {}
+for l in open(sys.argv[2], encoding="utf-8"):
+    c = [x.strip() for x in l.rstrip("\n").split(" | ")]
+    if len(c) == 5 and c[0].startswith("| `") and c[0][3:-1] in rec:
+        tab[c[0][3:-1]] = c[2].strip("`")
+print("same" if rec and tab == rec else "differ %r %r" % (rec, tab))
+PY
+)"
+t "24p the corrected dated text is the superseded one but for its note (lines 3-4) and item 4's rows indented three spaces" same "$(python3 -I - "$RDT/dated-2026-12-12-b1probes-reference.md" "$RDT/dated-2026-12-12-b1probes-reference-r2.md" "$RL23" <<'PY'
+import sys
+old = open(sys.argv[1], "rb").read().decode("utf-8").split("\n"); new = open(sys.argv[2], "rb").read().decode("utf-8").split("\n")
+rows = [l for l in open(sys.argv[3], encoding="utf-8").read().split("\n") if l and not l.startswith("#")]
+note_ok = new[2].startswith("*Corrected copy (2026-12-12, v13 fix 6): it supersedes `b1/notes/dated/dated-2026-12-12-b1probes-reference.md`") and new[3] == ""
+body = new[:2] + new[4:]
+i = body.index("   ~~~~~text")
+block_ok = body[i + 1:i + 5] == ["   " + r for r in rows] and body[i + 5] == "   ~~~~~"
+body[i + 1:i + 5] = [r[3:] for r in body[i + 1:i + 5]]
+print("same" if note_ok and block_ok and body == old else "differ")
+PY
+)"
+rm -rf "$F24/lnk"
 
 echo "== 19. the merge after commit 2, the 12-08 file, docs-only commits before a step (answer 97a; spec 5.8, 1.2 items 5, 8)"
 # main: a docs-only child of the base C1 (a late frozen file, as the 12-08 file is to 783e5759), at refs/heads/selftest-main;

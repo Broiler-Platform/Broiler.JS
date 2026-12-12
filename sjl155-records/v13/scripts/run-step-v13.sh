@@ -10,7 +10,9 @@
 # commit STEPC_ADMIT_COMMIT and passed to check-step; PREV_RULE (98a) and B1PROBE_RULE (99a) are passed as configured;
 # outside the reference a build warning the reference's same step lacks is a stop from commit 1 (reading (o), 92a); a
 # commit-id.txt naming 1b or 1c (NOT_MADE_IDS, 92a) is refused; docs-only hops only for 3a and 3b, none touching a step
-# input (DOCS_HOP_IDS, STEP_INPUT_PATHS; 87a, 97a).
+# input (DOCS_HOP_IDS, STEP_INPUT_PATHS; 87a, 97a). At a commit's step d answer 105a's companion list B1REF_LIST is
+# required (HASHCHECK OK, of its form, listed by the first launch of a commit; the id in B1REF_COMMIT_ORDER) and passed to
+# check-step (v13 fix 5; spec 2.6 item 3, N-33).
 # Exit codes: 0 clean; 10 check-step STOP (incl. step c's stops and a reference step with a non-passing test); 2 usage
 # or a refused input; 3 a folder that must not exist exists, or the archive failed; 4 check-step could not compare; 5
 # build failed twice; 6 run failure after its one 35c rerun, or a build that passed only at its 35c second build (a stop
@@ -86,6 +88,24 @@ if [ "$STEP" != dev ] && [ "$REFMODE" = 0 ]; then
   [ "$FID" = "$CID" ] || stopx 2 "the freeze read commit id $FID, $f gives $CID"
   case " $NOT_MADE_IDS " in *" $CID "*) stopx 2 "$f names commit $CID, which answer 92a records as not made (NOT_MADE_IDS)" ;; esac
   echo "commit id $CID from $f ($(sha "$f"))" >> "$OUT/env.txt"
+fi
+
+# ---- answer 105a's companion list at a commit's step d (v13 fix 5; spec 2.6 item 3, N-33) ----------------------------
+# Required at every commit's step d: the commit's id in B1REF_COMMIT_ORDER (else the list cannot place it, rc 2), the list
+# at HASHCHECK OK and of its form (91), and in a recorded cont list by the first launch of any commit other than the
+# reference's (launch-events.log; this run's own time if none: 105a, "a dated text written before commit 1").
+B1REF_ARGS=()
+if [ "$REFMODE" = 0 ] && [ "$STEP" = d ]; then
+  case " $B1REF_COMMIT_ORDER " in *" $CID "*) ;; *) stopx 2 "commit $CID is not in B1REF_COMMIT_ORDER ($B1REF_COMMIT_ORDER): answer 105a's list cannot place it" ;; esac
+  [ -f "$B1REF_LIST" ] || stopx 91 "commit $CID's step d needs answer 105a's list $B1REF_LIST (v13 fix 5)"
+  hc "$B1REF_LIST" 2>/dev/null || stopx 91 "$B1REF_LIST: HASHCHECK FAIL (not in the cont list at its sum; answer 105a)"
+  pyclean python3 -I "$HERE/check-step-v13.py" b1ref-check --b1ref-list "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES" >> "$ST" 2>&1 \
+    || stopx 91 "$B1REF_LIST is not of answer 105a's list's form (see run-step.log)"
+  bfirst=$(awk -v rb="$REF_BASE" '$2=="start" { for (i=3;i<=NF;i++) if (index($i, "commit=") == 1 && $i != "commit=" rb) { print $1; exit } }' "$LOGS/launch-events.log" 2>/dev/null || true)
+  bfirst=${bfirst:-$(utc)}
+  bwhen=$(listed_by "$B1REF_LIST" "$bfirst") || stopx 91 "$B1REF_LIST was not in a recorded cont list by the first launch of a commit ($bfirst; 105a: written before commit 1)"
+  echo "B1REF $B1REF_LIST $(sha "$B1REF_LIST") in the cont list recorded at $bwhen, by the first launch of a commit $bfirst; commit $CID" >> "$OUT/env.txt"
+  B1REF_ARGS=(--b1ref-list "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES" --commit-id "$CID")
 fi
 
 
@@ -229,18 +249,40 @@ build_once() { # build_once <log>
   for p in $(build_list); do
     case "$p" in
       TOOL) (cd "$TREE" && clean dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj) >> "$1" 2>&1 || rc=1 ;;
-      AID) (cd "$TREE" && clean dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$TREE/.art" "$TREE/.partc/codes-aid/codes-aid.csproj") >> "$1" 2>&1 || rc=1 ;;
+      AID) (cd "$AID" && clean dotnet build -c Release -nologo --disable-build-servers --artifacts-path "$AIDROOT/.art" "$AID/codes-aid.csproj") >> "$1" 2>&1 || rc=1 ;;
       *) (cd "$TREE" && clean dotnet build "$p" -c Release -nologo --disable-build-servers) >> "$1" 2>&1 || rc=1 ;;
     esac
   done
   return $rc
 }
-# part C's pinned tools: classify_c.py and codes-aid/ from PARTC_COMMIT (filed there; not the commit's own copy)
+# part C's pinned tools: classify_c.py and codes-aid/ from PARTC_COMMIT (filed there; not the commit's own copy).
+# v13 fix 4: the codes aid is built OUTSIDE the archived tree, in $BUILD/.aid-<label>/codes-aid, as its own header says
+# ("scratch, outside any repository tree"; codes-aid.csproj at PARTC_COMMIT). Inside the tree (v13 up to fix 3:
+# $TREE/.partc/codes-aid) MSBuild imported the tree's root Directory.Build.props, whose version-less
+# '<PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />' (783e5759 L169; the version is set
+# centrally, Directory.Packages.props) met the aid's ManagePackageVersionsCentrally=false: NU1015 at restore, both builds,
+# RB-4's ref-b rc 5. No folder from the aid's folder up to / may hold a file MSBuild, NuGet or the SDK resolver reads
+# from a parent folder (AID_PARENT_FILES); one there is refused before the build (rc 2).
+AIDROOT=$BUILD/.aid-$LABEL; AID=$AIDROOT/codes-aid
+AID_PARENT_FILES="Directory.Build.props Directory.Build.targets Directory.Build.rsp Directory.Packages.props global.json NuGet.config"
 if [ "$STEP" = b ]; then
   mkdir -p "$TREE/.partc"
   git -C "$REPO" show "$PARTC_COMMIT:docs/evidence/sjl-15-001/tools/part-c/classify_c.py" > "$TREE/.partc/classify_c.py"
   [ "$(sha "$TREE/.partc/classify_c.py")" = "$CLASSIFY_SHA256" ] || stopx 91 "classify_c.py at $PARTC_COMMIT is not $CLASSIFY_SHA256"
-  git -C "$REPO" archive --format=tar "$PARTC_COMMIT" docs/evidence/sjl-15-001/tools/part-c/codes-aid | tar -xf - -C "$TREE/.partc" --strip-components=5
+  [ ! -e "$AIDROOT" ] || stopx 3 "$AIDROOT exists (the codes aid's folder of an earlier taking)"
+  mkdir -p "$AIDROOT"
+  git -C "$REPO" archive --format=tar "$PARTC_COMMIT" docs/evidence/sjl-15-001/tools/part-c/codes-aid | tar -xf - -C "$AIDROOT" --strip-components=5
+  [ -f "$AID/codes-aid.csproj" ] || stopx 91 "the codes aid at $PARTC_COMMIT was not extracted to $AID"
+  ad=$AID
+  while :; do
+    for n in $AID_PARENT_FILES; do
+      hit=$(find "$ad" -mindepth 1 -maxdepth 1 -iname "$n" -print -quit 2>/dev/null || true)
+      [ -z "$hit" ] || stopx 2 "the codes aid would not be built outside any repository tree: $hit (MSBuild, NuGet or the SDK reads it from a parent folder; codes-aid.csproj's header, v13 fix 4)"
+    done
+    [ "$ad" != / ] || break
+    ad=$(dirname "$ad")
+  done
+  echo "codes aid $AID (outside the archived tree; none of $AID_PARENT_FILES from it up to /)" >> "$OUT/env.txt"
   git -C "$REPO" show "$PARTC_COMMIT:$REV_PASS_ABSENT_PATH" > "$TREE/.partc/rev-pass-absent.md"
   [ "$(sha "$TREE/.partc/rev-pass-absent.md")" = "$REV_PASS_ABSENT_SHA256" ] || stopx 91 "41c's dated file is not $REV_PASS_ABSENT_SHA256"
 fi
@@ -251,13 +293,13 @@ if ! build_once "$L/build.out.txt"; then
   if ! build_once "$L/build-rerun.out.txt"; then stopx 5 "the build failed twice (35c)"; fi
   BLOG=$L/build-rerun.out.txt; BUILD35C=1
 else BLOG=$L/build.out.txt; fi
-grep -E 'warning [A-Z]+[0-9]+' "$BLOG" | sed "s|$TREE/||g; s/^ *//" | LC_ALL=C sort -u > "$OUT/build-warnings.txt" || true
+grep -E 'warning [A-Z]+[0-9]+' "$BLOG" | sed "s|$AIDROOT/|.aid/|g; s|$TREE/||g; s/^ *//" | LC_ALL=C sort -u > "$OUT/build-warnings.txt" || true
 gzip -9n -c "$BLOG" > "$OUT/build.log.gz"
 
 # ---- the steps' own runs ---------------------------------------------------------------------------------------------
 # Each run_<step> <out folder> returns 0 for an answer (the tool's by-design exit), 1 for a run failure.
 TOOL=$TREE/.art/bin/parse-corpus/release/parse-corpus.dll
-AIDDLL=$TREE/.art/bin/codes-aid/release/codes-aid.dll
+AIDDLL=$AIDROOT/.art/bin/codes-aid/release/codes-aid.dll   # built outside the archived tree (v13 fix 4)
 test_proj() { # test_proj <out> <project dir> [filter]: trx into <out>/trx/<project>.trx; rc 0/1 is an answer
   local o=$1 p=$2 f=${3:-} n rc=0
   n=$(basename "$p"); mkdir -p "$o/trx"
@@ -455,7 +497,7 @@ check() { # check <step label> <folder> [extra args]: rows, comparison, check-st
         --norm "<OUT>=$o" --norm "<TREE>=$TREE" --norm "<BUILD>=$BUILD" --norm "<SUITE>=$SUITE")
   if [ "$REFMODE" = 1 ]; then args+=(--reference)
   else args+=(--ref "$refd" --prev "$prevd"); [ "$PREVDIR" != "$REF" ] || args+=(--prev-is-ref); fi
-  args+=(${STEPC_ARGS[@]+"${STEPC_ARGS[@]}"})
+  args+=(${STEPC_ARGS[@]+"${STEPC_ARGS[@]}"} ${B1REF_ARGS[@]+"${B1REF_ARGS[@]}"})
   local rc=0
   pyclean python3 -I "$HERE/check-step-v13.py" check "${args[@]}" "$@" >> "$ST" 2>&1 || rc=$?
   return $rc

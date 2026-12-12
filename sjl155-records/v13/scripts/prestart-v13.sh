@@ -15,6 +15,8 @@
 #    records the cont list (cont-recorded.txt) before the lock, so each is in a recorded list by RB-4's first HELD and
 #    the later checks (step d, the development checks, commit 1's step c) cannot fail on it; 91 otherwise (89a, 93a,
 #    94a; spec 4.4);
+#  - for a commit's launch (commit not REF_BASE), answer 105a's companion list B1REF_LIST at HASHCHECK OK (cont list) and
+#    of its form (check-step-v13.py b1ref-check); 91 otherwise (v13 fix 5; spec 2.6 item 3, N-33);
 #  - the gate's own scan (noted: what the gate would wait on now);
 #  - with <step>: neither $BUILD/<label> nor $SUITE exists (run-step would refuse them only after the archive), and for
 #    steps a, b and e /dev/shm free >= SHM_SUITE_NEED_MIB (90);
@@ -73,6 +75,16 @@ if [ -n "${A3_ALLOW:-}" ]; then
     else bad "A3_ALLOW is not of the allow file's form (answer 98a; spec 2.2): $ac"; code=91; fi
   else bad "A3_ALLOW=$A3_ALLOW is not an absolute path to a file"; fi
 else note "A3_ALLOW unset (no allow file)"; fi
+
+# answer 105a's companion list (v13 fix 5; spec 2.6 item 3, 4.4, N-33): a commit's launch (any commit but REF_BASE: the
+# reference's steps, their retakes and the smokes take REF_BASE) needs it at HASHCHECK OK and of its form, before the lock
+if is_hex40 "$commit" && [ "$commit" != "$REF_BASE" ]; then
+  if [ ! -f "$B1REF_LIST" ]; then bad "answer 105a's list $B1REF_LIST is missing (a commit's launch needs it; v13 fix 5)"; code=91
+  elif ! hc "$B1REF_LIST" 2>/dev/null; then bad "$B1REF_LIST HASHCHECK FAIL (not in the cont list at its sum; answer 105a)"; code=91
+  elif br=$(clean_env - python3 -I "$V13_SCRIPTS/check-step-v13.py" b1ref-check --b1ref-list "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" \
+            --b1ref-probes "$B1REF_PROBES" 2>&1); then note "$br"
+  else bad "answer 105a's list is not of its form: $br"; code=91; fi
+else note "B1REF: commit $commit is the reference's (REF_BASE): answer 105a's list is not read at this launch"; fi
 
 # RB-4's inputs, hashed before the reference run (89a, 93a, 94a): checked before the lock, at every reference launch
 manifest_ok() { # manifest_ok <what> <folder>: MANIFEST.sha256 at HASHCHECK OK and checking; 0 or 1 (a REFUSED line noted)

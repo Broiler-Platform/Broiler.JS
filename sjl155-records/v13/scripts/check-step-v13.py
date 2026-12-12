@@ -7,6 +7,7 @@
         [--classify-prev <dir>] [--classify-prev-k <dir>] [--rerun-keys-only [--overlay-base <dir>]
         [--expect-keys <check-stops.tsv>]] [--reference]
         [--stepc-admit <list> --stepc-admit-key <key> --stepc-admit-commit <id> --stepc-admit-msg <glob:pattern> --commit-id <id>]
+        [--b1ref-list <list> --b1ref-order '<ids>' --b1ref-probes '<ids>' --commit-id <id>]
       Extracts this folder's rows into <dir>/rows.tsv (normalised: each --norm path replaced by its token), compares
       them with the reference folder's and the previous commit's rows.tsv (each first checked against its folder's
       hashes.txt), and writes <dir>/check-step.txt, <dir>/check-stops.tsv and <dir>/check-step.rc.
@@ -34,6 +35,15 @@
         and reads probes-b1.txt instead: a DIFF against the manifest is a STOP, a probe row with no MATCH/DIFF reading is
         a STOP, and a move against the reference or the previous commit is an INFO line (recorded, not judged by the
         list). strict (the CLI default) compares the d|b1probe rows like any row.
+      --b1ref-list (answer 105a, v13 fix 5; spec 2.6 item 3, N-33), step d under --b1probe-rule manifest, with
+        --commit-id in --b1ref-order (config B1REF_COMMIT_ORDER) and --b1ref-probes (config B1REF_PROBES): the dated
+        text's companion list, header "probe TAB from-commit TAB to-commit TAB read-against", read-against reference or
+        manifest, to-commit "*" the order's last id, a reference row only for a probe --b1ref-probes names, no two rows of
+        one probe overlapping. A listed probe at a commit inside one of its reference rows is compared with the reference
+        folder's answer (its rows.tsv, at its hashes.txt): equal, an INFO line "read against the reference (105a)"; a
+        move, a STOP that names the row (whatever the manifest reads). Outside every reference row 99a's manifest rule
+        applies (a manifest row is named in the line). In reference mode the list is not read (a head line says so) and
+        the B-1 probes are recorded as above (REFDIFF, FLAG).
       --stepc-admit (answer 93a): the dated one-row list (header "commit TAB step TAB key TAB reference answer TAB
         answer TAB message TAB source", one data row: commit <--stepc-admit-commit>, step c, key <--stepc-admit-key>,
         exact:['Passed'], exact:['Failed'], the message pattern <--stepc-admit-msg> exactly (config STEPC_ADMIT_MSG: a
@@ -50,6 +60,8 @@
   check-step-v13.py stepc-admit-check --stepc-admit <list> --stepc-admit-key <key> --stepc-admit-commit <id>
         --stepc-admit-msg <glob:pattern>
       Checks the dated one-row step-c list's form (answer 93a); STEPC-ADMIT OK, rc 0, or STEPC-ADMIT-REFUSED, rc 2.
+  check-step-v13.py b1ref-check --b1ref-list <list> --b1ref-order '<ids>' --b1ref-probes '<ids>'
+      Checks answer 105a's companion list's form (v13 fix 5); B1REF OK, rc 0, or B1REF-REFUSED, rc 2.
   check-step-v13.py allow-check --allow <allow file>
       Checks an allow file's form (answer 98a; spec 2.2): five fields, a step label, a key of that step's kind, two
       different answers, a design reference, each (step, key, previous answer) once. ALLOW OK, rc 0, or ALLOW-REFUSED, rc 2.
@@ -66,11 +78,17 @@
 
 Row keys (the step label's kind first): a|<entry>|<id>|<variant>; b|dump|<id>|<variant>, b|test|<project>|<test>;
 c|<project>|<test>; d|vec|<id>, d|probe|<id>, d|b1probe|<id>, d|snippet|<name>; e|<path>|<variant>. Answers: a "outcome|type|message";
-b dump "parse|parser-sha256|pass|pass-sha256"; tests the outcome list as Python writes it (['Passed']), with the first
+b dump "parse|parser-sha256|pass|pass-sha256"; tests the outcomes of every trx result with that name, as a sorted list
+as Python writes it (['Passed']; ['Passed', 'Passed'] for two xunit theory cases whose display names, cut with '···',
+are one key: v13 fix 4), so two takings are compared as outcome multisets (a result added, removed or changing its
+outcome moves the row) and a test passes when its list is not empty and every outcome is 'Passed'; the first
 non-passing result's message (normalised, at most 300 characters) beside it in column 3, never compared; d vectors
 "verdict|rendered", probes the answer; e the status only (spec 2.7): the failure message is kept beside it (column 3 of
 rows.tsv) and a message move with the status unchanged is an INFO line, never a NOTE or STOP. An e result marked
 "infrastructure" (run_test262.py's _infrastructure_failure_result) is a run failure (rc 20, the 35c path).
+Keys and answers are compared in the form rows.tsv writes them (esc(): backslash, tab, CR and LF escaped), for this
+taking as for every earlier folder's rows.tsv read back (v13 fix 4: a taking's own keys were compared raw, so a key with
+a backslash, as xunit writes an escaped quote in a theory's display name, never met its earlier twin).
 
 Line forms (spec 2.1): STOP <step> <key> ref=<a> now=<b> (not in the list); STOP <step> <key> prev=<a> now=<b> (against
 the previous commit, not allowed); NOTE <step> <key> ref=<a> now=<b> (<list file>:<line>); NOTE <step> <key> prev=<a>
@@ -83,6 +101,7 @@ DUMP_COLUMNS = ["id", "variant", "slot", "parse", "parser-sha256", "pass", "pass
 PREV_RULES = ("strict", "admitted-and-predicted", "admitted", "reference-only")
 STEP_LABELS = ("a", "b", "c", "d", "e-eval-neg", "e-annexb-neg", "e-class-neg")
 STEPC_HEADER = ["commit", "step", "key", "reference answer", "answer", "message", "source"]
+B1REF_HEADER = ["probe", "from-commit", "to-commit", "read-against"]
 TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 ABSENT = "<absent>"
 
@@ -122,6 +141,29 @@ def confine(path, what, exact=()):
 
 def esc(s):
     return s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+
+
+# v13 fix 4 (RB-4's ref-c: 45 REFSTOP keys whose every result passed). A test row's answer is the multiset of the
+# outcomes of every trx result with that name, written as a sorted list; a test passes when that list is not empty and
+# every outcome is 'Passed' (spec 2.5 "Rows"; 2.4 part D; 3).
+OUTCOME_LIST = re.compile(r"\[(?:'[A-Za-z]+'(?:, '[A-Za-z]+')*)?\]")
+ALL_PASSED = re.compile(r"\['Passed'(?:, 'Passed')*\]")
+
+
+def is_test_key(k):
+    return k.startswith("c|") or k.startswith("b|test|")
+
+
+def outcomes_canon(k, a):
+    """An earlier folder's test answer read back as the sorted outcome list (a folder written before v13 fix 4 kept
+    document order); any other row's answer unchanged."""
+    if is_test_key(k) and OUTCOME_LIST.fullmatch(a):
+        return repr(sorted(re.findall(r"'([A-Za-z]+)'", a)))
+    return a
+
+
+def all_passed(a):
+    return ALL_PASSED.fullmatch(a) is not None
 
 
 def sha256(path):
@@ -220,8 +262,8 @@ def trx_rows(folder, prefix, norm):
             acc.setdefault(name, []).append(outcome)
             if outcome != "Passed" and name not in msgs:
                 msgs[name] = norm(msg).replace("\r", " ").replace("\n", " ")[:300]
-        for name, outs in acc.items():
-            rows["%s|%s|%s" % (prefix, project, norm(name))] = (repr(outs), msgs.get(name, ""))
+        for name, outs in acc.items():  # the outcome multiset, sorted (v13 fix 4)
+            rows["%s|%s|%s" % (prefix, project, norm(name))] = (repr(sorted(outs)), msgs.get(name, ""))
     return rows
 
 
@@ -398,7 +440,7 @@ def load_rows(folder):
     rows = {}
     for line in open(rp, encoding="utf-8"):
         f = line.rstrip("\n").split("\t")
-        rows[f[0]] = (f[1], f[2] if len(f) > 2 else "")
+        rows[f[0]] = (outcomes_canon(f[0], f[1]), f[2] if len(f) > 2 else "")
     return rows
 
 
@@ -406,7 +448,7 @@ def load_rows_unhashed(folder):
     rows = {}
     for line in open(os.path.join(folder, "rows.tsv"), encoding="utf-8"):
         f = line.rstrip("\n").split("\t")
-        rows[f[0]] = (f[1], f[2] if len(f) > 2 else "")
+        rows[f[0]] = (outcomes_canon(f[0], f[1]), f[2] if len(f) > 2 else "")
     return rows
 
 
@@ -602,6 +644,71 @@ def read_stepc_list(path, key, commit, msg):
     return {"commit": c, "key": k, "msg": mp[5:], "where": "%s:%d" % (os.path.basename(path), n), "source": src}
 
 
+def read_b1ref_list(path, order, probes):
+    """Answer 105a's companion list (spec 2.6 item 3, N-33), its form checked exactly; any other form is refused (Usage).
+    Returns {probe: [(from index, to index, read-against, where), ...]} over the commit order <order>."""
+    ids = order.split()
+    if not ids or len(set(ids)) != len(ids) or "*" in ids:
+        raise Usage("the commit order %r is empty, repeats an id or holds '*'" % order)
+    allowed = set(probes.split())
+    if not allowed:
+        raise Usage("no probe may take a reference row (--b1ref-probes is empty)")
+    rows, header, out = [], None, {}
+    for n, line in enumerate(open(path, encoding="utf-8"), start=1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if header is None:
+            if f != B1REF_HEADER:
+                raise Usage("%s:%d: the header is not %s" % (path, n, "<TAB>".join(B1REF_HEADER)))
+            header = f
+            continue
+        rows.append((n, f))
+    if header is None or not rows:
+        raise Usage("%s: no header or no data row (answer 105a's list names its two probes)" % path)
+    nref = 0
+    for n, f in rows:
+        where = "%s:%d" % (os.path.basename(path), n)
+        if len(f) != 4:
+            raise Usage("%s: %d fields, 4 expected" % (where, len(f)))
+        p, fr, to, rd = f
+        bad = []
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", p):
+            bad.append("probe %r is not a probe id" % p)
+        if fr not in ids:
+            bad.append("from-commit %r is not in the commit order (%s)" % (fr, order))
+        if to != "*" and to not in ids:
+            bad.append("to-commit %r is neither '*' nor in the commit order (%s)" % (to, order))
+        if rd not in ("reference", "manifest"):
+            bad.append("read-against %r is not reference or manifest" % rd)
+        if rd == "reference" and p not in allowed:
+            bad.append("probe %r may not be read against the reference (answer 105a names %s only)" % (p, " and ".join(sorted(allowed))))
+        if not bad:
+            a, b = ids.index(fr), (len(ids) - 1 if to == "*" else ids.index(to))
+            if a > b:
+                bad.append("from-commit %s comes after to-commit %s" % (fr, to))
+            for a0, b0, _, w0 in out.get(p, []):
+                if a <= b0 and a0 <= b:
+                    bad.append("its range %s..%s overlaps the row at %s" % (fr, to, w0))
+        if bad:
+            raise Usage("%s: %s" % (where, "; ".join(bad)))
+        out.setdefault(p, []).append((a, b, rd, where))
+        nref += rd == "reference"
+    if not nref:
+        raise Usage("%s: no row reads a probe against the reference (answer 105a's list has at least one)" % path)
+    return out
+
+
+def b1ref_row(b1ref, ids, probe, cid):
+    """The list row whose range holds commit <cid> for <probe>, or None."""
+    i = ids.index(cid)
+    for a, b, rd, where in b1ref.get(probe, []):
+        if a <= i <= b:
+            return rd, where
+    return None
+
+
 def stepc_reading(sc, cid, ref, now):
     """None when answer 93a admits the move, else the reason it does not."""
     if cid != sc["commit"]:
@@ -632,6 +739,17 @@ def cmd_check(o):
     snrule = o.get("--snippets-rule", "dev-and-d")
     if snrule not in ("dev-and-d", "dev-only"):
         raise Usage("snippets rule %s" % snrule)
+    b1ref, b1ids = None, []
+    if o.get("--b1ref-list"):  # answer 105a (v13 fix 5; spec 2.6 item 3, N-33)
+        if kind != "d":
+            raise Usage("--b1ref-list is read at step d only")
+        b1ref = read_b1ref_list(o["--b1ref-list"], o.get("--b1ref-order", ""), o.get("--b1ref-probes", ""))
+        b1ids = o["--b1ref-order"].split()
+        if "--reference" not in o:
+            if b1rule != "manifest":
+                raise Usage("--b1ref-list departs from 99a's manifest reading and needs --b1probe-rule manifest")
+            if cid not in b1ids:
+                raise Usage("--b1ref-list needs --commit-id in the commit order (%s); got %r: the list cannot place it" % (o["--b1ref-order"], cid))
     rerun = "--rerun-keys-only" in o
     lines, stops, notes = [], [], 0
     stoprows = []
@@ -640,7 +758,7 @@ def cmd_check(o):
             now, info = rerun_extract(kind, folder, norm), {}
             if o.get("--expect-keys"):
                 want = {l.split("\t")[0] for l in open(o["--expect-keys"], encoding="utf-8") if l.strip()}
-                missing = sorted(want - set(now))
+                missing = sorted(want - {esc(k) for k in now})  # the stops file holds keys as rows.tsv writes them
                 if missing:
                     raise RunFailure("the rerun gives no answer for %d stopped key(s): %s" % (len(missing), " ".join(missing[:5])))
         else:
@@ -651,7 +769,8 @@ def cmd_check(o):
         open(os.path.join(folder, "check-step.rc"), "w").write("20\n")
         print("check-step: run failure: %s" % e, file=sys.stderr)
         return 20
-    now_e = {k: (esc(v[0]), esc(v[1])) for k, v in now.items()}
+    # keys escaped as rows.tsv writes them and as every earlier folder's rows.tsv is read back (v13 fix 4)
+    now_e = {esc(k): (esc(v[0]), esc(v[1])) for k, v in now.items()}
     only = None
     if rerun:
         only = set(now_e)
@@ -673,6 +792,10 @@ def cmd_check(o):
     head.append("# allow=%s %s" % (allow_path, sha256(allow_path) if allow_path != "-" else "-"))
     if stepc:
         head.append("# stepc-admit=%s %s commit=%s; this commit %s" % (o["--stepc-admit"], sha256(o["--stepc-admit"]), stepc["commit"], cid))
+    if b1ref is not None:
+        head.append("# b1ref-list=%s %s probes=%s; %s" % (o["--b1ref-list"], sha256(o["--b1ref-list"]), ",".join(sorted(b1ref)),
+                    "not read at the reference (answer 105a reads the commits' step d; the reference records as 2.6 item 3 says)"
+                    if "--reference" in o else "this commit %s (answer 105a)" % cid))
 
     if "--reference" in o:
         extra = ""
@@ -685,9 +808,9 @@ def cmd_check(o):
         if kind in ("b", "c"):  # a test that does not pass at the reference: 35c, then the owner (spec 3; 88a)
             tp = "b|test|" if kind == "b" else "c|"
             for k in sorted(only if rerun else now_e):
-                if k.startswith(tp) and now_e[k][0] != "['Passed']":
+                if k.startswith(tp) and not all_passed(now_e[k][0]):  # every result of the key passed (v13 fix 4)
                     refstops.append(k)
-                    lines.append("REFSTOP %s %s now=%s (does not pass at the reference; part D / step c expect every test to pass)" % (step, k, now_e[k][0]))
+                    lines.append("REFSTOP %s %s now=%s (does not pass at the reference: a result of the key is not 'Passed'; part D / step c expect every test to pass)" % (step, k, now_e[k][0]))
             if rerun:
                 lines.append("REFERENCE-35C %s rerun keys=%d still not passing=%d" % (step, len(only), len(refstops)))
         if kind == "d" and not rerun:  # spec 2.6 item 3: the B-1 probes read at the reference, recorded (99a, session's reading)
@@ -768,11 +891,33 @@ def cmd_check(o):
                 if len(f) == 4 and f[3] in ("MATCH", "DIFF"):
                     k = "d|b1probe|%s" % f[0]
                     readings[f[0]] = f[3]
+                    row = b1ref_row(b1ref, b1ids, f[0], cid) if (b1ref is not None and b1rule == "manifest") else None
+                    if row and row[0] == "reference":
+                        # answer 105a: read against the reference's answer at this run's reference folder; a move stops
+                        x0, y0 = ref.get(k, (ABSENT, ""))[0], now_e.get(k, (ABSENT, ""))[0]
+                        if x0 == ABSENT:
+                            stop("STOP %s %s now=%s (answer 105a reads it against the reference (%s), but the reference folder has no answer for it)" % (
+                                 step, k, y0, row[1]), k, "reference-105a", x0, y0)
+                        elif x0 == y0:
+                            lines.append("INFO %s %s read against the reference (105a) ref=%s now=%s manifest %s reads %s (%s; commit %s)" % (
+                                step, k, x0, y0, esc(f[2]), f[3], row[1], cid))
+                        else:
+                            stop("STOP %s %s ref=%s now=%s (a move from the reference: answer 105a reads it against the reference at commit %s (%s); manifest %s reads %s)" % (
+                                 step, k, x0, y0, cid, row[1], esc(f[2]), f[3]), k, "reference-105a", x0, y0)
+                        continue
+                    via = "; answer 105a's list reads it against the manifest at commit %s (%s)" % (cid, row[1]) if row else ""
                     if f[3] == "DIFF" and b1rule == "manifest":
-                        stop("STOP %s %s now=%s expected=%s (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)" % (step, k, esc(f[1]), esc(f[2])),
+                        stop("STOP %s %s now=%s expected=%s (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest%s)" % (step, k, esc(f[1]), esc(f[2]), via),
                              k, "manifest", f[2], f[1])
                     else:
-                        lines.append("INFO %s %s %s (read %s, manifest %s)" % (step, k, f[3], esc(f[1]), esc(f[2])))
+                        lines.append("INFO %s %s %s (read %s, manifest %s%s)" % (step, k, f[3], esc(f[1]), esc(f[2]), via))
+        if b1ref is not None and b1rule == "manifest":  # a probe 105a reads against the reference with no reading at all
+            for p in sorted(b1ref):
+                row = b1ref_row(b1ref, b1ids, p, cid)
+                k = "d|b1probe|%s" % p
+                if row and row[0] == "reference" and p not in readings and k not in now_e:  # (a row without a reading stops below)
+                    stop("STOP %s %s (answer 105a reads it against the reference (%s), but probes-b1.txt gives it no MATCH/DIFF reading)" % (step, k, row[1]),
+                         k, "reference-105a", ref.get(k, (ABSENT, ""))[0], now_e.get(k, (ABSENT, ""))[0])
         if b1rule == "manifest":  # answer 99a: every B-1 probe read against its manifest; a move that matches is recorded
             for k in sorted(x for x in now_e if x.startswith("d|b1probe|")):
                 if k[len("d|b1probe|"):] not in readings:
@@ -788,7 +933,7 @@ def cmd_check(o):
                             step, k, side, x0, y0, readings.get(k[len("d|b1probe|"):], "none")))
     if kind == "b":
         for k in sorted(now_e):
-            if k.startswith("b|test|") and now_e[k][0] != "['Passed']":
+            if k.startswith("b|test|") and not all_passed(now_e[k][0]):  # every result of the key passed (v13 fix 4)
                 stop("STOP %s %s now=%s (part D: every test passes at both commits)%s" % (step, k, now_e[k][0],
                      " (K6: conditional Q-155-8)" if "FreeNameScanTests" in k else ""), k, "partD", "['Passed']", now_e[k][0])
                 ref_ok[k] = False
@@ -907,6 +1052,17 @@ def cmd_stepc_admit_check(o):
     return 0
 
 
+def cmd_b1ref_check(o):
+    try:
+        b = read_b1ref_list(o["--b1ref-list"], o.get("--b1ref-order", ""), o.get("--b1ref-probes", ""))
+    except (Usage, OSError, KeyError) as e:
+        print("B1REF-REFUSED %s" % e)
+        return 2
+    rows = sorted((w, p, rd) for p, v in b.items() for _, _, rd, w in v)
+    print("B1REF OK %s %s rows=%d %s" % (o["--b1ref-list"], sha256(o["--b1ref-list"]), len(rows), " ".join("%s:%s" % (p, rd) for w, p, rd in rows)))
+    return 0
+
+
 def cmd_allow_check(o):
     try:
         rows = load_allow(o["--allow"])
@@ -988,7 +1144,8 @@ def parse(argv):
     flags = {"--prev-is-ref", "--rerun-keys-only", "--reference"}
     known = {"--step", "--dir", "--ref", "--prev", "--admit", "--allow", "--prev-rule", "--b1probe-rule", "--snippets-rule", "--classify-ref",
              "--classify-ref-k", "--classify-prev", "--classify-prev-k", "--overlay-base", "--expect-keys", "--stops",
-             "--timing-key", "--project", "--fqn", "--stepc-admit", "--stepc-admit-key", "--stepc-admit-commit", "--stepc-admit-msg", "--commit-id"}
+             "--timing-key", "--project", "--fqn", "--stepc-admit", "--stepc-admit-key", "--stepc-admit-commit", "--stepc-admit-msg", "--commit-id",
+             "--b1ref-list", "--b1ref-order", "--b1ref-probes"}
     while i < len(argv):
         a = argv[i]
         if a in flags:
@@ -1020,6 +1177,8 @@ def main():
             return cmd_stepc_admit_check(o)
         if cmd == "allow-check":
             return cmd_allow_check(o)
+        if cmd == "b1ref-check":
+            return cmd_b1ref_check(o)
         if cmd == "timing":
             return cmd_timing(o)
         if cmd == "warnings":

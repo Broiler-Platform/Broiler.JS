@@ -70,6 +70,50 @@ python3 call of the scripts but `procs-v13.py measure`, which starts the step it
 a python3 call outside the cleared environment (7 items 2, 18, 20 and the new 21). A new v13 list follows (6.1); the
 list `24ef011f` is superseded.*
 
+*Fixed again on 2026-12-12 by v13 fix 4 (on two defects RB-4's reference runs at 783e5759 showed under the list
+`62c97c31`, `b1/notes/RB-4-actions.log` L75-76 and L124-125, `RB-4-interim-report.md` section 2), between runs, after the
+recovery from the container restart; pre-fix text `work/pre-fix-4/spec-v13.md`. (a) ref-b ended rc 5: run-step built the
+codes aid inside the archived tree (`$TREE/.partc/codes-aid`), where MSBuild imported the tree's root
+`Directory.Build.props` (783e5759 L169, a version-less `Microsoft.Net.Compilers.Toolset` reference whose version is set
+centrally) into a project that turns central versions off: `NU1015` at restore, both builds; it would have failed every
+commit's step b the same way. Changed: the aid is built outside the archived tree, as its own header says (2.4). (b)
+ref-c ended rc 10 with 45 `REFSTOP` lines although all 7621 results passed: xunit theory cases whose display names are cut
+with `···` share one key, whose outcome list then holds 2 to 5 `Passed`, and check-step read a test as passing only when
+its list was exactly `['Passed']`; and a taking's own keys were compared raw while every earlier folder's are read back
+escaped (608 of 7552 keys hold a backslash), so the c-35c overlay added 14 twin keys and every commit's step c would have
+stopped on 1216 rows. Changed: a key passes when every one of its results passed, two takings compare outcome multisets,
+and keys compare escaped (2.1, 2.4, 2.5, 3). Self-test item 22, from the real failing inputs copied as fixtures (7). A new
+v13 list follows (6.1); the list `62c97c31` is superseded (`work/list-62c97c31.txt`), and every reference folder taken
+under it is retaken under the new one (`b1/notes/RB-4-retake-plan.md`).*
+
+*Fixed again on 2026-12-12 by v13 fix 5 (the owner's answer 105a to Q-155-62, "Read against the reference"), between
+runs, before RB-4's retake; pre-fix text `work/pre-fix-5/spec-v13.md`. RB-4's first taking recorded 11 B-1 probes that DIFF
+from their manifest at the reference (`REFDIFF`, `FLAG`; N-28); commit 1's design moves nine of them, but
+`ff2-arrow-destructured` (reference `undefined`, manifest `5`) is moved by no design, and `blockargs-arrow-non-simple-after`
+(reference `THROWS TypeError: undefined is not a function`, manifest `"function|fn"`) only by 3a's; under 99a each would stop
+commit 1's step d, the first every later one. 105a: "a dated text written before commit 1 reads ff2-arrow-destructured
+against the reference's answer at every commit, and blockargs-arrow-non-simple-after against the reference's answer until
+3a and against its manifest from 3a; any other move stops ... Departs from 99a for these two probes only." Changed: the
+dated text `b1/notes/dated/dated-2026-12-12-b1probes-reference.md` and its companion list `B1REF_LIST`
+(`b1/notes/dated/b1probe-ref-2026-12-12.tsv`) with the constants `B1REF_PROBES` and `B1REF_COMMIT_ORDER`; check-step's
+per-probe reading at a commit's step d (2.6 item 3), `b1ref-check`; prestart refusing a commit's launch (4.4) and run-step a
+commit's step d without the list; self-test item 23 (7); N-33 (8); the 9 row of Q-155-56. A new v13 list follows (6.1);
+the list `0e8f4607` is superseded (`work/list-0e8f4607.txt`). The first taking's `ref` and `ref-verify` trees are kept as
+records under `$S/ref-list62c97c31-20261212` and `$S/ref-verify-list62c97c31-20261212` (session reading (xxii)); no script
+reads them.*
+
+*Fixed again on 2026-12-12 by v13 fix 6 (fix 5's review, should-fix 2, 4 and 5), between runs, before RB-4's retake;
+pre-fix text `work/pre-fix-6/spec-v13.md`. (a) `devcheck-v13.py` still needed every B-1 probe to MATCH for `CLEAN`, so
+commit 1's development checks would be NOT CLEAN on 105a's two probes, a certain DEVSTOP after the third (Q-155-39): it now
+reads 105a's list exactly as check-step does at a commit's step d, against the retaken reference's step d (5.1). (b)
+Nothing checked mechanically that the retaken reference answers 105a's two probes as the dated text records:
+`check-ref-v13.py facts` now compares them with a recorded-answers file (`B1REF_RECORDED`), a difference a `REF105A-DIFF`
+line and rc 10, and refuses any `--ref`/`--verify` but the real `$S/ref`/`$S/ref-verify` (the first taking's kept trees
+included) or a self-test folder (3). (c) The dated text's item 4 fence was indented while its rows were not, so Markdown
+rendered the rest as code: a corrected copy `b1/notes/dated/dated-2026-12-12-b1probes-reference-r2.md` (the old text kept;
+the list `B1REF_LIST` does not move) (2.6 item 3). Self-test item 24 (7); N-34 (8). A new v13 list follows (6.1); the list
+`b35620e6` is superseded (`work/list-b35620e6.txt`).*
+
 ## 0. Conventions
 
 ### 0.1 Source tags (every statement carries one or more)
@@ -305,7 +349,9 @@ summary line), `check-step.rc`.
 
 - **Rows.** Each step defines its rows (2.3-2.7): a key and an answer. Two folders are compared row by row after
   folder-name normalisation (the step folder's own path and the build folder's label are replaced by fixed tokens)
-  [RECOVERED report L549 "once folder names are mapped", L551].
+  [RECOVERED report L549 "once folder names are mapped", L551]. Keys and answers are compared in the form `rows.tsv`
+  writes them (backslash, tab, CR and LF escaped), the step's own taking as every earlier folder's [v13 fix 4: the
+  taking's own keys were compared raw and an earlier folder's escaped, so a key with a backslash never met its twin].
 - **Against the reference.** A row whose answer differs from `$REF`'s is **NOTE** when the hashed list names that row at
   that answer, and **STOP** otherwise. "A difference outside it stops the step and is reported" [MERGED JS@18345e2b
   docs/evidence/sjl-15-001/cutover/predeclared/a0/list/predeclared.md L17-21]. The hashed list is `predeclared.md` with
@@ -404,7 +450,17 @@ summary line), `check-step.rc`.
 
 - **Runs** (one locked run): (1) the same tool `--dump --order manifest` → `b/parse-corpus-d1.tsv.gz`; (2) the codes
   reading aid `docs/evidence/sjl-15-001/tools/part-c/codes-aid/` built and run at P and K over the inputs the commit
-  refuses; (3) `classify_c.py <records root> <manifest> <base c> <after c> <base d1> <after d1> <out dir>`, once with the
+  refuses, built **outside the archived tree** in `$BUILD/.aid-<label>/codes-aid`, as the aid's own header says
+  ("scratch, outside any repository tree", `codes-aid.csproj` at `PARTC_COMMIT`) [v13 fix 4: built inside the tree,
+  `$TREE/.partc/codes-aid`, it imported the tree's root `Directory.Build.props`, whose version-less
+  `<PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />` (783e5759 L169; its version is
+  set centrally in `Directory.Packages.props`) met the aid's `ManagePackageVersionsCentrally=false`: `NU1015` at restore,
+  both builds, RB-4's ref-b rc 5]; no folder from the aid's folder up to `/` may hold a file MSBuild, NuGet or the SDK
+  reads from a parent folder (`Directory.Build.props`, `Directory.Build.targets`, `Directory.Build.rsp`,
+  `Directory.Packages.props`, `global.json`, `NuGet.config`, any case), else the step is refused before the build (rc 2);
+  its restore reads the published packages (`Broiler.ECMAScript.Frontend` 0.1.0-preview.13, `Broiler.Unicode.*` and
+  `Broiler.Regex` 0.1.0-preview.6) through the user-level NuGet configuration and the session's proxy, the allowed
+  restore of 7.1; its warnings enter `build-warnings.txt` with its folder written `.aid/`; (3) `classify_c.py <records root> <manifest> <base c> <after c> <base d1> <after d1> <out dir>`, once with the
   reference (`$REF/a`, `$REF/b`) as base and once with `$A3_PREV/$A3_A_LABEL` and `$A3_PREV/$A3_PREV_LABEL` as base;
   (4) `dotnet test` of the closure-sensitive classes: the 19 classes of `inputs/closure-suites.txt` (blob 8a8cf6c7)
   plus `DirectEvalStrictnessAndHeritageTests` (PR-155-15), by `--filter` on their fully qualified names, in each
@@ -421,9 +477,11 @@ summary line), `check-step.rc`.
 - "its `--dump`" is read as the one run in manifest order, the `d1` the classifier takes [NEW v13: the merged word is
   singular and the classifier's usage names `d1`; section 8, N-4].
 - **Rows**: per input/variant the parser-tree hash and the for-loop pass column; the classifier's class rows; per test
-  (class, method) the trx outcome.
+  name the trx outcomes, read as 2.5 reads them (a sorted list of every result's outcome; it passes when every result
+  passed) [v13 fix 4].
 - **check-step**: listed moves are part C's classes **by row** [MERGED ... predeclared.md L56-L133 (§3)] and part D's
-  rule "every test passes at both commits, none deleted" [MERGED ... predeclared.md L134-144 (§4)]; K6
+  rule "every test passes at both commits, none deleted" [MERGED ... predeclared.md L134-144 (§4)], read per key as
+  "every result of the key passed" (2.5's rows); K6
   (FreeNameScanTests) is conditional Q-155-8 [same L144]. Against the reference, each move `classify_c.py` classifies
   (its `differences.tsv.gz`) is also held to the rows the list names, from the `partc-row` lines `mk-admit-v13.py`
   writes from the hashed list: a P accepted-to-refused move must be a `part-c-p-moves.tsv` line with its first
@@ -443,9 +501,20 @@ summary line), `check-step.rc`.
   `Broiler.JS/Broiler.JavaScript.Compiler.Tests`, `Broiler.JS/Broiler.JavaScript.Parser.Tests`,
   `Broiler.JS/Broiler.JavaScript.Integration.Tests` [MERGED JS@18345e2b decision-rule-revised-2026-12-04b.md L12
   "step c, the compiler, parser and integration test projects"]; no `/dev/shm` suite [RECOVERED report L97].
-- **Rows**: (project, test fully qualified name) → trx outcome list, with the first non-passing result's message
+- **Rows**: (project, the trx `testName`) → the outcomes of every trx result with that name, as a sorted list
+  (`['Passed']`; `['Passed', 'Passed']` when two results share the name), with the first non-passing result's message
   (normalised, at most 300 characters) kept beside it in `rows.tsv`'s third column and never compared [NEW v13, for
-  item 6's "with a SyntaxError"]; plus `timing.txt`: the timing test's outcome,
+  item 6's "with a SyntaxError"]. **A key of several results** [v13 fix 4; RB-4's ref-c]: xunit writes a theory case's
+  `testName` with its arguments cut at a fixed length and marked `···`, so two or more cases can share one name, and
+  one key holds all their results (at 783e5759, 45 keys of 2 to 5 results, every one `Passed`). The merged rule compares
+  step c "with A-2's reference ... and with the commit before it" (MERGED JS@18345e2b decision-rule-revised-2026-12-06.md
+  L15-19, the steps of 2026-12-04b) and part D expects "every test passes at both commits, none deleted" (predeclared.md §4); so a key
+  **passes** when its list is not empty and every outcome is `Passed`, and two takings compare the key's **outcome
+  multiset**: a result that changes its outcome, appears or disappears moves the row (a STOP outside the list, as any
+  move), while the order xunit wrote the results in is not an answer and is not compared (`rows.tsv` holds the sorted
+  list; an earlier folder's list is read back sorted). *Not taken:* the document-order list (an order change alone would
+  be a move); exactly `['Passed']` as the only pass (every multi-result key would be read as not passing: ref-c's 45
+  REFSTOP lines); one key per result (the cut names give no stable way to tell the results apart). Plus `timing.txt`: the timing test's outcome,
   duration and, when it fails, the two times and the ratio parsed from its assertion message (`"{wide} top-level
   declarations took {wideMs} ms against {baselineMs} ms for {baseline} ({ratio}x ...)"`) [MERGED JS@18345e2b
   DeclarationDenseSourceTests.cs L86-L89]. "a pass prints no times or ratio" [RECOVERED report L149].
@@ -551,6 +620,38 @@ summary line), `check-step.rc`.
      the owner before RB-5 (the conditional question drafted in `rb2a/SESSION-RESPONSE-rb2a-draft.md` for a probe no
      redo design moves). At a commit's step d every DIFF stops (99a). The designs' probes of V046's kind, built to
      DIFF at the reference and MATCH from commit 1 (`rb2a/design-1-1c.md` 8.1 step d), rest on this reading.
+     **Answer 105a, for two probes only** [RECORDS "Records after the loss", 105a; v13 fix 5]: "a dated text written
+     before commit 1 reads ff2-arrow-destructured against the reference's answer at every commit, and
+     blockargs-arrow-non-simple-after against the reference's answer until 3a and against its manifest from 3a; any other
+     move stops; ff2-arrow-destructured is recorded as a base-engine residual (a failed design prediction of the commit 1
+     and 2 designs) for later work. Departs from 99a for these two probes only." The dated text is
+     `b1/notes/dated/dated-2026-12-12-b1probes-reference-r2.md` (v13 fix 6: a corrected copy, item 4's fence mended, of
+     `dated-2026-12-12-b1probes-reference.md`, which is kept); its companion list is `B1REF_LIST`
+     (`b1/notes/dated/b1probe-ref-2026-12-12.tsv`): comment lines, the header `probe TAB from-commit TAB to-commit TAB
+     read-against`, and one row per probe and range, `read-against` `reference` or `manifest`, the commit ids read in the
+     order `B1REF_COMMIT_ORDER` (`1 1a 1b 1c 2 3a 3b 3c 3d 3e 3f 3g`; `to-commit` `*` is its last id) [S: 87a's order with
+     92a's 1b and 1c and B-1c2b's 3c-3g]; a `reference` row only for a probe `B1REF_PROBES` names (105a's two), no two rows
+     of one probe overlapping, at least one `reference` row (`check-step-v13.py b1ref-check`; any other form refused, 2).
+     Its three rows: `ff2-arrow-destructured 1 * reference`, `blockargs-arrow-non-simple-after 1 2 reference`,
+     `blockargs-arrow-non-simple-after 3a * manifest`. **At a commit's step d** `run-step-v13.sh` requires the commit's id
+     (its `commit-id.txt`) in `B1REF_COMMIT_ORDER` (2 otherwise: the list cannot place it) and the list at HASHCHECK OK, of
+     its form, and in a cont list recorded (`cont-recorded.txt`) by the first launch of any commit other than the
+     reference's (`launch-events.log`'s first `start` line whose `commit=` is not `REF_BASE`; this run's time if none)
+     [NEW v13: 105a's "written before commit 1", proved from the recorded list] (91 otherwise), and passes
+     `--b1ref-list`, `--b1ref-order`, `--b1ref-probes` and `--commit-id` to check-step. There, for a listed probe at a
+     commit inside one of its `reference` rows, the `probes-b1.txt` reading is not judged against the manifest: the
+     probe's answer is compared with the reference's answer in the reference folder this step is compared on (its
+     `rows.tsv`, checked at its `hashes.txt`: `d|b1probe|<id>`), equal an `INFO ... read against the reference (105a)`
+     line naming the row, a move a STOP naming the row (whatever the manifest reads: 105a's "any other move stops"; stops
+     row side `reference-105a`), the reference folder holding no answer for it a STOP, and the probe with no row and no
+     reading a STOP. Outside every `reference` row the manifest rule (99a) applies as above, its lines naming a `manifest`
+     row when one covers the commit. A probe the list does not name is read as 99a reads it. **The reference run itself**
+     is read as before (`REFDIFF`, `REFERENCE-B1PROBES`, `FLAG`): run-step passes no list there, and check-step given one in
+     reference mode notes it in the head as not read. `prestart-v13.sh` refuses (91) every commit's launch (commit not
+     `REF_BASE`: the reference's steps, their retakes and the smokes take `REF_BASE`) while the list is missing, not at
+     HASHCHECK OK or not of its form (4.4) (N-33). **The development checks** read the list the same way (5.1; v13 fix
+     6), and **`check-ref-v13.py facts`** checks that the retaken reference answers the two probes as the dated text
+     records (3; `B1REF_RECORDED`) (N-34).
   4. **Dynamic functions** [NEW v13]: the 12-04b dated file's item 4 makes "dynamic functions unmoved" the check
      (`SharedSyntaxBridge.CheckDynamicFunction`) [MERGED JS@18345e2b decision-rule-revised-2026-12-04b.md L217-224 and its "What it does not admit", L249 on], and
      B-1 measured it by window 1's `k04-dynfn` probes, which 89a drops. The owner answered **95a** (Q-155-52, "New
@@ -626,7 +727,8 @@ summary line), `check-step.rc`.
   99a at the reference), which the session brings to the owner before RB-5. Each reference step also keeps its
   `build-warnings.txt`, the basis of reading (o)'s warning stop (1.2 item 4).
 - **A test that does not pass at the reference** (step b's part D classes or any step-c test, the timing test
-  included) is not taken silently as the reference answer [NEW v13; 88a: "where it would govern, the merged 35c
+  included; a key passes when every one of its results passed, 2.5 "Rows" [v13 fix 4]) is not taken silently as the
+  reference answer [NEW v13; 88a: "where it would govern, the merged 35c
   ('rerun once, then ask') applies and the case comes to the owner"; 90a covers the redo's commits only]: check-step
   writes `REFSTOP` lines and rc 10; `run-step-v13.sh` reruns those tests once on the same binaries into `$REF/<step>-35c`
   (rows overlaid as in 2.2), writes `REFERENCE-35C`, and RB-4 stops to the owner (conditional NEXT_Q, reference step b
@@ -641,7 +743,18 @@ summary line), `check-step.rc`.
   not A-2's. **For information only** [NEW v13]: the 89 listed probes against `probes/answers.tsv`'s `broiler_js`
   column (blob 8df1d114), INFO MATCH/DIFF, never a mismatch: that column records the answers at `6fda6ca4`, not at
   `783e5759` ("89 probes whose Broiler.JS answer at `6fda6ca4` differs", [MERGED ... predeclared.md L159]). Every
-  `rows.tsv` it reads must be at its folder's `hashes.txt`.
+  `rows.tsv` it reads must be at its folder's `hashes.txt`. **Answer 105a's two probes** [v13 fix 6; the dated text: a
+  retaken reference answering either otherwise "is brought to the session before commit 1, and this text is not read as
+  admitting the new answer by itself"]: `facts --b1ref-recorded "$B1REF_RECORDED" --b1ref-probes "$B1REF_PROBES"`
+  (both required) compares the retaken `$REF/d`'s `d|b1probe|<id>` answer of each probe with the recorded-answers file
+  `b1/notes/dated/b1probe-ref-recorded-2026-12-12.tsv` (`#` comments, the header `probe TAB recorded-answer`, each
+  probe of `B1REF_PROBES` once and no other, answers as `rows.tsv` writes them: `undefined`; `THROWS TypeError: undefined
+  is not a function`, the corrected dated text's table, read from the first taking): equal an `OK ... REF105A` line; a
+  difference or no answer a `REF105A-DIFF` line and rc 10, so RB-4 stops to the session, which brings it to the owner
+  before commit 1; a file not of that form `REF105A-REFUSED`, rc 2. The file is listed in the cont list before RB-4's
+  retake (the session's batch). `facts` and `retake` refuse (`REF-PATH-REFUSED`, rc 2, nothing written) any `--ref` but
+  the real `$S/ref` and any `--verify` but the real `$S/ref-verify` (no symbolic link), unless the folder lies under
+  `$V13/selftest`: the first taking's kept trees cannot be passed by mistake [v13 fix 6].
 - **Hashing**: each `$REF/<label>/hashes.txt` (1.4); then `$REF/MANIFEST.sha256` over every `hashes.txt` and
   `check-step.txt`; both into the cont list in one batch after the last reference step (between runs), and into the
   backup's hash lists (86a) [REPLAN §5 "the stage outputs' hash lists"; RECOVERED report L36-40 (`sha256sum -c` of
@@ -733,7 +846,8 @@ listed once, append-only prefix check, 6.3) OK; `A3_ALLOW` in full with its sha2
 `check-step-v13.py allow-check` OK (98a's form, 2.2; 91; run-step checks the form again inside the lock); the gate's
 own scan, noted; for a reference launch (label `ref-*`), RB-4's inputs hashed before the reference run: `B1_PROBES`,
 `B1_SNIPPETS` (and `B1_DEV_SNIPPETS` when set) at HASHCHECK OK and checking, and 93a's step-c list at HASHCHECK OK and
-of its form (91; 2.6 [RB-1b fixer]); with the step, `$BUILD/<label>` and `$SUITE` absent and (a, b, e) `/dev/shm` free
+of its form (91; 2.6 [RB-1b fixer]); for a commit's launch (commit not `REF_BASE`), answer 105a's list `B1REF_LIST` at
+HASHCHECK OK and of its form (`b1ref-check`; 91; 2.6 item 3 [v13 fix 5]); with the step, `$BUILD/<label>` and `$SUITE` absent and (a, b, e) `/dev/shm` free
 at least the suite floor (90) [NEW v13]; free disk and `/dev/shm`; the disk projection (4.6). Any failure: no launch.
 
 ### 4.5 `wrap-v13.sh`: script check, disk sampler, watchdog
@@ -832,6 +946,18 @@ recovery order of 4.6 is PR-155-27's, taken by the session between runs, not by 
   `hashes.txt`; `--b1-probes <B1_PROBES folder>|none` is required: with a folder, `probes-b1.txt` must exist with every
   probe of that folder's `expected.tsv` MATCH and none DIFF; `expected.tsv` rows may carry a fourth column naming the
   snippet that answers them (devcmp's substitution 3 needs it).
+- **Answer 105a in the development checks** [v13 fix 6; 105a reads the two probes "at every commit", and a development
+  check precedes each commit's steps]: `devcheck-v13.py ... --b1ref-list "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER"
+  --b1ref-probes "$B1REF_PROBES" --commit-id <the candidate's id> --ref "$REF/d"` (all five or none; with `--b1-probes
+  none`, refused) reads the list with check-step's own `read_b1ref_list` and `b1ref_row` (the same source text; self-test
+  24i2): its form checked and the commit id in the order (rc 2 otherwise); a probe of `probes-b1.txt` at a commit inside
+  one of its `reference` rows is compared with the retaken reference's `d|b1probe|<id>` answer in `$REF/d/rows.tsv`
+  (checked at its `hashes.txt`; the dev answer escaped as `rows.tsv` writes it, no path normalisation): equal, `EQUAL`,
+  counted toward "b1 probes required" in place of a MATCH; a move, no reference answer, or no reading, NOT CLEAN; outside
+  the `reference` rows the MATCH rule above, a DIFF line naming a `manifest` row when one covers the commit. `--ref` must be
+  the real `$S/ref/d` with no symbolic link, or a folder named `d` under `$V13/selftest` (`B1REF-REF-REFUSED`, rc 2).
+  Without the options every B-1 probe must MATCH, as before; the session passes them at every development check from
+  commit 1 (scripts/README.md). Usage errors and a bad `expected.tsv` row are rc 2, as the docstring always said.
 
 ### 5.2 `devcmp-v13.py` (a check against an earlier development check)
 
@@ -1237,6 +1363,49 @@ network (section 18 runs only the fixture repository's fake `run_test262.py`; th
     `pyclean` or `clean --node` on its line, `procs-v13.py measure` excepted: at least 20 calls, none outside them;
     run-step's `compare_parse_corpus.py` and `classify_c.py` calls through `pyclean`; and a copy of run-step with a bare
     call planted gives one finding (the control).
+22. **RB-4's two defects, from the real failing inputs** [v13 fix 4]: three fixtures copied verbatim and held to their
+    sums: lines 1 and 168-171 of `Directory.Build.props` at 783e5759, `codes-aid.csproj` at `PARTC_COMMIT`, and 14
+    results of ref-c's trx files (keys of 1, 2 and 5 results, keys with a backslash). The fake dotnet's build emulates
+    MSBuild's import of the first `Directory.Build.props` above a project as far as `NU1015` needs it. (a) A commit whose
+    tree holds those lines takes step a and step b to their end (rc 0) with the real `codes-aid.csproj` at a fixture
+    `PARTC_COMMIT`, the aid built outside the tree (`env.txt`; no `NU1015` in the build log); a control build of the aid
+    laid out inside such a tree, by hand through `dotnet_env`, gives ref-b's `NU1015` line (rc 1); a
+    `Directory.Build.props` in a parent of the aid's folder is refused before the build (rc 2). (b) The reference's step
+    c on ref-c's results ends rc 0 with no `REFSTOP` and no 35c folder, the five-result key one sorted row, keys with a
+    backslash written escaped; on folders of those results: reference mode rc 0; a commit's taking of the same results
+    against that reference rc 0, no row read as absent; a reference with one of two results failed `REFSTOP`s, its stops
+    file holding the key as `rows.tsv` writes it; the same two outcomes in the other document order compare equal; one
+    result failing, or one of five gone, stops; the 35c rerun of the stopped key's method answers it, rc 0, and its
+    overlaid `rows.tsv` adds no twin key; and step b's part D key of two passed results reads as a pass.
+23. **Answer 105a's per-probe reading** [v13 fix 5]: step-d folders whose B-1 probes are 105a's two, with the answers RB-4's
+    first taking gave, and one probe no list names. Reference mode given the list: rc 0, both `REFDIFF`, the `FLAG`, the
+    head naming the list as not read. At a commit: both at the reference's answers at commit 1 and 2, rc 0 with the
+    `read against the reference (105a)` INFO lines, and without the list 99a's two STOPs (the control); ff2 moved to its
+    manifest answer at 1a, and blockargs to its manifest answer at 2, each a STOP naming the row; blockargs at its
+    manifest answer at 3a a MATCH naming the list's manifest row, at the reference's answer at 3b 99a's STOP, ff2 still
+    read against the reference there; the unnamed probe's DIFF still a STOP; a listed probe unanswered, or absent from the
+    reference folder, a STOP; a commit id outside the order, no `--commit-id`, `--b1probe-rule strict` or a step other
+    than d with the list, refused (2); `b1ref-check` on the fixture list and on the real dated list (rc 0), and eleven
+    malformed lists refused (2). End to end: prestart refusing a commit's launch while the list is missing, unlisted or
+    malformed (91) and passing when it is listed and of its form, a reference launch not held to it; run-step refusing a
+    commit's step d while the list is missing, unlisted, listed but unrecorded by the first launch of a commit (also with
+    a commit launched before it was recorded), or malformed (91), or the commit id is outside the order (2), and going
+    past the list's checks when it is listed and recorded (its `env.txt` line); a reference step d not held to it.
+24. **Answer 105a in the development checks and the REF105A check** [v13 fix 6]: devcheck on dev folders whose B-1 probes
+    are 105a's two and one probe no list names, against a reference step-d fixture with the first taking's answers: both at
+    the reference's answers at commits 1, 1a and 2 CLEAN (the required line counting them as EQUAL), and without the list
+    NOT CLEAN (the control); ff2 moved to its manifest answer, blockargs at its manifest answer at 2, the unnamed probe's
+    DIFF, a listed probe unanswered or absent from the reference, each NOT CLEAN; blockargs at its manifest answer at 3a
+    CLEAN and at the reference's answer at 3b NOT CLEAN with the manifest row named; a commit id outside the order, the
+    options incomplete, `--b1-probes none`, a malformed list, a `--ref` not named `d`, the kept first-taking tree, a
+    symbolic link, and a reference `rows.tsv` off its hashes, each refused (2) with nothing written; devcheck's
+    `read_b1ref_list`, `b1ref_row` and `B1REF_HEADER` check-step's text for text. check-ref facts: the recorded answers
+    equal (rc 0, two `OK ... REF105A` lines); a recorded answer differing, and a reference with no answer, `REF105A-DIFF`
+    and rc 10; no `--b1ref-recorded` and six malformed recorded files refused (2), nothing written; `--ref` or `--verify` the
+    kept trees, or a self-test folder through a symbolic link, `REF-PATH-REFUSED` (2). The real files: config's
+    `B1REF_RECORDED` read by facts with config's `B1REF_PROBES` (rc 0 on the first-taking fixture); its answers equal the
+    corrected dated text's table; the corrected text equal to the superseded one but for its note and item 4's indented
+    rows, which equal `B1REF_LIST`'s rows.
 
 Also added to items 1-14 [NEW v13]: v13c's FAIL form, unset list and unlisted file; `hc` refusing relative and
 non-canonical spellings; a path listed twice; `listed-by`; prestart refusing an unlisted `A3_ALLOW` and a leftover
@@ -1324,6 +1493,10 @@ choice of the session's own scripts that compares nothing new, or makes a check 
 | N-27 | Reading (o)'s warning stop under 92a [RB-1b fixer] | from commit 1, every step label: a warning the reference's same step lacks, keyed without its line and column, a STOP (rc 10) after the step's check, before step c's timing rule (1.2 item 4) | warnings recorded only (contradicts 92a); keying with the line (a moved line would stop); a required CLEAN devcheck as the only enforcement (procedural, not checked by run-step) |
 | N-28 | A B-1 probe DIFF at the reference run [RB-1b fixer; the session's reading of 99a] | recorded (`REFDIFF`, `FLAG`), not a STOP; brought to the owner before RB-5 (2.6 item 3, 3) | a STOP at RB-4 (the probes built to DIFF there, of V046's kind, would stop the reference); reading nothing at the reference (a DIFF first seen at commit 1) |
 | N-29 | 93a's message condition [RB-1b fixer] | `STEPC_ADMIT_MSG` = EE0075's text, read from code at 783e5759 (2.5 item 6) | `glob:*SyntaxError*` (the trx message never holds the word, so 93a's admission would never apply); reading the error's name from the stack (not in the trx's message, and the frames below the throw are not in a CLR stack) |
+| N-31 | A test key holding several trx results (xunit theory cases whose cut display names are equal) [v13 fix 4] | the key passes when every result passed; two takings compare the outcome multiset (a sorted list); keys compared escaped (2.1, 2.5, 3) | exactly `['Passed']` as the only pass (RB-4's 45 false REFSTOPs); the document-order list; one key per result |
+| N-32 | Where the codes aid is built [v13 fix 4] | outside the archived tree, `$BUILD/.aid-<label>/codes-aid`, with no MSBuild, NuGet or SDK parent file from its folder up to `/` (2.4) | inside the tree (`NU1015`, RB-4's ref-b rc 5); building it in the tree with MSBuild's imports switched off by property (the aid's header names a build outside any tree) |
+| N-33 | Answer 105a's per-probe reading [v13 fix 5] | a dated list (`B1REF_LIST`) of probe, commit range and `reference`/`manifest`, read at a commit's step d by commit id in `B1REF_COMMIT_ORDER`; a listed probe in a `reference` range compared with the reference folder's `rows.tsv` answer, a move a STOP; outside it 99a; the reference run as N-28; prestart refusing a commit's launch and run-step a commit's step d while the list is missing, unlisted, not of its form, or (step d) not recorded by the first launch of a commit; only `B1REF_PROBES` (105a's two) may take a `reference` row (2.6 item 3, 4.4) | comparing with the first taking's answers as written in the dated text (the reference is retaken whole, reading (xxii)); a row per commit id (a later id would need a new list); editing the manifest's expected answers (89a: hashed before any run); reading the list at the reference |
+| N-34 | Answer 105a beyond step d [v13 fix 6] | the development checks read `B1REF_LIST` as step d does (devcheck `--b1ref-list ... --commit-id --ref "$REF/d"`, check-step's two functions copied text for text); `check-ref-v13.py facts` compares the retaken `$REF/d`'s two answers with `B1REF_RECORDED` (`REF105A-DIFF`, rc 10: to the session, then the owner, before commit 1); `facts`/`retake` refuse any `--ref`/`--verify` but the real `$S/ref`/`$S/ref-verify` or a self-test folder; the dated text corrected at a new path, the list unmoved (5.1, 3, 2.6 item 3) | devcheck requiring every probe MATCH (a certain DEVSTOP at commit 1, contradicting 105a's "at every commit"); a session reading in place of a script; devcheck importing check-step at run time (a second script outside its V13CHECK); comparing the retaken answers by hand only (README R-31's paper guard); a new companion list with a `recorded` column (check-step's reader and the listed list would change) |
 | N-30 | RB-4's inputs checked before the lock [RB-1b fixer] | prestart refuses a reference launch (label `ref-*`) unless `B1_PROBES`, `B1_SNIPPETS` (and `B1_DEV_SNIPPETS`) and 93a's list are hashed and of their form (4.4) | the after-the-fact checks alone (a set listed too late fails only at step d or commit 1's step c, and can never be mended since RB-4's first HELD line stays) |
 
 Lost and **not** decided here (they would change what a step compares, so they are the owner's): the exact e-step
@@ -1332,7 +1505,7 @@ merged answers (NEXT_Q (reference)), a test failing at the reference (NEXT_Q (re
 probe that cannot be written (NEXT_Q (dynamic functions)), a main that moved (NEXT_Q (main moved)). Answered by the owner
 and set in v13 (section 9): the previous-commit rule (98a), the gate after window 2 (91a), the B-1 probes' reading
 (99a), 89a's snippets (94a), the work branch's base and commit 2's merge (97a), the K14 and dynamic-function probes
-(95a), commit 1's step-c test (93a). Also lost and left out entirely: the
+(95a), commit 1's step-c test (93a), two B-1 probes read against the reference (105a, N-33, N-34). Also lost and left out entirely: the
 2026-12-09/12-10 dated lists and 79a's allow file (89a: not read), window 1's probe sets (89a), 72a's measurement
 procedure (a third step-c taking only by owner answer, 2.5 item 5).
 
@@ -1354,7 +1527,7 @@ record of 10:27:57Z]. RB-1b drafted Q-155-57 (B-1 probes where node v22 departs 
 | Q-155-53 | 96a "As drafted" | no v13 change (the path guard reads each commit's declared list) | 5.6 |
 | Q-155-54 | 97a "Base 783e5759, merge after 2" | `WORK_BASE_RULE=ref-783e5759`, `MERGE_RULE=after-commit-2`, `merge-v13.sh`, the 12-08 rule, `docs_hops` (3a and 3b only, no step input touched; a merge id off its sum 91) | 0.3, 1.2 items 5 and 8, 5.8, N-20, N-23, N-25 |
 | Q-155-55 | 98a "Admitted and predicted" | `PREV_RULE=admitted-and-predicted`, the allow file's form checked | 2.1, 2.2 |
-| Q-155-56 | 99a "Against the manifest" | `B1PROBE_RULE=manifest`, moves recorded as INFO; at the reference a DIFF recorded (`REFDIFF`, `FLAG`), not a STOP (the session's reading) | 2.6 item 3, 3, N-26, N-28 |
+| Q-155-56 | 99a "Against the manifest" | `B1PROBE_RULE=manifest`, moves recorded as INFO; at the reference a DIFF recorded (`REFDIFF`, `FLAG`), not a STOP (the session's reading); for two probes departed from by 105a (Q-155-62, v13 fix 5): `B1REF_LIST`, `B1REF_PROBES`, `B1REF_COMMIT_ORDER` | 2.6 item 3, 3, 4.4, N-26, N-28, N-33 |
 
 Conditional questions (no number until they fire; each then takes NEXT_Q, from Q-155-58; full texts in
 `QUESTIONS.md` section 6): NEXT_Q (e-step populations), NEXT_Q (reference), NEXT_Q (reference step b or c), NEXT_Q
@@ -1377,4 +1550,5 @@ The constants `E_MESSAGE_RULE` and `CODES_ENTRY` of the reviewed draft are gone 
 `WORK_BASE_RULE`, `MERGE_RULE`, `MODEL_RE` (with `MODEL_FAM`), `EMAIL_RE`, `BACKUP_MSG_RE`, `V13_TMP` and
 `CONFINE_ROOTS`, and the variable `B1_SNIPPETS`; by RB-1b (the answers), `MERGE_MAIN`, `MERGE_MAIN_REF`,
 `MERGE_AFTER_ID`, `MERGE_BEFORE_IDS`, `MERGE_PREFIX`, `MERGE_ID_FILE`, `MERGE_DIR`, `DOCS_HOPS_MAX`, `STEPC_ADMIT_LIST`,
-`STEPC_ADMIT_COMMIT` and `STEPC_ADMIT_KEY`, with `lib-v13.sh`'s `freeze_at` and `docs_hops`.
+`STEPC_ADMIT_COMMIT` and `STEPC_ADMIT_KEY`, with `lib-v13.sh`'s `freeze_at` and `docs_hops`; by v13 fix 5 (answer 105a),
+`B1REF_LIST`, `B1REF_PROBES` and `B1REF_COMMIT_ORDER`; by v13 fix 6, `B1REF_RECORDED`.

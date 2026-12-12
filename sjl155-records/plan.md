@@ -17,3 +17,9 @@
 - 2026-12-11T18:43:47Z env-dump leak found by fix-1 verifier; files deleted; fix 2 whwy2ya6y running.
 - 2026-12-11T19:04:47Z fix 2 verified bar one gap; fix 3 w5ogds950 running.
 - 2026-12-11T20:41:54Z fix 3 verified (list 62c97c31). Backup, then RB-4 (smoke-2 + reference runs + verifier retakes).
+- 2026-12-11T21:09:54Z Backup B5 pushed (fb94d356; two env-naming action logs by hash only). RB-4 launched as wu5bjspqt (wf_62180c41-eb1): smoke-2, ref-a..ref-e-class, refv retakes, three lenses, fixer, verifier. NOTHING ELSE RUNS ON THE MACHINE.
+- 2026-12-12T08:55:08Z answers 105a/106a; readings (xix)-(xxii); next v13 fix 5 then RB-4 retake.
+- 2026-12-12T09:04:00Z v13 fix 5 (105a per-probe reading, dated text, retake plan) launched as wmir2qmp9 (wf_cc0835db-97b).
+- 2026-12-12T09:05:52Z Environment 'Standard' gained a setup script (approved by the owner's prompt): installs .NET SDK 10.0.405 into /root/.dotnet on a fresh container; unproven until a fresh container starts.
+- 2026-12-12T09:43:08Z fix 5 done with five should-fix items; fix 6 wvc5b6ps5 running.
+- 2026-12-12T10:04:44Z fix 6 verified (list 8c9058dd). Backup, then RB-4 retake.

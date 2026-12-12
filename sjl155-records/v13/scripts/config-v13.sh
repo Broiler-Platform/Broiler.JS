@@ -128,6 +128,27 @@ PREV_RULE=admitted-and-predicted   # answer 98a (Q-155-55): a move against the p
                             # before its first gated step) names it; anything else a STOP | strict | admitted | reference-only
 B1PROBE_RULE=manifest       # answer 99a (Q-155-56): each B-1 probe read against its hashed expected answer, MATCH or DIFF;
                             # a DIFF stops the step; a move that matches is recorded (INFO), not judged by the list | strict
+# Answer 105a (Q-155-62, "Read against the reference"; v13 fix 5; spec 2.6 item 3, N-33): a dated text written before
+# commit 1 (dated-2026-12-12-b1probes-reference.md beside it) reads ff2-arrow-destructured against the reference's
+# answer at every commit, and blockargs-arrow-non-simple-after against the reference's answer until 3a and against its
+# manifest from 3a; any other move stops; departs from 99a for these two probes only. Its companion list, one row per
+# probe and commit range: header "probe TAB from-commit TAB to-commit TAB read-against" (reference | manifest; to-commit
+# "*" = the last id of B1REF_COMMIT_ORDER). check-step reads it at a commit's step d (a listed probe at a commit in a
+# reference range is compared with the reference's answer at this run's reference folder: equal an INFO, a move a STOP;
+# outside every reference range 99a's manifest rule applies); prestart refuses a commit's launch (commit not REF_BASE)
+# and run-step a commit's step d while it is missing, not at HASHCHECK OK, or not of its form (91).
+B1REF_LIST=$S/b1/notes/dated/b1probe-ref-2026-12-12.tsv
+# v13 fix 6: the answers 105a's dated text records for its two probes at RB-4's first taking (the corrected dated text
+# dated-2026-12-12-b1probes-reference-r2.md, which supersedes dated-2026-12-12-b1probes-reference.md, its item 4's fence
+# mended): header "probe TAB recorded-answer". check-ref-v13.py facts --b1ref-recorded compares the retaken $REF/d's
+# answers with it; a difference is a REF105A-DIFF line and rc 10 (RB-4 stops to the session, then the owner, before
+# commit 1). devcheck-v13.py reads B1REF_LIST as check-step does at step d (--b1ref-list ... --commit-id --ref "$REF/d").
+B1REF_RECORDED=$S/b1/notes/dated/b1probe-ref-recorded-2026-12-12.tsv
+B1REF_PROBES="ff2-arrow-destructured blockargs-arrow-non-simple-after"   # 105a's two probes, the only ones a reference row may name
+# the commit ids in their order, as the list's ranges are read: 87a's order with 92a's 1b and 1c (not made, refused
+# before step d) and B-1c2b's 3c to 3g (b1-replan-draft.md L47, not re-planned); a commit id outside it is refused at
+# step d (2), since the list cannot place it
+B1REF_COMMIT_ORDER="1 1a 1b 1c 2 3a 3b 3c 3d 3e 3f 3g"
 SNIPPETS_RULE=dev-and-d     # answer 94a (Q-155-51): the snippet set (B1_SNIPPETS, hashed before RB-4's first HELD) runs in
                             # the development checks and at every step d, the reference's included, its rows compared like
                             # any row (a snippet a commit is designed to move stops, Q-155-7) | dev-only (not taken)
@@ -198,6 +219,7 @@ if [ "${V13_SELFTEST:-0}" = 1 ]; then
   TRAILERS_FILE=$_st_root/trailers.txt; BUNDLE_PATH=$S/b1/bundle/sjl-15-5.bundle; BACKUP_SRC=$S/sjl155-backup
   BACKUP_REMOTE=$_st_root/backup-remote.git; BACKUP_PLAN=$S/b1/notes/plan.md
   STEPC_ADMIT_LIST=$S/b1/notes/dated/stepc-admit-2026-12-11.tsv; MERGE_DIR=$S/b1/merge
+  B1REF_LIST=$S/b1/notes/dated/b1probe-ref-2026-12-12.tsv; B1REF_RECORDED=$S/b1/notes/dated/b1probe-ref-recorded-2026-12-12.tsv
   V13_TMP=$_st_root/tmp; HOME_FS=$_st_root; SHM_FS=$_st_root/shm; DOTNET_ROOT_DIR=$_st_root/fake; DOTNET_BIN=$_st_root/fake/dotnet
   DF_CMD=${DF_CMD_OVERRIDE:-df}; LOADAVG_FILE=${LOADAVG_FILE_OVERRIDE:-/proc/loadavg}; PROC_ROOT=${PROC_ROOT_OVERRIDE:-/proc}
   # Test-only knobs and pins (fake repository, fake suite tar, short timers), from the self-test's own file.

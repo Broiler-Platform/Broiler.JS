@@ -129,6 +129,107 @@ Pre-fix copies under `../work/pre-fix-env3/`; the edit scripts under `../work/fi
 builder, transcript and README under `../work/fix3-harness/` (its run folder deleted after the run). The self-test is
 taken again for the new list before RB-4 (87a).
 
+**v13 fix 4 (2026-12-12, on two defects RB-4's reference runs showed under the list `62c97c31`).** RB-4 took ref-a to
+ref-e-class-neg, refv-a and refv-c at 783e5759 before a container restart ended refv-d (`../../b1/notes/RB-4-actions.log`,
+`RB-4-interim-report.md`). Two of its results were v13's, not the reference's:
+- **ref-b, rc 5** (`END rc=5: the build failed twice (35c)`): both builds failed on one project,
+  `<tree>/.partc/codes-aid/codes-aid.csproj : error NU1015: ... Microsoft.Net.Compilers.Toolset`. run-step extracted the
+  pinned codes aid into the archived tree, so MSBuild imported the tree's root `Directory.Build.props`, whose
+  `<PackageReference Include="Microsoft.Net.Compilers.Toolset" PrivateAssets="all" />` (783e5759 L169) has its version
+  only in `Directory.Packages.props`; the aid sets `ManagePackageVersionsCentrally=false` (its header: built "outside any
+  repository tree"). Every commit's step b would have failed the same way. Set: `run-step-v13.sh` extracts the aid into
+  `$BUILD/.aid-<label>/codes-aid` (absent beforehand, rc 3 otherwise) and builds it there (`AIDDLL` under
+  `$BUILD/.aid-<label>/.art`); before the build it refuses (rc 2) a `Directory.Build.props`, `Directory.Build.targets`,
+  `Directory.Build.rsp`, `Directory.Packages.props`, `global.json` or `NuGet.config` (any case) in any folder from the
+  aid's up to `/`; `env.txt` names the aid's folder; its warnings enter `build-warnings.txt` as `.aid/...`. classify_c.py
+  and 41c's file stay under `$TREE/.partc` (python and text; no build reads them). The restore of the aid reads its four
+  published packages from nuget.org through the user-level NuGet configuration (nuget.org only) and the proxy: the same
+  allowed restore as the other builds' (7.1); `Broiler.ECMAScript.Frontend` 0.1.0-preview.13 and `Broiler.Unicode.Generation`
+  0.1.0-preview.6 are not in the local package cache (checked by name, 2026-12-12), so ref-b's first build under this
+  list downloads them (both listed on nuget.org, checked the same day).
+- **ref-c, rc 10, 45 `REFSTOP` lines** although every one of the 7621 results passed (trx counters): xunit cuts a theory
+  case's display name and marks it `···`, so 2 to 5 cases share one `testName`, and `check-step-v13.py` read a test as
+  passing only when its outcome list was exactly `['Passed']`; and a taking's own keys were compared raw (`now_e`) while
+  `rows.tsv` and every earlier folder's keys are escaped (608 of 7552 keys hold a backslash), so the c-35c overlay added
+  14 twin keys (7552 -> 7566) and every commit's step c would have stopped on 1216 rows. Set (spec 2.1, 2.4, 2.5 "Rows",
+  3; N-31): `trx_rows` writes each key's outcomes as a sorted list (the multiset); `all_passed` (every outcome `Passed`,
+  the list not empty) is the reference's REFSTOP test and step b's part D test; `outcomes_canon` reads an earlier
+  folder's test list back sorted; `now_e`'s keys are escaped as `rows.tsv` writes them, and `--expect-keys` compares
+  escaped keys. A result that changes, appears or disappears still moves the row; only xunit's document order no longer
+  does. 93a's step-c row (`exact:['Passed']` -> `exact:['Failed']`, one test) and the timing rule's classes are unchanged.
+- `selftest-v13.sh` section 22 (spec 7 item 22) takes both from the real failing inputs, copied verbatim and held to their
+  sums: lines 1 and 168-171 of 783e5759's `Directory.Build.props`, `codes-aid.csproj` at 18345e2b, and 14 results of
+  ref-c's trx files. The fake dotnet's build now emulates MSBuild's import of the first `Directory.Build.props` above a
+  project as far as `NU1015` needs it; the overrides take `PARTC_COMMIT` from `SELFTEST_PARTC_ENV` when set (22's
+  fixture commit with the real `codes-aid.csproj`).
+
+Pre-fix copies under `../work/pre-fix-4/`; the edit scripts and the copied trx table under `../work/fix4-edit/`; the
+confined harness (setup, sections 16's and 18's preludes, 18a, 18b, 20 and 22 only: no `launch-v13.sh` or `run-v13.sh`
+call, as the fix's brief asked) and its demonstration of the pre-fix `check-step-v13.py` on the same fixtures under
+`../work/fix4-harness/`. The self-test is taken again, whole, for the new list before RB-4's retakes (87a); the list
+`62c97c31` is superseded (`../work/list-62c97c31.txt`).
+
+**v13 fix 5 (2026-12-12, the owner's answer 105a to Q-155-62, "Read against the reference").** RB-4's first taking
+recorded 11 B-1 probes that DIFF from their manifest at the reference; commit 1's design moves nine. Of the other two,
+`ff2-arrow-destructured` (reference `undefined`, manifest `5`) is moved by no design (a failed prediction of the commit 1
+and 2 designs, recorded by 105a as a base-engine residual), and `blockargs-arrow-non-simple-after` (reference
+`THROWS TypeError: undefined is not a function`, manifest `"function|fn"`) only by 3a's. 105a reads the first against the
+reference's answer at every commit and the second against it until 3a and against its manifest from 3a; any other move
+stops; 99a stands for every other probe. Set (spec 2.6 item 3, 4.4, N-33):
+- `config-v13.sh`: `B1REF_LIST` (`$S/b1/notes/dated/b1probe-ref-2026-12-12.tsv`, the companion list of the dated text
+  `dated-2026-12-12-b1probes-reference.md` beside it), `B1REF_PROBES` (105a's two probes, the only ones a `reference` row
+  may name) and `B1REF_COMMIT_ORDER` (`1 1a 1b 1c 2 3a 3b 3c 3d 3e 3f 3g`, the order the list's ranges are read in).
+- `check-step-v13.py`: `b1ref-check` (the list's form: the header `probe TAB from-commit TAB to-commit TAB read-against`,
+  four fields, ids in the order, `to-commit` `*` for its last id, `reference` or `manifest`, no overlapping rows of one
+  probe, at least one `reference` row); `check --b1ref-list --b1ref-order --b1ref-probes --commit-id` at a commit's step
+  d (under `--b1probe-rule manifest` only, the commit id in the order): a listed probe inside a `reference` row is
+  compared with the reference folder's `rows.tsv` answer, equal an `INFO ... read against the reference (105a)` line, a
+  move a STOP (stops row side `reference-105a`), no reference answer or no reading a STOP; outside it 99a's manifest rule
+  (a `manifest` row named in the line). In reference mode the list is noted in the head and not read; the reference
+  records `REFDIFF` and `FLAG` as before.
+- `prestart-v13.sh`: a commit's launch (commit not `REF_BASE`) is refused (91) while the list is missing, not at
+  HASHCHECK OK, or not of its form; a reference launch, retake or smoke (`REF_BASE`) notes it is not read.
+- `run-step-v13.sh`: a commit's step d is refused while the commit id is outside the order (2), or the list is missing,
+  not at HASHCHECK OK, not of its form, or not in a cont list recorded by the first launch of a commit other than the
+  reference's (91; 105a's "written before commit 1"); it then passes the list to check-step. `env.txt` names the list.
+- `selftest-v13.sh` section 23 (spec 7 item 23): check-step's branches on fixture folders with the first taking's answers,
+  `b1ref-check` on the fixture and on the real dated list and on eleven malformed lists, and prestart's and run-step's
+  refusals end to end; `selftest-overrides.sh` takes `B1REF_LIST` from `SELFTEST_B1REF_LIST_ENV` when set.
+
+The first taking's trees are kept as records, not baselines, under `$S/ref-list62c97c31-20261212` and
+`$S/ref-verify-list62c97c31-20261212` (session reading (xxii); moved unchanged under a DEPARTURE line, file lists in
+`b1/work-rb4/`); they lie outside `CONFINE_ROOTS` and no script reads them. Pre-fix copies under `../work/pre-fix-5/`; the
+edit scripts, section 23's draft and the list builder under `../work/fix5-edit/`. The list `0e8f4607` is superseded
+(`../work/list-0e8f4607.txt`). Before RB-4's retake the session lists the dated text and `B1REF_LIST` in the cont list.
+
+**v13 fix 6 (2026-12-12, fix 5's review: should-fix 2, 4 and 5).** Set (spec 5.1, 3, 2.6 item 3, N-34):
+- `devcheck-v13.py`: optional, all five together, `--b1ref-list --b1ref-order --b1ref-probes --commit-id --ref` (config
+  `B1REF_LIST`, `B1REF_COMMIT_ORDER`, `B1REF_PROBES`, the candidate's id, `"$REF/d"`). The list is read with check-step's own
+  `read_b1ref_list` and `b1ref_row`, copied as their exact source text by `../work/fix6-edit/mk-devcheck.py` (self-test
+  24i2 compares them): a listed probe at a commit inside a `reference` row is `EQUAL` when its answer (escaped as
+  `rows.tsv` writes it) equals the retaken `$REF/d/rows.tsv` answer (read at its `hashes.txt`), counted toward "b1 probes
+  required" in place of a MATCH, and NOT CLEAN on a move, on no reference answer or on no reading; outside it 99a's MATCH
+  rule (a DIFF line naming a `manifest` row). Refused (2): a commit id outside the order, the options incomplete,
+  `--b1-probes none`, a malformed list (`B1REF-REFUSED`), a `--ref` other than the real `$S/ref/d` or a folder named `d`
+  under `$V13/selftest` (`B1REF-REF-REFUSED`), a reference `rows.tsv` off its hashes. Usage errors and a bad expected row
+  are now rc 2, as the docstring said (they were rc 1, NOT CLEAN's code).
+- `check-ref-v13.py facts`: `--b1ref-recorded <file> --b1ref-probes '<ids>'` are required; the retaken `$REF/d`'s answer of
+  each probe is compared with the file (config `B1REF_RECORDED`, `$S/b1/notes/dated/b1probe-ref-recorded-2026-12-12.tsv`:
+  the header `probe TAB recorded-answer`, the two probes once each): equal `OK ... REF105A`; otherwise `REF105A-DIFF` and
+  rc 10 (RB-4 stops to the session, which brings it to the owner before commit 1); a file not of that form
+  `REF105A-REFUSED`, rc 2. `facts` and `retake` refuse (`REF-PATH-REFUSED`, 2) any `--ref` but the real `$S/ref` and any
+  `--verify` but the real `$S/ref-verify`, unless under `$V13/selftest`.
+- `config-v13.sh`: `B1REF_RECORDED` (rebased in self-test mode).
+- The dated text: a corrected copy `$S/b1/notes/dated/dated-2026-12-12-b1probes-reference-r2.md` (item 4's four rows
+  indented three spaces under their fence, and a one-line note naming the superseded path and why; otherwise
+  byte-identical; built by `../work/fix6-edit/mk-dated-r2.py`); the old text is kept, and `B1REF_LIST` does not move.
+- `selftest-v13.sh` section 24 (spec 7 item 24); section 18's facts fixtures carry the two probes and a recorded file.
+
+Pre-fix copies under `../work/pre-fix-6/`; the edit scripts under `../work/fix6-edit/`. The list `b35620e6` is superseded
+(`../work/list-b35620e6.txt`). Before RB-4's retake the session lists the corrected dated text and `B1REF_RECORDED` in the
+cont list, with the new self-test's transcript; the recorded file's form is checked by self-test 24n (facts reads it
+only once `$REF/d` exists).
+
 Nothing here is hashed into a list. The session does that.
 
 ## Before RB-3 (the session's steps; none is taken by this stage)
@@ -159,7 +260,10 @@ Nothing here is hashed into a list. The session does that.
    Record it in the records and the backup. (Rebuilt by the v13 fixer after RB-3's smoke; the earlier list `f47884eb`
    is superseded and kept as `../work/list-f47884eb.txt`. Rebuilt again by v13 fix 2; `1a4c754b` is superseded and
    kept as `../work/list-1a4c754b.txt`. Rebuilt again by v13 fix 3; `24ef011f` is superseded and kept as
-   `../work/list-24ef011f.txt`.)
+   `../work/list-24ef011f.txt`. Rebuilt again by v13 fix 4; `62c97c31` is superseded and kept as
+   `../work/list-62c97c31.txt`. Rebuilt again by v13 fix 5; `0e8f4607` is superseded and kept as
+   `../work/list-0e8f4607.txt`. Rebuilt again by v13 fix 6; `b35620e6` is superseded and kept as
+   `../work/list-b35620e6.txt`.)
 6. **Self-test.** Run `B1_LIST_SHA256=<that sum> bash selftest-v13.sh`, after the owner's answers and with nothing gated
    on the machine (it refuses otherwise). Its transcript is `$V13/selftest/selftest-v13.out`, with `SELFTEST-LIST`
    lines naming the list it passed for; hash it into the cont list and the backup.
@@ -180,6 +284,16 @@ Nothing here is hashed into a list. The session does that.
 - **Every output argument** (`<out>`, `--dir`, `--out`, `<commit folder>`) under `$S/b1`, `$REF`, `$REF-verify` or
   `$V13/selftest`, with no symbolic link below the root (spec 1.2 item 10); `mk-admit-v13.py` also writes exactly
   `$V13/scripts/admit-v13.tsv`. Anything else is refused (rc 2, a `CONFINE-REFUSED` line) before the first write.
+- **Answer 105a's list** (`B1REF_LIST`, with its dated text): listed in the cont list before RB-4's retake, and in
+  any case before the first launch of a commit (prestart refuses a commit's launch, and run-step a commit's step d,
+  without it); `bash lib-v13.sh v13c <abs>/check-step-v13.py`, then `python3 -I check-step-v13.py b1ref-check --b1ref-list
+  <list> --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES"` before it is listed.
+- **Answer 105a beyond step d (v13 fix 6)**: `B1REF_RECORDED` and the corrected dated text listed in the cont list
+  before RB-4's retake; `check-ref-v13.py facts` given `--ref "$REF" --b1ref-recorded "$B1REF_RECORDED" --b1ref-probes
+  "$B1REF_PROBES"` (and `retake` `--ref "$REF" --verify "$REF-verify"`), after `hc "$B1REF_RECORDED"`; a `REF105A-DIFF`
+  stops RB-4 to the session. At every development check from commit 1, `devcheck-v13.py` given `--b1ref-list
+  "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES" --commit-id <id> --ref "$REF/d"`
+  (without them every B-1 probe must MATCH, and 105a's two are NOT CLEAN).
 - **Step d under `SNIPPETS_RULE=dev-and-d`** (94a) needs `B1_SNIPPETS` (a snippet folder with its `MANIFEST.sha256`,
   listed before RB-4's first HELD), at the reference too.
 - **Allow files (98a)**: `check-step-v13.py allow-check --allow <file>` passing before the file is listed; the file
@@ -203,10 +317,10 @@ Nothing here is hashed into a list. The session does that.
 | `wrap-v13.sh` | The script check (exit 7), disk sampler and watchdog (87/90), and `watchdog.txt` with its flag line. |
 | `prestart-v13.sh` | The checks before every launch (4.4). |
 | `run-step-v13.sh` | One gated step: the common head (1.2), steps a, b, c, d and e, dev, the 35c paths, and step c's timing rule. |
-| `check-step-v13.py` | Row extraction and comparison (2.1-2.7), reference mode (3; at step d the B-1 probes recorded, `REFDIFF`), `stepc-class`, `timing`, `stepc-admit-check` (93a's list), `allow-check` (98a's allow file), `warnings` (92a's warning stop, 1.2 item 4). |
-| `check-ref-v13.py` | RB-4's checks against merged facts (`facts`), and the verifier's retake comparison (`retake`). |
+| `check-step-v13.py` | Row extraction and comparison (2.1-2.7), reference mode (3; at step d the B-1 probes recorded, `REFDIFF`), `stepc-class`, `timing`, `stepc-admit-check` (93a's list), `allow-check` (98a's allow file), `warnings` (92a's warning stop, 1.2 item 4), `b1ref-check` and `--b1ref-list` (105a's list and its per-probe reading at a commit's step d; v13 fix 5). |
+| `check-ref-v13.py` | RB-4's checks against merged facts (`facts`; with answer 105a's REF105A check of the retaken reference's two answers against `B1REF_RECORDED`, v13 fix 6), and the verifier's retake comparison (`retake`); both read only the real `$S/ref`/`$S/ref-verify` or a self-test folder. |
 | `mk-admit-v13.py` | Translates the merged predeclared list and its addenda into `admit-v13.tsv`, the hashed list check-step reads. |
-| `devcheck-v13.py`, `devcmp-v13.py` | Development checks (5.1, 5.2). |
+| `devcheck-v13.py`, `devcmp-v13.py` | Development checks (5.1, 5.2); devcheck reads answer 105a's list as check-step does at step d (`--b1ref-list ... --commit-id --ref "$REF/d"`; v13 fix 6). |
 | `mk-tree-v13.py` | Index-free tree and commit object (5.3). |
 | `commit-candidate-v13.sh` | Fast-forward to the gated object, label map, bundle, backup (5.4). |
 | `merge-v13.sh` | 97a's merge of main after commit 2 (5.8): index-free union tree, docs-only checks, path guard over main's paths, msgcheck, no gated step, fast-forward, bundle, backup after. |
@@ -249,24 +363,25 @@ run folder.
 | 2.1 list stop ≠ run failure | `check-step-v13.py` rc 10 vs rc 20; `run-step-v13.sh` `rerun35c` only on a run failure |
 | 2.2 allow file (its form, 98a), label map, commit id | `check-step-v13.py` `load_allow`, `allow-check`; `prestart-v13.sh` and `run-step-v13.sh` HASHCHECK and `listed_by`; `commit-candidate-v13.sh` writes `label-map.txt` before the fast-forward; `run-step-v13.sh` `step_prev_dir` reads it; `c-35c/rows.tsv` overlaid (`check-step-v13.py --overlay-base`) |
 | 2.3 step a | `run-step-v13.sh` `run_a`; `check-step-v13.py` `extract("a")`; `mk-admit-v13.py` (admissions by key for strict, sloppy, module); `compare_parse_corpus.py acceptance` cross-check written beside it |
-| 2.4 step b (dump, codes aid, classify_c per entry, closure classes + PR-155-15's class, part C's rows) | `run-step-v13.sh` `run_b`, `classify`, `records_root`; `check-step-v13.py` b rows, `--classify-ref/-ref-k/-prev/-prev-k`, `partc_rows_check` over `differences.tsv.gz` with `mk-admit-v13.py`'s `partc-row` lines, the part D "every test passes" STOP, the K6 annotation |
+| 2.4 step b (dump, codes aid built outside the archived tree (v13 fix 4: `AIDROOT`, `AID_PARENT_FILES`), classify_c per entry, closure classes + PR-155-15's class, part C's rows) | `run-step-v13.sh` `run_b`, `classify`, `records_root`; `check-step-v13.py` b rows, `--classify-ref/-ref-k/-prev/-prev-k`, `partc_rows_check` over `differences.tsv.gz` with `mk-admit-v13.py`'s `partc-row` lines, the part D "every test passes" STOP, the K6 annotation |
 | 2.5 item 6, 93a's step-c admission | `config-v13.sh` `STEPC_ADMIT_LIST`, `STEPC_ADMIT_COMMIT`, `STEPC_ADMIT_KEY`, `STEPC_ADMIT_MSG`; `run-step-v13.sh` (the list required at commit 1, HASHCHECK, `listed_by` before RB-4's first HELD, `STEPC_ARGS`); `check-step-v13.py` `read_stepc_list`, `stepc_reading`, `stepc-admit-check`; trx rows keep the failure message beside the outcome |
-| 2.5 step c and the timing rule items 1-5 | `run-step-v13.sh` `run_c`, `rerun_tests` and the "step c's timing rule" block; `lib-v13.sh` `stepc_decide` (with `stop-rerun-incomplete`); `check-step-v13.py` `stepc-class`, `timing`, `--rerun-keys-only --overlay-base --expect-keys`. There is no third taking (item 5). |
+| 2.5 step c's rows (a key's outcomes as a sorted list, a pass when every result passed, keys compared escaped: v13 fix 4, `trx_rows`, `all_passed`, `outcomes_canon`) and the timing rule items 1-5 | `run-step-v13.sh` `run_c`, `rerun_tests` and the "step c's timing rule" block; `lib-v13.sh` `stepc_decide` (with `stop-rerun-incomplete`); `check-step-v13.py` `stepc-class`, `timing`, `--rerun-keys-only --overlay-base --expect-keys`. There is no third taking (item 5). |
+| 2.6 item 3, answer 105a (two probes read against the reference in the dated list's ranges; v13 fix 5) | `config-v13.sh` `B1REF_LIST`, `B1REF_PROBES`, `B1REF_COMMIT_ORDER`; `run-step-v13.sh` the "answer 105a's companion list" block (`B1REF_ARGS`) and `check`; `check-step-v13.py` `read_b1ref_list`, `b1ref_row`, the step-d block of `cmd_check`, `b1ref-check`; `prestart-v13.sh` the B1REF block |
 | 2.6 step d (vectors, bundle probes, B-1 probes under 99a, snippets under 94a), prestart condition (91), dynamic functions (95a) | `run-step-v13.sh` `run_d`, `run_b1_probes`, `b1_probes_check`, `snippets_check`, `run_snippets`, `before_rb4`; `check-step-v13.py --b1probe-rule manifest` (DIFF a STOP, no reading a STOP, a matching move INFO; at the reference `REFDIFF` and `FLAG`, recorded), `--snippets-rule` (`d|snippet` rows); `prestart-v13.sh` (RB-4's inputs at every `ref-*` launch, before the lock) |
 | 2.7 e steps, subsets, status only, runner failure → 35c | `config-v13.sh` `E_SUBSET_*`; `run-step-v13.sh` `run_e`; `check-step-v13.py` `e_rows` (incomplete or `infrastructure` → rc 20; a message move → INFO) |
 | 2.7 population check | `config-v13.sh` `E_POP_*`; `check-ref-v13.py facts --pop` |
 | 3 reference runs, reference mode, labels, a test failing at the reference | `run-step-v13.sh` (A3_PREV unset and commit = REF_BASE → reference mode; REFSTOP → 35c rerun into `<step>-35c`, rc 10); `check-step-v13.py --reference`. RB-4 labels must be `ref-<step>` (the 89a check reads `lock ref-* HELD`). |
-| 3 checks against merged facts | `check-ref-v13.py facts` (the 89 probes are INFO only) |
+| 3 checks against merged facts | `check-ref-v13.py facts` (the 89 probes are INFO only; answer 105a's two probes against `B1REF_RECORDED`, `REF105A-DIFF` rc 10, `read_recorded`; `ref_path_ok`: v13 fix 6) |
 | 3 hashing, `MANIFEST.sha256` | Session (`sha256sum`); checked by `launch-v13.sh --pin-check` |
 | 3 retake (N-13) | `check-ref-v13.py retake` (labels `refv-<step>` into `$REF-verify`) |
 | 4.1 launcher | `launch-v13.sh` |
 | 4.2 lock, gate (STALL, SCAN-ERROR), stop-servers (in the dotnet environment), commands.log, runs.tsv; the machine's only gated lock (91a) | `run-v13.sh`; `lib-v13.sh` `dotnet_env`, `dotnet_tmp`; `procs-v13.py gate`, `measure`; `config-v13.sh` (91a's comment) |
 | 4.3 gated.txt | `run-v13.sh` (written after HELD+PASS, `none` after exit). `running-stages.txt` is read only (`prestart-v13.sh`). |
-| 4.4 prestart, live() (ix), RB-4's inputs (label `ref-*`) | `prestart-v13.sh` (`manifest_ok`, `snippets_named`, `stepc-admit-check`); `lib-v13.sh` `live` → `procs-v13.py live` |
+| 4.4 prestart, live() (ix), RB-4's inputs (label `ref-*`), 105a's list at a commit's launch (v13 fix 5) | `prestart-v13.sh` (`manifest_ok`, `snippets_named`, `stepc-admit-check`, `b1ref-check`); `lib-v13.sh` `live` → `procs-v13.py live` |
 | 4.5 wrap, clobber guard, sampler, watchdog (descendant tree, unreadable figures), watchdog.txt, flag, hashes last | `wrap-v13.sh`; `procs-v13.py tree` |
 | 4.6 projection, CONSUMPTION_MIB, keep rule, recovery order | `prestart-v13.sh`, `run-step-v13.sh` (`disk-plan.txt`); `cleanup-v13.sh --plan` prints the order. The keep rule (8192 + archsize + 300) is the session's decision, using `archsize-v13.sh`'s output. |
 | 4.8 archsize, cleanup (lock, live, literal paths) | `archsize-v13.sh`, `cleanup-v13.sh` |
-| 5.1 development check | `run-step-v13.sh` step `dev` (`run_dev`); `devcheck-v13.py` |
+| 5.1 development check | `run-step-v13.sh` step `dev` (`run_dev`); `devcheck-v13.py` (answer 105a: `read_b1ref_list`, `b1ref_row` as check-step's, `ref_d_ok`, `ref_rows`; v13 fix 6) |
 | 5.2 devcmp with exactly the named substitutions | `devcmp-v13.py` (`SUBSTITUTIONS` constant) |
 | 5.3 mk-tree | `mk-tree-v13.py` |
 | 5.4 commit-candidate (N-15) | `commit-candidate-v13.sh` (refuses a multi-parent object; `freeze_at` with the commit's id) |
@@ -278,9 +393,9 @@ run folder.
 | 6.2 V13CHECK, the hc() fix | `lib-v13.sh` `v13c` (one FAIL form), `v13run`, `hc` (HASHCHECK-REFUSED, rc 2, for a v13-list path by any spelling or a relative path); `config-v13.sh` refuses a copy |
 | 6.3 cont list, HASHCHECK, append-only, listed once, listed before | `lib-v13.sh` `hc`, `cont_record`, `cont_check`, `listed_by` |
 | 6.4 DEPARTURE, refusing backdated lines | `lib-v13.sh` `dep` |
-| 7 self-test items 1-21 | `selftest-v13.sh` sections "== 1." to "== 21." (item 6 also has `6l`/`6m` for `mk-admit`, `6s` for step d's snippet rows, `6f2` for 98a's allow file, `6l3`/`6l4` for 99a, `6t` for 93a, `6u` for the B-1 probes at the reference, `6v` for 92a's warning stop; 2h-2k stop-servers' dotnet environment, `dotnet_env`'s refusals and its allowlist (2k: the planted `FAKE_TEST_TOKEN`, a control call); 2l `clean_env` by hand, its refusals and a control call; 16 and 18 run run-step to its end with a fake dotnet (16a2-16a3 its build, stop-servers and the sdk line in one environment; 16a4 the allowlist at the build and the tests; 18n at step e's runner; 18o the candidate tree's `compare_parse_corpus.py` and the pinned `classify_c.py` without the planted name, with control calls), 16p-16r 93a's list, 16s prestart's RB-4 inputs, 16t/16u a set listed too late, 16v the warning stop end to end, 16x a commit id not made; 17 the confinement; 19 the merge, the 12-08 rule and docs-only commits; 20 no planted value in any recorded call or any file of the run folder; 21 no python3 call of the stage scripts outside the cleared environment but `procs-v13.py measure`, with a control copy); an EXIT/INT/TERM trap removes section 14's trailer copies and section 17's probe path on any exit |
+| 7 self-test items 1-24 | `selftest-v13.sh` sections "== 1." to "== 24." (24: devcheck's reading of 105a's list, check-ref's REF105A check and path refusals, the real recorded file and corrected dated text, v13 fix 6; 23: answer 105a's per-probe reading, its list's form, prestart's and run-step's refusals, v13 fix 5; 22: RB-4's ref-b and ref-c defects from their real inputs, v13 fix 4; item 6 also has `6l`/`6m` for `mk-admit`, `6s` for step d's snippet rows, `6f2` for 98a's allow file, `6l3`/`6l4` for 99a, `6t` for 93a, `6u` for the B-1 probes at the reference, `6v` for 92a's warning stop; 2h-2k stop-servers' dotnet environment, `dotnet_env`'s refusals and its allowlist (2k: the planted `FAKE_TEST_TOKEN`, a control call); 2l `clean_env` by hand, its refusals and a control call; 16 and 18 run run-step to its end with a fake dotnet (16a2-16a3 its build, stop-servers and the sdk line in one environment; 16a4 the allowlist at the build and the tests; 18n at step e's runner; 18o the candidate tree's `compare_parse_corpus.py` and the pinned `classify_c.py` without the planted name, with control calls), 16p-16r 93a's list, 16s prestart's RB-4 inputs, 16t/16u a set listed too late, 16v the warning stop end to end, 16x a commit id not made; 17 the confinement; 19 the merge, the 12-08 rule and docs-only commits; 20 no planted value in any recorded call or any file of the run folder; 21 no python3 call of the stage scripts outside the cleared environment but `procs-v13.py measure`, with a control copy); an EXIT/INT/TERM trap removes section 14's trailer copies and section 17's probe path on any exit |
 | 7.1 dotnet smoke | not a script of this folder: launched by hand through `run-v13.sh` and `wrap-v13.sh` at RB-3; a retaken smoke runs its dotnet commands through `bash lib-v13.sh dotnet-env <label> ...` |
-| 8 N-1 … N-21 | N-2 `config-v13.sh` / `run-v13.sh`; N-3 4.7 codes; N-4 `run_b`; N-6 `CONSUMPTION_MIB`; N-7 label `d`; N-8 e runner failure vs list STOP, warnings a stop from commit 1 (92a, N-27); N-9 terser; N-11/N-12 step c block; N-13 `check-ref-v13.py retake`; N-14 no 73b code; N-15 `commit-candidate-v13.sh`; N-16 `run_b` `classify` per entry; N-17 `cleanup-v13.sh --plan`; N-18 `BUILD-35C`; N-19 `commit-id.txt`; N-20 `WORK_BASE_RULE`/`MERGE_RULE`, `merge-v13.sh`; N-21 e messages INFO; N-22 `confine`; N-23 `docs_hops`; N-24 the step-c list's form; N-25 `freeze_at`'s id rule; N-26 a B-1 probe with no reading; N-27 `check-step-v13.py warnings`; N-28 `REFDIFF` at the reference; N-29 `STEPC_ADMIT_MSG`; N-30 `prestart-v13.sh`'s `ref-*` block |
+| 8 N-1 … N-21 | N-2 `config-v13.sh` / `run-v13.sh`; N-3 4.7 codes; N-4 `run_b`; N-6 `CONSUMPTION_MIB`; N-7 label `d`; N-8 e runner failure vs list STOP, warnings a stop from commit 1 (92a, N-27); N-9 terser; N-11/N-12 step c block; N-13 `check-ref-v13.py retake`; N-14 no 73b code; N-15 `commit-candidate-v13.sh`; N-16 `run_b` `classify` per entry; N-17 `cleanup-v13.sh --plan`; N-18 `BUILD-35C`; N-19 `commit-id.txt`; N-20 `WORK_BASE_RULE`/`MERGE_RULE`, `merge-v13.sh`; N-21 e messages INFO; N-22 `confine`; N-23 `docs_hops`; N-24 the step-c list's form; N-25 `freeze_at`'s id rule; N-26 a B-1 probe with no reading; N-27 `check-step-v13.py warnings`; N-28 `REFDIFF` at the reference; N-29 `STEPC_ADMIT_MSG`; N-30 `prestart-v13.sh`'s `ref-*` block; N-31 `check-step-v13.py` `trx_rows`/`all_passed`; N-32 `run-step-v13.sh` `AIDROOT`; N-33 `B1REF_LIST`, `check-step-v13.py` `--b1ref-list`/`b1ref-check`, prestart's and run-step's B1REF blocks; N-34 `devcheck-v13.py --b1ref-list`, `check-ref-v13.py facts --b1ref-recorded`, `B1REF_RECORDED` |
 
 ## Choices these scripts make that the spec does not state (for review)
 
@@ -375,3 +490,20 @@ owner question if a reviewer finds that one changes what a step compares.
   run shows another message shape, commit 1's step c stops, which is the safe side; the pattern is not widened at the run.
 - **R-30 (RB-1b's fixer).** Prestart's RB-4 block keys on the label `ref-*`, the same prefix `rb4_first_held()` reads;
   a reference launch under another label would neither be checked there nor count as RB-4's first HELD.
+- **R-31 (v13 fix 5).** "A commit's launch" is a launch whose commit is not `REF_BASE` (a development check of a
+  candidate included, which is stricter than 105a's "before commit 1"); "written before commit 1" is proved at step d as
+  "in a cont list recorded by the first `start` line in `launch-events.log` whose commit is not `REF_BASE`". The probes
+  are read against the reference folder each step is compared on (the retaken `$REF/d`), not against the first taking's
+  answers that the dated text records; a retaken reference answering either probe otherwise is the session's to bring to
+  the owner before commit 1 (the scripts would compare with the new answer; since v13 fix 6 `check-ref-v13.py facts`
+  writes `REF105A-DIFF` and rc 10 for it, R-32). A commit id outside `B1REF_COMMIT_ORDER`
+  (a commit after 3g, or an id not planned) stops step d (2) until the order is extended in a new list.
+- **R-32 (v13 fix 6).** devcheck's 105a reading compares the dev answer, escaped but not path-normalised, with the
+  reference's normalised `rows.tsv` answer: an answer holding a build or tree path would read as a move (NOT CLEAN, the
+  safe side); 105a's two answers hold none. devcheck copies check-step's two list functions rather than importing
+  check-step (whose V13CHECK a by-hand devcheck call would not cover); self-test 24i2 holds them equal. The REF105A check
+  sits in `check-ref-v13.py facts`, which RB-4 runs after the last `ref-*` step and before any `refv-*`: a difference
+  stops RB-4 there, before the retake set, and every commit (prestart, run-step) still reads the retaken `$REF/d`. The
+  recorded file is a separate small file at a new path rather than a `recorded` column in `B1REF_LIST`, so the listed
+  list (adc48e87), check-step's reader and fix 5's self-test stand unchanged. `--ref`/`--verify` are held to the real
+  `$S/ref`/`$S/ref-verify` (or the self-test's root), so the first taking's kept trees cannot be passed by mistake.
