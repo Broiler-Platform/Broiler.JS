@@ -119,3 +119,20 @@ b0c74580d3989fc9f91eda4b9f92741ff2739fa5076822c37a894dc46166c47a  /tmp/claude-0/
 4ec37f472cc5fca019dfa550fb95101fa080e0b7e5b241b925ed371408ac0987  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/dated-2026-12-12-b1probes-reference-r2.md
 7bd1ef16875c30675de7d69079014c159badb799765702eb57529825e7dba272  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-recorded-2026-12-12.tsv
 aedf3e352880316aafc6656bfc6d7057c79ca3dada765dec91b014afa36fb582  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-4-retake-plan.md
+# batch 2026-12-12T10:51:33Z RB-4 retake under B1_LIST_SHA256 8c9058dd: smoke-3's command line (retake plan section 3 item 5: smoke-2's command with the label smoke-3 and the output $S/b1/smoke-3; its dotnet environment lib-v13.sh dotnet-env smoke-3 included), listed before it runs; and a read-only recording script for each finished retake step (record-step-rb4.sh with every log line taken at or after the step's start time; writes nothing)
+86318a5c6098259a27e0061c664aac11a66a73084daa6d34547f7c09e4ad4a63  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/smoke-3-command.txt
+a2fc0b44cbbbb80e24c16a48c98dc4f3c1d6a494de1e5ab5b0f09bedb2858e66  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/work-rb4/record-step-rb4r.sh
+# batch 2026-12-12T16:06:47Z RB-4 reference hashing (spec 3, retake plan row 16): the seven reference step folders' hashes.txt at 783e5759 under B1_LIST_SHA256 8c9058dd (a, b from RB-4r; c the third taking after 107a; d and the e steps; refv-* compared in b1/notes/RB-4-retake-refv-compare.txt) and $REF/MANIFEST.sha256 over their hashes.txt and check-step.txt; the 107a record folders c.taking2-20261212T114220Z and c-35c.taking2-20261212T114220Z are not listed (DEPARTURE 2026-12-12T16:06:30Z)
+109b6c377daac3451697eb524a317ca7b3f54d9f76a994ff3f46c54a63495d08  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/a/hashes.txt
+a6a797e8cf9cfe546bacf5d771f5c07b33943d6244e033faac8d988bd283fa8f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/b/hashes.txt
+9c22e99c05ee90ad07406a0b33ffcde7a23c5c6bf4e05e02dfe09e116fa9dabc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c/hashes.txt
+e06704cd56ae20fc2ff289d66d42ea545387fb047e90671f407b5bd2ef6e679e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/hashes.txt
+6654de2c1290fe9d2e76c4e24706fae06420b3a0fd8271475f7342199b6c866d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-eval-neg/hashes.txt
+669e9a6b5fc22f5ef71ac404d409b56f97d675b43a70fa685e3523576a800f1c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-annexb-neg/hashes.txt
+f327935c4684bb1b03811780a2625d6be4ad27ea343694551dbe13d4b7c1ba24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-class-neg/hashes.txt
+9315893088c43907d659a70aff5f34f8db1c64279ea1a538ce4c439dd8f523d2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/MANIFEST.sha256
+# batch 2026-12-12T17:02:51Z RB-4 close, session ruling (xxv) D1 (DEPARTURE 2026-12-12T17:02:33Z): the 107a record folders of the second taking of step c and its 35c rerun, moved out of $REF to $S/ref-c-takings-107a/ (names kept): their file lists (sha256 of every file, relative to each folder, hashes.txt 846585af and 09e7820a included) and their two KEPT-NOTE.txt; records, read by no script; MANIFEST 93158930 unchanged ((xxvi))
+62b7d7da308250cb2ade4789eeb32e9f7e12b9d1437770ffb0021abb93bfe210  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/work-rb4/ref-c-takings-107a-c.taking2-20261212T114220Z-files.sha256
+0bc8a18e16571bef197947da2dfd375090b0e09aa905cc5db9d11153d3c10d81  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/work-rb4/ref-c-takings-107a-c-35c.taking2-20261212T114220Z-files.sha256
+d81692c2e98fc8ce814859fcbc247baff016f8b9ad1104ecf208e0bb1b599e1a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref-c-takings-107a/c.taking2-20261212T114220Z/KEPT-NOTE.txt
+e0bf8f24aa8bd141d69d98b5d5d878f379644cb3329d7693800525cb30f7f0be  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref-c-takings-107a/c-35c.taking2-20261212T114220Z/KEPT-NOTE.txt

@@ -23,3 +23,8 @@
 - 2026-12-12T09:05:52Z Environment 'Standard' gained a setup script (approved by the owner's prompt): installs .NET SDK 10.0.405 into /root/.dotnet on a fresh container; unproven until a fresh container starts.
 - 2026-12-12T09:43:08Z fix 5 done with five should-fix items; fix 6 wvc5b6ps5 running.
 - 2026-12-12T10:04:44Z fix 6 verified (list 8c9058dd). Backup, then RB-4 retake.
+- 2026-12-12T10:49:50Z Backup B6 pushed (630156b5). RB-4 retake launched as wv00o7ckf (wf_c4dff4c6-d75) under list 8c9058dd. NOTHING ELSE RUNS ON THE MACHINE.
+- 2026-12-12T11:24:13Z Q-155-64 answered 107a (retake ref-c once). RB-4 continuation next.
+- 2026-12-12T11:39:29Z RB-4 continuation (107a: ref-c retaken once, then the rest) launched as w7yqqwzvs (wf_862ca984-029). NOTHING ELSE RUNS ON THE MACHINE.
+- 2026-12-12T17:00:13Z RB-4 continuation done (reference complete; retake comparison diff only from record placement). Close w94z22zug running.
+- 2026-12-12T17:05:07Z RB-4 CLOSED (RETAKE EQUAL). Next: backup, the 9 reference probe DIFFs to the owner (N-28), then RB-5a.

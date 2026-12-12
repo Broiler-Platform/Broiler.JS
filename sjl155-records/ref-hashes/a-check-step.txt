@@ -1,0 +1,6 @@
+# check-step-v13 step=a dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/a
+# ref=- prev=- prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
+# allow=- -
+REFERENCE a rows=213926
+SUMMARY a stop=0 note=0 rows=213926 rc=0
