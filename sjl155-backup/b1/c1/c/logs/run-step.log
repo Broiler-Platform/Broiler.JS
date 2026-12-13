@@ -1,0 +1,12 @@
+2026-12-13T15:55:01Z start c1-c c b5e6096cef83e0429d0048ac8281abc8a9d6b62d
+2026-12-13T15:55:06Z archsize 1391 14333 1458001920; free 50521; projected low 47230
+2026-12-13T15:55:12Z build
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+2026-12-13T15:57:08Z run c
+SUMMARY c stop=1 note=1 rows=7552 rc=10
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
+2026-12-13T15:59:19Z step c: timing-only
+2026-12-13T15:59:19Z rerun on the same binaries into /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/c-35c (FullyQualifiedName=Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount)
+SUMMARY c-35c stop=0 note=0 rows=7552 rc=0
+2026-12-13T15:59:37Z STEPC fail-then-pass first=8.1 (4039/499) rerun=passed (00:00:15.2120000): the stage continues (90a)
+2026-12-13T15:59:38Z END rc=0

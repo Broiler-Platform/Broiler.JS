@@ -1,0 +1,48 @@
+# step b reading against design-1-1c 8.1 b; by grep/sed/awk over b1/c1/b (hashes.txt -c OK), 2026-12-13T15:54:41Z
+check-step.txt sha256 ea65e0451950dd6feae9dbf6a1972b4b1f54ebc3a44bd879b0df6e0248c748f8; SUMMARY b stop=0 note=698 rows=107196 rc=0
+# part C rows (--classify-ref, entries P/dump): 699 classified moves held to the list's rows
+# part C rows (--classify-ref-k, entries K): 673 classified moves held to the list's rows
+## dump NOTE directions
+    698 accepted->refused
+## NOTE kinds
+    698 b|dump
+## pass column of entries accepted here
+  97516 prepared
+## closure-suite test rows (b|test) outcomes
+      1 ['Passed', 'Passed', 'Passed', 'Passed']
+      1 ['Passed', 'Passed', 'Passed']
+      2 ['Passed', 'Passed']
+    229 ['Passed']
+## tests.rc
+Broiler.JavaScript.Compiler.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0
+Broiler.JavaScript.Modules.Tests rc=0
+Broiler.JavaScript.Portable.Tests rc=0
+## classify_c (ref base, P/dump entries)
+# classify_c.py (DRAFT, sjl-15-001 part C): differences by entry, kind and class
+661	K	message	M
+10	K	outcome	C1
+2	K	outcome	T
+1	P	message	M
+13	P	outcome	C1
+683	P	outcome	E
+2	P	outcome	T
+0	unclassified differences (unclassified.tsv)
+0	input variants with an unclassified difference
+cross-check: 0 input variants accepted at both whose parser-sha256 or pass column differs or carries dump-failed; 0 dump rows here; the same set: True
+0	crash-message rows (P or K), which compare_parse_corpus.py acceptance does not compare (:276-282); all unclassified
+## classify_c (ref base, K entries)
+# classify_c.py (DRAFT, sjl-15-001 part C): differences by entry, kind and class
+661	K	message	M
+10	K	outcome	C1
+2	K	outcome	T
+1	P	message	M
+13	P	outcome	C1
+683	P	outcome	E
+2	P	outcome	T
+0	unclassified differences (unclassified.tsv)
+0	input variants with an unclassified difference
+cross-check: 0 input variants accepted at both whose parser-sha256 or pass column differs or carries dump-failed; 0 dump rows here; the same set: True
+0	crash-message rows (P or K), which compare_parse_corpus.py acceptance does not compare (:276-282); all unclassified
+## codes aid
+codes-aid: 9718 of 9718 input variant(s); K and P lines differ for 276; tables 17.0.0

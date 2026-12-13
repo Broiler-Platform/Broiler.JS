@@ -140,3 +140,11 @@ e0bf8f24aa8bd141d69d98b5d5d878f379644cb3329d7693800525cb30f7f0be  /tmp/claude-0/
 b44ea8882296b36776fd178e722f50311f6aca4160ad9090b15a0c339388499c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/compile-1-command.txt
 # batch 2026-12-12T17:51:14Z RB-5a commit 1: the development checks' expected rows (design-1-1c 8.1 d: s155/b1probes/snippets-1-2/expected.tsv, RB-1b, at its b1probes MANIFEST.sha256 sum 24a74b51)
 24a74b51a49ca30a75f13480de2a600445602d845334466e51dbbd609a463c46  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1probes/snippets-1-2/expected.tsv
+# batch 2026-12-12T18:55:42Z RB-5a commit 1 resumed (RB-5a-1r): answer 109a's dated amendment to design-1-1c (3.1, 3.2, 3.3, 8.1 d), answer 110a's dated text (four snippet rows DIAG) and its corrected expected file at a new path (the original expected.tsv 24a74b51 unedited), before c1-dev4
+8d08d4e4924eb490e2acfc9c88dc9a429dcb510e78767c91618641347749424c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/design-1-1c-amendment-2026-12-12-109a.md
+f433c972dd918eb096d732eecbfeb54e5e824329e531b710855c9077017ed23b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/dated-2026-12-12-snippets-diag-110a.md
+129226428ffaaf2b4e064ca154ca8838d1d4b3a2a21a92a214c3800bbeff0807  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/expected-snippets-1-2-110a-2026-12-12.tsv
+# batch 2026-12-13T15:40:01Z RB-5a commit 1 resumed (RB-5a-1r, continued): commit 1's commit-id.txt (spec 1.2 item 7; no allow file, design 8.4) and the first path guard and greps outputs, before commit 1's first gated step
+bdf71c8a9cddbbbad7c51617e7e7a7d7ac9a19c47f9a4bbaa2b32f02d0bbcbe5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/commit-id.txt
+cd41628a42b399b121ee759225e41dc4352708447adf225e0acea29e5b4f2368  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/pathguard-1.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/greps-1.txt

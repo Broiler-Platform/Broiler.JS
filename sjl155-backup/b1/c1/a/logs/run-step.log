@@ -1,0 +1,7 @@
+2026-12-13T15:40:46Z start c1-a a b5e6096cef83e0429d0048ac8281abc8a9d6b62d
+2026-12-13T15:40:52Z archsize 1391 14333 1458001920; free 50555; projected low 47264
+2026-12-13T15:41:03Z build
+2026-12-13T15:42:41Z run a
+SUMMARY a stop=0 note=1372 rows=213926 rc=0
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
+2026-12-13T15:46:52Z END rc=0

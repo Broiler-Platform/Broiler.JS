@@ -1,0 +1,132 @@
+# step d reading against design-1-1c 8.1 d (as amended by 109a) and 110a; b1/c1/d (hashes.txt -c OK), 2026-12-13T16:58:21Z
+check-step.txt sha256 3b0d8b71f0ea8552f02493f3f273e5a9cb8dfd067bf57fe2106a00f46c2d473d; check-step.rc 10; SUMMARY d stop=32 note=113 rows=111716 rc=10
+## STOP lines (32)
+STOP d d|vec|semantics/arguments/ee0130/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/arguments/ee0138/0002 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/arguments/ee0138/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/arguments/ee0138/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/expressions/ee0054/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/expressions/ee0054/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/scopes/ea0007/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0015/0004 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0074/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0075/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0076/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0077/0004 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0093/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0102/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0103/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0104/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0105/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0106/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0117/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0118/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0119/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0120/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0121/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0124/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0126/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0131/0003 ref=classified-divergence|abort: no completion within 5 s now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0139/0003 ref=classified-divergence|error: TypeError now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0142/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0150/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0151/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0152/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+STOP d d|vec|semantics/super/ee0153/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+## the 32 stopped vectors against admit-v13.tsv's d|vec rows from part-e.tsv (34): comm -3 (stopped vs listed)
+	d|vec|semantics/scopes/ff4/0002
+	d|vec|semantics/scopes/ff5/0004
+## admit-v13.tsv d|vec rows (all 37)
+d|vec|semantics/arguments/ee0130/0005	glob:classified-divergence|*	glob:match|*	part-e.tsv:5 (predeclared.md 5)
+d|vec|semantics/arguments/ee0138/0002	glob:classified-divergence|*	glob:match|*	part-e.tsv:6 (predeclared.md 5)
+d|vec|semantics/arguments/ee0138/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:7 (predeclared.md 5)
+d|vec|semantics/arguments/ee0138/0004	glob:classified-divergence|*	glob:match|*	part-e.tsv:8 (predeclared.md 5)
+d|vec|semantics/expressions/ee0054/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:9 (predeclared.md 5)
+d|vec|semantics/expressions/ee0054/0005	glob:classified-divergence|*	glob:match|*	part-e.tsv:10 (predeclared.md 5)
+d|vec|semantics/scopes/ea0007/0005	glob:classified-divergence|*	glob:match|*	part-e.tsv:11 (predeclared.md 5)
+d|vec|semantics/scopes/ff4/0002	glob:classified-divergence|*	glob:match|*	part-e.tsv:12 (predeclared.md 5)
+d|vec|semantics/scopes/ff5/0004	glob:classified-divergence|*	glob:match|*	part-e.tsv:13 (predeclared.md 5)
+d|vec|semantics/super/ee0015/0004	glob:classified-divergence|*	glob:match|*	part-e.tsv:14 (predeclared.md 5)
+d|vec|semantics/super/ee0074/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:15 (predeclared.md 5)
+d|vec|semantics/super/ee0075/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:16 (predeclared.md 5)
+d|vec|semantics/super/ee0076/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:17 (predeclared.md 5)
+d|vec|semantics/super/ee0077/0004	glob:classified-divergence|*	glob:match|*	part-e.tsv:18 (predeclared.md 5)
+d|vec|semantics/super/ee0093/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:19 (predeclared.md 5)
+d|vec|semantics/super/ee0102/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:20 (predeclared.md 5)
+d|vec|semantics/super/ee0103/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:21 (predeclared.md 5)
+d|vec|semantics/super/ee0104/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:22 (predeclared.md 5)
+d|vec|semantics/super/ee0105/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:23 (predeclared.md 5)
+d|vec|semantics/super/ee0106/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:24 (predeclared.md 5)
+d|vec|semantics/super/ee0117/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:25 (predeclared.md 5)
+d|vec|semantics/super/ee0118/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:26 (predeclared.md 5)
+d|vec|semantics/super/ee0119/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:27 (predeclared.md 5)
+d|vec|semantics/super/ee0120/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:28 (predeclared.md 5)
+d|vec|semantics/super/ee0121/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:29 (predeclared.md 5)
+d|vec|semantics/super/ee0124/0004	glob:classified-divergence|*	glob:match|*	part-e.tsv:30 (predeclared.md 5)
+d|vec|semantics/super/ee0126/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:31 (predeclared.md 5)
+d|vec|semantics/super/ee0131/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:32 (predeclared.md 5)
+d|vec|semantics/super/ee0139/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:33 (predeclared.md 5)
+d|vec|semantics/super/ee0142/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:34 (predeclared.md 5)
+d|vec|semantics/super/ee0150/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:35 (predeclared.md 5)
+d|vec|semantics/super/ee0151/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:36 (predeclared.md 5)
+d|vec|semantics/super/ee0152/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:37 (predeclared.md 5)
+d|vec|semantics/super/ee0153/0003	glob:classified-divergence|*	glob:match|*	part-e.tsv:38 (predeclared.md 5)
+d|vec|syntax/functions-and-classes/ee0097/0001	glob:classified-divergence|*	glob:match|*	predeclared-addendum-2026-12-06.tsv:13 (53a)
+d|vec|syntax/functions-and-classes/ee0111/0001	glob:classified-divergence|*	glob:match|*	predeclared-addendum-2026-12-06.tsv:14 (53a)
+d|vec|syntax/functions-and-classes/ee0147/0001	glob:classified-divergence|*	glob:match|*	predeclared-addendum-2026-12-06.tsv:15 (53a)
+## vector verdict tallies (first field of the answer), here and at $REF/d
+here:
+     47 classified-divergence
+ 111048 match
+    282 match (divergence no longer holds)
+ref:
+     79 classified-divergence
+ 111048 match
+    250 match (divergence no longer holds)
+## unmoved by design (FF4 0002, FF5 0004, D42 ee0097/0111/0147): here, then ref
+d|vec|semantics/scopes/ff4/0002	classified-divergence|value: str:"2,2"	
+d|vec|semantics/scopes/ff5/0004	classified-divergence|value: f64:0x4000000000000000	
+d|vec|syntax/functions-and-classes/ee0097/0001	classified-divergence|error: SyntaxError	
+d|vec|syntax/functions-and-classes/ee0111/0001	classified-divergence|error: SyntaxError	
+d|vec|syntax/functions-and-classes/ee0147/0001	classified-divergence|error: SyntaxError	
+d|vec|semantics/scopes/ff4/0002	classified-divergence|value: str:"2,2"	
+d|vec|semantics/scopes/ff5/0004	classified-divergence|value: f64:0x4000000000000000	
+d|vec|syntax/functions-and-classes/ee0097/0001	classified-divergence|error: SyntaxError	
+d|vec|syntax/functions-and-classes/ee0111/0001	classified-divergence|error: SyntaxError	
+d|vec|syntax/functions-and-classes/ee0147/0001	classified-divergence|error: SyntaxError	
+## engine-vectors.tsv line of ee0130/0005, here then ref
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/d/engine-vectors.tsv:semantics/arguments/ee0130/0005	divergence	error: SyntaxError	error: SyntaxError	match (divergence no longer holds)
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/engine-vectors.tsv:semantics/arguments/ee0130/0005	divergence	error: SyntaxError	value: undefined	classified-divergence
+## bundle probe NOTE lines by admitting file
+     29 probe-msgs.tsv
+     84 probes.tsv
+## V probes here, then ref
+d|probe|V010-FF4	"2,2"	
+d|probe|V015-FF5	2	
+d|probe|V039-NE1	""	
+d|probe|V041-NE1	""	
+d|probe|V042-NE1	""	
+d|probe|V046-EA0006	THROWS SyntaxError: Identifier 'x' has already been declared	
+d|probe|V010-FF4	"2,2"	
+d|probe|V015-FF5	2	
+d|probe|V039-NE1	""	
+d|probe|V041-NE1	""	
+d|probe|V042-NE1	""	
+d|probe|V046-EA0006	undefined	
+## B-1 probe INFO lines
+     84 MATCH
+      2 read
+      9 ref
+INFO d d|b1probe|ff2-arrow-destructured read against the reference (105a) ref=undefined now=undefined manifest 5 reads DIFF (b1probe-ref-2026-12-12.tsv:10; commit 1)
+INFO d d|b1probe|blockargs-arrow-non-simple-after read against the reference (105a) ref=THROWS TypeError: undefined is not a function now=THROWS TypeError: undefined is not a function manifest "function|fn" reads DIFF (b1probe-ref-2026-12-12.tsv:11; commit 1)
+INFO d d|b1probe|de3-function-indirect-inner-conflict ref="ok" now="SyntaxError" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|de3-indirect-nested-direct ref="none" now="SyntaxError" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|ff6-field-arrow-newtarget ref="SyntaxError" now="ok" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|ff6-field-direct-newtarget ref="SyntaxError" now="ok" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|ff6-function-direct-newtarget ref="SyntaxError" now="ok" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|ff6-key-static-field-in-function-newtarget ref="SyntaxError" now="ok" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|ff6-static-block-newtarget ref="SyntaxError" now="ok" (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|msg-ea0007-function-block ref=THROWS SyntaxError: Invalid declaration in direct eval code now=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+INFO d d|b1probe|msg-ea0007-indirect-let ref=undefined now=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe move, manifest reading MATCH: recorded, not judged by the list; answer 99a, carry-forward 25)
+## snippets: rows differing from $REF/d: 0 of 82; snippet files differing (cmp): 0 of 82
+## 110a's four DIAG rows' snippet files cmp-equal to $REF/d: s12-function-kinds equal, s12-blockargs equal, s12-eval-scopes equal
