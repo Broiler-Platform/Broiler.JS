@@ -148,3 +148,40 @@ f433c972dd918eb096d732eecbfeb54e5e824329e531b710855c9077017ed23b  /tmp/claude-0/
 bdf71c8a9cddbbbad7c51617e7e7a7d7ac9a19c47f9a4bbaa2b32f02d0bbcbe5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/commit-id.txt
 cd41628a42b399b121ee759225e41dc4352708447adf225e0acea29e5b4f2368  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/pathguard-1.txt
 d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/greps-1.txt
+# batch 2026-12-13T18:41:54Z v13 fix 7 close (answers 111a, 112a; ruling (xxxvii)): B1_LIST_SHA256 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686 (26 entries; supersedes 8c9058dd and the fixer's e93d85b0, kept in v13/work/); README step 6 self-test 713 passed, 0 failed, rc 0, SELFTEST-LIST start and end 424423fb OK (section 25: 24 PASS); 112a's dated text amending design-1-1c 8.1 a, listed before any retake of step a as 112a requires (written 2026-12-13T18:08:06Z by its mtime, its WROTE line 18:08:24Z; its own 'about 18:10Z' is not edited, review 2 nit 6); the fix-7 report with section 10 'Review and close'; the two review lenses' notes and review 1's seven working files; the file lists of the fixer's dry readings (v13/work/fix7-dry) and the close's redo (v13/work/fix7-dry-r2); the allow-row check for RB-5 (review 1 finding 1)
+0cd2f6f8c64c23e1f9a9d9cc790203629a3ee35d8b6e544cc4cf75a6676c66f2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/design-1-1c-amendment-2026-12-13-112a.md
+4cd638483658f4a2505d845bf4660c3725698698ecee20223fa8c5681f6bb755  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/selftest-v13-424423fb-close.out
+c4d0a80c1336b374c60f0d27347c37cfd1b09fa50fa8b09e1be03932572c6e81  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13-fix7-report.md
+04098258977ded6731b81d2e9f161bf72e43875da6f6ec43040db2c77afb7ac5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix7-reviews.md
+a9d743299be057df7324d6cf0a5d3061fca115e69ab12d163646377ffdf92f17  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-close/fix7-dry-files.sha256
+f077945453bc36f444f5c3c06f9bc379aa094b0e839a819d139b7674babcb791  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-close/fix7-dry-r2-files.sha256
+990a6da96d2e1d65153e0fd252283f12005e5d706e65468a491c5977be12892b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-close/allow-rows-check.tsv
+5965de1309b81bae44a51b90d7cff6020e52720876693af47d07c4a9e3e8d7d9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/vecrows.tsv
+44936a2aed018413f05aef597f4086a93c2927f691dd280529ede408d2198c89  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/vecids.txt
+bd42198b2a6222e84c1f50cb6beeddc17f42cdb2c93b49360d5bae95dcaf956d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/mydiff-a.txt
+e3463fde9a7f9c733ce430ec8d5d9200665fd8fcb09f64549b2be9548c2c1522  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/mydiff-b.txt
+fdaf3323aa77163efca4b8e64892fd05fdd1c19f28c2e4910b4bf8d3da0f32ae  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/mydiff-c.txt
+2fd69ebf699f99c594295ead72e1dde557d0f28823a060b1456061b7e473eb56  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/mydiff-c-35c.txt
+ced529cc6b15ea8018d59e4eea8c5f29ef0436d5362aaa8c03a38efa8f813a85  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix7-review-patterns/mydiff-d.txt
+# batch 2026-12-13T18:55:35Z RB-5a-1t (answer 111a): file list of commit 1's first taking moved aside unchanged to b1/c1-taking1-111a/ (a, b, c, c-35c, d, readings; 248 files; DEPARTURE 2026-12-13T18:55:20Z), records read by no script; RB-5a-1r's final report (c5885726) and its whole stage log (63 lines), records
+fc686e5c780eca85ded1a7f266b8e5f6ea625bc7766821cc466bc5e96cab955d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/c1-taking1-111a-files.sha256
+c5885726842caa0d38500641c648fc1137f54e88ae754a81659ca76268f12675  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1r-report.md
+088f0acdb08b70f88f77f46b1eb07abb77fd171245c42f10a9075a5ce6c0eefd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1r-actions.log
+# batch 2026-12-13T18:55:51Z RB-5a-1t: the path guard and greps taken again for o1 b5e6096c (spec 5.6; byte-equal to pathguard-1.txt and greps-1.txt), before the retaken commit 1's first gated step
+cd41628a42b399b121ee759225e41dc4352708447adf225e0acea29e5b4f2368  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/pathguard-2.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/greps-2.txt
+# batch 2026-12-13T22:14:26Z RB-5a-1t close of commit 1: label-map.txt (listed before commit 1a's first step, README) with its sha256 file and the commit-candidate log (sjl-15-5 fast-forwarded to b5e6096c); the seven step readings; the backup message, file list and first hygiene output; the stage's pin-check output
+ec12c563a8006414c6edfe3b4a4da6bca8e2a87efd0280f57df9098596cbba77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/label-map.txt
+53a61768a020fb8eaa8f85173765c72bd6528e4d31abc788fa03cbd5ea8c9f4b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/label-map.sha256
+9af95624c8937185fcc72776cc3eccdb91c31ad03d586a0ce02f607d189f33d4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/commit-candidate.txt
+654a266371e67ffda391dbda5f774b79b45d5bf607ae4c68dffd7226534cb5ab  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/a-reading.txt
+d4939fd419608dc141fe85cd26053a2979d55330410ac6a0332f9ba732936f76  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/b-reading.txt
+38de2caeaa973e905a89fbe59b9a12544b8c60e1bc1266a851cb182410b47a68  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/c-reading.txt
+ecfb97fdb4f16a37d31202803bd3a38cdda0289e104519b22631d201cf8f1bc9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/d-reading.txt
+c564f00405e30e2250ed2b358c7e26b5e9218c1d9647989ef8d02c26c94de3d8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/e-annexb-neg-reading.txt
+b23abd97711472c3a7462a9bbe01d765b1f497becdba5facde1240eae0368a7f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/e-class-neg-reading.txt
+f7b207e96457b493d71f46db9a6f99d899fef6c0a1d0b27ff84590dfac779725  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/readings/e-eval-neg-reading.txt
+52c5478d2b1e88e60c5d59cd5a11c13b0bb0ffbb6c490c5ef8bdb18973068312  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/backup-message.txt
+9056e8da8ff5d47b19508577a5a02fd233fa7a3ae2c832355dfb5d9bdad41bb5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/files.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/hygiene-no-push-1.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-pin-check-20261213.txt

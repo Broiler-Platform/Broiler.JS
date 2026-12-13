@@ -1,4 +1,4 @@
-# folder /home/user/js-sjl155-build/c1-d/.b1probes
+# folder /home/user/js-sjl155-build/c1r-d/.b1probes
 id	answer	expected	read
 de3-indirect-block-let	"SyntaxError"	"SyntaxError"	MATCH
 de3-indirect-nested-direct	"SyntaxError"	"SyntaxError"	MATCH

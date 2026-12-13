@@ -1,0 +1,78 @@
+1c1
+< # check-step-v13 step=d dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/d
+---
+> # check-step-v13 step=d dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-dry-run/d
+3c3
+< # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
+---
+> # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2
+119,150c119,150
+< STOP d d|vec|semantics/arguments/ee0130/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/arguments/ee0138/0002 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/arguments/ee0138/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/arguments/ee0138/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/expressions/ee0054/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/expressions/ee0054/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/scopes/ea0007/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0015/0004 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0074/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0075/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0076/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0077/0004 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0093/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0102/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0103/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0104/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0105/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0106/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0117/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0118/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0119/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0120/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0121/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0124/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0126/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0131/0003 ref=classified-divergence|abort: no completion within 5 s now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0139/0003 ref=classified-divergence|error: TypeError now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0142/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0150/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0151/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0152/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+< STOP d d|vec|semantics/super/ee0153/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (not in the list)
+---
+> NOTE d d|vec|semantics/arguments/ee0130/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2141: part-e.tsv:5 (predeclared.md 5))
+> NOTE d d|vec|semantics/arguments/ee0138/0002 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2142: part-e.tsv:6 (predeclared.md 5))
+> NOTE d d|vec|semantics/arguments/ee0138/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2143: part-e.tsv:7 (predeclared.md 5))
+> NOTE d d|vec|semantics/arguments/ee0138/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2144: part-e.tsv:8 (predeclared.md 5))
+> NOTE d d|vec|semantics/expressions/ee0054/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2145: part-e.tsv:9 (predeclared.md 5))
+> NOTE d d|vec|semantics/expressions/ee0054/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2146: part-e.tsv:10 (predeclared.md 5))
+> NOTE d d|vec|semantics/scopes/ea0007/0005 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2147: part-e.tsv:11 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0015/0004 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2150: part-e.tsv:14 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0074/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2151: part-e.tsv:15 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0075/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2152: part-e.tsv:16 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0076/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2153: part-e.tsv:17 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0077/0004 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2154: part-e.tsv:18 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0093/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2155: part-e.tsv:19 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0102/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2156: part-e.tsv:20 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0103/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2157: part-e.tsv:21 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0104/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2158: part-e.tsv:22 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0105/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2159: part-e.tsv:23 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0106/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2160: part-e.tsv:24 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0117/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2161: part-e.tsv:25 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0118/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2162: part-e.tsv:26 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0119/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2163: part-e.tsv:27 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0120/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2164: part-e.tsv:28 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0121/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2165: part-e.tsv:29 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0124/0004 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2166: part-e.tsv:30 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0126/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2167: part-e.tsv:31 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0131/0003 ref=classified-divergence|abort: no completion within 5 s now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2168: part-e.tsv:32 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0139/0003 ref=classified-divergence|error: TypeError now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2169: part-e.tsv:33 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0142/0003 ref=classified-divergence|value: object now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2170: part-e.tsv:34 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0150/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2171: part-e.tsv:35 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0151/0003 ref=classified-divergence|value: undefined now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2172: part-e.tsv:36 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0152/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2173: part-e.tsv:37 (predeclared.md 5))
+> NOTE d d|vec|semantics/super/ee0153/0003 ref=classified-divergence|abort: ArgumentNullException: Value cannot be null. now=match (divergence no longer holds)|error: SyntaxError (admit-v13.tsv:2174: part-e.tsv:38 (predeclared.md 5))
+247c247
+< SUMMARY d stop=32 note=113 rows=111716 rc=10
+---
+> SUMMARY d stop=0 note=145 rows=111716 rc=0

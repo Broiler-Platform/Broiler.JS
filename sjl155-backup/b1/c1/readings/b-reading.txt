@@ -1,5 +1,5 @@
-# step b reading against design-1-1c 8.1 b; by grep/sed/awk over b1/c1/b (hashes.txt -c OK), 2026-12-13T15:54:41Z
-check-step.txt sha256 ea65e0451950dd6feae9dbf6a1972b4b1f54ebc3a44bd879b0df6e0248c748f8; SUMMARY b stop=0 note=698 rows=107196 rc=0
+# step b reading against design-1-1c 8.1 b (unchanged by 109a and 112a); by grep/sed/awk over b1/c1/b (hashes.txt -c OK), 2026-12-13T19:09:53Z; RB-5a-1t (label c1r-b)
+check-step.txt sha256 25fe2781ae252db20e4a9c6017fe0f505de934d8071b1efdb923d98d37d646c6; SUMMARY b stop=0 note=698 rows=107196 rc=0
 # part C rows (--classify-ref, entries P/dump): 699 classified moves held to the list's rows
 # part C rows (--classify-ref-k, entries K): 673 classified moves held to the list's rows
 ## dump NOTE directions
@@ -29,6 +29,7 @@ Broiler.JavaScript.Portable.Tests rc=0
 2	P	outcome	T
 0	unclassified differences (unclassified.tsv)
 0	input variants with an unclassified difference
+# manifest-sha256 1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc; base for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; after for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; rev-pass-absent given, but the headers are not found -> absent
 cross-check: 0 input variants accepted at both whose parser-sha256 or pass column differs or carries dump-failed; 0 dump rows here; the same set: True
 0	crash-message rows (P or K), which compare_parse_corpus.py acceptance does not compare (:276-282); all unclassified
 ## classify_c (ref base, K entries)
@@ -42,7 +43,28 @@ cross-check: 0 input variants accepted at both whose parser-sha256 or pass colum
 2	P	outcome	T
 0	unclassified differences (unclassified.tsv)
 0	input variants with an unclassified difference
+# manifest-sha256 1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc; base for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; after for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; rev-pass-absent given, but the headers are not found -> absent
 cross-check: 0 input variants accepted at both whose parser-sha256 or pass column differs or carries dump-failed; 0 dump rows here; the same set: True
 0	crash-message rows (P or K), which compare_parse_corpus.py acceptance does not compare (:276-282); all unclassified
 ## codes aid
 codes-aid: 9718 of 9718 input variant(s); K and P lines differ for 276; tables 17.0.0
+## STOP lines: 0
+## against the first taking (b1/c1-taking1-111a/b, list 8c9058dd)
+rows.tsv byte-equal to the first taking's (11ca1730)
+check-stops.tsv byte-equal
+classify-ref.txt byte-equal
+classify-ref-k.txt byte-equal
+codes-aid.txt byte-equal
+codes-K.tsv byte-equal
+codes-P.tsv byte-equal
+codes-ids.tsv byte-equal
+tests.rc byte-equal
+warnings-check.txt byte-equal
+freeze.txt byte-equal
+check-step.txt diff against the first taking's (the admit line of the head only expected):
+  3c3
+  < # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
+  ---
+  > # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2
+## reading: as predicted by 8.1 b; classes P: E 683, C1 13, T 2, M 1 (the M is 112a's a|P|T041624|module); K: M 661, C1 10, T 2; 0 unclassified; no STOP
+## the one P message M difference (classify-ref/differences.tsv.gz): P|T041624|module

@@ -1,39 +1,35 @@
-# step c reading against design-1-1c 8.1 c and answers 90a, 93a; b1/c1/c (hashes.txt -c OK) and b1/c1/c-35c (hashes.txt -c OK), 2026-12-13T16:00:08Z
-c/check-step.txt sha256 a4022538509fce488fe65d149d5ee6c18b5fdc6bab9da38439448d8947d16cf6; check-step.rc 10
-STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount ref=['Passed'] now=['Failed'] (not in the list)
+# step c reading against design-1-1c 8.1 c and answers 90a, 93a; b1/c1/c (hashes.txt -c OK), 2026-12-13T19:15:30Z; RB-5a-1t (label c1r-c)
+c/check-step.txt sha256 2d5254b3234e71beba096587799d19abbcae41f9a63265ffa0538649d7712b45; check-step.rc 0
 NOTE c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype ref=['Passed'] now=['Failed'] (stepc-admit-2026-12-11.tsv:10: answer 93a (Q-155-50); text dated-2026-12-11-commit1-stepc.md; the test revised at commit 1a (48d); answer 93a: commit 1's step c only; message=Broiler.JavaScript.Runtime.JSException : 'super' keyword unexpected here)
-SUMMARY c stop=1 note=1 rows=7552 rc=10
-STEPC fail-then-pass first=8.1 (4039/499) rerun=passed (00:00:15.2120000)
-c/STEPC.txt: fail-then-pass-90a c -> c-35c
+SUMMARY c stop=0 note=1 rows=7552 rc=0
+c/STEPC.txt: absent
+b1/c1/c-35c: absent (no 35c rerun: the timing test passed at this taking)
 c/timing.txt:
-timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Failed duration=00:00:19.6480000
-times wide=2000 wideMs=4039 baselineMs=499 baseline=500 ratio=8.1
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:19.2630000
+times: a pass prints no times or ratio
 c/tests.rc:
 Broiler.JavaScript.Compiler.Tests rc=1
 Broiler.JavaScript.Parser.Tests rc=0
 Broiler.JavaScript.Integration.Tests rc=0
 ## c/rows.tsv outcomes
-   7505 ['Passed']
-     31 ['Passed', 'Passed']
-      7 ['Passed', 'Passed', 'Passed']
-      4 ['Passed', 'Passed', 'Passed', 'Passed']
-      3 ['Passed', 'Passed', 'Passed', 'Passed', 'Passed']
-      2 ['Failed']
-## c/rows.tsv keys not all Passed
-c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Failed']
-c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype	['Failed']
-c-35c/check-step.txt sha256 7614d3a8b6cfa2f4500749b03232fc3732490905dbd98dd039b07432c4a6713f; check-step.rc 0
-SUMMARY c-35c stop=0 note=0 rows=7552 rc=0
-c-35c/STEPC.txt: STEPC fail-then-pass first=8.1 (4039/499) rerun=passed (00:00:15.2120000) (answer 90a, commit 1; label map c -> c-35c)
-c-35c/timing.txt:
-timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:15.2120000
-times: a pass prints no times or ratio
-c-35c/rerun-rows.tsv:
-c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Passed']	
-## c-35c/rows.tsv (overlaid) outcomes
-   7506 ['Passed']
-     31 ['Passed', 'Passed']
-      7 ['Passed', 'Passed', 'Passed']
-      4 ['Passed', 'Passed', 'Passed', 'Passed']
-      3 ['Passed', 'Passed', 'Passed', 'Passed', 'Passed']
       1 ['Failed']
+      3 ['Passed', 'Passed', 'Passed', 'Passed', 'Passed']
+      4 ['Passed', 'Passed', 'Passed', 'Passed']
+      7 ['Passed', 'Passed', 'Passed']
+     31 ['Passed', 'Passed']
+   7506 ['Passed']
+## c/rows.tsv keys not all Passed
+c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype	['Failed']
+## run-step's 93a list check
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+## run-step END
+2026-12-13T19:15:04Z END rc=0
+## against the first taking (b1/c1-taking1-111a/c and c-35c, list 8c9058dd)
+c/rows.tsv byte-equal to the first taking's overlaid c-35c/rows.tsv (a9ce3026)
+c/rows.tsv against the first taking's c/rows.tsv (keys and outcomes):
+  412c412
+  < c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Failed']
+  ---
+  > c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Passed']
+first taking: timing test Failed 8.1x (wideMs 4039 / baselineMs 499, 19.648 s), 35c rerun Passed 15.212 s (90a fail-then-pass, label c -> c-35c); this taking: Passed outright (duration 00:00:19.2630000)
+## reading: as 8.1 c predicts (exactly one failure, the 93a test, a NOTE by stepc-admit-2026-12-11.tsv:10; parser tests rc 0; integration rc 0; the timing test passes outright; no new warning); 90a not invoked; label map c -> c

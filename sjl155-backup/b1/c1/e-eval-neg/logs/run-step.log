@@ -1,0 +1,7 @@
+2026-12-13T20:15:25Z start c1r-e-eval-neg e-eval-neg b5e6096cef83e0429d0048ac8281abc8a9d6b62d
+2026-12-13T20:15:30Z archsize 1391 14333 1458001920; free 50323; projected low 47032
+2026-12-13T20:15:38Z build
+2026-12-13T20:17:00Z run e-eval-neg
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
+WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-13T20:26:24Z END rc=0

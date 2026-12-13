@@ -94,3 +94,87 @@ B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b
 free: home=50508 MiB shm=16088 MiB
 archsize 1391 14333 1458001920; projected-low = 50508 - 1391 - 1600 - 300 = 47217 (floor 6144)
 PRESTART OK
+=== prestart RB-5a c1r-a b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T18:56:10Z (pid 11690)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T16:56:46Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.00)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50388 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50388 - 1391 - 1600 - 300 = 47097 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-b b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T19:02:59Z (pid 14202)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T19:02:13Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.66)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50377 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50377 - 1391 - 1600 - 300 = 47086 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-c b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T19:10:22Z (pid 18500)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T19:09:32Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.95)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50355 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50355 - 1391 - 1600 - 300 = 47064 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-d b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T19:15:52Z (pid 21431)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T19:15:05Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 2.73)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50342 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50342 - 1391 - 1600 - 300 = 47051 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-e-eval-neg b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T20:15:18Z (pid 7488)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T20:14:11Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.40)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50323 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50323 - 1391 - 1600 - 300 = 47032 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-e-annexb-neg b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T20:27:01Z (pid 16405)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T20:26:24Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.63)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50322 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50322 - 1391 - 1600 - 300 = 47031 (floor 6144)
+PRESTART OK
+=== prestart RB-5a c1r-e-class-neg b5e6096cef83e0429d0048ac8281abc8a9d6b62d at 2026-12-13T20:57:10Z (pid 9491)
+running-stages: one row, naming RB-5a: OK
+gated.txt: none 2026-12-13T20:56:32Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 424423fbed604c2e1a24c3040d85f17654c0d66e4bfb0082e644a3ae7df6d686
+gate scan now: none (load1 0.59)
+cont list OK: 5c56dcdd862f87b391eff6cdbaeaa65afb44d647017968f39f295dccd80b2abe 150 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=50321 MiB shm=16088 MiB
+archsize 1391 14333 1458001920; projected-low = 50321 - 1391 - 1600 - 300 = 47030 (floor 6144)
+PRESTART OK

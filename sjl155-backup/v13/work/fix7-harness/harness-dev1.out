@@ -1,0 +1,29 @@
+# section 25 text: 2710a27bffd5a8184f46eb6a30bb2f86e0ecb17b7fa4299707c20b0299b88c75 (240 lines) from selftest-v13.sh b3e2ac4389b7656807a3cdce761bc36d0de5ae0d7717f0139dc5e26e8e57f978
+== 25. v13 fix 7 (answer 111a): the vector rows' answer in the report's form; RB-5a-1r's 32 real step-d STOP rows
+PASS 25a REFV25 is $REF/d/engine-vectors.tsv's 32 lines, verbatim (sum) (expected b776f1cf83fbccf845ba454e69ed5ff734f79f66935f8537b6bec2516d48afc6)
+PASS 25a NOWV25 is b1/c1/d/engine-vectors.tsv's 32 lines, verbatim (sum) (expected 2c5f2b2a251d51bce04d5c78d99886bc16dc75821b483243191b08535c95033e)
+PASS 25a ROWS25 is the 64 real rows.tsv lines, verbatim (sum) (expected 69df90f46befd1f16980188117a06e30c9fe2984d06e71cc27a46263dc85511e)
+PASS 25a STOP25 is b1/c1/d/check-step.txt's 32 STOP lines, verbatim (sum) (expected 16319d5f5bbee4bc8157ee747ddb247efd6e651cd2f2a5373f2dc7ecd963dda2)
+PASS 25b the reference fixture reads in reference mode (expected 0)
+PASS 25b its 32 rows equal $REF/d/rows.tsv's lines (expected same)
+37
+PASS 25c the real list has 37 d|vec rows, each with the report's form and none with the pre-fix one (expected 37 37 0)
+PASS 25c under the pre-fix pattern the real rows stop (rc 10) (expected 10)
+PASS 25c ... with exactly RB-5a-1r's 32 STOP lines (expected same)
+PASS 25c the fixture's 32 rows equal b1/c1/d/rows.tsv's lines (expected same)
+PASS 25d under the real list (v13 fix 7) the same rows are admitted (rc 0) (expected 0)
+PASS 25d SUMMARY: no STOP, 32 NOTEs (expected yes)
+PASS 25d every one of the 32 keys is a NOTE by its part-e.tsv row of the real list (expected 32)
+FAIL 25d the NOTE lines carry the report's answer form (expected 32, got 18)
+PASS 25d the normative vector at plain match, unmoved, gives no line (expected no)
+PASS 25e with a plain-form row for the control, nothing stops (rc 0) (expected 0)
+PASS 25e the plain control is a NOTE by its plain-form row, as before (expected yes)
+PASS 25e ... and the 32 real rows NOTEs by the real rows (expected yes)
+PASS 25f three rows changed in the fixture (expected 3)
+PASS 25f under the real list they stop (rc 10) (expected 10)
+PASS 25f classified-divergence -> another error stops (expected yes)
+PASS 25f classified-divergence -> difference stops (expected yes)
+PASS 25f a plain match answer for a part-E vector (no form VectorRun writes for it) stops under the exact pattern (expected yes)
+PASS 25f exactly those three stop; the other 29 are NOTEs (expected yes)
+23 passed, 1 failed
+ROOT /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-harness-20261213T181540Z-1359

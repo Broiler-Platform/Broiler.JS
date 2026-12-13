@@ -1,0 +1,80 @@
+echo "== 25. v13 fix 7 (answer 111a): the vector rows' answer in the report's form; RB-5a-1r's 32 real step-d STOP rows"
+# The real rows, copied as fixtures on 2026-12-13 (v13 fix 7), each held to its recorded sum below:
+# - REFV25: the 32 vectors' lines of $REF/d/engine-vectors.tsv (RB-4's reference at 783e5759), verbatim (id, class,
+#   expected, rendered, verdict): the 31 EE1 vectors and DE3's semantics/scopes/ea0007/0005 of list/part-e.tsv;
+# - NOWV25: the same 32 vectors' lines of b1/c1/d/engine-vectors.tsv (RB-5a-1r's c1-d, o1 b5e6096c), verbatim; each
+#   verdict "match (divergence no longer holds)", as VectorRun.Report writes it at 783e5759;
+# - ROWS25: their 64 rows.tsv lines (32 of $REF/d/rows.tsv, then 32 of b1/c1/d/rows.tsv), verbatim;
+# - STOP25: the 32 STOP lines of b1/c1/d/check-step.txt (3b0d8b71), verbatim: the stop 111a answers.
+# 25a-25b: the fixture's own rows equal the real rows.tsv lines; 25c: the pre-fix pattern (glob:match|*, the real list
+# with only its 37 d|vec answer cells set back) gives exactly the 32 real STOP lines; 25d: the real admit-v13.tsv admits
+# all 32 (NOTE, part-e.tsv rows), nothing else changes; 25e: the plain "match|*" control, a fixture list row in the
+# pre-fix form and a vector moving classified-divergence -> plain match, is a NOTE as in section 6 (check-step's matching
+# is unchanged; the real list names no such vector); 25f: rows the new pattern does not match still STOP (classified-divergence -> another error;
+# -> difference; and a plain match answer, which VectorRun never writes for a vector with a divergence field).
+F25=$ROOT/f25; mkdir -p "$F25"
+cat > "$F25/refv25.tsv" <<'REFV25'
+@@REFV25@@REFV25
+cat > "$F25/nowv25.tsv" <<'NOWV25'
+@@NOWV25@@NOWV25
+cat > "$F25/rows25.tsv" <<'ROWS25'
+@@ROWS25@@ROWS25
+cat > "$F25/stop25.txt" <<'STOP25'
+@@STOP25@@STOP25
+t "25a REFV25 is \$REF/d/engine-vectors.tsv's 32 lines, verbatim (sum)" @@SUM_REFV25@@ "$(sha256sum "$F25/refv25.tsv" | cut -d' ' -f1)"
+t "25a NOWV25 is b1/c1/d/engine-vectors.tsv's 32 lines, verbatim (sum)" @@SUM_NOWV25@@ "$(sha256sum "$F25/nowv25.tsv" | cut -d' ' -f1)"
+t "25a ROWS25 is the 64 real rows.tsv lines, verbatim (sum)" @@SUM_ROWS25@@ "$(sha256sum "$F25/rows25.tsv" | cut -d' ' -f1)"
+t "25a STOP25 is b1/c1/d/check-step.txt's 32 STOP lines, verbatim (sum)" @@SUM_STOP25@@ "$(sha256sum "$F25/stop25.txt" | cut -d' ' -f1)"
+# mk25 <folder> <vector lines> [<extra vector line>...]: a step-d folder: engine-vectors.tsv (header as VectorRun writes
+# it, the lines, a normative vector at plain match), empty bundle and B-1 probe answers
+mk25() {
+  local d=$1 f=$2; shift 2; mkdir -p "$d/probes-bundle" "$d/probes-b1"
+  { cat "$f"; printf 'ctl/normative\tnormative\tvalue: 1\tvalue: 1\tmatch\n'; for x in "$@"; do printf '%s\n' "$x"; done; } > "$d/body.tmp"
+  { printf '# engine: broiler-js\n# vectors: %s\nid\tclass\texpected\trendered\tverdict\n' "$(grep -c . "$d/body.tmp")"; cat "$d/body.tmp"; } > "$d/engine-vectors.tsv"; rm -f "$d/body.tmp"
+  printf 'id\tanswer\n' > "$d/probes-bundle/answers.tsv"; printf 'id\tanswer\n' > "$d/probes-b1/answers.tsv"
+}
+CTLR=$(printf 'ctl/plain\tdivergence\tvalue: 2\tvalue: undefined\tclassified-divergence')
+CTLN=$(printf 'ctl/plain\tdivergence\tvalue: 2\tvalue: 2\tmatch')
+mk25 "$F25/ref/d" "$F25/refv25.tsv" "$CTLR"
+t "25b the reference fixture reads in reference mode" 0 "$(rc_of $CS check --step d --dir "$F25/ref/d" --reference)"
+hashf "$F25/ref/d"
+t "25b its 32 rows equal \$REF/d/rows.tsv's lines" same "$(grep '^d|vec|semantics/' "$F25/ref/d/rows.tsv" | cmp -s - <(head -32 "$F25/rows25.tsv") && echo same || echo differ)"
+for x in new old; do mk25 "$F25/now-$x" "$F25/nowv25.tsv" "$CTLR"; done   # the control unmoved here
+mk25 "$F25/now-plain" "$F25/nowv25.tsv" "$CTLN"                             # the control moved to plain match
+# the pre-fix list: the real list with each d|vec row's answer cell set back to the pre-fix pattern, nothing else changed
+python3 -I - "$HERE/admit-v13.tsv" "$F25/admit-old.tsv" <<'PY'
+import sys
+out, n = [], 0
+for l in open(sys.argv[1], encoding="utf-8"):
+    f = l.rstrip("\n").split("\t")
+    if len(f) == 5 and f[0] == "d" and f[1].startswith("d|vec|"):
+        f[3] = "glob:match|*"; n += 1
+    out.append("\t".join(f) if len(f) == 5 else l.rstrip("\n"))
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+t "25c the real list has 37 d|vec rows, each with the report's form and none with the pre-fix one" "37 37 0" "$(grep -cP '^d\td\|vec\|' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|vec\|[^\t]*\tglob:classified-divergence\|\*\tglob:match \(divergence no longer holds\)\|\*\t' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|vec\|[^\t]*\t[^\t]*\tglob:match\|\*\t' "$HERE/admit-v13.tsv")"
+t "25c under the pre-fix pattern the real rows stop (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F25/now-old" --ref "$F25/ref/d" --prev-is-ref --admit "$F25/admit-old.tsv")"
+t "25c ... with exactly RB-5a-1r's 32 STOP lines" same "$(grep '^STOP ' "$F25/now-old/check-step.txt" | cmp -s - "$F25/stop25.txt" && echo same || echo differ)"
+t "25c the fixture's 32 rows equal b1/c1/d/rows.tsv's lines" same "$(grep '^d|vec|semantics/' "$F25/now-old/rows.tsv" | cmp -s - <(tail -32 "$F25/rows25.tsv") && echo same || echo differ)"
+t "25d under the real list (v13 fix 7) the same rows are admitted (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F25/now-new" --ref "$F25/ref/d" --prev-is-ref --admit "$HERE/admit-v13.tsv")"
+t "25d SUMMARY: no STOP, 32 NOTEs" yes "$(has '^SUMMARY d stop=0 note=32 ' "$F25/now-new/check-step.txt")"
+t "25d every one of the 32 keys is a NOTE by its part-e.tsv row of the real list" 32 "$(grep '^STOP ' "$F25/stop25.txt" | awk '{print $3}' | while read -r k; do grep -F "NOTE d $k ref=" "$F25/now-new/check-step.txt"; done | grep -cE '\(admit-v13\.tsv:[0-9]+: part-e\.tsv:[0-9]+ \(predeclared\.md 5\)\)$' || true)"
+t "25d the NOTE lines carry the report's answer form" 32 "$(grep -cE '^NOTE d d\|vec\|semantics/[^ ]* ref=classified-divergence\|.* now=match \(divergence no longer holds\)\|error: SyntaxError \(admit-v13\.tsv:' "$F25/now-new/check-step.txt" || true)"
+t "25d the normative vector at plain match, unmoved, gives no line" no "$(has 'ctl/normative' "$F25/now-new/check-step.txt")"
+# 25e: the plain control as before: a fixture list row in the pre-fix form (glob:match|*) for ctl/plain only
+{ cat "$HERE/admit-v13.tsv"; printf 'd\td|vec|ctl/plain\tglob:classified-divergence|*\tglob:match|*\tfixture: the pre-fix form, plain match\n'; } > "$F25/admit-plain.tsv"
+t "25e with a plain-form row for the control, nothing stops (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F25/now-plain" --ref "$F25/ref/d" --prev-is-ref --admit "$F25/admit-plain.tsv")"
+t "25e the plain control is a NOTE by its plain-form row, as before" yes "$(has '^NOTE d d\|vec\|ctl/plain ref=classified-divergence\|value: undefined now=match\|value: 2 \(admit-plain\.tsv:[0-9]+: fixture: the pre-fix form, plain match\)$' "$F25/now-plain/check-step.txt")"
+t "25e ... and the 32 real rows NOTEs by the real rows" yes "$(has '^SUMMARY d stop=0 note=33 ' "$F25/now-plain/check-step.txt")"
+# 25f: rows the new pattern does not match, under the real list
+sed -e 's#^\(semantics/arguments/ee0130/0005\tdivergence\terror: SyntaxError\t\)error: SyntaxError\tmatch (divergence no longer holds)$#\1error: TypeError\tclassified-divergence#' \
+    -e 's#^\(semantics/arguments/ee0138/0002\tdivergence\terror: SyntaxError\t\)error: SyntaxError\tmatch (divergence no longer holds)$#\1value: 1\tdifference#' \
+    -e 's#^\(semantics/arguments/ee0138/0003\tdivergence\terror: SyntaxError\terror: SyntaxError\t\)match (divergence no longer holds)$#\1match#' "$F25/nowv25.tsv" > "$F25/nowv25-x.tsv"
+t "25f three rows changed in the fixture" 3 "$(diff "$F25/nowv25.tsv" "$F25/nowv25-x.tsv" | grep -c '^>' || true)"
+mk25 "$F25/now-x" "$F25/nowv25-x.tsv" "$CTLR"
+t "25f under the real list they stop (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F25/now-x" --ref "$F25/ref/d" --prev-is-ref --admit "$HERE/admit-v13.tsv")"
+t "25f classified-divergence -> another error stops" yes "$(has '^STOP d d\|vec\|semantics/arguments/ee0130/0005 ref=classified-divergence\|value: undefined now=classified-divergence\|error: TypeError \(not in the list\)$' "$F25/now-x/check-step.txt")"
+t "25f classified-divergence -> difference stops" yes "$(has '^STOP d d\|vec\|semantics/arguments/ee0138/0002 ref=classified-divergence\|value: undefined now=difference\|value: 1 \(not in the list\)$' "$F25/now-x/check-step.txt")"
+t "25f a plain match answer for a part-E vector (no form VectorRun writes for it) stops under the exact pattern" yes "$(has '^STOP d d\|vec\|semantics/arguments/ee0138/0003 ref=classified-divergence\|value: undefined now=match\|error: SyntaxError \(not in the list\)$' "$F25/now-x/check-step.txt")"
+t "25f exactly those three stop; the other 29 are NOTEs" yes "$(has '^SUMMARY d stop=3 note=29 ' "$F25/now-x/check-step.txt")"
+

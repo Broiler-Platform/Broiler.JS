@@ -1,0 +1,17 @@
+# step e-class-neg reading against design-1-1c 8.1 e-class-neg (equal to the reference: 5924 = 5144/747/33; the 109a amendment leaves the e rows unchanged); b1/c1/e-class-neg (hashes.txt -c OK), 2026-12-13T22:13:00Z; RB-5a-1t (label c1r-e-class-neg)
+check-step.txt sha256 76776814ff9ee97277608b47a58e81e2ceccb495b89f42875db20b157dd5e093; check-step.rc 0; SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+## STOP / NOTE / INFO lines: 0 / 0 / 0
+## run_test262.rc: run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure) (the 33 failed rows are the reference's 33)
+## rows.tsv statuses here
+     33 failed
+   5144 passed
+    747 skipped
+## $REF/e-class-neg/rows.tsv statuses
+     33 failed
+   5144 passed
+    747 skipped
+## failed keys here equal to the reference's: yes
+## rows moved against $REF/e-class-neg: 0; keys here 5924, at the reference 5924
+rows.tsv byte-equal to $REF/e-class-neg/rows.tsv (da520194)
+## WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+## reading: equal to the reference as 8.1 e-class-neg predicts (109a: the new.target line read there, no move); no STOP

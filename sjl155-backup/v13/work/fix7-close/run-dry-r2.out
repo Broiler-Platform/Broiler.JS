@@ -1,0 +1,10 @@
+SUMMARY a stop=0 note=1372 rows=213926 rc=0
+a rc=0
+SUMMARY b stop=0 note=698 rows=107196 rc=0
+b rc=0
+SUMMARY c stop=1 note=1 rows=7552 rc=10
+c rc=10
+SUMMARY c-35c stop=0 note=0 rows=7552 rc=0
+c-35c rc=0
+SUMMARY d stop=0 note=145 rows=111716 rc=0
+d rc=0

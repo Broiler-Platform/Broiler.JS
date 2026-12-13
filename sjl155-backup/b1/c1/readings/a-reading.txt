@@ -1,5 +1,5 @@
-# step a reading against design-1-1c 8.1 a (with the 109a amendment: step a unchanged); by grep/sed/awk over b1/c1/a/check-step.txt (hashes.txt -c OK), 2026-12-13T15:47:43Z
-check-step.txt sha256 e342a584722858b83236033f7d39b5cdc8069bd73058916c7e947ebe55b49dc2; SUMMARY a stop=0 note=1372 rows=213926 rc=0
+# step a reading against design-1-1c 8.1 a (with the 109a amendment: step a unchanged; and the 112a amendment: P gains the one M move a|P|T041624|module); by grep/sed/awk over b1/c1/a/check-step.txt (hashes.txt -c OK), 2026-12-13T19:02:34Z; RB-5a-1t (label c1r-a)
+check-step.txt sha256 c7e5e648cf1b10debeaafd9d218754381249477109ae03a22110969bc22bb8b3; SUMMARY a stop=0 note=1372 rows=213926 rc=0
 ## moves by variant and direction (NOTE lines)
      12 K accepted->refused
     661 K refused->refused
@@ -13,7 +13,7 @@ check-step.txt sha256 e342a584722858b83236033f7d39b5cdc8069bd73058916c7e947ebe55
      32 module
     333 sloppy
     333 strict
-## P refused->refused (message moves)
+## P refused->refused (message moves; 112a amendment predicts exactly a|P|T041624|module)
 NOTE a a|P|T041624|module ref=refused|Broiler.JavaScript.Ast.Misc.FastParseException|Identifier 'f' has already been declared now=refused|Broiler.JavaScript.Ast.Misc.FastParseException|Duplicate export name 'f' (admit-v13.tsv:2099: predeclared.md 1, 3.2 and 3.3: class M, same type, another message (classify_c.py's messages.tsv.gz); not raw or json (3.5))
 ## K accepted->refused keys
 a|K|J000011|sloppy
@@ -47,3 +47,13 @@ a|K|T053160|strict	accepted|-|-
 a|P|T053160|sloppy	accepted|-|-	
 a|P|T053160|strict	accepted|-|-	
 ## T053160 in check-step.txt: 0
+## STOP lines: 0
+## against the first taking (b1/c1-taking1-111a/a, list 8c9058dd)
+rows.tsv byte-equal to the first taking's (81672020)
+check-stops.tsv byte-equal
+check-step.txt diff against the first taking's (the admit line of the head only expected):
+  3c3
+  < # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
+  ---
+  > # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2
+## reading: as predicted by 8.1 a as amended (109a, 112a); no STOP; the step does not stop
