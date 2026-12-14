@@ -1,0 +1,15 @@
+# c1a-a read against design-1-1c 8.2 (commit 1a: step a equal to commit 1's) and commit 1's b1/c1/a (label map ec12c563: a -> a). Written 2026-12-13T22:48:37Z.
+run: launch-events start 22:43:04Z, gate PASS 22:43:04Z load1=0.26 procs=none checks=0, exit rc=0 22:48:01Z; runs.tsv rc=0 wall=296.1s maxrss=1460MB; logs/c1a-a.exit.txt 0; run-step END rc=0
+hashes.txt c8e82eac032ca02318324a425e3f799be4a8370a0eac9eae92bc828db46e0753 (sha256sum -c OK)
+check-step.rc 0; SUMMARY a stop=0 note=1372 rows=213926 rc=0; check-step.txt 6ff75e66f7efe72b2219ed1f64cca5c650437539f2e04f2fafe68523312203c8; STOP lines 0
+# warnings a: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/a/build-warnings.txt against /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/a/build-warnings.txt (e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855); answer 92a: reading (o)'s warning stop from commit 1
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
+freeze: 4 frozen OK, the 12-08 file absent-before-the-merge (97a), 1 frontend freeze OK
+env.txt: label=c1a-a, B1_LIST_SHA256=424423fb..., commit id 1a (commit-id.txt 70b84082), A3_PREV=b1/c1, A3_ALLOW sha256 ca069810, parent b5e6096c = previous folders' commit
+watchdog: FLAG near-constant peak=1664 constant=1600 (recorded only, (xxviii))
+against commit 1 (b1/c1/a, hashes.txt -c OK):
+  rows.tsv 81672020d2ade9569cc70cc8590529f4bfed76ff5f7b29a197d294e56433cbb6 vs 81672020d2ade9569cc70cc8590529f4bfed76ff5f7b29a197d294e56433cbb6: byte-equal
+  check-stops.tsv: byte-equal
+  check-step.txt without its '#' head lines: equal line for line (NOTE lines 1372 here, 1372 at commit 1; the head differs in dir, prev=b1/c1/a in place of the reference, and allow=allow-prev.txt ca069810)
+  moves against the previous commit: 0 lines (no row moved; rows.tsv byte-equal)
+reading: as 8.2 predicts (equal to commit 1's: the 1372 NOTEs are commit 1's own moves against the reference, admitted by the list as at commit 1); no stop.

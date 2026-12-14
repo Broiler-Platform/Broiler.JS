@@ -1,0 +1,44 @@
+=== commit-candidate 153e42e839986edf8baab686a89ad783b28e78cd at 2026-12-14T01:33:45Z
+step a: a rc 0, hashes, env and exit line OK
+step b: b rc 0, hashes, env and exit line OK
+step c: c rc 0, hashes, env and exit line OK
+step d: d rc 0, hashes, env and exit line OK
+step e-eval-neg: e-eval-neg rc 0, hashes, env and exit line OK
+step e-annexb-neg: e-annexb-neg rc 0, hashes, env and exit line OK
+step e-class-neg: e-class-neg rc 0, hashes, env and exit line OK
+OK   (1) subject starts 'SJL-15: '
+OK   (2) the two trailers, last, once each, after a blank line
+OK   (3) no model identifier outside the trailers
+OK   (4) no .cs:N or scratch path
+INFO labels: none
+OK   (5) no quoted records line given
+msgcheck rc=0
+pathguard b5e6096cef83e0429d0048ac8281abc8a9d6b62d..153e42e839986edf8baab686a89ad783b28e78cd: 1 changed, 1 declared (incl. 0 deleted)
+pathguard rc=0
+added lines .cs:N: none
+added lines labels: none
+added lines model identifiers: none
+comment lines under Broiler.JS/Broiler.JavaScript.Compiler/ .cs:N: none
+comment lines under Broiler.JS/Broiler.JavaScript.Compiler/ labels: none
+greps rc=0
+frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
+frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
+frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
+frozen absent-before-the-merge docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md (commit 1a contains 783e57592d09ac4410a169de6300fb8b7c9e7400, not 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d; answer 97a)
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 153e42e839986edf8baab686a89ad783b28e78cd -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+path guard, greps, msgcheck, frozen blobs and Frontend freeze: OK
+label map: a=a b=b c=c d=d e-eval-neg=e-eval-neg e-annexb-neg=e-annexb-neg e-class-neg=e-class-neg  (the session lists label-map.txt in the cont list before the next commit's first step)
+Updating b5e6096c..153e42e8
+Fast-forward
+ .../Broiler.JavaScript.Compiler.Tests/PropertyStoreCacheTests.cs    | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+committed: HEAD = 153e42e839986edf8baab686a89ad783b28e78cd (the gated object), tree d4c20efec811f1aef64fc2ea81841cd0a9fe577f, parent b5e6096cef83e0429d0048ac8281abc8a9d6b62d
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/bundle/sjl-15-5.bundle.new is okay
+The bundle contains this ref:
+153e42e839986edf8baab686a89ad783b28e78cd refs/heads/sjl-15-5
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+bundle /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/bundle/sjl-15-5.bundle bdb8f568155fa0b43467583a1b4e7e90d7afb572e1557c7bf4a9eef5cbc55e86 head 153e42e839986edf8baab686a89ad783b28e78cd
+backup: not called (--no-backup)
+COMMIT-CANDIDATE OK

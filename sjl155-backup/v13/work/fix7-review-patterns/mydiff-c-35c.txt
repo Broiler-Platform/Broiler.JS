@@ -1,8 +1,0 @@
-1,3c1,3
-< # check-step-v13 step=c-35c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/c-35c
-< # ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c (the reference) prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d rerun-keys=1 overlay=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/c
-< # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
----
-> # check-step-v13 step=c-35c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-dry-run/c-35c
-> # ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c (the reference) prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d rerun-keys=1 overlay=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-dry-run/c
-> # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2

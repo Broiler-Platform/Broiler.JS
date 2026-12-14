@@ -1,3 +1,0 @@
-2026-12-13T20:15:24Z lock c1r-e-eval-neg WAIT
-2026-12-13T20:15:24Z lock c1r-e-eval-neg HELD
-2026-12-13T20:15:24Z gate c1r-e-eval-neg PASS load1=0.45 procs=none checks=0

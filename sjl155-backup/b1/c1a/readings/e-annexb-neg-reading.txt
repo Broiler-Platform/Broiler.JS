@@ -1,0 +1,8 @@
+# c1a-e-annexb-neg read against design-1-1c 8.2 (commit 1a: equal to commit 1's; 8.1: 2102 = 1999/99/4) and commit 1's b1/c1/e-annexb-neg and $REF/e-annexb-neg. Written 2026-12-14T00:23:54Z.
+run: launch-events start 23:57:03Z, gate 2026-12-13T23:57:03Z PASS load1=0.71 procs=none checks=0, exit rc=0 2026-12-14T00:23:39Z; runs.tsv rc=0 wall=1595.9s maxrss=926MB; logs exit 0; run-step END rc=0
+hashes.txt 122ccabf2a0d78b76ffb13646e55241a0eb6b21ac7797d0afd4d8473b8defb96 (sha256sum -c OK)
+check-step.rc 0; SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0; check-step.txt 36731040ca469d28d21a60c32fc504adcf8f64f2d0aebffead69c60169d2b1f7; STOP 0, NOTE 0, INFO 0
+statuses:  4 failed; 1999 passed; 99 skipped; (2102 rows); failed keys equal to $REF's: yes
+WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0; watchdog: FLAG near-constant peak=1613 constant=1600 (recorded only, (xxviii))
+rows.tsv b4c9c12e53670ce7c7c2601796ac974ea8d13b3d31afbb1257d551171aff1e97: commit 1's (hashes -c OK) byte-equal; $REF's byte-equal; 0 moved
+reading: equal to commit 1 and the reference, as 8.2 predicts; no stop.

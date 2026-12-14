@@ -1,6 +1,0 @@
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13-fix7-report.md
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix7-reviews.md
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix7-actions.log
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/actions-v13.log
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/README.md
-/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/spec-v13.md

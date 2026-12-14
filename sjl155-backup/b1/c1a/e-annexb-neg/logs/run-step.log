@@ -1,0 +1,8 @@
+2026-12-13T23:57:03Z start c1a-e-annexb-neg e-annexb-neg 153e42e839986edf8baab686a89ad783b28e78cd
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/allow-prev.txt rows=1 sha256=ca069810c5363f3b84b749e3ed1320a67505b426cafd3398809f2f78ed4a96be
+2026-12-13T23:57:08Z archsize 1391 14333 1458001920; free 49762; projected low 46471
+2026-12-13T23:57:15Z build
+2026-12-13T23:58:22Z run e-annexb-neg
+SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0
+WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-14T00:23:39Z END rc=0

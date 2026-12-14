@@ -185,3 +185,43 @@ f7b207e96457b493d71f46db9a6f99d899fef6c0a1d0b27ff84590dfac779725  /tmp/claude-0/
 9056e8da8ff5d47b19508577a5a02fd233fa7a3ae2c832355dfb5d9bdad41bb5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/files.txt
 afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/hygiene-no-push-1.txt
 8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-pin-check-20261213.txt
+# batch 2026-12-13T22:33:50Z RB-5a-1a (ruling (xxxix)(4), RB-5a-1t CORRECTION 6): RB-5a-1t's close records not listed before: its backup push output, second hygiene output, staged sums and second file list (b1/notes/RB-5a-1t-backup), its final report (9088249d, sections 1-9) and its whole stage log (60 lines, 02115b7a); records
+ea9d6d2c4fccd4f58e32981cf25879ec99bd41651838389d53618e9f36b6cb72  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/hygiene-no-push-2.txt
+2254b593b1c94df6d90196900a9db4260c0886e2ba66c33cf49b792eac0c5cb6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/staged-sha256.txt
+f0f067b538dccfc1ed28aaa98ecbf5771e2820745bc42d60ae394587f23365fd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-backup/files-2.txt
+9088249d344d20fcaedd79b7c86c5813cce084105c217cd9edae64f8c84d821b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-report.md
+02115b7aa8da307885e9fb1fe3a82d0a91ece1b36cfdf5c147eae2817aead0ba  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1t-actions.log
+# batch 2026-12-13T22:42:29Z RB-5a-1a commit 1a, before its first gated step (README 'Before a commit's first gated step'; spec 2.2): commit-id.txt '1a TAB 153e42e8' (o1a, tree d4c20efe, parent b5e6096c); the allow file allow-prev.txt (design-1-1c 8.4's one step-c row, answer 98a; allow-check ALLOW OK rows=1) with its check output; o1a's build records (message-1a.txt, declared paths, empty deleted list, source sums and the pinned source file, mk-tree output, o1a.diff) and its first path guard, greps and message check; development check c1a-dev1 (hashes.txt, devcheck CLEAN, devcmp EQUAL against c1-dev4); the stage's pin-check output. Commit 1's label map (ec12c563) was listed at 2026-12-13T22:14:26Z.
+70b840821eb6010b3bd16c6d730f13c087941a03f3c0c75cd227fec6adc32e56  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/commit-id.txt
+ca069810c5363f3b84b749e3ed1320a67505b426cafd3398809f2f78ed4a96be  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/allow-prev.txt
+0d84af05c05fea3b8eea0d5162fa3236aeb57b16c974fc5852a5998d791e1470  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/allow-check-1.txt
+194a5da53f8d772a95daf5f6acfb75675183c870123c8335b5f5b4402bda373f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/message-1a.txt
+d74433ed5cb72c2c23aca351192ae9347bce2b0e8282d6ee4543d4f4bacfef42  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/deleted.txt
+79262e44597be5199ec0c1b5293c237a02b7e1e164dfe8c82e65bd7172c9926c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/src-sums-o1a.txt
+29da2ba84ba98678d40495a9e739398967bdd32db77e527243900e4af4e719ab  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/src/Broiler.JS/Broiler.JavaScript.Compiler.Tests/PropertyStoreCacheTests.cs
+2fad3387867d92ba838651b40f840d11fe8851f47372de9cd4c710f93f3a66b5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/mk-tree-o1a.txt
+13e8e0ea7c4c43b2860893d0348233a4c0201cbd8cbadfc24d8d1b978cb4316c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/o1a.diff
+50a2e9f857e159a2e1b5d8cb74f36f72f61990f447a41d4bdac62f6378fce033  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/pathguard-1.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/greps-1.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/msgcheck-1.txt
+34e9e5f98c473aab288f51db7b8a3b519e3243f2c4f33f97fd2ec66f6a76ed02  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c1a-dev1/hashes.txt
+d1c624950052d803a812494db06848fa331b7acdb3a7433446b7b6e50b99971d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c1a-dev1-devcheck.txt
+c78db8381a42955c6ff36453eaeca8b295e285add53c22d3023cc528f92f6bcd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c1a-dev1-devcmp.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-pin-check-20261213.txt
+# batch 2026-12-14T01:34:06Z RB-5a-1a close of commit 1a: label-map.txt (listed before the next commit's first step, README) with its sha256 file and the commit-candidate log (sjl-15-5 fast-forwarded to 153e42e8); the seven step readings; the backup message, file list, first staged sums and first hygiene output
+ec12c563a8006414c6edfe3b4a4da6bca8e2a87efd0280f57df9098596cbba77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/label-map.txt
+c88ee46e3cd7ca0bdc29c49d66698a5be4ee64d63c7ac0d388ba762d30dc847b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/label-map.sha256
+b8fc189e14b9d6cbc276ac69186000a97ca5dadf8440b8ff3c05af89f9444d37  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/commit-candidate.txt
+6fc86ed7874543f7bc8d40ae21e2268b2252b421da328dc13e8a1dd22dc9b68e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/a-reading.txt
+9d96f12a5a9ab3e46b993891f000115a73c0f071a9c64b461c05865b43cb6e1e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/b-reading.txt
+5e6a2c2db6fa272e0771dd389b8d7c1849cbef9699c9ca1eb955d0e8da5510a4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/c-reading.txt
+7d89a1d45bee6ea016ec5bd6f94c7e9c7114877f7dba485ed2d308ada5f6908a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/d-reading.txt
+a6309651a542f60a88750e51eb76b1b26a87563a0072d317f46e7d5120e08673  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/e-eval-neg-reading.txt
+1b46379f57f8b9cc90287a54973f8301c6f99fff9bd53e53b63b76acbdf82063  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/e-annexb-neg-reading.txt
+908b423667672b9290d714e13e9e7d03234e0afff1f2194feec6d449808d9e86  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/readings/e-class-neg-reading.txt
+a7077a8e0ee229f168556b7e4a01b241d27b7e606c7fd9587c677399ba479783  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/backup-message.txt
+a1957354714be4e8ab65c7e2378c6fd7f5c61c21881bd20637d988eaa4ed6814  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/files.txt
+76477815c4fee0a53eceeaa707f21f80efcd5b302e715445f5ff7688019474f4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/staged-sha256-1.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/hygiene-no-push-1.txt

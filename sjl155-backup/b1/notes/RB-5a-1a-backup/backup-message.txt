@@ -1,0 +1,23 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-5a commit 1a
+
+Commit 1a carries the owner's answer 48d alone: one compiler test,
+PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype, has its
+function-valued property turned into the method run() {...}, with a dated comment quoting
+the old line, exactly as the design's section 4 gives it. The candidate was built as an
+index-free object on commit 1, passed its path guard, greps and message check, and its one
+development check was clean and equal to commit 1's last. Its allow file holds the design's
+one row: the revised test moving from Failed at commit 1 to Passed, the reference's answer.
+All seven gated steps were then taken under the list 424423fb and are clean: steps a, b, d
+and the three test262 subsets equal to commit 1's, and step c with exactly that one move,
+allowed by the file, its rows now equal to the reference's; the timing test passed at its
+first run. The candidate was fast-forwarded onto the work branch as the gated object, its
+label map written first and the bundle remade. This backup carries the stage's records: the
+commit id, the allow file, the candidate's build records, guards and development check, each
+gated step's check outputs and hash lists, the readings, the commit-candidate log and label
+map, the previous stage's close records (its push output, second hygiene output, staged sums,
+second file list, final report and whole log), the stage log and the continuation hash list.
+In the previous backup's message, "the timing test passed at its first taking" meant its
+first run of that stage.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

@@ -113,7 +113,7 @@ no gate or watchdog line marks it, and it decides nothing.
 - Exactly one failure: `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` `['Passed'] ->
   ['Failed']`, a NOTE by 93a's list (`stepc-admit-2026-12-11.tsv:10`; run-step `STEPC-ADMIT OK ... 2489a7e7`).
 - Parser tests rc 0; integration tests rc 0.
-- **The timing test passed at the first taking** (`c/timing.txt`: `outcome=Passed duration=00:00:19.2630000`), as 8.1 c
+- **The timing test passed at its first run of this taking** (`c/timing.txt`: `outcome=Passed duration=00:00:19.2630000`), as 8.1 c
   infers. So there was no 35c rerun, no `b1/c1/c-35c` and no `c/STEPC.txt`; 90a was not invoked.
 - `c/rows.tsv` is byte-equal to the first taking's overlaid `c-35c/rows.tsv` (a9ce3026). Against the first taking's
   `c/rows.tsv` it differs only in the timing test's row (`['Failed']` then, `['Passed']` now).
@@ -183,4 +183,84 @@ which are the reference's.
 
 ## 7. Backup and final state
 
-(Filled after the push; see the log's backup lines.)
+**The backup (log 22:15Z-22:16:18Z; records in `b1/notes/RB-5a-1t-backup/`):**
+1. Message `backup-message.txt` (subject `SJL-15: `, body, blank line, `trailers.txt`'s two lines appended by `cat`).
+2. 186 files staged to `BACKUP_SRC` by `cp -p` (inline loop, no script file): `files.txt` (177) and `files-2.txt` (9);
+   sums `staged-sha256.txt`. They hold:
+   - this stage's commit-folder records (commit id, message, declared lists, `pathguard-2.txt`, `greps-2.txt`,
+     `commit-candidate.txt`, `label-map.txt`, `label-map.sha256`);
+   - each of the seven steps' `hashes.txt`, `check-step.*`, `env.txt`, `archive.txt`, `freeze.txt`,
+     `warnings-check.txt`, the step's own result files, and its run-step, watchdog, gate and script-check logs;
+   - the seven readings and the first taking's file list;
+   - **RB-5a-1r's final report (c5885726) and its whole stage log (63 lines, 088f0acd)** (item (f));
+   - **fix 7's records**: `v13-fix7-report.md`, `v13-fix7-wf-output.md`, `v13-fix7-actions.log`, `v13-fix7-reviews.md`,
+     `fix7-stray-removed-20261213.sha256`, the 112a text, the v13 list, MANIFEST, spec, README, `mk-admit-v13.py`,
+     `admit-v13.tsv`, the 424423fb self-test transcript, the kept lists 8c9058dd and e93d85b0, and `v13/work/fix7-edit`,
+     `fix7-harness`, `fix7-review-patterns` and `fix7-close`. **Not** `v13/work/fix7-close/v13-fix7-report.fixer.md`
+     (ruling (xxxviii)); `selftest-v13.sh` is not staged either (its placeholder fixture line);
+   - this stage's log and this report as they stood at 22:15Z, the pin-check output, the prestart log, `plan.md` and
+     the cont list (59ec9661).
+3. Hygiene: `backup-v13.sh --no-push` rc 0 `hygiene OK`, before commit-candidate (`hygiene-no-push-1.txt`, 177 files) and
+   again before the push (`hygiene-no-push-2.txt`, 186 files).
+4. ls-remote before the push: **4d452454c424c8afdbe2d37eff88c00f50007548**, as expected.
+5. Push: `backup-v13.sh <message>` rc 0 (`backup-push.txt`): backup commit **a14c2aa33d3219b0e5ef031f4a74bb319a7b5214**
+   (tree a97c7fb1, 186 files; parents 4d452454 and **b5e6096c**, the new `sjl-15-5` head), fast-forward
+   4d452454..a14c2aa3. ls-remote after: a14c2aa3. `plan.md` gained the line `2026-12-13T22:16:00Z backup pushed: ...`.
+   The staged files were unchanged at the push; the staging folder was removed. This was the only push.
+
+**Not in the backup:** this report's section 7 and the stage log's lines from the push on (22:16Z) exist only on local
+disk; the next backup should carry this report and the whole `RB-5a-1t-actions.log` as they then stand.
+
+**Final state (log 22:16:18Z):**
+
+| Item | State |
+|---|---|
+| `sjl-15-5` | **b5e6096cef83e0429d0048ac8281abc8a9d6b62d** (commit 1), worktree clean (`--ignored` 0 lines) |
+| main checkout | 18345e2b, porcelain 0 |
+| gated.txt | `none 2026-12-13T22:12:36Z` |
+| running-stages.txt | `none 2026-12-13T22:16:18Z` |
+| live and processes | `live` rc 0; no dotnet, MSBuild, VBCSCompiler, run_test262 or v13 process |
+| /tmp and telemetry | NuGet* 0; TelemetryStorageService entries 0 |
+| build and suite | absent; /home/user 49840 MiB free (the bundle, 475 MiB, is new) |
+| cont list | 59ec9661 (164 entries), cont-check OK |
+| backup branch | a14c2aa3 |
+| bundle | `b1/bundle/sjl-15-5.bundle` f09a9c25, head b5e6096c |
+
+No PR, no CI; `sjl-15-5` was never pushed. No working file of `/home/user/broiler.js` was edited. No environment value
+was printed or written.
+
+## 8. For the session (not owner points)
+
+1. **Commit 1a's preconditions now stand:** `label-map.txt` (ec12c563) is listed in the cont list; commit 1a's allow file
+   (design 8.4, one step-c row `['Failed']` -> `['Passed']`) copies its previous answer from `b1/c1/c/rows.tsv` (the label
+   map's `c`), which reads `['Failed']` for the 93a test.
+2. **The timing test's three takings at commit 1** (first taking Failed 8.1x, its 35c rerun Passed, this taking Passed):
+   recorded for 90a's scope; no reading was needed here.
+3. **The first taking's records** are kept in `b1/c1-taking1-111a/` and read by no script.
+4. **The e steps ran 1.37x to 1.46x slower than at the reference** (runs.tsv), with no effect on any result.
+
+## 9. Corrections after review (fixer, 2026-12-13T22:25Z; sections 1-8 above are not edited)
+
+Three read-only reviews found no blocking point and nothing that affects a gated result. These hold, and the stage log
+carries them as CORRECTION lines 1-6 at 22:25:21Z:
+
+1. **Section 6, (xxxv):** the claim that every by-hand call was paired, `live` included, is not borne out at log line 5
+   (18:55:51Z). `actions-v13.log` has no lib+procs-v13.py pair between 18:55:34Z and 22:14:26Z, and `live()` writes no
+   line of its own. So either `live` ran there without its pair (a (xxxv) gap), or line 5's `live ''` repeats the
+   18:55:34Z reading. The session must record which. No gated run was affected.
+2. **Section 6, Waits:** "Several" has no count in any file. The implementer's return message gave six. All were
+   read-only polls of `launch-events.log` during c1r-d, and none survives (ps at 22:25Z). Whether they count against the
+   MACHINE RULE is for the session to decide.
+3. **Sections 1 and 6, running-stages:** the first column `RB-5a` was recorded at the time as a reading, not as a
+   DEPARTURE. The row's full text was not kept, only the file's sha256 50fe0236, and that file has since been
+   overwritten. The quotation in section 1 is elided.
+4. **Section 4.4, snippets:** 110a's four DIAG rows are `ba-arrow-non-simple-after` (s12-blockargs.js),
+   `fk-arrow-simple` and `fk-arrow-non-simple` (s12-function-kinds.js), and `es-parameter-against-var`
+   (s12-eval-scopes.js). Line 89 of `d-reading.txt` names only the three files and is left unedited. The result stands.
+5. **Backup message** (a14c2aa3, not amended): "passed at its first taking" means the first run of RB-5a-1t, as in
+   section 4.3.
+6. **Section 7, "Not in the backup":** besides this report and the log, four files are not in cont list 59ec9661:
+   `RB-5a-1t-backup/backup-push.txt`, `hygiene-no-push-2.txt` and `staged-sha256.txt`, which are not in the backup
+   either, and `files-2.txt`, which is in the backup. The next stage should list them with HASHCHECK and back them up.
+   Log lines 47-48 carry the times they were written; the actions ran at 22:15:44Z-22:16:00Z. Of fix 7's records, the
+   dry-reading outputs and the pre-fix-7/7c snapshots are not in the backup; only their file lists are.

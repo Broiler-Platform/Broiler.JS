@@ -1,7 +1,0 @@
-2026-12-13T18:56:16Z start c1r-a a b5e6096cef83e0429d0048ac8281abc8a9d6b62d
-2026-12-13T18:56:22Z archsize 1391 14333 1458001920; free 50388; projected low 47097
-2026-12-13T18:56:31Z build
-2026-12-13T18:58:00Z run a
-SUMMARY a stop=0 note=1372 rows=213926 rc=0
-WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
-2026-12-13T19:02:12Z END rc=0

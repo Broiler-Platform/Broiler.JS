@@ -1,0 +1,2 @@
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:16.0080000
+times: a pass prints no times or ratio

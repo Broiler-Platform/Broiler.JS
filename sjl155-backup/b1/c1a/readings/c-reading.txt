@@ -1,0 +1,16 @@
+# c1a-c read against design-1-1c 8.2 (commit 1a: the revised test passes and nothing else moves; the timing test as at commit 1, 90a) and 8.4 (the one allow-file row), against commit 1's b1/c1/c (label map ec12c563: c -> c). Written 2026-12-13T22:59:19Z.
+run: launch-events start 22:55:13Z, gate PASS 22:55:13Z load1=0.81 procs=none checks=0, exit rc=0 22:58:47Z; runs.tsv rc=0 wall=212.9s maxrss=1276MB; logs/c1a-c.exit.txt 0; run-step END rc=0
+hashes.txt e55a9a8c9ae9e54d4d541c7f99d2a8321a44e5a527f1361a0211eeb5c018ac4b (sha256sum -c OK)
+check-step.rc 0; SUMMARY c stop=0 note=1 rows=7552 rc=0; check-step.txt a9531345da3a75bc3cabae33e508199dee520945f40abf0dffe327a227ca1291; STOP lines 0; check-stops.tsv 0 bytes
+the one non-head line of check-step.txt besides SUMMARY:
+  NOTE c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype prev=['Failed'] now=['Passed'] (against the previous commit, allowed (/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1a/allow-prev.txt:1))
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0 Broiler.JavaScript.Parser.Tests rc=0 Broiler.JavaScript.Integration.Tests rc=0 
+timing: timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:16.0080000 (times: a pass prints no times or ratio); no 35c rerun, no b1/c1a/c-35c, no c/STEPC.txt: 90a not invoked
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0; freeze: 4 frozen OK, 12-08 absent-before-the-merge, frontend freeze 1 OK
+watchdog: FLAG near-constant peak=1769 constant=1600 (recorded only, (xxviii))
+against commit 1 (b1/c1/c, hashes.txt -c OK; rows.tsv a9ce3026):
+  rows.tsv 94df923a6f4b35795aa5f7bd189b8d4fa2a994143291a8f79e45e7c47a5ecd8b: differs in exactly 1 row (line 1226), the revised test: ['Failed'] (message 'Broiler.JavaScript.Runtime.JSException : 'super' keyword unexpected here') -> ['Passed'] (no message)
+  the allow-file row (b1/c1a/allow-prev.txt:1, ca069810) names that move with both answers; the NOTE reads 'allowed (.../allow-prev.txt:1)'; no other move against commit 1
+  commit 1's NOTE (93a's admission against the reference) is gone: the test now answers the reference's ['Passed']
+against the reference: rows.tsv byte-equal to $REF/c/rows.tsv (yes, 94df923a): no row moves against the reference
+reading: as 8.2 and 8.4 predict (the revised test ['Failed'] -> ['Passed'], the reference's answer, by the allow file's one row; nothing else moves; the timing test passed at its first run, 16.008 s); no stop.
