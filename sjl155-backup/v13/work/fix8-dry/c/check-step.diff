@@ -1,0 +1,8 @@
+0a1
+> # DRY READING v13 fix 8 (a record, not a check): b1/c3a/c/check-step.txt with the lines of the row comparison recomputed by check-step-v13.py's own functions under the new admit-v13.tsv and the draft allow file; the other lines carried; SUMMARY recomputed
+3,4c4,5
+< # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2
+< # allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-prev.txt fce74394c51a3db378323cf580326a8844346ce44129221c7dc972d8c920f0bf
+---
+> # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv d38bb7a8e622d22fa868295679ad64067f6592930d093eaab28af107053cf8ab
+> # allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix8-dry/allow-prev-3a-retake-draft.txt 71e259131593d00ce28fe68e68c3393536b778c37d4b920de9ba5cad8143e850

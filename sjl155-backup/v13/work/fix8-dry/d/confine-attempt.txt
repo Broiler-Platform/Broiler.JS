@@ -1,0 +1,2 @@
+CONFINE-REFUSED --dir '/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix8-dry/d': not under /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1 /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref-verify /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest
+rc 2

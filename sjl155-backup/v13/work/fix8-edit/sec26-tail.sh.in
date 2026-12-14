@@ -1,0 +1,78 @@
+t "26a SNIP26 is b1/c3a/d/snippets' 30 outputs (sum)" 6af2bc02a9ad719ae5aed6bce4b86d059f3d4d3adcee3b53ac49f41eeab8a7c2 "$(sha256sum "$F26/snip26.tsv" | cut -d' ' -f1)"
+t "26a ROWS26 is the 60 real rows.tsv lines, verbatim (sum)" b895ca356735984f53f3a0b38a45d7cf1b0335f8403c24a5d9dafb97721ffebb "$(sha256sum "$F26/rows26.tsv" | cut -d' ' -f1)"
+t "26a STOP26 is b1/c3a/d/check-step.txt's 58 STOP lines, verbatim (sum)" 5858bc29a51e01ab7f767eaee67c247f8fc33aff2dc0928b3f19b2431a48723e "$(sha256sum "$F26/stop26.txt" | cut -d' ' -f1)"
+# mk26 <folder> <snippet fixture>: a step-d folder: an empty vectors report and probe answers, and the fixture's snippets
+mk26() {
+  mkdir -p "$1/probes-bundle" "$1/probes-b1" "$1/snippets"
+  printf '# engine: broiler-js\n# vectors: 0\nid\tclass\texpected\trendered\tverdict\n' > "$1/engine-vectors.tsv"
+  printf 'id\tanswer\n' > "$1/probes-bundle/answers.tsv"; printf 'id\tanswer\n' > "$1/probes-b1/answers.tsv"
+  python3 -I -c 'import os, sys
+for l in open(sys.argv[1], encoding="utf-8"):
+    n, _, x = l.rstrip("\n").partition("\t")
+    open(os.path.join(sys.argv[2], n + ".out.txt"), "w", encoding="utf-8", newline="\n").write(x.replace("\\n", "\n"))' "$2" "$1/snippets"
+}
+# alt26 <name> <new output, \n for a line end>: SNIP26 with that one snippet's output replaced, on stdout
+alt26() { python3 -I -c 'import sys
+for l in open(sys.argv[1], encoding="utf-8"):
+    n, _, x = l.rstrip("\n").partition("\t")
+    sys.stdout.write("%s\t%s\n" % (n, sys.argv[3] if n == sys.argv[2] else x))' "$F26/snip26.tsv" "$1" "$2"; }
+for x in ref prev; do mkdir -p "$F26/$x/d"; head -30 "$F26/rows26.tsv" > "$F26/$x/d/rows.tsv"; hashf "$F26/$x/d"; done
+# the allow fixture (125a's 29 rows, previous = the reference's = commit 2's answer, new = 3a's) and the pairs it names
+python3 -I -c 'import sys
+rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1], encoding="utf-8")]
+ref, now = dict((r[0], r[1]) for r in rows[:30]), dict((r[0], r[1]) for r in rows[30:])
+keys = sorted({l.split(" ")[2] for l in open(sys.argv[2], encoding="utf-8")})
+open(sys.argv[3], "w").write("".join("d\t%s\t%s\t%s\tfixture: answer 125a row\n" % (k, ref[k], now[k]) for k in keys))
+open(sys.argv[4], "w").write("".join("%s\t%s\t%s\n" % (k, ref[k], now[k]) for k in keys))' "$F26/rows26.tsv" "$F26/stop26.txt" "$F26/allow26.txt" "$F26/pairs26.tsv"
+t "26a the allow fixture's 29 rows are of check-step's form" yes "$(rc_of $CS allow-check --allow "$F26/allow26.txt" > /dev/null; has '^ALLOW OK .* rows=29 ')"
+# the pre-fix list: the real list without its d|snippet rows, nothing else changed
+grep -vP '^d\td\|snippet\|' "$HERE/admit-v13.tsv" > "$F26/admit-old.tsv" || true
+t "26b the pre-fix list is the real list less 29 lines" 29 "$(( $(wc -l < "$HERE/admit-v13.tsv") - $(wc -l < "$F26/admit-old.tsv") ))"
+mk26 "$F26/now-old" "$F26/snip26.tsv"
+t "26b under the pre-fix list, with the allow file, the real rows stop (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F26/now-old" --ref "$F26/ref/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$F26/admit-old.tsv" --allow "$F26/allow26.txt")"
+t "26b ... with exactly RB-6c's 58 STOP lines" same "$(grep '^STOP ' "$F26/now-old/check-step.txt" | cmp -s - "$F26/stop26.txt" && echo same || echo differ)"
+t "26b the fixture's 30 rows equal b1/c3a/d/rows.tsv's lines" same "$(grep '^d|snippet|' "$F26/now-old/rows.tsv" | cmp -s - <(tail -30 "$F26/rows26.tsv") && echo same || echo differ)"
+t "26c the real list: 29 d|snippet rows, exact on both sides by 125a's text, its last 29 lines" "29 29 29" "$(grep -cP '^d\td\|snippet\|' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|[A-Za-z0-9._-]+\texact:sha256:[0-9a-f]{64}\texact:sha256:[0-9a-f]{64}\tdesign-3a-amendment-2026-12-14-125a\.md:[0-9]+ \(125a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(tail -29 "$HERE/admit-v13.tsv" | grep -cP '^d\td\|snippet\|' || true)"
+t "26c the rows name exactly the 29 keys at the real reference and 3a answers" same "$(grep -P '^d\td\|snippet\|' "$HERE/admit-v13.tsv" | awk -F'\t' '{print $2 "\t" substr($3, 7) "\t" substr($4, 7)}' | LC_ALL=C sort | cmp -s - <(LC_ALL=C sort "$F26/pairs26.tsv") && echo same || echo differ)"
+t "26c 23 toward and 6 away" "23 6" "$(grep -cP '^d\td\|snippet\|.*\(125a; toward\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|.*\(125a; away\)$' "$HERE/admit-v13.tsv")"
+mk26 "$F26/now-new" "$F26/snip26.tsv"
+t "26d under the real list, with the allow file, nothing stops (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F26/now-new" --ref "$F26/ref/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F26/allow26.txt")"
+t "26d SUMMARY: no STOP, 58 NOTEs" yes "$(has '^SUMMARY d stop=0 note=58 ' "$F26/now-new/check-step.txt")"
+t "26d each of the 29 is a NOTE against the reference by its 125a row" 29 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ ref=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(admit-v13\.tsv:[0-9]+: design-3a-amendment-2026-12-14-125a\.md:[0-9]+ \(125a; (toward|away)\)\)$' "$F26/now-new/check-step.txt" || true)"
+t "26d ... and allowed against the previous commit by its allow row" 29 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ prev=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(against the previous commit, allowed \(.*/allow26\.txt:[0-9]+\)\)$' "$F26/now-new/check-step.txt" || true)"
+t "26d the NOTE keys are exactly the 58 STOP keys of the real run" same "$(grep '^NOTE ' "$F26/now-new/check-step.txt" | awk '{print $3}' | cmp -s - <(awk '{print $3}' "$F26/stop26.txt") && echo same || echo differ)"
+t "26d the unmoved control gives no line" no "$(has 'd\|snippet\|3a-06-y04-h-plain' "$F26/now-new/check-step.txt")"
+# 26e: another output at one of the 29 (3a-24's RangeError with an abort's exit, a drift 125a sends to Q-155-85)
+alt26 3a-24-tail-depth '3a-24-tail-depth => RangeError\n# exit=134\n' > "$F26/snip26-e.tsv"
+t "26e one output changed in the fixture" 1 "$(diff "$F26/snip26.tsv" "$F26/snip26-e.tsv" | grep -c '^>' || true)"
+mk26 "$F26/now-e" "$F26/snip26-e.tsv"
+t "26e under the real list it stops (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F26/now-e" --ref "$F26/ref/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F26/allow26.txt")"
+t "26e against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|3a-24-tail-depth ref=sha256:cf0e9e8aaa83581e7e387d80c9adc43cc553389f93419d33b3cf9fef3f4d216c now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F26/now-e/check-step.txt")"
+t "26e against the previous commit: not admitted against the reference" yes "$(has '^STOP d d\|snippet\|3a-24-tail-depth prev=sha256:cf0e9e8a[0-9a-f]{56} now=sha256:[0-9a-f]{64} \(against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference\)$' "$F26/now-e/check-step.txt")"
+t "26e exactly those two stop; the other 28 are NOTEs on both sides" yes "$(has '^SUMMARY d stop=2 note=56 ' "$F26/now-e/check-step.txt")"
+# 26f: a snippet outside the 29 that moves (the control)
+alt26 3a-06-y04-h-plain '3a-06-y04-h-plain => undefined:function\n# exit=0\n' > "$F26/snip26-f.tsv"
+mk26 "$F26/now-f" "$F26/snip26-f.tsv"
+t "26f a move outside the 29 stops under the real list (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F26/now-f" --ref "$F26/ref/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F26/allow26.txt")"
+t "26f against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|3a-06-y04-h-plain ref=sha256:dbf9d99a6b54477ff3ead1a1e809a556d967278c5f712806e2449b7e5eb2323a now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F26/now-f/check-step.txt")"
+t "26f ... and against the previous commit; the 29 are NOTEs" yes "$([ "$(has '^STOP d d\|snippet\|3a-06-y04-h-plain prev=sha256:dbf9d99a' "$F26/now-f/check-step.txt")" = yes ] && [ "$(has '^SUMMARY d stop=2 note=58 ' "$F26/now-f/check-step.txt")" = yes ] && echo yes || echo no)"
+# 26g: the rows read no commit id; the commit's own allow file is the commit scope (98a)
+mk26 "$F26/now-g1" "$F26/snip26.tsv"
+t "26g with no allow row for them (a commit before 3a) the 29 stop against the previous commit (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F26/now-g1" --ref "$F26/ref/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv")"
+t "26g ... 29 NOTEs against the reference, 29 STOPs naming the missing allow row" yes "$([ "$(grep -c 'no allow-file row names it with both answers)$' "$F26/now-g1/check-step.txt")" = 29 ] && [ "$(has '^SUMMARY d stop=29 note=29 ' "$F26/now-g1/check-step.txt")" = yes ] && echo yes || echo no)"
+mk26 "$F26/now-g2" "$F26/snip26.tsv"
+t "26g with --prev-is-ref (commit 1's form) the 29 are admitted by the list alone (rc 0, 29 NOTEs)" yes "$([ "$(rc_of $CS check --step d --dir "$F26/now-g2" --ref "$F26/ref/d" --prev-is-ref --admit "$HERE/admit-v13.tsv")" = 0 ] && [ "$(has '^SUMMARY d stop=0 note=29 ' "$F26/now-g2/check-step.txt")" = yes ] && echo yes || echo no)"
+# 26h: mk-admit's reader of the dated text, on a copy of the real text beside a copy of the script
+M26=$ROOT/m26; mkdir -p "$M26/v13/scripts" "$M26/rb6a"
+cp "$HERE/mk-admit-v13.py" "$M26/v13/scripts/"; cp "$(dirname "$V13DIR")/rb6a/design-3a-amendment-2026-12-14-125a.md" "$M26/rb6a/"
+D125=$M26/rb6a/design-3a-amendment-2026-12-14-125a.md
+R125='import importlib.util, sys
+sp = importlib.util.spec_from_file_location("mka", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+for n, k, a, b, d in m.dated_125a():
+    print("d\t%s\texact:%s\texact:%s\tdesign-3a-amendment-2026-12-14-125a.md:%d (125a; %s)" % (k, a, b, n, d))'
+t "26h dated_125a() reads the real text's 29 rows (rc 0)" 0 "$(rc_of python3 -I -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+t "26h ... equal to the real list's last 29 lines" same "$(tail -29 "$HERE/admit-v13.tsv" | cmp -s - "$LAST" && echo same || echo differ)"
+printf 'x' >> "$D125"
+t "26h a text one byte longer is refused by its sum (rc 1, nothing returned)" 1 "$(rc_of python3 -I -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+t "26h ... the refusal names the pinned sum" yes "$(has 'design-3a-amendment-2026-12-14-125a\.md has sha256 [0-9a-f]{64}, not 1b5d3f24b495b3e87b53dbfc65b94c930ee21c0be3d4cd331e7e6fa1724d45ae; nothing written$')"
+
