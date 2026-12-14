@@ -1,0 +1,12 @@
+# SJL-15.5's B-1 redo, step d: the companion list of 2026-12-12 under the owner's answer 105a (Q-155-62), carried by
+# dated-2026-12-12-b1probes-reference.md beside it; the B-1 probe set b1probes-86 (MANIFEST 2de1de63) and its
+# manifest are not edited. Written by v13 fix 5 after RB-4's first taking (list 62c97c31) was seen and before commit 1.
+# One row per probe and range of commit ids, in the form scripts v13 read (config B1REF_LIST; check-step-v13.py
+# b1ref-check and --b1ref-list): probe, from-commit, to-commit ("*" = the last id of B1REF_COMMIT_ORDER), read-against
+# (reference: the probe's answer at a commit's step d is compared with the reference's answer at that run's reference
+# folder, a move stops; manifest: answer 99a's reading, a DIFF stops). A B-1 probe or commit this list does not name is
+# read as answer 99a reads it. Nothing else widens.
+probe	from-commit	to-commit	read-against
+ff2-arrow-destructured	1	*	reference
+blockargs-arrow-non-simple-after	1	2	reference
+blockargs-arrow-non-simple-after	3a	*	manifest

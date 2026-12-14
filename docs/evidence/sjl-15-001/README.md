@@ -1455,3 +1455,55 @@ commit's); the session takes no part J run, and the brief goes to the owner afte
   2026-11-17, matter 2). Its figures are retained only in the bundle's part J folder.
 - **Measured only by the owner.** Nothing in this note is measured by the session, and no figure is written into the
   rule, the README's readings or `docs/roadmap/SharedLibraries.md`.
+
+### SJL-15.5's redo after the loss of 2026-12-10/11, and its records rebuilt (noted 2026-12-14)
+
+Filed by SJL-15.5's records commit, made over the merge of `main` (`18345e2b`, Broiler-Platform/Broiler.JS#1157) into
+the work package's branch `sjl-15-5` after its commit 2, as the owner's answer 97a of 2026-12-11 ("Base 783e5759, merge
+after 2") orders: "the redo's branch starts at 783e5759; main (docs only) is merged after commit 2, R1 on top".
+
+**The loss.** On 2026-12-10/11 the session's container was lost, and with it SJL-15.5's local branch, the scratch outputs
+of its B-1 part and the session's records file as it then stood. The owner's answers 85a ("Rebuild records, then ask")
+and 86a ("Push a backup ref") of 2026-12-11 had the records rebuilt first and a backup branch of the session's own
+pushed, `claude/busy-lamport-m3yprr-sjl155-backup`, whose commits hold the records and hash lists and take the work
+branch's head as a parent, after every local commit and (answer 87a) every stage close; the work branch itself is not
+pushed. Answer 89a ("Record lost, drop from d") records window 1's probe sets as lost and not taken at B-1's step d,
+by the dated text filed below.
+
+**The redo.** The owner's answer 87a ("Re-plan as drafted") had the B-1 part redone: the stage scripts written anew,
+reviewed and self-tested first; the designs of the commits re-derived on paper and reviewed; the reference taken again at
+A-2's base `783e5759`; then the commits made afresh, each only after its gated steps were clean. Answer 92a records
+commits 1b and 1c as not made. Commits 1, 1a and 2 are made, `main` is merged after commit 2 with no gated step (the
+merge changes `docs/` alone), and this records commit follows. The branch has the recorded shape of the lost one; its
+object ids are new.
+
+**The records rebuilt.** The session's records file was rebuilt from what survived, each entry labelled as a
+reconstruction or as an original record written after the loss; it is a scratch record and is not filed in this bundle.
+It is cited by the backup commit that holds it as it stood at the merge:
+`9492a06e4082e158918da66bab70ba853761c032` on `claude/busy-lamport-m3yprr-sjl155-backup`, the backup taken after the
+merge, as `sjl155-backup/records/common-rules-1118-reconstructed.md` (SHA-256
+`b7dfac5c1dd86ff3ab7b0b2566fb5ec5582d4ef664d5c7be22a2a5323adfed32`). The redo's later design texts (the amendments of
+2026-12-12 and 2026-12-13 to the design of commits 1 to 1c, under answers 109a and 112a; the amendment of 2026-12-14 to
+the design of commit 2, with its two notes; the dated text of 2026-12-12 under answer 110a with its expected file) name
+no filing in this bundle and stay on that backup branch.
+
+**Each dated text is filed byte-identical to the text whose SHA-256 the session logged, with the time, in its hash list**
+(as decision PR-155-22 files the dated rule files above). The texts under answers 89a and 93a were logged before the
+redo's first reference run; the text under answer 105a and its list were logged before the redo's commit 1 and before
+the reference was taken again. The text under answer 105a, written after this commit's design listed its contents, says
+that the redo's records commit files it, and the session's ruling of 2026-12-14 files it here with its list:
+
+| File | SHA-256 | Logged (UTC) |
+|---|---|---|
+| [`dated-2026-12-11-window1-lost.md`](dated-2026-12-11-window1-lost.md) (answer 89a) | `e2cfb0d2714146fbc58a8b5d033cd5e5a0ca10e743c033df8010530c42f121b7` | 2026-12-11T15:15:24Z |
+| [`dated-2026-12-11-commit1-stepc.md`](dated-2026-12-11-commit1-stepc.md) (answer 93a) | `b97e8787577c542fbdabee58ce09f085b64a2e268a447456cf08dfa36518759b` | 2026-12-11T15:15:24Z |
+| [`dated-2026-12-11-commit1-stepc.tsv`](dated-2026-12-11-commit1-stepc.tsv) (answer 93a's one-row list) | `2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d` | 2026-12-11T15:15:24Z |
+| [`dated-2026-12-12-b1probes-reference.md`](dated-2026-12-12-b1probes-reference.md) (answer 105a; its corrected copy, which says what it supersedes) | `4ec37f472cc5fca019dfa550fb95101fa080e0b7e5b241b925ed371408ac0987` | 2026-12-12T10:00:39Z |
+| [`dated-2026-12-12-b1probes-reference.tsv`](dated-2026-12-12-b1probes-reference.tsv) (answer 105a's three-row list) | `adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096` | 2026-12-12T09:25:29Z |
+
+Each says what was seen before it was written. Between its logging and this filing, the redo's later runs and commits
+were seen as they were taken, and nothing in the file was changed. `docs/public-api.md` gains, in this commit, the row
+the session's reading (p) owes for `DirectEvalSupport.Execute`'s overload with the caller's records (commit 1). Each of the
+three texts says it is not a revision of this bundle's rule: it changes no part, class, row, table or bound of
+`decision-rule.md` or of its revisions, and the rule commit stays `98f2590d`. Nothing here is a run of the rule; every
+clause is unmet, and none of it is accepted.
