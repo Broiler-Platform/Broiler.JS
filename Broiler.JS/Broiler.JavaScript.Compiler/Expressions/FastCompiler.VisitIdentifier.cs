@@ -335,13 +335,8 @@ partial class FastCompiler
 
         if (identifier.Name.Equals("arguments"))
         {
-            // `arguments` may not appear in a class field initializer (it is forbidden
-            // by ClassFieldDefinition's ContainsArguments early error). inMemberInitializer
-            // is inherited by arrow functions in the initializer but reset by a nested
-            // ordinary function (which has its own arguments object), so it marks exactly
-            // the positions that are an error. Direct eval validates its own body.
-            if (inMemberInitializer && !isDirectEvalCompilation)
-                throw new FastParseException(identifier.Start, "'arguments' is not allowed in a class field initializer");
+            // Row EE1 (commit 2): `arguments` in a class field initializer (ClassFieldDefinition's ContainsArguments) is the
+            // library's early error at the parse; the compiler's own check is deleted.
 
             // A lexical binding named `arguments` declared in an INNER block scope (a
             // `let`/`const`/`class` or a block-level function declaration) shadows the
@@ -491,7 +486,7 @@ partial class FastCompiler
         var argumentsObject = JSArgumentsBuilder.New(functionScope.ArgumentsExpression);
         if (!IsStrictMode
             && functionScope.Function != null
-            && HasSimpleParameterList(functionScope.Function.Params))
+            && HasSimpleParameterList(functionScope.Function))
         {
             var parameters = new List<VariableDeclarator>();
             var parameterEnumerator = functionScope.Function.Params.GetFastEnumerator();

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Broiler.JavaScript.Ast.Expressions;
+using Broiler.JavaScript.Ast.Misc;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
@@ -24,7 +26,8 @@ partial class FastCompiler
 
     /// <summary>
     /// The direct-eval map of one compile (reading (i)): the model is read once, here, and dropped when the constructor
-    /// returns, so that the map is all a compiler, and the deferred bodies that keep it alive, holds of it. Keyed by the
+    /// returns, so that the map, with the per-function facts map (<see cref="MapFunctionFacts"/>, commit 2), is all a
+    /// compiler, and the deferred bodies that keep it alive, holds of it. Keyed by the
     /// offset of the call's <c>eval</c> IdentifierReference: on the library's side the <see cref="Lib.Identifier"/>
     /// reached by unwrapping every <see cref="Lib.ParenthesizedExpression"/> around the candidate's callee (a candidate's
     /// callee is such an identifier through any number of them), on the compiler's the callee identifier's own token,
@@ -220,5 +223,81 @@ partial class FastCompiler
             return entry;
 
         throw new InvalidOperationException("No direct-eval candidate of the caller's semantic model at the offset of this eval call: the direct-eval map is keyed by the offset of the eval identifier.");
+    }
+
+    /// <summary>
+    /// What the per-function facts map holds of one function (milestone SJL-15.5, commit 2; row FF2): the two parameter
+    /// facts the lowering reads, copied once from its <see cref="Sem.FunctionFacts"/>, so that, as with
+    /// <see cref="DirectEvalEntry"/>, no node of the library stays reachable from the compiler (reading (i)).
+    /// </summary>
+    internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames)
+    {
+        internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
+
+        internal string[] ParameterNames { get; } = parameterNames;
+    }
+
+    /// <summary>
+    /// The per-function facts map of one compile (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts
+    /// (<see cref="FunctionParameterFacts"/>, copied from its <see cref="Sem.FunctionFacts"/>) by the offset of its node,
+    /// read once from the model beside the direct-eval map (the part J note's "map of the per-function facts"). A
+    /// function here is a <see cref="Lib.FunctionNode"/> or a class's
+    /// <see cref="Lib.StaticBlock"/>, the two nodes the bridge builds a compiled function of, at its node's offset; the
+    /// program and a field initialiser, which the lowering compiles as no function of their own, are not held.
+    /// </summary>
+    /// <remarks>
+    /// One pass over <see cref="Sem.SemanticModel.Functions"/>, and each read one lookup. A second function at one offset
+    /// throws, as a function the map does not hold does in <see cref="FunctionFactsOf"/>: one function must never read
+    /// another's facts.
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model)
+    {
+        var functions = model.Functions;
+        var map = new Dictionary<int, FunctionParameterFacts>(functions.Count);
+        foreach (var facts in functions)
+        {
+            if (facts.Node is not (Lib.FunctionNode or Lib.StaticBlock))
+                continue;
+
+            var names = facts.ParameterNames;
+            var parameterNames = new string[names.Count];
+            for (var i = 0; i < parameterNames.Length; i++)
+                parameterNames[i] = names[i];
+
+            if (!map.TryAdd(facts.Node.Span.Offset, new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames)))
+                throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
+        }
+
+        return map;
+    }
+
+    // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
+    // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
+    // so: what the deleted walk over the parameter list collected.
+    private bool HasSimpleParameterList(AstFunctionExpression function) => FunctionFactsOf(function).HasSimpleParameterList;
+
+    private bool ParameterNamesContain(AstFunctionExpression function, in StringSpan name)
+    {
+        var value = name.Value;
+        foreach (var parameterName in FunctionFactsOf(function).ParameterNames)
+        {
+            if (string.Equals(parameterName, value, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    private IReadOnlyList<string> ParameterNamesOf(AstFunctionExpression function) => FunctionFactsOf(function).ParameterNames;
+
+    // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.
+    private FunctionParameterFacts FunctionFactsOf(AstFunctionExpression function)
+    {
+        var key = function.Start.Span.Offset;
+        if (functionFactsByOffset != null && functionFactsByOffset.TryGetValue(key, out var facts))
+            return facts;
+
+        throw new InvalidOperationException("No function of the semantic model at the offset of this function: the per-function facts map is keyed by the offset of the function's node.");
     }
 }

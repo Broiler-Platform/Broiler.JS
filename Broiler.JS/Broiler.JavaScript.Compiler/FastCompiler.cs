@@ -85,8 +85,15 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
     // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
     // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
-    // returns. Deferred bodies keep the compiler alive, so this map is what lives with them.
+    // returns. Deferred bodies keep the compiler alive, so this map and the per-function facts map below, both of values
+    // copied from the model, are what lives with them.
     private readonly Dictionary<int, DirectEvalEntry> directEvalCalls;
+
+    // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
+    // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
+    // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
+    // of its own, and no node of the library stays reachable from the compiler.
+    private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
@@ -164,30 +171,47 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         directEvalBindingNames = isDirectEvalCompilation ? context?.DirectEvalBindingNamesInScope : null;
         directEvalLexicalBindingNames = isDirectEvalCompilation ? context?.DirectEvalLexicalBindingNamesInScope : null;
         directEvalCatchParameterNames = isDirectEvalCompilation ? context?.DirectEvalCatchParameterNamesInScope : null;
-        var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope : null;
+        // Rows PN1 and DE3 (commit 2; the owner's answer 114a): where the running eval gives no visible private names, or
+        // no caller's records, a compile under the eval flag takes the empty list of each, not none, as code no class
+        // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile that code
+        // starts as it runs (the Function constructors, a host's evalScript): the library refuses there an undeclared
+        // private name (EA0009) and a var a caller's record binds (EA0007), as the deleted SyntaxValidation call did.
+        // Eval code's own compile has both lists already, but an indirect eval's private names; its text passed the
+        // validating parse against the same empty list first (answer 113a).
+        var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope ?? Array.Empty<string>() : null;
 
         // add top level...
 
         // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
-        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)).
+        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)) and,
+        // from commit 2, the per-function facts map (row FF2), both of values copied from it.
         // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
         // the library's forced strictness, and the flags, private names and caller's records of the request built once
         // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
         // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
-        var evalContext = isDirectEvalCompilation && context != null ? CompileEvalRequestFor(context, directEvalPrivateNames) : null;
+        var evalContext = isDirectEvalCompilation && context != null
+            ? EvalRequestFor(
+                context.DirectEvalInheritedContext,
+                inFunction: !context.DirectEvalRejectsNewTarget,
+                inMethod: context.HasDirectEvalSuper,
+                inDerivedConstructor: context.DirectEvalSuperCallInDerivedConstructor,
+                inClassFieldInitializer: false,
+                directEvalPrivateNames,
+                context.DirectEvalCallerScopes ?? Array.Empty<string>())
+            : null;
         var (jScript, model) = evalContext != null
             ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
             : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
         directEvalCalls = MapDirectEvalCalls(model, evalContext);
+        // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map.
+        functionFactsByOffset = MapFunctionFacts(model);
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
-        // heads into the shapes the rest of the compiler lowers, before validation reads the tree. Its
+        // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22).
         jScript = ForLoopPreparation.Prepare(jScript, directEvalDepth);
-        // Module code is strict from its first token, directive or not (ES2024 11.2.2), and so is direct eval code whose
-        // caller is strict (PerformEval's strictCaller), which the request carried as forced strictness (window W2).
+        // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
+        // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
-        SyntaxValidation.ValidateProgram(jScript, parserOptions, inheritStrictMode: isModuleCompilation || forcedStrict,
-            directEvalPrivateNames: directEvalPrivateNames);
         // Module code is always strict code (ES2024 11.2.2), with or without a directive; so is a strict caller's eval code.
         var isStrictProgram = isModuleCompilation || forcedStrict || HasUseStrictDirective(jScript);
 
@@ -421,12 +445,18 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             if (!expression.IsStringLiteral(out var literal))
                 return false;
 
-            if (SyntaxValidation.IsUseStrictDirectiveLiteral((AstLiteral)expression))
+            if (IsUseStrictDirectiveLiteral((AstLiteral)expression))
                 return true;
         }
 
         return false;
     }
+
+    // Row FF1's read site (commit 2): moved here from SyntaxValidation, which commit 2 deletes, its answers unchanged;
+    // commit 3 reads FunctionFacts.IsStrict in place of HasUseStrictDirective.
+    private static bool IsUseStrictDirectiveLiteral(AstLiteral literal)
+        => literal.TokenType == TokenTypes.String
+            && (literal.Start.Span.Value == "\"use strict\"" || literal.Start.Span.Value == "'use strict'");
 
     private static BExpression WrapInStrictMode(BExpression body)
     {
@@ -665,7 +695,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var rootFunction = scope.Top.RootScope.Function;
         FastFunctionScope.VariableScope currentBinding;
         if (rootFunction?.IsArrowFunction == true
-            && !HasSimpleParameterList(rootFunction.Params)
+            && !HasSimpleParameterList(rootFunction)
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
             && !scope.Top.TryGetOwnVariable(functionName, out currentBinding))
         {
@@ -750,7 +780,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         var currentFunction = scope.Top.Function;
         if (currentFunction?.IsArrowFunction == true
-            && !HasSimpleParameterList(currentFunction.Params)
+            && !HasSimpleParameterList(currentFunction)
             && (name.Equals("arguments") || name.Equals("eval")))
         {
             return;

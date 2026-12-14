@@ -81,7 +81,7 @@ partial class FastCompiler
                     // function-root binding (TryGetBlockScopedArguments / GetVariable). With a simple
                     // parameter list there is a single environment, so the `var` shares the
                     // function's own arguments binding (S13_A15_T2).
-                    if (!HasSimpleParameterList(rootFunction.Params))
+                    if (!HasSimpleParameterList(rootFunction))
                     {
                         var parameterArguments = MaterializeArgumentsBinding();
                         scope.CreateVariable("arguments", parameterArguments.Expression, newScope: true);

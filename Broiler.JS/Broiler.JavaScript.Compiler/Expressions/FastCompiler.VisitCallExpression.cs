@@ -408,14 +408,8 @@ partial class FastCompiler
                 // super(...) targets the superclass constructor, not the home-object prototype.
                 var super = top.SuperConstructor ?? top.Super;
 
-                // A super call is only legal inside a DERIVED class constructor (or an arrow
-                // nested in one), which is exactly where SuperConstructor is bound. A base
-                // class constructor (no super-constructor binding) or any method/accessor/
-                // object method/plain function — which still has a home-object Super for
-                // super.x but no super-constructor — is an early SyntaxError. (Direct eval
-                // resolves and validates its own super placement, so it is exempt here.)
-                if (top.SuperConstructor == null && !isDirectEvalCompilation)
-                    throw new FastParseException(callee.Start, "'super' keyword is only valid inside a derived class constructor");
+                // Row EE1 (commit 2): a SuperCall outside a derived class constructor (or an arrow nested in one) is
+                // the library's early error at the parse; the compiler's own check is deleted.
 
                 // super(...) performs BindThisValue: the derived constructor's
                 // `this` binding may be initialized only once, so a second

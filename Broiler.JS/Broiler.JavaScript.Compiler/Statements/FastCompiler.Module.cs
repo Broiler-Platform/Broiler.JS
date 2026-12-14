@@ -143,8 +143,10 @@ partial class FastCompiler
                 continue;
 
             var binding = programScope.GetVariable(new StringSpan(name));
+            // Rows EE1 and MR1 (commit 2): an export of no declared binding is the library's early error at the parse
+            // (EE0171, since commit 1); this guard is an internal invariant, so the next line never reads a null binding.
             if (binding == null)
-                throw new FastParseException(statement.Start, $"Export '{name}' is not defined in module");
+                throw new InvalidOperationException($"The exported name '{name}' has no declared binding; the library refuses it at the parse (row EE0171).");
 
             if (binding.Variable == null || binding.Variable.Type != typeof(JSVariable))
                 throw new InvalidOperationException($"The exported binding '{name}' has no module environment cell.");

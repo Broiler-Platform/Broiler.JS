@@ -248,7 +248,8 @@ partial class FastCompiler
 
             var inheritedStrictMode = IsStrictMode || forceStrictMode || createClass;
             var isStrictFunction = inheritedStrictMode || HasUseStrictDirective(functionDeclaration.Body);
-            ValidateFunctionEarlyErrors(functionDeclaration, isStrictFunction);
+            // Row EE1 (commit 2): the function's own early errors are the library's, at the parse; the compiler's check
+            // (ValidateFunctionEarlyErrors) is deleted.
 
             var previousStrictMode = IsStrictMode;
             IsStrictMode = isStrictFunction;
@@ -261,8 +262,11 @@ partial class FastCompiler
             if (!functionDeclaration.IsArrowFunction)
                 inMemberInitializer = false;
 
+            // Row FF2 (commit 2): the parameter names are the model's (FunctionFacts.ParameterNames, through the per-function
+            // facts map), in place of the deleted walk over the parameter list.
             var parameterNames = new List<StringSpan>();
-            CollectParameterNames(functionDeclaration.Params, parameterNames);
+            foreach (var parameterName in ParameterNamesOf(functionDeclaration))
+                parameterNames.Add(new StringSpan(parameterName));
             var scalarParameterNames = CollectScalarParameterNames(functionDeclaration, cs, parameterNames);
             foreach (var parameterName in parameterNames)
             {
@@ -999,7 +1003,7 @@ partial class FastCompiler
     /// reuse the existing analysis rather than extend it.
     /// </para>
     /// </remarks>
-    private static IReadOnlySet<string> CollectScalarParameterNames(
+    private IReadOnlySet<string> CollectScalarParameterNames(
         AstFunctionExpression functionDeclaration,
         FastFunctionScope cs,
         List<StringSpan> parameterNames)
@@ -1017,7 +1021,7 @@ partial class FastCompiler
         if (cs.MentionsArguments)
             return NoCapturedNames;
 
-        if (!HasSimpleParameterList(functionDeclaration.Params))
+        if (!HasSimpleParameterList(functionDeclaration))
             return NoCapturedNames;
 
         var names = new HashSet<string>(StringComparer.Ordinal);
