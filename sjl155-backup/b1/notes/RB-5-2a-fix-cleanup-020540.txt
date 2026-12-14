@@ -1,0 +1,14 @@
+# Extract (written 2026 12 14 by the RB-5-2a review fixer) of the RB-5-2a implementer's tool record, the harness transcript of its Bash calls: the one call that holds the cleanup pair of actions-v13.log L2882-2883. Call sent 2026-12-14T02:05:40.206Z, result 2026-12-14T02:05:40.708Z (UTC). Only the cleanup line of the call and the part of its output that line printed are copied; nothing else of the call is.
+## command line (verbatim)
+bash $LIB v13c $LIB && bash $LIB v13c $SC/cleanup-v13.sh && bash $SC/cleanup-v13.sh --plan; echo "plan rc $?"
+## its output (verbatim)
+would remove /home/user/js-sjl155-build (0 MiB)
+would remove /dev/shm/js-sjl155-suite (0 MiB)
+plan only: nothing removed
+recovery order (spec 4.6; PR-155-27), each step only between runs, each re-measured before the next:
+  1. cleanup-v13.sh: $BUILD and $SUITE (/home/user/js-sjl155-build, /dev/shm/js-sjl155-suite)
+  3. completed step folders compressed (PR-W2-15's 'compressed next'): only folders of commits older than the next
+     launch's A3_PREV, never $REF; each after its hashes.txt checks: tar -czf <folder>.tar.gz, its sha256 into the
+     cont list, the folder removed only after the tar lists every file of its hashes.txt
+  4. still under the floor: a stop to the session (exit 88 at the next launch), nothing else removed
+plan rc 0

@@ -251,3 +251,9 @@ e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/
 48c9d8cbd55c0cf712d709259ebd47e259df7a866bddfcf4a186186d8534c7b4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/design-check-o2.txt
 f274d6ea0512ed24e8a5f5e3a6c6c4bad83bb2975d64f0578f275975c73cef53  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/line-ends-o2.txt
 8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-pin-check-20261214.txt
+# batch 2026-12-14T02:21:39Z RB-5-2a close records of the backup ae5cbdc3 (the push output, the hygiene output and the staged sums were written after the staging, so are not in it; files.txt and backup-message.txt are). This stage's final report and whole log go into the next stage's first batch and backup, as ruling (xl)(5) did for RB-5a-1a's
+4af78e42be8a432fe6c174d5d3ffd76c05dd465f6b28f012c13f881ebe1ab25d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/hygiene-no-push-1.txt
+60d65a5901322b655df55b6619e42ded85665e46d43f885122767f8cbbf1e03d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/staged-sha256.txt
+ac4c4ddec8cbb1c5073664d23e97865045b092a400ae3e186f9d0fa4ae9d99aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/files.txt
+c30ec99707e64f4018fb160b5799a0d899e111096fbf02adf82d6817e0f55a23  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/backup-message.txt

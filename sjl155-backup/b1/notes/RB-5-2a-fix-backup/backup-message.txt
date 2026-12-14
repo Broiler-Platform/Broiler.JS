@@ -1,0 +1,16 @@
+SJL-15: records backup after the review fixer of SJL-15.5 B-1 redo stage RB-5-2a
+
+Three reviews read commit 2's candidate and the stage's records. The candidate is
+unchanged: the stop stands on the owner's question about private names in indirect eval
+code, whose only check was the deleted one, and the fixer added the costs of its options.
+The fixer appended corrections to the stage's records: the count of failed checks after the
+re-entry, the form of the checks before the object was made, and the cleanup plan call that
+preceded the compile check, recovered from the implementer's tool record. It drafted session
+items for the per-function map's retention, the comments the candidate left untrue, dead code
+and stale mentions, to be settled with the question's amendment. No compile, development or
+gated check was taken, and nothing was committed. This backup carries the stage log and
+report with the appended corrections, the recovered record, the earlier backup's push,
+hygiene and staged sums, the plan and the continuation hash list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
