@@ -1,0 +1,18 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-6b2
+
+Commit 3a's candidate was remade once from a new source folder over R1. The remake carries
+answer 124a, which holds a frame's tail calls by an inner try/finally in place of the
+rethrowing catch, and the holder chain's consistency check the design states, which
+compares each holder's chain with the entries of the references that read it. Answer
+123a's record needed no code. The paper review's findings were settled first by one dated
+correction file. The remade candidate passed its third compile check with no warning or
+error, and its last development check is clean exactly as predicted: the two deep tail
+recursion snippets now answer the range error the design states instead of aborting, and
+every other output is unchanged. No gated step ran and no commit was made. This backup
+carries the paper texts and their corrections, the stage log and report as they stand,
+the new source, its design check and the candidate's records, the compile check, the
+development check's outputs and readings, the commit id for the next stage, the
+running-stages copies, the previous stage's final log, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

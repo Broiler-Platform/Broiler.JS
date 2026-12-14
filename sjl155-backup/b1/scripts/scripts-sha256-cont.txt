@@ -574,3 +574,59 @@ fb17f77561e025c470e34a4e89a0ee36d796d632601cc4c09bcf854e41489b92  /tmp/claude-0/
 890352bb390fadac6fb343e2235811dcf77156645c2d62dbf6aea11b580f0bf5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-running-stages-890352bb.txt
 # batch 2026-12-14T16:48:28Z RB-6b review fixer, its first: the running-stages state as found (S-7, before the rewrite)
 e442cc3bd239f605f6e3c443eac5ae011396654f890a3c8f37e6a5393e991c32  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-running-stages-e442cc3b.txt
+# batch 2026-12-14T16:53:31Z RB-6b review fixer close: the backup 720c654c records (message, file list, staged sums, hygiene and push outputs) and the fixer in-stage running-stages state (copy, before none). This log and the report are listed by the next stage
+26c43d6599e2e414ae2a77e4694e6bf0ed8faf9ccffb8abe5453fc555c3dce17  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-backup/backup-message.txt
+57d2402e3f10df38da89d877d1a26dfad70a3abc625dabe6c86374664de52dc2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-backup/files.txt
+661adf58baed393d9192c2586790400df0ab810ab8d43308dc1742ce7aab8f63  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-backup/hygiene-no-push-1.txt
+a8ae663a797cfa6222416d85b7e893afbb73b5050ca3b55d91b3e14a27f0235d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-backup/backup-push.txt
+a781a5841822ddedbae09d6fa5fed7ef10b8565ad2b2b62da1fe194d896c87b9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-running-stages-a781a584.txt
+# batch 2026-12-14T17:38:09Z RB-6b2 paper writer, its first: RB-6b's final log and report, rb6b-wf-output.md, plan.md and the records file as they stand (copies), the running-stages state as found (S-7, before the rewrite)
+2fb179922fb0fc24497e38b7a55fbbd2eaff8e3e01d35fb6e21b3f4de81dc024  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-actions.log
+94bf8f2faada2d0a787838e8fd2efc6ed7306c84fed965b3be196156065b1962  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-report.md
+bcbb21af8dc21eda7d5674dfb5bcf0bd625b8ca5b0aaf3e3fb688e901370e884  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6b-wf-output.md
+1e9de4d14f57c0012a2dc60539a04f19ad531f8d4e228866fb76b2524656a8f2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-plan-1e9de4d1.md
+bb75599b9b99de1873ed7c22eaed4426a49b97f2f55048c461742606289be7b3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-records-bb75599b.md
+13c6d5b755b303a6ce43ed10b802b3d9be9a2d20db30bf78507e6264539f7410  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-running-stages-13c6d5b7.txt
+# batch 2026-12-14T17:52:55Z RB-6b2 paper writer: 124a's dated amendment to design-3a 3.6, 123a's dated record, the SI-2 mapping, and their list rb6a/MANIFEST-rb6b2.sha256 (rb6a/MANIFEST.sha256 8c572a2e not appended), before src-r4 and its mk-tree
+9a1bf7505bb5a468bd402e3ef94adca97ea5f831e02a8b3fc868fef2be7acd0d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/design-3a-amendment-2026-12-14-124a.md
+70d0e25cc15fad926fcd2ce8c21e83e0dccd8f5d90450a1c66666cc59b373471  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/design-3a-record-2026-12-14-123a.md
+4502a5a47f849391b7910384c67b3d30312ee7cb336902d129ede1b9308c65e7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/design-3a-si2-2026-12-14.md
+a2730d1f5149b375997de4b97cd7b70c52bb5597447da2238c45fc6ee28b87ad  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/MANIFEST-rb6b2.sha256
+# batch 2026-12-14T18:09:05Z RB-6b2 implementer, step 0: the dated correction file settling the paper review (one should-fix on the SI-2 mapping, three nits) and its one-line list, before src-r4
+50358184dcd39a359b0e28980d632e1cbcedf76914dc2bce317f4afef3b36e12  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/design-3a-corrections-2026-12-14-rb6b2.md
+048e5cf68b16884c44893b45af72c859c5e6aad73636ce35f0b38020bcab9431  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6a/MANIFEST-rb6b2-corrections.sha256
+# batch 2026-12-14T18:12:49Z RB-6b2 implementer, before the mk-tree of o3a-r4: design-check-o3a-r4.md (written after src-r4's final bytes), src-sums-o3a-r4.txt, line-ends-o3a-r4.txt and the twelve src-r4 files (src-r3 copied, then 124a in CreateFunction.cs and SI-2 in Resolutions.cs and FastFunctionScope.cs); paths.txt, deleted.txt and message-3a.txt are the listed ones, unchanged
+df69f106396c536215d702f9bf36ef368db47bfbb5c712d104b44a69bed960a6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/design-check-o3a-r4.md
+3ad694660bce8dd8463fd3c83eeaef69697396d87e9b7ef2917e74f77c0f75ed  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-sums-o3a-r4.txt
+057a1808f8f85a5a52d1c14322cd909292f13536dbf76ed158fbb3353735dc44  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/line-ends-o3a-r4.txt
+5205bb550f9c412a6a7f3e04ccf7a2c29f3d593d4770c0c9d228a863d47f860f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+d76d039ac20113894ba1fb1f203ecd99131329aea86bde0e4cdd47959ac87156  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs
+3e7bab49d1664d86743b03dc7373438838f433298bafe750236535b1a0ccdb0f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+359eb6b132e23c5f22ee89d58d6390c7b66205b0464491caa582024ceb74196c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs
+8826871b4d277fbf8a1c9df8b281ca86568d4aa78c7c9ba1e03a1a3506fc2efc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+3ae5de665257ed13fd55fa4714e53bbd61f9e08404f54630b727fc60019d1ac9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs
+b7f02897e5d078467cba913939ef01870978c8e686a3a03880ac7fbb2b332b89  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs
+e499f907ecb771a6a2d567a6225851ad564ad2749fce23956f23b67682f3e33a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs
+e695cc3b6dc80985c9dee38288eeadcea1bf77817e7abde4a2a621592b6ee84a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+f4df50515626499de9325392bfb844ab97c11e3a61c64e8ef3d1f6542402ae8e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Parse.cs
+adc96316d4df7467648509e4be8bb4a43e2966e38182238aaa0ed978bded0631  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
+41daf355f13a26fc0a0d61a086370cb29a1b64b6aaeebb6ff05fa73f84b748a1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/src-r4/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/SharedTreeWalk.cs
+# batch 2026-12-14T18:13:47Z RB-6b2 implementer: the candidate o3a-r4 5f29310f's records (mk-tree output, diffs against R1 and o3a-r3, pathguard, greps, msgcheck, commit id) and c3a-compile-3's command file, before c3a-compile-3
+f67e0d07c6551eef89efac0f084ddcb0ac45ba65eb2bbbefa55a2f61ea83a6fa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/mk-tree-o3a-r4.txt
+bcaab6e02733737cc9b77fd34e4e7ad05961f774e2fe59071c534a570b0dd83f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/o3a-r4.diff
+eb45c055cf516f9d6092711b7c995326be7822bb17329fe00b635854ade0caf0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/o3a-r3-to-o3a-r4.diff
+5ff7680f17bbbb035e82721a88827c170623fa4db573b3ba76165f9dfab5d58e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/pathguard-o3a-r4.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/greps-o3a-r4.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/msgcheck-o3a-r4.txt
+e0cb967612cce7c89cc44e5ba3aeb3aa34d6982468ffabdd2fd87a5b4711eadb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/commit-id-o3a-r4.txt
+baff4ead4dfb68533954449564071e4faa37641e1f67a8a7b6d0bc08deab8dae  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/compile-3-command.txt
+# batch 2026-12-14T18:17:03Z RB-6b2 implementer: c3a-compile-3's hashes (0 warnings, 0 errors) and the cleanup after it
+fe8d70dfb5a7a8c115a0a454e52e417401ac1690b4d83dfc46798123ec3700fc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/compile-3/hashes.txt
+a9983159da67e7ace4654202b72bd6fa361058d67cd58c19d3b54b89269f80cd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-compile-3.txt
+# batch 2026-12-14T18:24:53Z RB-6b2 implementer: c3a-dev3 (the last development check for 3a, CLEAN) - its hashes, devcheck and devcmp against c3a-dev2 - the cleanup after it, and b1/c3a/commit-id.txt naming o3a-r4 5f29310f for RB-6c
+6651d690e5355d98b5061a370fe38e3ea242ebe971c64253c1006636e2d632d5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev3/hashes.txt
+a7dbf82532ee5dbd6c4326ba5129c95b7eeb9e5f0f8d59674b3df015bdd88402  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev3-devcheck.txt
+7f19f26e50bbf919a82d2cb0dc95f8972cc4c3ec3e57e164e21116ce9c635583  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev3-devcmp.txt
+80b0dbc435f7677a3fff2852d10b417e6224f8a655de5c860dcd8d22c811285a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-dev3.txt
+e0cb967612cce7c89cc44e5ba3aeb3aa34d6982468ffabdd2fd87a5b4711eadb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/commit-id.txt

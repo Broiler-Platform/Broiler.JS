@@ -1,0 +1,2 @@
+3b-06-eval-own-var-nested-reader => e
+# exit=0

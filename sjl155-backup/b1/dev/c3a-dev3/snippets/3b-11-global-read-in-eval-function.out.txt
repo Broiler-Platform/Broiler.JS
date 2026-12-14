@@ -1,0 +1,2 @@
+3b-11-global-read-in-eval-function => object:2
+# exit=0
