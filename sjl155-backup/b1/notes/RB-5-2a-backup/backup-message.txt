@@ -1,0 +1,20 @@
+SJL-15: records backup at the stop of SJL-15.5 B-1 redo stage RB-5-2a (commit 2's candidate)
+
+Commit 2's candidate deletes the compiler's own early-error checks as the design names them:
+SyntaxValidation and FastCompiler.EarlyErrors whole, the four Visit* throws, and
+DirectEvalSupport.Validate with its checks, whose parse of eval code stays; the lowering's
+reads of a function's parameter list now read the semantic model's FunctionFacts through a
+per-function map. It was built as an index-free object on commit 1a, passed its path guard,
+greps and message check, and compiled with no warning and no error. Its first development
+check was clean against its expected rows, but the comparison with commit 1a's check found
+four bundle probes that move: in indirect eval code an undeclared private name was refused
+only by the deleted check, since the library leaves that check to the engine when the eval
+request gives no list of visible private names. The design predicted no move, so the stage
+stopped there and drafted the question for the session; nothing was committed and no gated
+step was taken. This backup carries the candidate's source, sums, diff, guards, design check
+and line-end reading, the compile check's and the development check's records with the
+devcheck, the devcmp and the reading of the stop, the previous stage's final report and whole
+log, the stage log, its report and the continuation hash list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

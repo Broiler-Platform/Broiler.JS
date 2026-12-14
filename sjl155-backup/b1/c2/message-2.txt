@@ -1,0 +1,25 @@
+SJL-15: delete the compiler's own early-error checks; the library reports them (SJL-15.5 commit 2)
+
+Since commit 1 the compiler parses with the shared library and its semantic model, which
+report every early error at the parse. The compiler's own checks are deleted, as the
+deletion list names them: SyntaxValidation whole, FastCompiler.EarlyErrors whole, the
+early-error throws of the Visit* methods for the semantics rows (a super call outside a
+derived constructor, a super property outside a method, arguments in a field initialiser,
+an export of no declared binding), and DirectEvalSupport.Validate with its checks, whose
+parse of eval code stays (rows EE1, LB1, PN1, DE3; no outcome moves against commit 1 but the
+duplicate-parameter check's, below).
+
+The lowering's reads of a function's parameter list (whether it is simple, and its
+parameter names) now read the semantic model's FunctionFacts through a map from each
+function's offset, built once per compile; two functions at one offset, or a function the
+map does not hold, throw (row FF2).
+
+Deleting the duplicate-parameter check moves two sloppy parse-corpus inputs and three
+engine vectors to the specification's answer, as the owner's answers 50a, 53a and 59a
+admit: a sloppy generator's or async function's simple parameter list may bind a name
+twice. CompilerTests.Duplicate_Params_Rejected_In_Generators and
+..._In_Async_Functions put their programs under "use strict", with a dated comment
+quoting the old line (50a).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

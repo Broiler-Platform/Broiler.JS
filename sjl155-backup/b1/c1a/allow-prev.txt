@@ -1,1 +1,0 @@
-c	c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype	['Failed']	['Passed']	design-1-1c.md 8.2 (48d; 93a)

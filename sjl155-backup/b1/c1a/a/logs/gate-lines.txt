@@ -1,3 +1,0 @@
-2026-12-13T22:43:04Z lock c1a-a WAIT
-2026-12-13T22:43:04Z lock c1a-a HELD
-2026-12-13T22:43:04Z gate c1a-a PASS load1=0.26 procs=none checks=0

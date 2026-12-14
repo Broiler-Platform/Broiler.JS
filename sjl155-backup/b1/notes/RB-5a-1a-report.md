@@ -5,7 +5,7 @@ commit 1 `b5e6096c`) carries design-1-1c section 4's diff exactly, in one file. 
 and equal to commit 1's last. All seven gated steps were taken under the v13 list `424423fb` and are clean (every
 `check-step.rc` 0, no STOP line). `commit-candidate-v13.sh` fast-forwarded `sjl-15-5` from b5e6096c to o1a (the gated
 object; never amended, no new commit object). It wrote the label map first and remade the bundle. The backup was then
-pushed (section 7). No stop fired and no owner question was drafted, so NEXT_Q stays **Q-155-70**.
+pushed (section 9). No stop fired and no owner question was drafted, so NEXT_Q stays **Q-155-70**.
 
 - Steps a, b, d, e-eval-neg, e-annexb-neg and e-class-neg match commit 1's, as 8.2 predicts. Each `rows.tsv` is
   byte-equal to commit 1's, and no row moves against commit 1.
@@ -36,7 +36,7 @@ Every figure below comes from the file named beside it. Paths are relative to `s
 
 The sdk version (10.0.405) was read by `/root/.dotnet/dotnet --version` run directly in the session's shell, outside
 `dotnet_env`. Afterwards `/root/.dotnet/TelemetryStorageService` was empty, no file under `/root/.dotnet` was newer than
-20:57Z, and there was no `/tmp/NuGet*`. The call was recorded in the log line at the time and not repeated (section 6).
+20:57Z, and there was no `/tmp/NuGet*`. The call was recorded in the log line at the time and not repeated (section 8).
 
 **running-stages.txt** (22:33:34Z): one row whose first column is `RB-5a` (= `B1_STAGE`, ruling (xxxix)(3)). Its text
 names RB-5a-1a, and the log line quotes the whole row (sha256 in that line).
@@ -53,7 +53,7 @@ The batch was taken under ruling (xxxix)(4) and RB-5a-1t's CORRECTION 6. It list
 - `b1/notes/RB-5a-1t-actions.log` 02115b7a (whole, 60 lines)
 
 Before the batch: the (xxxv) pairs, cont-check OK 59ec9661, and live `''`. After it: cont-check OK **ae791ae0** (170),
-and HASHCHECK OK 6 of 6, each after its own pair. The backup carries all six (section 7).
+and HASHCHECK OK 6 of 6, each after its own pair. The backup carries all six (section 9).
 
 ## 3. Candidate o1a (log 22:35Z-22:36Z)
 
@@ -256,3 +256,89 @@ Each has 0 STOP, 0 NOTE and 0 INFO.
   mixed (L392-1068 CRLF). The change keeps every other byte, so it was not a deviation.
 - **commit-candidate `--no-backup`:** an option of the script, used as at RB-5a-1t. The hygiene check ran before
   anything moved.
+
+## 9. Backup and final state (log 01:34Z-01:37Z)
+
+**The backup** (records in `b1/notes/RB-5a-1a-backup/`):
+1. Message `backup-message.txt` a7077a8e: subject `SJL-15: `, body, blank line, then `trailers.txt`'s two lines appended
+   by `cat`. It also says that the previous message's "passed at its first taking" meant the first run of RB-5a-1t
+   (RB-5a-1t CORRECTION 5).
+2. Staging: 151 files were staged to `BACKUP_SRC` by `cp -p` (inline loop, no script file), from `files.txt` (143) and
+   `files-2.txt` (10, two of them copied again as they then stood). The sums are in `staged-sha256.txt`
+   cd66c1e9. The files are:
+   - commit 1a's folder records: commit id, allow file and its check, message, declared lists, source sums and file,
+     mk-tree output, `o1a.diff`, path guard, greps, msgcheck, `commit-candidate.txt`, `label-map.txt`, `label-map.sha256`;
+   - each step's `hashes.txt`, `check-step.*`, `env.txt`, `archive.txt`, `freeze.txt`, `warnings-check.txt`, its own result
+     files, and its run-step, watchdog, gate and script-check logs;
+   - the seven readings, and c1a-dev1's records with its devcheck and devcmp;
+   - **RB-5a-1t's close records** (`backup-push.txt`, `hygiene-no-push-2.txt`, `staged-sha256.txt`, `files-2.txt`, final
+     report 9088249d, whole log 02115b7a), as ruling (xxxix)(4) requires;
+   - this stage's pin-check output, the prestart log, `plan.md`, the cont list (325ab2f4), and this log and report as they
+     stood at 01:35Z.
+3. Hygiene: `backup-v13.sh --no-push` returned rc 0 `hygiene OK` twice: before commit-candidate (143 files,
+   `hygiene-no-push-1.txt`) and before the push (151 files, `hygiene-no-push-2.txt`).
+4. ls-remote before the push: **a14c2aa33d3219b0e5ef031f4a74bb319a7b5214**, as expected.
+5. Push: `backup-v13.sh <message>` rc 0 (`backup-push.txt` 922e5e40).
+   - Backup commit **6bd270c351fe258d65189f0d869fbfb330e1c3cb**: tree 5e06bfd3 (151 files under `sjl155-backup/`, each blob's
+     sha256 equal to `staged-sha256.txt`), parents a14c2aa3 and **153e42e8** (the new `sjl-15-5` head).
+   - Fast-forward a14c2aa3..6bd270c3; ls-remote after: 6bd270c3.
+   - `plan.md` gained the line `2026-12-14T01:36:13Z backup pushed: ...`.
+   - The staged files were unchanged before and after the push, and the staging folder was removed. This was the only
+     push.
+6. Cont batch (01:36Z): `backup-push.txt`, `hygiene-no-push-2.txt`, `staged-sha256.txt` and `files-2.txt`. HASHCHECK OK 4 of
+   4; cont-check OK **4bdcc409** (205).
+
+**Not in the backup or the cont list:** this report's sections 9-10 and the stage log's lines from 01:35Z on exist only
+on local disk. The next stage's first cont batch and backup should carry this report and the whole
+`RB-5a-1a-actions.log` as they then stand, as ruling (xxxix)(4) did for RB-5a-1t.
+
+**Final state (log 01:37Z):**
+
+| Item | State |
+|---|---|
+| `sjl-15-5` | **153e42e839986edf8baab686a89ad783b28e78cd** (commit 1a; parent b5e6096c, commit 1); worktree clean (`--ignored` 0 lines) |
+| main checkout | 18345e2b, porcelain 0 |
+| gated.txt | `none 2026-12-14T01:32:13Z` |
+| running-stages.txt | `none 2026-12-14T01:36:43Z` |
+| live and processes | `live` rc 0 `''`; no dotnet, MSBuild, VBCSCompiler, run_test262, v13 or wait process |
+| /tmp and telemetry | NuGet* 0; TelemetryStorageService entries 0 |
+| build and suite | absent; /home/user 49755 MiB free |
+| cont list | 4bdcc409 (205 entries), cont-check OK |
+| backup branch | 6bd270c3 |
+| bundle | `b1/bundle/sjl-15-5.bundle` bdb8f568, head 153e42e8 |
+
+There was no PR and no CI, and `sjl-15-5` was never pushed. No working file of `/home/user/broiler.js` was edited. No
+environment value was printed or written.
+
+## 10. For the session (not owner points)
+
+1. **Commit 2's preconditions:** `b1/c1a/label-map.txt` (ec12c563; every step to itself, `c -> c`) is listed in the
+   cont list (01:34:06Z) before any later commit's first step. Commit 2's `A3_PREV` is `b1/c1a`. Commit 1a's
+   `c/rows.tsv` equals the reference's (94df923a).
+2. **The by-hand `dotnet --version`** at re-entry (sections 1 and 8) ran outside `dotnet_env`, in the session's shell.
+   No file was found written. Whether to record it as a departure is for the session; later stages can read the sdk
+   from a step's `logs/machine-before.txt` instead.
+3. **Design 4's line-end sentence** holds for the hunk only; the file has 677 CRLF lines (L392-1068) at 783e5759. No
+   change resulted; noted for any later edit of this file.
+4. **Dev check label:** ruling (xxxvi)'s `c1a-dev<n>` is `B1_LABEL`. The launch label must be `dev-c1a-dev1`
+   (run-step L62), as at commit 1.
+
+## 11. Corrections (appended 2026-12-14T01:45:45Z, after review; sections 1-10 are not rewritten)
+
+1. **Section 8, (xxxv):** the claim that every by-hand v13 call had its pair does not hold for two by-hand sourcings of
+   `config-v13.sh` (01:35:46Z and 01:37:15Z, for the hygiene counts). Neither had the pair lib+config, and
+   `actions-v13.log` has no V13CHECK in either second. config read b80deee2 at 22:33:06Z, and every later launch
+   checked the whole list, so no gated result depends on them. No DEPARTURE line exists, and none can be added now.
+   Whether they count as departures of RB-5a-1a is for the session to decide.
+2. **Section 8, DEPARTURE lines and the by-hand dotnet call:** the sentence "no `lib-v13.sh dep` call was needed" is
+   withdrawn. The `/root/.dotnet/dotnet --version` at 22:33:05Z ran in the session's shell, not in `dotnet_env`
+   (spec-v13.md 1.2 item 4), and the shell had no telemetry opt-out set. An empty `TelemetryStorageService` shows only
+   that no failed send was cached, not that nothing was sent. This is the session's ruling to make (section 10 item 2).
+   No gated result depends on it.
+3. **Section 8 and the log, `live`:** "pairs lib+procs-v13.py and lib+lib" means three checks: lib, procs-v13.py, lib.
+   That is why the V13CHECK counts are one short of literal pairs.
+4. **Section 8, MACHINE RULE:** besides the foreground `tail --pid` wait, each wait call also read
+   `launch-events.log` once with a single `tail`. On a timed-out wait (rc 124), that read happened while the run was
+   live. There was no loop, poll or background call.
+5. **Close sums:** this section and the log's appended CORRECTION lines change both files' sums from 7c5f5f9a and
+   5797fce9. The next stage lists the current versions.

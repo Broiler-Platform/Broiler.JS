@@ -225,3 +225,29 @@ a7077a8e0ee229f168556b7e4a01b241d27b7e606c7fd9587c677399ba479783  /tmp/claude-0/
 a1957354714be4e8ab65c7e2378c6fd7f5c61c21881bd20637d988eaa4ed6814  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/files.txt
 76477815c4fee0a53eceeaa707f21f80efcd5b302e715445f5ff7688019474f4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/staged-sha256-1.txt
 afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/hygiene-no-push-1.txt
+# batch 2026-12-14T01:36:42Z RB-5a-1a close records of the backup 6bd270c3 (written after its staging, so not in it): the push output, the second hygiene output, the final staged sums and the second file list (files-2.txt is in the backup). This stage's final report and whole log go into the next stage's first batch and backup, as ruling (xxxix)(4) did for RB-5a-1t's
+922e5e4086f69508c903292688d7628c060e49403345ff65a78def0a9ab131f1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/hygiene-no-push-2.txt
+cd66c1e989cfcad848b0d946d1a96eca0f2aebdbe41f67f9a20c5270ff077364  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/staged-sha256.txt
+807886b8a7d8ede48c7b36e463cff259ef272f394061eb8cf2492e7834817dfd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-backup/files-2.txt
+# batch 2026-12-14T01:54:00Z RB-5-2a first batch (ruling (xl)(5)): RB-5a-1a final report (4750ae8e, 344 lines) and whole stage log (260190f1, 53 lines); running-stages.txt state 61796f79 as a byte-identical copy at a new path (the live file was rewritten with this stage's row at 01:53:43Z, before this batch; the copy's sha256 is 61796f79, so it is that state byte for byte)
+4750ae8ebe63d590cbd1a211fe2b2b08a1107a30a268dda1f43cbed33031ac7b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-report.md
+260190f1fda11f4ccae8fdf1b20e4975a67fdf03bc6eae544d74c53ac15ba68f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5a-1a-actions.log
+61796f791cbcafa8c803e84019d29476339093d6f45754b00d7f3ebe6ec04438  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-running-stages-61796f79.txt
+# batch 2026-12-14T02:05:40Z RB-5-2a compile check c2-compile-1 of development object o2 b0717087 (ruling (xli)(1), c1-compile-1's form): its command file, listed and HASHCHECKed before use
+79aca113ab58cf84253b9f9a20ec5906ea8b4b5e3bc3460c72752e8e875817e5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/compile-1-command.txt
+# batch 2026-12-14T02:18:26Z RB-5-2a close (stop after c2-dev1, DEVCMP DIFFERENT; drafted Q-155-70): candidate o2 b0717087's build records (mk-tree output, diff, source sums, guards, design check, line-end reading), c2-compile-1's and c2-dev1's hash lists, devcheck, devcmp and the reading of the stop, and this stage's pin-check output. Not listed: b1/c2/src, paths.txt, deleted.txt, message-2.txt, commit-id.txt (a review fixer may revise them; RB-5-2b lists the final ones), this log and the report (they change until the stage ends)
+3c5435a9ceba151b415195b9396cb8442ba277da1b27af97dfb71435be0fac43  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/compile-1/hashes.txt
+8c9d8b07f0a6d166c3c790b3edf4d8ab0fac4088129a66a3511b5be944f65955  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev1/hashes.txt
+795bd3f60dd213432f9c0b2d30d0080edb3f3dde2597e0d65aca579b5f6eb6de  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev1-devcheck.txt
+c168a165e589bc2c2d09c34473f9a79bdbbc096c37344dc0e594a033c70df171  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev1-devcmp.txt
+90d85c4d8e58908d23a9fd6ed3ef6aa4503e26a9b9b9316ccc5825894d993e38  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/c2-dev1-reading.txt
+e78116a509dd11d96d1038c8137110bd9720e299c4b0bc52975d352ae8520ea7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/mk-tree-o2.txt
+c0ed829502a02fa7144e5f4b7e5a5e2efb41aeda94a017af0eb488cf4bc71e5e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/o2.diff
+853372863293a5d16f08d633f108528e6c45bee6a0c3cae21c975d4871ba50fd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/src-sums-o2.txt
+aff8858c11cca038595a2e37796dc3ba47ecc00123b3a02570a714029d4cbb32  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/pathguard-1.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/greps-1.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/msgcheck-1.txt
+48c9d8cbd55c0cf712d709259ebd47e259df7a866bddfcf4a186186d8534c7b4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/design-check-o2.txt
+f274d6ea0512ed24e8a5f5e3a6c6c4bad83bb2975d64f0578f275975c73cef53  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/line-ends-o2.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-pin-check-20261214.txt

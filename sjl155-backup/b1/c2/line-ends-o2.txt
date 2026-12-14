@@ -1,0 +1,10 @@
+Broiler.JS/Broiler.JavaScript.Compiler.Tests/CompilerTests.cs parent-lines=4089 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs parent-lines=1308 CRLF parent=1 now=1 same-CRLF-lines added-lines-with-CR=0 bom=efbbbf final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs parent-lines=856 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs parent-lines=784 CRLF parent=98 now=98 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs parent-lines=528 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=efbbbf final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitMemberExpression.cs parent-lines=216 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=efbbbf final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs parent-lines=918 CRLF parent=31 now=31 same-CRLF-lines added-lines-with-CR=0 bom=efbbbf final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.Module.cs parent-lines=262 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs parent-lines=225 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs parent-lines=224 CRLF parent=0 now=0 same-CRLF-lines added-lines-with-CR=0 bom=757369 final-LF=\n

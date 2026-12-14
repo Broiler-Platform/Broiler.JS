@@ -1,0 +1,8 @@
+commit b0717087a6af0a3124cad6d7f59825695991bf35
+tree e6817bca893a164faddee41bcb907d462df69a47
+mode full (git archive of the whole commit, docs/ included)
+made 2026-12-14T02:10:02Z
+command git -C /home/user/broiler.js archive --format=tar b0717087a6af0a3124cad6d7f59825695991bf35 | tar -xf - -C /home/user/js-sjl155-build/dev-c2-dev1
+archsize 1391 14331 1457920000 (MiB files bytes)
+du-mib 1424
+free-before 49743 free-after-archive 48320

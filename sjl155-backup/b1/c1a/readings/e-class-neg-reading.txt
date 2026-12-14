@@ -1,8 +1,0 @@
-# c1a-e-class-neg read against design-1-1c 8.2 (commit 1a: equal to commit 1's; 8.1: 5924 = 5144/747/33) and commit 1's b1/c1/e-class-neg and $REF/e-class-neg. Written 2026-12-14T01:32:33Z.
-run: launch-events start 2026-12-14T00:24:19Z, gate 2026-12-14T00:24:19Z PASS load1=0.75 procs=none checks=0, exit rc=0 2026-12-14T01:32:13Z; runs.tsv rc=0 wall=4073.8s maxrss=818MB; logs exit 0; run-step END rc=0
-hashes.txt 9ecb2f92d622060930bef0d71387037360a0ab3f090acc0a8bd8d3e715503352 (sha256sum -c OK)
-check-step.rc 0; SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0; check-step.txt 3a0b3b8e0a5b8c39bea05a6e27a94dd5450adfcbbc2a108689d8dffea79d6d47; STOP 0, NOTE 0, INFO 0
-statuses:  33 failed; 5144 passed; 747 skipped; (5924 rows); failed keys equal to $REF's: yes
-WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0; watchdog: FLAG near-constant peak=1616 constant=1600 (recorded only, (xxviii))
-rows.tsv da520194333c6d3ab57a8bacac40d7c7fcfe65792cd87d0521f0c82b8760bef1: commit 1's (hashes -c OK) byte-equal; $REF's byte-equal; 0 moved
-reading: equal to commit 1 and the reference, as 8.2 predicts; no stop. All seven steps of commit 1a are clean.
