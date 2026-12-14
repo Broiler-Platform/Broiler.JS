@@ -1,0 +1,209 @@
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:15:function f1(p = eval("var arguments")) {}
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:19:function f2(p = eval("var arguments")) {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:29:function f3(p = eval("var arguments")) {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:39:function f4(p = eval("var arguments")) {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:45:function f5(p = eval("var arguments"), arguments) {}
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:49:function f6(arguments, p = eval("var arguments")) {}
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:56:var a1 = (p = eval("var arguments = 'param'")) => {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:62:var a2 = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:70:var a3 = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:78:var a4 = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:86:var a5 = (p = eval("var arguments"), arguments) => {};
+test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js:90:var a6 = (arguments, p = eval("var arguments")) => {};
+test/language/eval-code/direct/func-expr-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let o = { async *f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-named-func-expr-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function * f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-expr-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function * (arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let f = async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:let f = function(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let f = async function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:let o = { * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-meth-a-following-parameter-is-named-arguments-declare-arguments.js:12:let o = { async *f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let o = { async f(p = eval("var arguments = 'param'")) {}};
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:let f = function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let o = { async f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let f = async function * (p = eval("var arguments")) {}
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-func-decl-arrow-func-declare-arguments-assign.js:12:const f = (p = eval("var arguments = 'param'")) => {
+test/language/eval-code/direct/meth-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let o = { f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-expr-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-meth-a-following-parameter-is-named-arguments-declare-arguments.js:12:let o = { async f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:let f = function * (p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:async function f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js:11:const f = (p = eval("var arguments = 'param'"), arguments) => {}
+test/language/eval-code/direct/async-gen-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:async function * f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let f = async function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:function * f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/gen-meth-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:let o = { * f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:async function f(p = eval("var arguments")) {}
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let o = { async *f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/meth-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:let o = { f(p = eval("var arguments = 'param'")) {}};
+test/language/eval-code/direct/async-func-expr-named-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:let f = function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-nameless-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:let f = function * (p = eval("var arguments")) {}
+test/language/eval-code/direct/async-func-expr-nameless-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:function f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:let f = function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:function * f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-lex-bind-arrow-func-declare-arguments-assign.js:12:const f = (p = eval("var arguments = 'param'")) => {
+test/language/eval-code/direct/async-gen-named-func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let f = async function * f(p = eval("var arguments")) {}
+test/language/eval-code/direct/async-func-expr-named-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let f = async function f(p = eval("var arguments")) {}
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-func-decl-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:12:const f = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let o = { async *f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:let f = function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-lex-bind-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:12:const f = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/language/eval-code/direct/gen-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:function * f(p = eval("var arguments")) {}
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:let f = function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:let f = function(p = eval("var arguments")) {}
+test/language/eval-code/direct/async-gen-meth-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let o = { async *f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-meth-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let o = { async f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-expr-nameless-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let f = async function(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-nameless-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:let f = function * (p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/arrow-fn-no-pre-existing-arguments-bindings-are-present-arrow-func-declare-arguments-assign.js:12:const f = (p = eval("var arguments = 'param'")) => {
+test/language/eval-code/direct/async-gen-func-decl-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:async function * f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let f = async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-nameless-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let f = async function(p = eval("var arguments")) {}
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let f = async function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:let o = { f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:let f = function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-named-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function * f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-decl-a-following-parameter-is-named-arguments-declare-arguments.js:12:async function f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-func-expr-nameless-a-following-parameter-is-named-arguments-declare-arguments.js:12:let f = async function(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let f = async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-var-bind-arrow-func-declare-arguments-assign.js:12:const f = (p = eval("var arguments = 'param'")) => {
+test/language/eval-code/direct/async-gen-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:async function * f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:let o = { f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:function f(p = eval("var arguments")) {}
+test/language/eval-code/direct/async-func-expr-nameless-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let f = async function(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/async-gen-meth-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let o = { async *f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-func-expr-named-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let f = async function f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:11:const f = (arguments, p = eval("var arguments = 'param'"), q = () => arguments) => {}
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:let f = function(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let o = { async *f(p = eval("var arguments")) {}};
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let f = async function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-decl-a-following-parameter-is-named-arguments-declare-arguments.js:14:function * f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/func-decl-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:function f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/gen-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:let o = { * f(p = eval("var arguments = 'param'")) {}};
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let f = async function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-nameless-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:let f = function * (arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:let f = function * (p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let f = async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:let f = function(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let o = { async *f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let f = async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-expr-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function * (p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:let f = function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:let o = { * f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:let f = function * f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/gen-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:function * f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/meth-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:let o = { f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function * f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/gen-func-expr-named-a-following-parameter-is-named-arguments-declare-arguments.js:14:let f = function * f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-gen-named-func-expr-a-following-parameter-is-named-arguments-declare-arguments.js:12:let f = async function * f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let o = { async f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:function f(p = eval("var arguments")) {
+test/language/eval-code/direct/meth-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:let o = { f(p = eval("var arguments")) {}};
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:let o = { f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let o = { async f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-decl-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:function f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:let o = { * f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:let o = { * f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:let f = function(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:let f = function * (p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:14:let o = { * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-meth-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let o = { async *f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js:11:const f = (arguments, p = eval("var arguments = 'param'")) => {}
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:let f = function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-expr-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:let f = function(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-named-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let f = async function f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:let f = function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let f = async function(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let o = { async *f(p = eval("var arguments = 'param'")) {}};
+test/language/eval-code/direct/gen-meth-a-following-parameter-is-named-arguments-declare-arguments.js:14:let o = { * f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:function f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-named-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:let f = function * f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-meth-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let o = { * f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-meth-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:let o = { * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-expr-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let f = async function * (arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let o = { async f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-named-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:let o = { async f(p = eval("var arguments")) {}};
+test/language/eval-code/direct/gen-func-expr-nameless-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function * (p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let f = async function(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:async function f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let f = async function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-meth-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let o = { async f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-gen-func-decl-a-following-parameter-is-named-arguments-declare-arguments.js:12:async function * f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-gen-func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let f = async function * (p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/gen-meth-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let o = { * f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/arrow-fn-no-pre-existing-arguments-bindings-are-present-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:12:const f = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let o = { async *f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-nameless-a-following-parameter-is-named-arguments-declare-arguments.js:14:let f = function * (p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:let f = function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:let o = { f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/meth-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let o = { f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-meth-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let o = { async f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-named-func-expr-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:12:let f = async function * f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/gen-func-expr-named-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:let f = function * f(p = eval("var arguments")) {}
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/meth-a-following-parameter-is-named-arguments-declare-arguments.js:14:let o = { f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let f = async function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let f = async function * (p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-named-func-expr-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:let f = async function * f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments.js:13:function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:let o = { f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-decl-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:14:function * f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-gen-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:async function * f(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:12:async function * f(p = eval("var arguments")) {}
+test/language/eval-code/direct/gen-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments.js:13:function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let f = async function * (p = eval("var arguments")) {
+test/language/eval-code/direct/func-expr-a-following-parameter-is-named-arguments-declare-arguments.js:14:let f = function(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let f = async function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-decl-a-preceding-parameter-is-named-arguments-declare-arguments.js:14:function f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-named-a-following-parameter-is-named-arguments-declare-arguments.js:12:let f = async function f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-gen-meth-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let o = { async *f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:async function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let o = { async f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/meth-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:let o = { f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:async function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/func-decl-a-following-parameter-is-named-arguments-declare-arguments.js:14:function f(p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-gen-func-expr-a-following-parameter-is-named-arguments-declare-arguments.js:12:let f = async function * (p = eval("var arguments"), arguments) {
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:12:let f = async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments-and-assign.js:12:let f = async function * f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/gen-func-expr-nameless-fn-body-cntns-arguments-lex-bind-declare-arguments.js:14:let f = function * (p = eval("var arguments")) {
+test/language/eval-code/direct/async-gen-func-expr-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:let f = async function * (p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let f = async function f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:11:const f = (p = eval("var arguments = 'param'"), q = () => arguments, arguments) => {}
+test/language/eval-code/direct/async-func-expr-nameless-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function(arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments.js:12:async function f(arguments, p = eval("var arguments")) {
+test/language/eval-code/direct/gen-func-expr-nameless-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js:14:let f = function * (arguments, p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/func-decl-no-pre-existing-arguments-bindings-are-present-declare-arguments-and-assign.js:13:function f(p = eval("var arguments = 'param'")) {}
+test/language/eval-code/direct/func-decl-fn-body-cntns-arguments-func-decl-declare-arguments-and-assign.js:13:function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/arrow-fn-body-cntns-arguments-var-bind-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js:12:const f = (p = eval("var arguments = 'param'"), q = () => arguments) => {
+test/language/eval-code/direct/async-meth-fn-body-cntns-arguments-func-decl-declare-arguments.js:12:let o = { async f(p = eval("var arguments")) {
+test/language/eval-code/direct/gen-meth-no-pre-existing-arguments-bindings-are-present-declare-arguments.js:13:let o = { * f(p = eval("var arguments")) {}};
+test/language/eval-code/direct/func-expr-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:13:let f = function(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-func-expr-named-fn-body-cntns-arguments-var-bind-declare-arguments-and-assign.js:12:let f = async function f(p = eval("var arguments = 'param'")) {
+test/language/eval-code/direct/async-gen-named-func-expr-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let f = async function * f(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-expr-nameless-fn-body-cntns-arguments-lex-bind-declare-arguments.js:12:let f = async function(p = eval("var arguments")) {
+test/language/eval-code/direct/async-func-decl-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:async function f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-gen-named-func-expr-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js:12:let f = async function * f(p = eval("var arguments = 'param'"), arguments) {
+test/language/eval-code/direct/async-gen-func-decl-fn-body-cntns-arguments-var-bind-declare-arguments.js:12:async function * f(p = eval("var arguments")) {
+test/language/statements/try/catch-parameter-boundnames-restriction-arguments-eval-throws.js:12:  eval("try {} catch (arguments) { }");
+test/language/statements/function/13.1-39-s.js:14:    eval("'use strict'; function arguments() { };")
+test/language/statements/function/13.1-41-s.js:15:    eval("'use strict'; _13_1_41_s.x = function arguments() {};");
+test/language/statements/variable/12.2.1-18-s.js:14:    eval('var arguments;');
+test/language/statements/variable/12.2.1-11.js:11:    eval("var arguments;");

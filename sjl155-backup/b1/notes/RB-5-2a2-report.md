@@ -281,3 +281,24 @@ predicts no move, and step e's scan counted `var` shapes only. Is the move admit
 ## 8. Backup and final state
 
 See section 9 (written after the push). NEXT_Q: Q-155-71 and Q-155-72 drafted (undecided); next **Q-155-73**.
+
+## 9. Backup and final state (written after the push; sections 0-8 are not rewritten)
+
+- **Backup** (the stage's one push; ruling (xxxi)): message `b1/notes/RB-5-2a2-backup/backup-message.txt`, file list
+  `files.txt` (16 files), hygiene `--no-push` OK. ls-remote before: `5d603ed5` (as expected). Backup commit
+  `30dd2996eedaa85a521f98386eecf9d0614caf4a` (tree `6839b66d`, parents `5d603ed5` and `153e42e8`) was pushed
+  `5d603ed5..30dd2996`, a fast-forward. ls-remote after: equal. The tree holds 16 files under `sjl155-backup/`, each
+  blob equal to `staged-sha256.txt` (bad 0). The staging folder was removed. The report carried in it is sections 0-8;
+  this section 9 and the log's closing lines follow it, for the next stage's first batch.
+- **Record slip:** the staged sums were first written by hand to `v13/tmp/` and moved to
+  `b1/notes/RB-5-2a2-backup/staged-sha256.txt` within the minute. v13/tmp is empty, and no v13 file was touched.
+- **Cont list:** a close batch at 06:02:28Z lists the backup's five records. Cont list OK `2cebd987` (247 entries).
+- **actions-v13.log from line 3092:** 54 V13CHECK and 13 HASHCHECK lines, all OK; 0 FAIL, 0 REFUSED, 0 DEPARTURE.
+- **Final state:**
+  - broiler.js `main` 18345e2b, porcelain 0. Worktree [sjl-15-5] at 153e42e8, `status --porcelain --ignored` 0 lines;
+    `sjl-15-5` = 153e42e8, never pushed.
+  - o2 b0717087 is dangling and unchanged; `b1/c2/src` -c OK.
+  - gated.txt `none 2026-12-14T02:14:44Z`; running-stages `none 2026-12-14T06:02:34Z` (0d4d70f2); `live` empty.
+  - No dotnet, node, v13 or tail process. Build tree, suite and staging absent.
+  - Checks left for commit 2: compile 5, development 2.
+- **NEXT_Q:** Q-155-71 and Q-155-72 are drafted (undecided). The next number is **Q-155-73**.

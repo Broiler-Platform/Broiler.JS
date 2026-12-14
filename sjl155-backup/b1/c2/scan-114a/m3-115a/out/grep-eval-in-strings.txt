@@ -1,0 +1,29 @@
+test/built-ins/Function/15.3.2.1-11-4-s.js:13:Function('eval', 'return;');
+test/built-ins/Function/15.3.2.1-11-3-s.js:14:  Function('eval', '"use strict";');
+test/built-ins/Function/15.3.2.1-11-3.js:11:Function('eval', 'return;');
+test/built-ins/undefined/S15.1.1.3_A1.js:22:  throw new Test262Error('#3: undefined === eval("var x"). Actual: ' + (undefined));
+test/staging/sm/expressions/destructuring-pattern-parenthesized.js:57:Function("var a, b; [(eval), b] = [1, 2];")();
+test/staging/sm/expressions/destructuring-pattern-parenthesized.js:58:Function("var a, b; [(eval) = 5, b] = [1, 2];")();
+test/staging/sm/class/newTargetDefaults.js:25:    new evaldCheckInFunction(evaldCheckInFunction);
+test/staging/sm/strict/13.1.js:331:assert.sameValue(testLenientAndStrict('Function("eval","")',
+test/staging/sm/strict/13.1.js:335:assert.sameValue(testLenientAndStrict('Function("eval","\'use strict\';")',
+test/language/expressions/strict-does-not-equals/S11.9.5_A6.1.js:22:  throw new Test262Error('#3: undefined === eval("var x")');
+test/language/expressions/strict-equals/S11.9.4_A6.1.js:22:  throw new Test262Error('#3: undefined === eval("var x")');
+test/language/expressions/equals/S11.9.1_A6.1.js:22:  throw new Test262Error('#3: (undefined == eval("var x")) === true');
+test/language/expressions/does-not-equals/S11.9.2_A6.1.js:22:  throw new Test262Error('#3: (undefined != eval("var x")) === false');
+test/language/expressions/this/S11.1.1_A3.2.js:21:  throw new Test262Error('#2: function SetEvalThis() {this.THIS = eval("this")} (new SetEvalThis()).THIS.toString() !== "[object Object]". Actual: ' + ((new SetEvalThis()).THIS.toString()));
+test/language/expressions/this/S11.1.1_A4.1.js:19:MyFunction = new Function("return eval(\'this\')");
+test/language/expressions/this/S11.1.1_A4.1.js:21:  throw new Test262Error('#2: var MyFunction = new Function("return eval(\'this\')"); MyFunction() === this. Actual: ' + (MyFunction()));
+test/language/expressions/this/S11.1.1_A4.2.js:22:MyFunction = new Function("this.THIS = eval(\'this\')");
+test/language/expressions/this/S11.1.1_A4.2.js:25:  throw new Test262Error('#2: var MyFunction = new Function("this.THIS = eval(\'this\')"); var MyObject = new MyFunction(); MyObject.THIS.toString() === "[object Object]". Actual: ' + (MyObj
+test/language/directive-prologue/10.1.1-30-s.js:15:            var funObj = new Function("a", "'use strict'; eval('public = 1;');");
+test/language/directive-prologue/10.1.1-32-s.js:13:        var funObj = new Function("a", "eval('public = 1;'); anotherVariable = 2; 'use strict';");
+test/language/directive-prologue/10.1.1-29-s.js:14:        var funObj = new Function("a", "eval('public = 1;');");
+test/language/directive-prologue/10.1.1-31-s.js:14:        var funObj = new Function("a", "eval('public = 1;'); 'use strict'; anotherVariable = 2;");
+test/language/statements/function/13.0-17-s.js:16:eval("'use strict'; var _13_0_17_fun = new Function('eval = 42;'); _13_0_17_fun();");
+test/language/statements/function/13.0-14-s.js:17:    var _13_0_14_fun = new Function(" ", "'use strict'; eval = 42; ");
+test/language/statements/function/13.0-13-s.js:17:    eval("var _13_0_13_fun = new Function(\" \", \"'use strict'; eval = 42;\"); _13_0_13_fun();");
+test/language/statements/function/13.0-12-s.js:16:var _13_0_12_fun = new Function(" ","eval = 42;");
+test/language/statements/function/13.0_4-17gs.js:12:var _13_0_4_17_fun = new Function('eval = 42;');
+test/language/statements/variable/12.2.1-5-s.js:10:        Function('var eval;');
+test/language/statements/variable/12.2.1-6-s.js:13:    var f = Function('eval = 42;');

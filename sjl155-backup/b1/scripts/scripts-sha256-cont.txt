@@ -273,3 +273,46 @@ de88c9f7e68923f535f5549d84c51173ade1dac47eb6f454c22cde4fca9c3b8c  /tmp/claude-0/
 f78abf8a6a949d26094938a8f4db710423bc5ca176c68dee1ca5a475b67cefb2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/sweep-113a/sweep-113a.md
 b3aaaa80549ce43e286eab9370de90268987e655c09e4d43c638e52617f25f44  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-running-stages-b3aaaa80.txt
 c788242f44504fda856f2aa4e0be9e5bee9632f0e030c7d20f675e395b12689c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-stray-scratch-files.txt
+# batch 2026-12-14T06:02:28Z RB-5-2a2 close: records of the backup 30dd2996 (push output, hygiene output and staged sums written after or beside the staging; files.txt and backup-message.txt in it). This stage's report (section 9 appended after the push) and whole log go into the next stage's first batch and backup
+b16bc937b70fc51238e93010a0c3b182a594ca87db434f0fc38b327f31c1db0d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-backup/hygiene-no-push-1.txt
+9e34c29dff07e732d5b6bda560974331a4094f3f6fe7d4d149e11c2025d41821  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-backup/staged-sha256.txt
+f689f5ffb8f48396a04dc941466cf72587a22ee08a88f227f924b64df1b44a6c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-backup/files.txt
+1be402b9cba101e2d2dee1530ccc11f2469ae05d257d304f54307cdab9471f98  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-backup/backup-message.txt
+# batch 2026-12-14T06:32:32Z RB-5-2a3 first batch: RB-5-2a2's final report and whole log (as closed), the prior running-stages state 0d4d70f2 (S-7, before the rewrite), the two paper scans of answers 114a and 115a (b1/c2/scan-114a: m1-m2-114a.md, m3-115a.md and the m3 scan's ten outputs); RB-5-2a2's backup records were all listed at 06:02:28Z
+4456d59b9d683fb9a46db9fcb3fee1171fc4f88229ee4a329e140608f4475f4a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-report.md
+77f6b2cfb810ff9283ec78e0c11404236dc7157365bab9e3006dd2cf07bb4535  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-actions.log
+0d4d70f29412d671e11612501ea9847766abb52983bdf19d6a80bd637972988c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-running-stages-0d4d70f2.txt
+dfcc91c8312b6d81f0bceb6df5fb480e6610e8e3a4cbfea602bb1cffec3de7d1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m1-m2-114a.md
+51b003da3895e982c090a69379f291087a7e9ca571f9f4ce91be4fca7b0f2822  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a.md
+4a8e4037f171aea4c3e345e612fff3027f815aeefefa4e3d3c4526e6c69c6783  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/arguments-files.tsv
+270b0e511a133a55fa337b38e7ed91a9e6ef345f5c3219e520c4a7cee1594ea9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/cand-files.txt
+9b6da0476a233d36d2f87bd1909f6c41e8e9e383b69558d99ea343da56be81e7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/cand-keys.txt
+5ac7d39f300e0c5ecd4511301e3bf76954163d757a57cd67507de1a29a2e8181  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/candidates.tsv
+c399ac488722a2d2fc4779c141db96870e3013d3c0080ad357b3511ac234f649  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/grep-eval-argbind-lines.txt
+b8af5ce6dd6bc55e95156bccb198ecd5d069ef7c46f7394c3e8d4cdc4a6919b7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/grep-eval-calls-not-candidates.txt
+b6889ac5f540c684f87b1a0c1e8dfab6790d00271131fb18c26ce1253d55eea3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/grep-eval-in-strings.txt
+ee0e7541cb9f402e8d6671be6b6645e3192bdf2ae402f8ae31c4fee3ba37b989  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/subset-e-annexb-neg-files.txt
+1aab3cd4f2e2a0f7b84b5cb2d895bb4763e132fc951bcb000e4f4c322a954335  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/subset-e-class-neg-files.txt
+b8cc56f22a5bb90609f4c272e88a6a5cbc688e631a2545a6f5dcf7b2cad36c0f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/m3-115a/out/subset-e-eval-neg-files.txt
+# batch 2026-12-14T06:40:30Z RB-5-2a3 before mk-tree: the dated amendment to design-2 under answers 113a, 114a, 115a (rb2a/design-2-amendment-2026-12-14-113a.md), listed before the remade candidate is made (rulings (xxxii)/(xxxiii), (xliii)); the superseded o2 b0717087 records file list; the remade sources' sums, design check and line-end reading; the step-e subset union file of the amendment's 3.1 check
+9d99fb8f7cc7d3a0f503192c815b24077f1b44f3a8a4534ccd0d4d5b27f3bea6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb2a/design-2-amendment-2026-12-14-113a.md
+574c77ebf25ef360b72be646c02c6ac5244f830dccb42e34dd1aea63f1345577  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/superseded-o2-b0717087/FILES.sha256
+493cf13ce131680902a0a5233bc2109261559be53c13be3bba1c67d9e590dffb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/src-sums-o2r.txt
+c422df2e016b5ffead7d412b19968d982ee89411285cf651725099aae9a53e36  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/design-check-o2r.txt
+573c261b8e6f7d1820e1a102c47dfaec3831745e0222a82734ffaf204612fc1b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/line-ends-o2r.txt
+718726bccdd1ffd62499f9b5cc698c58adcf6d757c43582de9b58aad68c06b8d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/scan-114a/subset-files-union.txt
+# batch 2026-12-14T06:41:40Z RB-5-2a3: the remade candidate o2r 5999dca4 (tree 0081301c, parent 153e42e8): mk-tree output, its diff against the parent and against the superseded o2, the three guard outputs, and c2-compile-2's command file (c1-compile-1's form, ruling (xli)(1))
+434fb2c4a377d808d141ca1343a095326ed64e17bfce848cd1fc24bc0281259d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/compile-2-command.txt
+cd21d50d65729ecf0da3e463fb82404cd4cbc6c5f38dd92abfaf1932fd94d3d4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/mk-tree-o2r.txt
+b8f815e3b72ef26fe08720e47009209fcbaf83a06312301974cf793782ace4b0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/o2r.diff
+b520532044af53945ec71fbf5fbaf04bc2531accb9baf5916b4331cab2915e7b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/o2-to-o2r.diff
+ef3edff176f760e8f34eeffe1056cd9c38e11f9f320a052dfeeee3a2a7e93d07  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/pathguard-2.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/greps-2.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/msgcheck-2.txt
+# batch 2026-12-14T06:52:55Z RB-5-2a3 close records: c2-compile-2's and c2-dev2's hashes.txt, c2-dev2's devcheck and devcmp (as predicted), this stage's pin-check output; not listed: b1/c2/src, paths.txt, deleted.txt, message-2.txt, commit-id.txt (RB-5-2b lists the final ones), this log and report
+93016dfb68266c9980946541e3a655c2bef46ffda7257f2ca1bb6ab5fbc48d4f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/compile-2/hashes.txt
+7f9548a0c49be4086d78957926c8084914e4c82f35f9616b889f540c3312d43a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev2/hashes.txt
+f556033c1e882e156ecaabbf9b6b6f6e98f8c0f5a45f493db46f148047baf9a2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev2-devcheck.txt
+e2bef943dc7d082c0dc74cab3be211a3d0314df800dc50b33ae3b9946bb2a67f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev2-devcmp.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-pin-check-20261214.txt

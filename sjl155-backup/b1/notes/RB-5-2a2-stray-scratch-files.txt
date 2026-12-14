@@ -1,4 +1,0 @@
-# RB-5-2a2: files in the scratchpad root (outside sjl-rest2) found at re-entry 2026-12-14T05:56Z; read only, nothing removed; each byte-equal to the named blob at 153e42e8 (git show, read only)
-f4bf1695abf7e92eb4c9c7396628d1204e4ace5d307c7483216b22a6be249aee  /tmp/claude-0/s/800530948112/scratchpad/jsctx-153e42e8.cs  mtime 2026-12-14T05:36:40Z  = 153e42e8:Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs
-5ac29a3aec9381a1da869a857a1d280ccdc586e5d5356fca1e4f7f7ab8e0d873  /tmp/claude-0/s/800530948112/scratchpad/jsfn-153e42e8.cs  mtime 2026-12-14T05:37:14Z  = 153e42e8:Broiler.JS/Broiler.JavaScript.BuiltIns/Function/JSFunction.cs
-0aecfc9d2563261df1f29be771f43d36e957ce15e8c7df971abd6b7857571236  /tmp/claude-0/s/800530948112/scratchpad/dw.cs  mtime 2026-12-14T02:25:35Z  = 153e42e8:Broiler.ECMAScript/Broiler.ECMAScript.Frontend/DeclarationsWalk.cs
