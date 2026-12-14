@@ -1,0 +1,16 @@
+# c2-a read against design-2 4 step a (as amended 2026-12-14 5.1: unchanged), the allow file b1/c2/allow-prev.txt (748a710d) and commit 1a's b1/c1a/a (label map ec12c563: a -> a). Written 2026-12-14T07:35:34Z.
+run: launch-events start 07:29:29Z, gate.log lock HELD and gate PASS 07:29:29Z load1=0.16 procs=none checks=0, exit rc=0 07:34:58Z; runs.tsv rc=0 wall=328.1s maxrss=1675MB; logs/c2-a.exit.txt 0; run-step END rc=0 07:34:57Z
+hashes.txt e260bbd1b39fec4b476669f63442e62d8f9b989cba936a635da67a21a81ade58 (sha256sum -c OK, 27 entries)
+check-step.rc 0; SUMMARY a stop=0 note=1376 rows=213926 rc=0; check-step.txt ff09b5c8d995bd593762894c41f3e51dfc69a3881f70403d0e113b8406d2193a; STOP lines 0
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
+freeze: 4 frozen OK, the 12-08 file absent-before-the-merge (97a), 1 frontend freeze OK
+env.txt: label=c2-a, B1_LIST_SHA256=424423fb..., commit id 2 (commit-id.txt a7918f7c), A3_PREV=b1/c1a, A3_ALLOW sha256 748a710d, 'A3_ALLOW listed by 2026-12-14T07:29:29Z (cont-recorded), the commit's first launch 2026-12-14T07:29:29Z'
+watchdog: FLAG near-constant peak=1664 constant=1600 (recorded only, (xxviii))
+against commit 1a (b1/c1a/a, hashes.txt -c OK):
+  rows.tsv f3242ad8a5b4b495b271b3a32a2dbaf0ad81c059a79e6e269255b50b33ef16ea vs 81672020d2ade9569cc70cc8590529f4bfed76ff5f7b29a197d294e56433cbb6: differ in exactly 2 of 213926 lines (diff):
+    L141  a|K|J000072|sloppy  refused|Broiler.JavaScript.Runtime.JSException:SyntaxError|Duplicate parameter name not allowed in this context -> accepted|-|-
+    L3933 a|K|J001979|sloppy  refused|Broiler.JavaScript.Runtime.JSException:SyntaxError|Duplicate parameter name not allowed in this context -> accepted|-|-
+  check-stops.tsv: byte-equal (empty)
+  check-step.txt without its '#' head lines: commit 1a's 1372 NOTE lines unchanged, plus 4 NOTEs: the two rows against the reference, each admitted (admit-v13.tsv:2134, :2136; 50a, 59a), and the same two against the previous commit, each 'allowed (b1/c2/allow-prev.txt:1)', ':2'; note=1376 = 1372 + 4; the head differs in dir, prev=b1/c1a/a and allow=allow-prev.txt 748a710d
+  every other K row (the strict variants of J000072 and J001979 among them) and every P row equal to commit 1a
+reading: as design-2 4 step a predicts (K: exactly J000072 and J001979 sloppy, refused to accepted; P: no move; no other K move); both moves are allow-file rows 1 and 2, the only moves; no stop.

@@ -1,0 +1,3 @@
+entry	id	variant	kind	base	after	reason
+K	J000072	sloppy	outcome	refused Broiler.JavaScript.Runtime.JSException:SyntaxError	accepted -	refused at the base, accepted after: no class admits it
+K	J001979	sloppy	outcome	refused Broiler.JavaScript.Runtime.JSException:SyntaxError	accepted -	refused at the base, accepted after: no class admits it

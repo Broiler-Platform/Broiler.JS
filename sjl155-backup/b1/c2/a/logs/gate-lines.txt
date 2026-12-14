@@ -1,0 +1,3 @@
+2026-12-14T07:29:29Z lock c2-a WAIT
+2026-12-14T07:29:29Z lock c2-a HELD
+2026-12-14T07:29:29Z gate c2-a PASS load1=0.16 procs=none checks=0

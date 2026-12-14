@@ -1,0 +1,25 @@
+# c2-b read against design-2 4 step b and 4.1's open note (amendment 2026-12-14 5.1: unchanged), ruling (xliv)(11) (V-3: no b row predicted; a step-b move for J000072/J001979 is a stop to the owner), the allow file b1/c2/allow-prev.txt (748a710d) and commit 1a's b1/c1a/b (label map ec12c563: b -> b). Written 2026-12-14T07:44:25Z.
+run: launch-events start 07:35:52Z, gate.log lock HELD and gate PASS 07:35:52Z load1=0.79 procs=none checks=0, exit rc=10 07:42:09Z; runs.tsv rc=10 wall=377.2s maxrss=818MB; logs/c2-b.exit.txt 10; run-step END rc=10 07:42:09Z (check-step's STOP rc; the build, the tests and part C ran to their end)
+hashes.txt a8efbcc326641faddb10138c66605fa11781dda340e6b0e47273512a55bbb63c (sha256sum -c OK, 62 entries)
+check-step.rc 10; SUMMARY b stop=2 note=700 rows=107196 rc=10; check-step.txt c61144230097e81bb8debcfe98e0e83f06d5292a847ef19c89b847d33f995f12; STOP lines 2; check-stops.tsv 480576f92de6f66b410f4d6cccad2365e33e2b8e8b9f14dfe8902c2173a98c11 (2 rows)
+WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
+tests.rc: Compiler 0, Integration 0, Modules 0, Portable 0 (byte-equal to commit 1a's)
+freeze: 4 frozen OK, the 12-08 file absent-before-the-merge (97a), 1 frontend freeze OK
+env.txt: label=c2-b, B1_LIST_SHA256=424423fb..., commit id 2 (commit-id.txt a7918f7c), A3_PREV=b1/c1a, A3_ALLOW sha256 748a710d, 'A3_ALLOW listed by 2026-12-14T07:29:29Z (cont-recorded), the commit's first launch 2026-12-14T07:29:29Z'; sdk 10.0.405 (logs/machine-before.txt)
+watchdog: FLAG near-constant peak=2031 constant=1600 (recorded only, (xxviii))
+against commit 1a (b1/c1a/b, hashes.txt -c OK):
+  rows.tsv 11ca17309054ad172e0ecbb149ac7b8881a516e315653abde44da3a89e10d6e0: byte-equal to commit 1a's (107196 rows; the b|dump rows of J000072 and J001979 sloppy, L141 and L3933, read 'accepted|...|prepared|...' at both commits: parser-sha256 unchanged, as design-2 4 step b predicts)
+  build-warnings.txt and tests.rc: byte-equal
+  part C (classify_c.py): classify-ref-k.txt and classify-prev-k.txt each gain '2 K outcome unclassified' (0 at commit 1a); classify-ref.txt and classify-prev.txt the same two lines (their unclassified count); classify-prev-k/unclassified.tsv and classify-ref-k/unclassified.tsv each hold exactly two rows:
+    K  J000072  sloppy  outcome  base 'refused Broiler.JavaScript.Runtime.JSException:SyntaxError'  after 'accepted -'  'refused at the base, accepted after: no class admits it'
+    K  J001979  sloppy  outcome  the same
+  codes-K.tsv, codes-P.tsv, codes-ids.tsv: 9716 lines (commit 1a 9718): the codes aid's input set loses exactly 'J000072 sloppy' and 'J001979 sloppy' [inference: the aid's input set is the variants refused at K at the commit; both are now accepted at K]; codes-aid.txt '9716 of 9716 input variant(s); K and P lines differ for 276' (commit 1a '9718 of 9718 ...; ... 276')
+  b.dump.txt: differs only in the parse-corpus timing line (70.6 s -> 90.3 s) and its out path
+  check-step.txt without its '#' head lines: commit 1a's 698 NOTE lines unchanged, plus
+    NOTE b b|unclassified|K|J000072|sloppy ref=refused Broiler.JavaScript.Runtime.JSException:SyntaxError now=accepted - (admit-v13.tsv:2135 (50a; 59a))
+    NOTE b b|unclassified|K|J001979|sloppy (admit-v13.tsv:2137), the same answers
+    STOP b b|unclassified|K|J000072|sloppy prev=refused Broiler.JavaScript.Runtime.JSException:SyntaxError now=accepted - (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; no allow-file row names it with both answers)
+    STOP b b|unclassified|K|J001979|sloppy prev=refused Broiler.JavaScript.Runtime.JSException:SyntaxError now=accepted - (the same)
+  the head differs in dir, prev=b1/c1a/b and allow=allow-prev.txt 748a710d; its '# part C rows' lines (699 P/dump, 673 K classified moves held) equal commit 1a's
+cause: the same two K moves step a showed and allowed (allow-prev.txt rows 1 and 2), re-read by part C's classifier at step b (check-step-v13.py L940-973: each unclassified.tsv row is keyed 'b|unclassified|<entry>|<id>|<variant>' and judged against the previous commit by prev_judge with the allow file). Against the reference both are admitted (admit-v13.tsv:2135, :2137); against commit 1a the allow file holds no 'b' row (ruling (xliv)(11), V-3, predicted none: commit 1a's b rows.tsv L141/L3933 read accepted, but those are the b|dump rows, not part C's unclassified K rows). No other move: no code cause; the cause lies in the declared change's predicted K move and the allow file's step-b gap (design-2 4.1's open note: 'the key form is v13's').
+reading: NOT as predicted by (xliv)(11) (no b row); design-2 4 step b ('part C reads the two K moves as admitted by row (59a)') holds against the reference only. A move against the previous commit not in the allow file: a stop (98a; (xxxii)/(xxxiii)); no allow row is added after the run (the owner's, (xliv)(11)); Q-155-73 drafted.

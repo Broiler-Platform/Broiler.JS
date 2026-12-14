@@ -1,0 +1,7 @@
+# classify_c.py (DRAFT, sjl-15-001 part C): differences by entry, kind and class
+2	K	outcome	unclassified
+2	unclassified differences (unclassified.tsv)
+2	input variants with an unclassified difference
+# manifest-sha256 1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc; base for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; after for-loop-pass: found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram; rev-pass-absent given, but the headers are not found -> absent
+cross-check: 0 input variants accepted at both whose parser-sha256 or pass column differs or carries dump-failed; 0 dump rows here; the same set: True
+0	crash-message rows (P or K), which compare_parse_corpus.py acceptance does not compare (:276-282); all unclassified
