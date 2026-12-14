@@ -263,3 +263,77 @@ Each file was HASHCHECKed OK after its pair lib+lib. No batch was written while 
 ## 10. Backup and final state
 
 See section 11, which is written after the push.
+
+## 11. Backup and final state (written after the push; sections 0-10 are not rewritten)
+
+**The backup** was this stage's one push, at the stage close. Its records are in `b1/notes/RB-5-2a3-backup/`.
+- **Message and files:** `backup-message.txt` (subject `SJL-15: `, body, a blank line, then trailers.txt's two lines by
+  `cat`) and `files.txt` (81 files, the list in the log line at 06:53Z). The files were staged by `cp -p` into
+  `s155/sjl155-backup`; their sums are in `staged-sha256.txt` b931c7c2 (81).
+- **Hygiene:** `backup-v13.sh --no-push` rc 0, `hygiene OK` (`hygiene-no-push-1.txt`).
+- **ls-remote before the push:** `30dd2996eedaa85a521f98386eecf9d0614caf4a`, as expected.
+- **Push:** `backup-v13.sh <message>` rc 0 (`backup-push.txt`).
+  - Backup commit **151a9cb65d7a8d5f36bd77409e87798166c4e105**: tree 1f1e7ae2, parents 30dd2996 and 153e42e8.
+  - A fast-forward, `30dd2996..151a9cb6`. ls-remote after: equal. The remote printed a moved-repository notice and
+    nothing else.
+  - The tree holds 81 files, all under `sjl155-backup/`, and each blob's sha256 equals `staged-sha256.txt` (bad 0).
+  - The staged files were unchanged before and after the push. plan.md gained its 06:55:37Z line. The staging folder
+    was removed.
+- **Carried in the backup:** this report's sections 0-10 and the log as it stood at 06:53Z. This section and the log's
+  closing lines exist only on local disk, for the next stage's first batch.
+- **Close cont batch** (06:55:54Z): the five backup records. HASHCHECK OK 5 of 5; cont list OK **adeba509** (285
+  entries).
+- **actions-v13.log from L3159 to L3424:** 221 V13CHECK OK, 44 HASHCHECK OK, 1 DEPARTURE (06:33:54Z); 0 FAIL and 0
+  REFUSED.
+
+**Final state:**
+
+| Item | State |
+|---|---|
+| `sjl-15-5` | 153e42e839986edf8baab686a89ad783b28e78cd (commit 1a, unchanged, never pushed); worktree `--ignored` 0 lines |
+| Candidate | **o2r 5999dca4912f16ff1699e121a04c36545a2f4c4d**, tree 0081301c, dangling; `b1/c2/src` -c OK against `src-sums-o2r.txt` |
+| Superseded | o2 b0717087, dangling; its records per `b1/c2/superseded-o2-b0717087/FILES.sha256` (574c77eb) |
+| main checkout | 18345e2b, porcelain 0 |
+| gated.txt | `none 2026-12-14T06:51:54Z` |
+| running-stages.txt | `none 2026-12-14T06:56:05Z` (bd44cb24) |
+| live and processes | `live` empty; no dotnet, MSBuild, VBCSCompiler, node, flock, tail or v13 process |
+| build, suite, staging | absent; v13/tmp empty; no NuGet or telemetry files; nothing written at the scratchpad root; /home/user 49242 MiB free |
+| cont list | adeba5099d4b8cb230bd89abb579138da91a93fa7892892a0627501abbdd8e7c (285 entries) |
+| backup branch | 151a9cb65d7a8d5f36bd77409e87798166c4e105 |
+| checks left for commit 2 | compile 4 of 6; development 1 of 3 |
+| NEXT_Q | **Q-155-73** (no question drafted) |
+| Next | RB-5-2a3's review, then RB-5-2b: the nine-row allow file (section 8), the seven gated steps `c2-<step>`, commit-candidate and backup |
+
+There was no PR and no CI. No working file of `/home/user/broiler.js`, `/home/user/Broiler.VM` or the worktree was
+edited. No environment value was printed or written, and no file outside `sjl-rest2` was written.
+
+## 12. Review fixer (2026-12-14, 07:11Z on; appended, sections 0-11 not rewritten)
+
+Three read-only reviews: amendment against the answers (5 nits), code (1 should-fix, 2 nits), procedure and records
+(5 should-fix, 3 nits). The fixer checked each one against the files, and **all hold**. The full text is in
+RB-5-2a3-actions.log from line 32.
+
+- **Code: unchanged.** o2r stays `5999dca4912f16ff1699e121a04c36545a2f4c4d` (tree 0081301c, o2r.diff b8f815e3).
+  - No remake, and no compile, development or gated check. Left for commit 2: compile 4, development 1 (the last).
+  - Code finding 1 (C-I's private names go from null to the empty list, with no outcome move) needs a session ruling:
+    SI-1.
+  - Code findings 2 and 3 are comment and message text only, proposed for commit 3's design or a later cleanup: SI-3.
+- **Amendment: a second dated note, not an edit.**
+  - The note is `rb2a/design-2-amendment-2026-12-14-113a-note-2.md` 7a4f5196, listed at 07:14:01Z.
+  - It corrects one reference: 5.3 L273 "section 8" is read as "section 9".
+  - It corrects one scan figure: 90 is read as 83, the stripped dynamic-import count.
+  - It records the other points as readings for the session (SI-1 to SI-6).
+- **Design check (procedure finding 3).** `b1/c2/design-check-o2r-read-against-9d99fb8f-2026-12-14.txt` (36c2a4ad)
+  reads c422df2e against the hashed amendment 9d99fb8f. Every line holds.
+- **Records: seven appended CORRECTION lines.**
+  - (xxxv) single lib checks at L3219, L3220 and L3288.
+  - The unbacked 'lib, procs-v13.py, lib' live claims.
+  - The DEPARTURE's event time.
+  - The unnamed scratch diff, now listed.
+  - This report's L18, L55, L271 and L282: the times and labels named in procedure finding 7.
+  - The close's running-stages copy: the in-stage state 39000dbd was reconstructed byte-exact and listed.
+  - The scan figure.
+- **Drafted:** session items SI-1 to SI-10, and owner question **Q-155-73, conditional**. Q-155-73 is asked only if
+  the session does not accept SI-1. It offers three options, with 'Accept as built' recommended. All are in the stage
+  log; none is decided.
+- **NEXT_Q** stays Q-155-73. It is not asked unless SI-1 is rejected.

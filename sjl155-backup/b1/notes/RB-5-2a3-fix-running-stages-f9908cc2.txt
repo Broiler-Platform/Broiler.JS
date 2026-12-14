@@ -1,0 +1,2 @@
+# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
+RB-5 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at 153e42e8 (commit 1a); remade candidate o2r 5999dca4 kept (commit 2, design-2 as amended 2026-12-14) | no gated run (v13 calls: backup-v13.sh only) | no: RB-5-2a3 review fixer, records corrections, a second dated note to the amendment and drafts; no compile, development or gated check, no commit | none (build tree and suite absent) | since 2026-12-14T07:12:02Z

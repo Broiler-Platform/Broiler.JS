@@ -316,3 +316,16 @@ e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/
 f556033c1e882e156ecaabbf9b6b6f6e98f8c0f5a45f493db46f148047baf9a2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev2-devcheck.txt
 e2bef943dc7d082c0dc74cab3be211a3d0314df800dc50b33ae3b9946bb2a67f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c2-dev2-devcmp.txt
 8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-pin-check-20261214.txt
+# batch 2026-12-14T06:55:54Z RB-5-2a3 close: records of the backup 151a9cb6 (push output, hygiene output and staged sums written after or beside the staging; files.txt and backup-message.txt in it). This stage's report (section 11 appended after the push) and log are listed by the next stage
+1fe89fa512c510ac0e97227896410ea2dc6ac93e2960875ee712b82f55219592  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-backup/hygiene-no-push-1.txt
+b931c7c2768a10627e8197b07b1ab4b7d51e0764c75f3d73c65447d351a66ad8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-backup/staged-sha256.txt
+74051b4e12655ca685d46054d1de38642227764f41c28624134cb100861d8e32  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-backup/files.txt
+08c5f6750cc1afacb19db0b0f07f9783b3bca529f1f5882874d08537f3c5e9d1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-backup/backup-message.txt
+# batch 2026-12-14T07:11:55Z RB-5-2a3 review fixer, first batch (S-7 before the rewrite): running-stages as found (bd44cb24) and the in-stage state the close replaced (39000dbd, reconstructed byte-exact from the stage log's quoted row); the remake's scratch diff o2-to-o2r-src-draft.diff (procedure finding 6; its +/- lines equal o2-to-o2r.diff's)
+bd44cb24206abf119db5fd1ffd19cca3604f4b8a4e154f2da136dc32b3a22cd6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-fix-running-stages-bd44cb24.txt
+39000dbd6a34b897d39fdd44f432b39be6f97fe998387e8bbe7422ba1090050c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a3-running-stages-39000dbd.txt
+d921824fd6a9535e5b9bfe526ef6c6ecc6506d9013e0cb89ee548de8ee830974  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/o2-to-o2r-src-draft.diff
+# batch 2026-12-14T07:14:01Z RB-5-2a3 review fixer: the second dated note to the design-2 amendment of 2026-12-14 (hashed dated text from now on; it edits neither 9d99fb8f nor design-2) and the design check's reading against the listed amendment 9d99fb8f (procedure finding 3)
+7a4f51962246cdffa06fc93e3893cf83b772b00fc7bdc925e449ff56ca155d67  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb2a/design-2-amendment-2026-12-14-113a-note-2.md
+36c2a4aded9d150aba841993ffdd7d7910633619ba7e668524d27e3405e1ff59  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/design-check-o2r-read-against-9d99fb8f-2026-12-14.txt

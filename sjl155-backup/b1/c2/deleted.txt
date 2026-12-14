@@ -1,2 +1,0 @@
-Broiler.JS/Broiler.JavaScript.Compiler/SyntaxValidation.cs
-Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.EarlyErrors.cs

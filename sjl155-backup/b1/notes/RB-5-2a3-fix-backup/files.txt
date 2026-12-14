@@ -1,0 +1,15 @@
+rb2a/design-2-amendment-2026-12-14-113a-note-2.md
+b1/c2/design-check-o2r-read-against-9d99fb8f-2026-12-14.txt
+b1/c2/o2-to-o2r-src-draft.diff
+b1/notes/RB-5-2a3-fix-running-stages-bd44cb24.txt
+b1/notes/RB-5-2a3-running-stages-39000dbd.txt
+b1/notes/RB-5-2a3-fix-running-stages-f9908cc2.txt
+b1/notes/RB-5-2a3-backup/backup-push.txt
+b1/notes/RB-5-2a3-backup/hygiene-no-push-1.txt
+b1/notes/RB-5-2a3-backup/staged-sha256.txt
+b1/notes/plan.md
+b1/scripts/scripts-sha256-cont.txt
+b1/notes/RB-5-2a3-fix-backup/backup-message.txt
+b1/notes/RB-5-2a3-fix-backup/files.txt
+b1/notes/RB-5-2a3-actions.log
+b1/notes/RB-5-2a3-report.md
