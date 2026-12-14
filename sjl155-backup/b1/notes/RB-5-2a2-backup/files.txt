@@ -1,0 +1,16 @@
+b1/notes/RB-5-2a2-report.md
+b1/notes/RB-5-2a2-actions.log
+b1/notes/RB-5-2a-actions.log
+b1/c2/sweep-113a/from-library.md
+b1/c2/sweep-113a/from-deletions.md
+b1/c2/sweep-113a/sweep-113a.md
+b1/notes/RB-5-2a2-running-stages-b3aaaa80.txt
+b1/notes/RB-5-2a2-stray-scratch-files.txt
+b1/notes/trailers.txt
+b1/notes/RB-5-2a-fix-backup/backup-push.txt
+b1/notes/RB-5-2a-fix-backup/hygiene-no-push-1.txt
+b1/notes/RB-5-2a-fix-backup/staged-sha256.txt
+b1/notes/plan.md
+b1/scripts/scripts-sha256-cont.txt
+b1/notes/RB-5-2a2-backup/backup-message.txt
+b1/notes/RB-5-2a2-backup/files.txt

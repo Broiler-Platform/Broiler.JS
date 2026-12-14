@@ -1,0 +1,10 @@
+ddb5a9b6ea759adf9ba175aaca8ab139b639747815ffcc101df22eab4d79dc57  ./b1/notes/RB-5-2a-actions.log
+4af78e42be8a432fe6c174d5d3ffd76c05dd465f6b28f012c13f881ebe1ab25d  ./b1/notes/RB-5-2a-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  ./b1/notes/RB-5-2a-backup/hygiene-no-push-1.txt
+60d65a5901322b655df55b6619e42ded85665e46d43f885122767f8cbbf1e03d  ./b1/notes/RB-5-2a-backup/staged-sha256.txt
+c8a4d29b14af3f92a3684a27de2efb15b6673f7a3c5d6fa1a6c2d70545a10d1f  ./b1/notes/RB-5-2a-fix-backup/backup-message.txt
+3456648436a32894b6a76df2a3793cbe88b7e0ded915e7c01c835b4c004f50ef  ./b1/notes/RB-5-2a-fix-backup/files.txt
+aecc0e67b4926d0f81e045366b3b02c10a133469ec067b2aec8f22b1fb7f7f34  ./b1/notes/RB-5-2a-fix-cleanup-020540.txt
+de88c9f7e68923f535f5549d84c51173ade1dac47eb6f454c22cde4fca9c3b8c  ./b1/notes/RB-5-2a-report.md
+57046f08a272e2c95bb6b8eee56875e38e30cc8d3f185d6e6fa005e9c19a8355  ./b1/notes/plan.md
+7199f2475b00fbcc2a6686adfbf8031e37ff04bbfad7a73cbf78dea8323a1ce0  ./b1/scripts/scripts-sha256-cont.txt

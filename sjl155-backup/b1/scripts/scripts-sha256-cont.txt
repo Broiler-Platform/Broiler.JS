@@ -257,3 +257,19 @@ afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/
 60d65a5901322b655df55b6619e42ded85665e46d43f885122767f8cbbf1e03d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/staged-sha256.txt
 ac4c4ddec8cbb1c5073664d23e97865045b092a400ae3e186f9d0fa4ae9d99aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/files.txt
 c30ec99707e64f4018fb160b5799a0d899e111096fbf02adf82d6817e0f55a23  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-backup/backup-message.txt
+# batch 2026-12-14T02:37:52Z RB-5-2a review fixer: close records of the backup 5d603ed5 (push output, hygiene output and staged sums written after the staging; files.txt and backup-message.txt in it) and the recovered record of the 02:05:40Z cleanup --plan call. This stage's report and whole log (appended by the fixer) go into the next stage's first batch and backup, as ruling (xl)(5) did for RB-5a-1a's
+829dddc7a6a5c6956fe376ca8b13b70f7f03426d437d3b8c5e0bbde9eea79a65  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-backup/hygiene-no-push-1.txt
+2f166c4c8624fb858f4e87ef496c3fadaee12a17c08bb1b5119d1ed1af46aafa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-backup/staged-sha256.txt
+3456648436a32894b6a76df2a3793cbe88b7e0ded915e7c01c835b4c004f50ef  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-backup/files.txt
+c8a4d29b14af3f92a3684a27de2efb15b6673f7a3c5d6fa1a6c2d70545a10d1f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-backup/backup-message.txt
+aecc0e67b4926d0f81e045366b3b02c10a133469ec067b2aec8f22b1fb7f7f34  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-fix-cleanup-020540.txt
+# batch 2026-12-14T05:57:30Z RB-5-2a2 first batch: trailers.txt (ruling (xlii) S-6), RB-5-2a's final report and whole log (as backed up at 5d603ed5 / as closed), the 113a sweep's three files (b1/c2/sweep-113a), the prior running-stages state b3aaaa80 (S-7, before the rewrite) and the stray scratch-root files record
+46abfaaee8ecfca38b788a4da150378f2cba4414454d79ab31e40c5930ff8c93  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/trailers.txt
+de88c9f7e68923f535f5549d84c51173ade1dac47eb6f454c22cde4fca9c3b8c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-report.md
+9c9c961854279732699732163cfb83ee002b9d1f25b28f82c39b287f40e96fdd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a-actions.log
+77746f377701e36362a0d2a28f97b27f1a641857a09825211dd96775649792a6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/sweep-113a/from-library.md
+1379e920155f0e28a3824f4d3f16d59b0c3b23758439252e66b83501dd636bce  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/sweep-113a/from-deletions.md
+f78abf8a6a949d26094938a8f4db710423bc5ca176c68dee1ca5a475b67cefb2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2/sweep-113a/sweep-113a.md
+b3aaaa80549ce43e286eab9370de90268987e655c09e4d43c638e52617f25f44  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-running-stages-b3aaaa80.txt
+c788242f44504fda856f2aa4e0be9e5bee9632f0e030c7d20f675e395b12689c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2a2-stray-scratch-files.txt
