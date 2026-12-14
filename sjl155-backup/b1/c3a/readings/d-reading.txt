@@ -1,0 +1,46 @@
+# c3a-d read against the prediction (paper check 333d8007 section 3 d; rb6c_facts: 'stop=58 note=156 rows=111716 rc=10', the 29 designed snippet moves only), the allow file b1/c3a/allow-prev.txt (fce74394) and commit 2's b1/c2r/d (label map ec12c563: d -> d). Written 2026-12-14T20:25:54Z.
+run: launch-events start 19:31:02Z, gate PASS 19:31:53Z load1=0.95 procs=none checks=5 (51 s gate wait after c3a-c's cleanup), exit rc=10 20:24:29Z; runs.tsv rc=10 wall=3155.8s maxrss=905MB; run-step END rc=10 20:24:28Z (a list STOP, not a run failure: tests.rc 'vectors rc=0'); sdk 10.0.405 (logs/machine-before.txt)
+hashes.txt a6f0f6bd (sha256sum -c OK, 117 entries)
+check-step.rc 10; SUMMARY d stop=58 note=156 rows=111716 rc=10; check-step.txt a7b3718e; STOP 58, NOTE 156, INFO 97; check-stops.tsv d02420b1 (58 rows: 29 keys x {ref, prev})
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0; freeze OK; watchdog FLAG near-constant peak=1730 constant=1600 (recorded only, (xxviii))
+against commit 2 (b1/c2r/d, hashes.txt 4cd2ef8c -c OK): rows.tsv d64562be vs 8132854a differ in exactly 32 of 111716 lines:
+  d|probe|V015-FF5  2 -> 1  (allow row 1; NOTE ref admit-v13.tsv:2259; NOTE prev 'allowed (b1/c3a/allow-prev.txt:1)')
+  d|vec|semantics/scopes/ff5/0004  classified-divergence|value: f64:0x4000000000000000 -> match (divergence no longer holds)|value: f64:0x3FF0000000000000  (allow row 2; NOTE ref admit-v13.tsv:2149; NOTE prev ':2')
+  d|b1probe|blockargs-arrow-non-simple-after  THROWS TypeError: undefined is not a function -> "function|fn"  (not a judged key: read against its manifest at commit 3a under 105a's list row 12, MATCH; two INFO lines 'a B-1 probe move, manifest reading MATCH: recorded, not judged' (ref, prev); predicted by the paper check section 3 d and rb6c_facts; INFO 95 -> 97)
+  the 29 d|snippet keys below (each a STOP against $REF 'not in the list' and against commit 2 'not admitted'; no snippet row in the allow file, 101a)
+  NOTE 156 = 154 against $REF (c2r's 152 + V015-FF5 + ff5/0004; 118 probe + 36 vec) + 2 against commit 2 (allow rows 1, 2); c2r's 7 prev NOTEs (its allow rows 3-9) are not judged now (3a = commit 2 there)
+  no other probe, vec or b1probe row moves; probes-bundle/answers.tsv equal to c3a-dev3's (9eb8da0d) and to c2r's but for V015-FF5; probes-b1.txt equal to c3a-dev3's but for its folder head line; b1probe: 84 MATCH + blockargs MATCH at 3a + ff2-arrow-destructured EQUAL to $REF (105a), 0 DIFF
+snippets: 82 outputs; c2r = $REF at every snippet (82/82); c3a-d = c3a-dev3 at every snippet (82/82, byte-equal outputs); c3a-d != c2r at exactly these 29, the designed set (28 3a-* + s12-blockargs):
+  key | commit 2 (b1/c2r/d) | 3a (c3a-d = c3a-dev3) | exit | 117a dev expected (kind, value) | design-3a 5.2 direction
+  3a-01-y04 | undefined:function | function:function | # exit=0 | DECISIVE function:function | toward
+  3a-02-y04-indirect | undefined:function | function:function | # exit=0 | EXPECT function:function | toward
+  3a-03-y04-direct-top | undefined:function | function:function | # exit=0 | EXPECT function:function | toward
+  3a-04-y04-args | undefined:function | function:function | # exit=0 | EXPECT function:function | toward
+  3a-05-y04-outer-reads | undefined|undefined:function | object|function:function | # exit=0 | EXPECT object|function:function | toward
+  3a-07-y04-eval-in-h | undefined:function | function:function | # exit=0 | EXPECT function:function | toward
+  3a-08-y04-g-no-eval | undefined:function | function:function | # exit=0 | EXPECT function:function | toward
+  3a-11-arrow-write-before | function|object | function|number | # exit=0 | EXPECT function|number | toward
+  3a-12-nonsimple-param-closure | function|function | object|function | # exit=0 | EXPECT object|function | toward
+  3a-13-arrow-before-after | undefined|function | object|function | # exit=0 | DECISIVE object|function | toward
+  3a-15-escape-closure | function | object | # exit=0 | EXPECT object | away
+  3a-16-arrow-eval-var-local | 2:2 | 2:1 | # exit=0 | DECISIVE 2:1 | toward
+  3a-17-arrow-eval-arguments | number:number | number:object | # exit=0 | EXPECT number:object | toward
+  3a-18-arrow-eval-closure | 3:number | ReferenceError:undefined | # exit=0 | EXPECT ReferenceError:undefined | away
+  3a-24-tail-depth | function | RangeError | # exit=0 | DIAG RangeError | away
+  3a-25-program-walk | undefined | function | # exit=0 | EXPECT function | away
+  3a-27-program-walk-tail | undefined | function | # exit=0 | EXPECT function | away
+  3a-32-arrow-eval-shadowed | 2:2 | 2:1 | # exit=0 | EXPECT 2:1 | toward
+  3a-33-holder-own-eval | undefined|function | object|function | # exit=0 | EXPECT object|function | toward
+  3a-34-arrow-param-closure | object|undefined | object|function | # exit=0 | EXPECT object|function | toward
+  3a-37-arrow-tail-depth | 0 | RangeError | # exit=0 | DIAG RangeError | away
+  3a-42-holder-under-arrow-eval | undefined|function | number|function | # exit=0 | EXPECT number|function | toward
+  3a-43-arrow-eval-reads-past-holder | undefined|number | number|number | # exit=0 | EXPECT number|number | toward
+  3a-44-holder-param-eval | undefined|undefined | number|function | # exit=0 | EXPECT number|function | toward
+  3a-45-arrow-eval-arguments-with | number|number | number|object | # exit=0 | EXPECT number|object | toward
+  3a-46-holder-with-read | object | function | # exit=0 | EXPECT function | toward
+  3a-47-arrow-eval-var-with | 1|1 | 1|0 | # exit=0 | EXPECT 1|0 | toward
+  3a-51-eval-arrow-in-holder | undefined|function | object|function | # exit=0 | EXPECT object|function | toward
+  s12-blockargs | ba-arrow-non-simple-after THROWS TypeError | function|fn (its 9 other lines unchanged: True) | # exit=0 | (RB-1b's set, not in 117a's file) | toward (K1/K14, Q-155-58 text)
+  the 53 other snippets unmoved; among them the six undetermined (117a): 3a-10-arrow-at-program function|object (= c2r, = 117a function|object); 3a-21-arrow-param-eval param|object (= c2r, = 117a param|object); 3a-38-param-named-arguments undefined (= c2r, = 117a undefined); 3a-41-nonsimple-var-arguments object|object (= c2r, = 117a object|object); 3a-48-arrow-param-expr-own-param 1:1 (= c2r, = 117a 1:1); 3a-49-function-param-expr-own-param 1:1 (= c2r, = 117a 1:1)
+  3a-44: commit 2's observed answer is undefined|undefined (design-3a 5.2's commit-2 column predicted undefined|function [inference, medium]); 3a gives number|function, the edition's (toward)
+reading: as predicted ('stop=58 note=156 rows=111716 rc=10'): the STOP rows are exactly the 29 designed snippet moves, each at c3a-dev3's answer, and nothing else; the two allowed rows admitted and allowed; under 101a this stop is EXPECTED and closes the stage (e steps not taken); Q-155-7 drafted with the observed answers (report section 5).

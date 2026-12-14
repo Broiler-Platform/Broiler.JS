@@ -1,0 +1,2 @@
+d	d|probe|V015-FF5	2	1	design-3a.md 7.4 and 8 (FF5, V015 2 -> 1); previous b1/c2r/d/rows.tsv L218; admit-v13.tsv:2259
+d	d|vec|semantics/scopes/ff5/0004	classified-divergence|value: f64:0x4000000000000000	match (divergence no longer holds)|value: f64:0x3FF0000000000000	design-3a.md 7.4 and 8 (FF5, part E); previous b1/c2r/d/rows.tsv L38178; admit-v13.tsv:2149

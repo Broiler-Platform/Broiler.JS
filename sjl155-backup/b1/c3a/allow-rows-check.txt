@@ -1,0 +1,6 @@
+# b1/c3a/allow-prev.txt row check (read only; python3 -I), written by the RB-6c implementer.
+allow-prev.txt sha256 fce74394c51a3db378323cf580326a8844346ce44129221c7dc972d8c920f0bf, 361 bytes, 2 lines, LF only: True
+row 1 d|probe|V015-FF5: step d; prev EQUAL b1/c2r/d/rows.tsv L218 field 2: True; EQUAL $REF/d/rows.tsv L218 field 2: True; new '1' != prev: True; admitted ref->new by admit-v13.tsv:2259 (* / exact:1): True; design reference non-blank: True
+row 2 d|vec|semantics/scopes/ff5/0004: step d; prev EQUAL b1/c2r/d/rows.tsv L38178 field 2: True; EQUAL $REF/d/rows.tsv L38178 field 2: True; new 'match (divergence no longer holds)|value: f64:0x3FF0000000000000' != prev: True; admitted ref->new by admit-v13.tsv:2149 (glob:classified-divergence|* / glob:match (divergence no longer holds)|*): True; design reference non-blank: True
+(step,key,prev) unique: True
+RESULT OK

@@ -1,0 +1,13 @@
+# c3a-c read against the prediction (paper check 333d8007 section 3 c; rb6c_facts: 'stop=0 note=0 rows=7552 rc=0'), the allow file b1/c3a/allow-prev.txt (fce74394; no c row) and commit 2's b1/c2r/c (label map ec12c563: c -> c). Written 2026-12-14T19:30:25Z.
+run: launch-events start 19:25:52Z, gate PASS 19:25:52Z load1=0.87 procs=none checks=0, exit rc=0 19:30:10Z; runs.tsv rc=0 wall=257.3s maxrss=1362MB; sdk 10.0.405 (logs/machine-before.txt)
+hashes.txt 4187651c (sha256sum -c OK, 30 entries)
+check-step.rc 0; SUMMARY c stop=0 note=0 rows=7552 rc=0; check-step.txt 60aba672; STOP 0, INFO 0, NOTE 0
+tests.rc: Compiler.Tests rc=0, Parser.Tests rc=0, Integration.Tests rc=0
+WARNINGS c new=0 (build-warnings.txt empty)
+timing.txt: ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:14.965 at the first taking (c2r 20.285 s); no c-35c folder and no STEPC.txt: 90a not invoked
+watchdog: FLAG near-constant peak=1771 constant=1600 (recorded only, (xxviii))
+against commit 2 (b1/c2r/c):
+  rows.tsv 94df923a cmp-equal to b1/c2r/c/rows.tsv and to $REF/c/rows.tsv (94df923a each): no c|<project>|<test> move (7552 rows)
+  check-step.txt without '#' head lines equal to c2r-c's
+  allow-file rows used: none
+reading: as predicted ('stop=0 note=0 rows=7552 rc=0'); no move; no stop.

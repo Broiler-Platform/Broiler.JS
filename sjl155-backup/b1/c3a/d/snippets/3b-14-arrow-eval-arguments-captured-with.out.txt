@@ -1,0 +1,2 @@
+3b-14-arrow-eval-arguments-captured-with => object
+# exit=0

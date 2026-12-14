@@ -1,0 +1,1 @@
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-prev.txt rows=2 sha256=fce74394c51a3db378323cf580326a8844346ce44129221c7dc972d8c920f0bf

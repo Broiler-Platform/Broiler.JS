@@ -640,3 +640,37 @@ cfbcb45cb6d8a56cd3fbb8b75056e8f273620589bdc846dc69768b631c9c835a  /tmp/claude-0/
 767cd9eb3fa90d9283beda12eb87f503ca26be8d02e2ef11fb9a0c217142110c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-running-stages-767cd9eb.txt
 # batch 2026-12-14T18:37:26Z RB-6b2 review fixer, first: the running-stages state as found (S-7 copy, before the rewrite)
 fe3fc3e38d783f2b220250c1beb528cd303b8fcae1181312d7d6888511337b01  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-running-stages-fe3fc3e3.txt
+# batch 2026-12-14T18:40:46Z RB-6b2 review fixer close: the backup 7dc300b7 records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (copy, before none). This log and the report are listed by the next stage
+a406d44830d02a01259aa7eeb8c510c5c1e13f1ad78683254105b83c23a6f8e2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-backup/backup-message.txt
+8cff870e4bd94e78bff68e6d0075c8000ffa1df15dc1ac878836f1b0ab235d97  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-backup/files.txt
+483094777e5097b9740606a6e369fcac7281574782ff464f13836bded1937dcd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-backup/hygiene-no-push-1.txt
+436e1946c4ac0f1a7a963f4bd31adc7f600343d308c2b73eac7fe24ef93e0992  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-backup/backup-push.txt
+4d06c02e5810e99a89a840eb2394c4a5e6b4e01340afdd3ead0723dba11cc02f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-running-stages-4d06c02e.txt
+# batch 2026-12-14T19:12:24Z RB-6c implementer, the stage's first (before c3a-a): RB-6b2's final log and report, rb6b2-wf-output.md (cont-listed, kept out of backups, (liii) SI-4), plan.md and the records file as they stand (copies), the running-stages state as found (S-7, before the rewrite), the pin-check, the paper check and its scan extract, b1/c3a/allow-prev.txt (two d rows) and its two checks
+7df7bac2c3d20dcb1a00059138dcadbf2d13f4e1a276f91bc3981e1ef5245d38  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-actions.log
+e95c29ff7f33f178f91162540524ec6b077abbb1f1c642a1885bfa49d0c94113  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-report.md
+1651d731f7c12eec558d6bad83eb848c65f5f9380eebd66c4c23329064d0ec14  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6b2-wf-output.md
+c32f1d62731a84e878ccf7a67bc2bbfdd98fcc59a81d38db4b83997a573084d5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-plan-c32f1d62.md
+bf0cae701fb029ab180fda2aaff3e5ffab603f2a1b4babc2f4340e80886abf93  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-records-bf0cae70.md
+ca94d2975fa94131785f75ea1749f8c0e78e62e6d3a9d73e2069a34f9906998b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-running-stages-ca94d297.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-pin-check-20261214.txt
+333d80076ce7da573ba1ab88931d7e37c0feb3e99741c6e5161bbe4e33f60e41  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/paper-check-rb6c.md
+bcb004176a311a91e89691f7b6dfafc8a060d913218da81b70d4b010dd4bc4d9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/scan-rb6c/scan-output.txt
+fce74394c51a3db378323cf580326a8844346ce44129221c7dc972d8c920f0bf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-prev.txt
+e7cccce8cc896a61857814691b8607b4bb9770754766e209d2d8590d3cd854e6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-rows-check.txt
+212558b3565aff3f8a49c9610bd5dc90c86969161a6abac990b8b04b4775b9be  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-check-1.txt
+# batch 2026-12-14T20:26:33Z RB-6c implementer: the four gated steps c3a-a, c3a-b, c3a-c, c3a-d (hashes.txt each), their readings, the cleanup records before c3a-a and after each step (c3a-d stopped as 101a expects: stop=58, the 29 designed snippet moves)
+32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-before-a.txt
+04a98f2b27c01cd4e7fa1892ba4cb71c71c14607ca8f69a1cae245b744ab7e3b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/a/hashes.txt
+8c8b0153cfed32d5f74fbb6b539ae0e2dfa0da9f6edf20fc727dc82fce39f5b2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/readings/a-reading.txt
+e7e5f851c4e7df45e664864e6a2bc79429729d61537092f3b39ad3c699dafbbe  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-a.txt
+635e804014e40e7129fcf87beadd8d8e57c34081454f468508a54d93bb4102e8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/b/hashes.txt
+fe6ec954ede05ce93bc46c70b1312c2850b85b0403bb484ad8112e9287fc9181  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/readings/b-reading.txt
+5c6a6edf259db8a2416604fff561769c0c114244d709f0b08a66975143fcb9f1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-b.txt
+4187651c26262199447a1ae67eabe228d30c992f43942cd16626aece06912695  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/c/hashes.txt
+1dfc34f3e483189aa7f3f46bedf75baa98f6f6119e815d655c84dae14d5c0a7e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/readings/c-reading.txt
+334952257ff7d31bd5f35f9d49f4e33e2973c12e2482c2e9f4fb170f806a0d77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-c.txt
+a6f0f6bd936a11dafa5184d5e6e3eadbfc73d477bffc0156bee436b23251f9e7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/d/hashes.txt
+76a5ec2058fb7611927258c9ac4e5f41b56c4afa2fdeffec6e34ac598d32e3ea  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/readings/d-reading.txt
+64bd47092e778351e5c0394e34cccf38e81d1aba2f73cf51349555b2abb93e8b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-d.txt
