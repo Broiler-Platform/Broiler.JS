@@ -209,3 +209,99 @@ HASHCHECKed OK after its pair lib+lib.
 ## 8. Backup and final state
 
 See section 9, written after the push.
+
+## 9. Backup and final state (written after the push; sections 0-8 are not rewritten)
+
+**The backup** was this stage's one push, at the stop's close. Its records are in `b1/notes/RB-5-2b-backup/`.
+- **Message and files:** `backup-message.txt` 4be716b0 (subject `SJL-15: `, body, a blank line, then trailers.txt's
+  two lines by `cat`) and `files.txt` de3aee40 (54 files). The files were staged by `cp -p` into `s155/sjl155-backup`;
+  their sums are in `staged-sha256.txt` fa65c896 (54).
+- **Hygiene:** `backup-v13.sh --no-push` rc 0, `hygiene OK` (`hygiene-no-push-1.txt` afdf42a9).
+- **ls-remote before the push:** `f346570d393299f1c456b3bcda8dc3d08aadc90d`, as expected.
+- **Push:** `backup-v13.sh <message>` rc 0 (`backup-push.txt` 153cbded).
+  - Backup commit **030bbd88a0c4788fc14e342ae7f3a68489dc7b34**: tree 7b9953c4, parents f346570d and 153e42e8.
+  - It was a fast-forward, `f346570d..030bbd88` (`merge-base --is-ancestor` OK). ls-remote after: equal. The remote
+    printed a moved-repository notice and nothing else.
+  - The tree holds 54 files, all under `sjl155-backup/`, and each blob's sha256 equals `staged-sha256.txt` (bad 0).
+  - The staged files were unchanged before and after the push. `b1/notes/plan.md` gained its 07:47:39Z line. The
+    staging folder was removed.
+- **Carried in the backup:** this report's sections 0-8 (46621188, 211 lines) and the log's lines 1-21
+  (`git show 030bbd88:sjl155-backup/b1/notes/RB-5-2b-actions.log`: 21 lines). This section and the log's closing lines
+  exist only on local disk, for the next stage's first batch.
+- **Close cont batch:** the five backup records and the in-stage running-stages copy
+  `b1/notes/RB-5-2b-running-stages-a333bceb.txt` (S-7, listed before `none`). HASHCHECK OK 6 of 6; cont list OK
+  **60855125** (329 entries).
+- **actions-v13.log from L3493 to L3720:** 183 V13CHECK OK, 45 HASHCHECK OK, 0 DEPARTURE, and 0 FAIL or REFUSED.
+
+**Final state** (07:48:18Z):
+
+| Item | State |
+|---|---|
+| `sjl-15-5` | 153e42e839986edf8baab686a89ad783b28e78cd (commit 1a, unchanged, never pushed); worktree `--ignored` 0 lines |
+| Candidate | o2r 5999dca4912f16ff1699e121a04c36545a2f4c4d, dangling; `b1/c2/src` -c OK against `src-sums-o2r.txt` |
+| Step folders | `b1/c2/a` (rc 0, as predicted) and `b1/c2/b` (rc 10, STOP); no c, d or e folder |
+| Allow file | `b1/c2/allow-prev.txt` 748a710d (nine rows), listed 07:28:43Z, frozen |
+| main checkout / Broiler.VM | 18345e2b, porcelain 0 / porcelain 0 |
+| gated.txt | `none 2026-12-14T07:42:09Z` |
+| running-stages.txt | `none 2026-12-14T07:48:09Z` |
+| live and processes | `live` empty; no dotnet, MSBuild, VBCSCompiler, node, flock, tail or v13 process |
+| build, suite, staging | absent; v13/tmp empty; no NuGet or telemetry files; nothing written at the scratchpad root; /home/user 49199 MiB free |
+| cont list | 608551254c5b5669b30ff4db3b826993832fa0057159c57784ac3eac67ad1007 (329 entries) |
+| backup branch | 030bbd88a0c4788fc14e342ae7f3a68489dc7b34 |
+| checks left for commit 2 | compile 4 of 6; development 1 of 3 (the last) |
+| NEXT_Q | **Q-155-73**, drafted (section 5), undecided |
+| Next | the owner's answer to Q-155-73; the next stage lists this log and report (as they stand after this section) in its first batch |
+
+There was no PR and no CI. No working file of `/home/user/broiler.js`, `/home/user/Broiler.VM` or the worktree was
+edited. No environment value was printed or written, and no file outside `sjl-rest2` was written.
+
+## 10. A slip found after section 9 (appended; sections 0-9 are not rewritten)
+
+At about 07:48:5xZ, `config-v13.sh` was sourced by hand inside a `bash -c` without the (xl) lib+config pair before it.
+The purpose was a count-only hygiene self-check of this report and the stage log (model 0 and e-mail 0 in both). This
+is a (xl)(3) slip of the (xl)(1) pattern.
+- No DEPARTURE line could be written, because the event had passed.
+- The pair lib+config taken afterwards reads `config-v13.sh` OK at its listed sum (actions-v13.log).
+- No gated run, record or result depends on it.
+
+It is recorded in the stage log's RECORD line and is for the session.
+
+## 11. Review fixer (appended 2026-12-14; sections 0-10 are not rewritten)
+
+Three reviews (moves-and-allow, gate-procedure, records-and-hygiene) found no blocking issue. They agree that the stop
+at c2-b was correct under (xliv)(11). Their findings are 2 should-fix, which are one finding, and 7 nits. The fixer
+checked each against the files, and every one holds. No gated run, build, launch, code or v13 change was made, and no
+gated output, hash, commit or the branch was changed. The stage log's lines 33 onward hold the fixer's record.
+
+**Corrections** (stage log lines 36-41, with lines 42 and 55 correcting stamps):
+
+1. **Config sourcing slip** (both should-fix findings). Section 7 item 4 ("No DEPARTURE line was needed") reads
+   together with section 10. config-v13.sh was sourced by hand without the lib+config pair between 07:48:19Z and
+   07:48:54Z. No DEPARTURE line exists, and none can be written now. config was unchanged at b80deee2.
+   - The closed log (6b1cce33) and this report as closed (6677b5a6) were listed as copies at 07:56:06Z, and the
+     fixer's backup carries them.
+2. **Section 9's tally.** The stage's final figures are L3493-3722: 185 V13CHECK OK and 45 HASHCHECK OK, with 0
+   DEPARTURE and 0 FAIL or REFUSED.
+3. **Timing test.** The timing test (design-2 4 step c, under 90a) was **not reached** at commit 2, and 90a was not
+   invoked.
+4. **Option 1's previous answer.** It is commit 1a's own record:
+   - classify-prev-k reads it from `b1/c1a/a/parse-corpus-c.tsv.gz`;
+   - it is the first two fields of `b1/c1a/a/rows.tsv` L141 and L3933;
+   - it equals `check-stops.tsv`'s prev column.
+5. **Option 1's new folder** needs its own `commit-id.txt` (run-step L82-87; commit-candidate L70-73). The file is
+   listed with the new allow file before the retake's first launch.
+6. **Records only:**
+   - log line 12 comes before line 13;
+   - the scratch list `batch1-files.tmp` was written and removed;
+   - the V-3 premise could have been checked on paper before c2-a.
+
+**Session items SI-1 to SI-5** are in log lines 44-49 and are not decided here:
+- SI-1: the config slip as a departure;
+- SI-2: check a no-row prediction against v13's key form before the first launch;
+- SI-3: the tally and the timing-test statement for the next re-entry;
+- SI-4: line order and scratch lists;
+- SI-5: the reviewers' and the fixer's own temporary files and stamps.
+
+**Q-155-73** is redrafted completely in log lines 50-54 and is not asked. Lines 15-19 and section 5 stay as written.
+Option 1 (Recommended) now names the commit-1a source of the step-b rows' previous answer and the new folder's
+`commit-id.txt`. Options 2 and 3, the blocks and NEXT_Q (Q-155-74) are unchanged in substance.
