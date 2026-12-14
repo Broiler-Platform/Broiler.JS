@@ -1,8 +1,0 @@
-2026-12-14T19:19:20Z start c3a-b b 5f29310febd6af69c74d0ea2c8cd5879475a066f
-ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/allow-prev.txt rows=2 sha256=fce74394c51a3db378323cf580326a8844346ce44129221c7dc972d8c920f0bf
-2026-12-14T19:19:25Z archsize 1393 14593 1459752960; free 48936; projected low 45643
-2026-12-14T19:19:33Z build
-2026-12-14T19:22:49Z run b
-SUMMARY b stop=0 note=700 rows=107196 rc=0
-WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
-2026-12-14T19:24:49Z END rc=0

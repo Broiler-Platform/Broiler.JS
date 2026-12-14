@@ -348,3 +348,135 @@ It blocks nothing already made: commits 1, 1a and 2, the merge and R1 stand.
    fce74394. A retake goes to a new commit folder (the pattern of 116a).
 3. **The next stage's first cont batch and backup** should list this report and `b1/notes/RB-6c-actions.log` as they
    finally stand.
+
+## 8. The backup and final state (appended after the push; sections 0-7 unchanged)
+
+**Corrections to sections 0-7** (log line 30). Sections 0-7 are backed up as written.
+- Section 3's heading 'log lines 6-29' reads 'log lines 6-25'.
+- Log line 29's 'lines 1-34' reads 'lines 1-28'.
+
+**Staging** (log line 28):
+- 169 files in `s155/sjl155-backup`, listed in `b1/notes/RB-6c-backup/files.txt`.
+- The staged sums are in `staged-sha256.txt` e42826e9 (bad 0).
+- `s155/rb6b2-wf-output.md` was not carried ((liii) SI-4).
+- **Slip:** the message had trailers.txt's two lines appended by cat before trailers.txt's HASHCHECK (OK 46abfaae,
+  20:29:06Z). The text carried is the listed text.
+
+**Message.** `backup-message.txt` has subject 'SJL-15: ' and ends with trailers.txt's two lines.
+
+**Push** (log line 29):
+- `--no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+- ls-remote before the push gave `7dc300b7`, as expected.
+- `backup-v13.sh` pushed rc 0 (`backup-push.txt` 4f0cff10). The backup commit is
+  `6d133cddd915c809667682f6acdab45b07a92920` (tree `c27fdf65`), with parents `7dc300b7` and R1 `c1874347`.
+- The push `7dc300b7..6d133cdd` was a fast-forward. ls-remote after the push equals the local tip.
+- The tree holds 169 files, all under `sjl155-backup/`, each blob equal to `staged-sha256.txt` (bad 0), and 0
+  wf-output paths. The raw message is cmp-equal to the message file.
+- The staging folder was removed. That was the stage's only push. sjl-15-5 was not pushed; no PR, no CI.
+- The backed-up log is lines 1-28. The backed-up report is sections 0-7 (6f5c05ee).
+
+**Close cont batch** 2026-12-14T20:30:11Z (log line 31): 6 files, giving cont list `e9ea774b` (602). They are the
+backup records and the in-stage running-stages copy `b1/notes/RB-6c-running-stages-e5915610.txt`. running-stages was
+then set to 'none 2026-12-14T20:30:12Z' (29ff0d08).
+
+**Final state** (log line 32, read at 20:30:21Z):
+- **Repositories:**
+  - main `18345e2b`, porcelain 0;
+  - the worktree [sjl-15-5] at R1 `c1874347`, status 0 lines;
+  - o3a-r4 `5f29310f` dangling, not committed;
+  - Broiler.VM `731c0afc`, porcelain 0.
+- **Gate and stages:** gated.txt 'none 2026-12-14T20:24:29Z'; running-stages none.
+- **Processes:** live is empty. No dotnet, node or v13 process is running.
+- **Disk:** the build tree, suite and staging are absent. Free space on /home/user is 48881 MiB.
+- **Cont list:** `e9ea774b` (602).
+- **Backup branch:** `6d133cdd`.
+- **actions-v13.log, this stage (L5479-L5784):**
+  - 244 V13CHECK OK;
+  - 62 HASHCHECK OK;
+  - 0 FAIL, REFUSED or DEPARTURE.
+- **Not listed in the cont list:** this report and `b1/notes/RB-6c-actions.log` as they finally stand. The next stage
+  lists them and carries them in its backup.
+
+## 9. Review fixer (appended 2026-12-14 from 20:36Z; sections 0-8 unchanged)
+
+Three reviews of this stage were checked one by one against the files, read only. Every finding holds. No gated run,
+build, launch or check ran, and no output, hash, commit, allow row or branch changed. The fixer's log lines are
+`RB-6c-actions.log` from line 34; the corrections are its lines 37-42 and 50.
+
+**Findings and outcomes.**
+
+| Lens | Finding | Outcome |
+|---|---|---|
+| moves-and-allow | should-fix: Q-155-7's option 1 reuses Q-155-58's untaken label; 'Departs from no record' unexplained; first admission of known wrong answers unsaid | holds; CORRECTION 1; Q-155-7 corrected by the dated note below |
+| moves-and-allow | nit: 3a-24/3a-37 admitted at the exact RangeError output | holds; CORRECTION 2; cost line in the note below |
+| moves-and-allow | nit: the scan's 3 C-2 boundaries unnamed in section 5 | holds; CORRECTION 3 |
+| gate-procedure | should-fix: log line 3 names four checks, actions-v13.log holds three | holds; CORRECTION 4; SI-1 |
+| gate-procedure | nit: 19:12:33Z for 19:12:35Z (log line 5, section 2) | holds; CORRECTION 5 |
+| gate-procedure | nit: the two self-disclosed slips | holds as already recorded (sections 6 and 8); SI-2 |
+| records-and-hygiene | should-fix: four step files not carried in 6d133cdd | holds; CORRECTION 6; carried in this fixer's backup; SI-3 |
+| records-and-hygiene | nit: trailer lines inside the backed-up backup-message.txt | holds as a fact, follows precedent; SI-4 |
+
+**Corrections to sections 0-8** (each also a log line; the backed-up copy is not edited):
+- Section 2: '(lib, lib, lib+check-step-v13.py at 19:12:02Z' in log line 3, which section 2 follows) reads 'lib, lib,
+  check-step-v13.py (actions-v13.log L5486-L5488; the second lib opens the (xl) pair)'. 'rewritten at 19:12:33Z' (L83)
+  reads 'rewritten at 19:12:35Z'.
+- Section 5 (L275): 'RB-6c's paper scan found none of the SI-4, SI-6, C-2 or SI-3 shapes in any gated population'
+  reads 'RB-6c's paper scan found 3 C-2 boundaries, 0 reachable (T052239 `staging/sm/Function/function-name-method.js`,
+  snippets 3a-48 and 3a-49), and none of the SI-3, SI-4 or SI-6 shapes'. Observed: `b1/c3a/a/rows.tsv` L104519-104520
+  keep `a|K|T052239` sloppy and strict at `accepted|-|-`, as c2r; 3a-48 and 3a-49 are unmoved at `1:1`. The scan's
+  step-e predictions stay unobserved, since the e steps were not taken.
+- Section 8 ('the four steps' records'): 6d133cdd did not carry `b1/c3a/a/acceptance-vs-ref.txt` (e1f79f04),
+  `b1/c3a/b/classify-prev.txt` (d9d1ae81), `classify-ref.txt` (05a958f6) and `codes-aid.txt` (d9278f76), which commit
+  2's backup carried for c2r. Each passes `sha256sum -c` against its step's cont-listed hashes.txt (a 04a98f2b,
+  b 635e8040). This fixer's backup carries them.
+
+**Q-155-7: dated correction note (2026-12-14, review fixer; section 5's draft is otherwise unchanged; not asked, nothing
+decided).**
+
+1. **Labels.** Read the options as:
+   1. "Admit the 29 at the stop, retake (Recommended)";
+   2. "Admit the 23 toward rows at the stop";
+   3. "Hold 3a for a redesign" (unchanged).
+
+   The old labels 1 and 2 echoed Q-155-58's options 3 and 2 ("Admit all 29 by row", "Admit the toward moves"), which
+   101a did not take (records L949).
+2. **Why option 1 departs from no record.**
+   - 101a's untaken "Admit all 29 by row" was an admission BEFORE the run, as Q-155-58 asked it (design-3a.md L1170).
+   - Option 1 is the admission AFTER the stop that 101a's own route names: "Q-155-7 carries the observed answers by
+     name, then a dated text and a retake".
+   - Q-155-58 named a 77a departure for the 6 away rows (L1170, L1174). It does not apply here, because Q-155-7 is the
+     question 77a names ("known wrong answers that go to Q-155-7 at step d").
+   - For the same reason, predeclared.md section 7 (at 18345e2b, L192-193) sends a 'no row' K move (K1/K14: s12-blockargs
+     and the y04/arguments rows) to Q-155-7. An answer there departs from it no more than from 77a.
+3. **First admission of known wrong answers.** Option 1 would be the first time an owner answer admits known wrong
+   answers. design-3a.md L1174 records that 79a admitted four rows "at their edition answers" only, never a wrong
+   answer, and 89a records 79a's rows as not read. The 6 away rows (3a-15, -18, -24, -25, -27, -37) would be the first.
+   Option 2 admits edition answers only.
+4. **Added cost line for option 1.** An admission row can name only the exact sha256 of the normalised output
+   (check-step-v13.py L394). On the retake, 3a-24 and 3a-37 are therefore admitted at the `RangeError` output (exit 0)
+   seen twice so far, byte-equal at c3a-dev3 and c3a-d. That answer is a resource limit the edition does not set, and
+   it depends on stack depth (124a's [inference]). If a retake's stack depth gave a different output, that would be a
+   further step-d stop, and it would go to Q-155-85.
+
+**Session items** (drafted, none decided; recommendation first):
+- **SI-1** (CORRECTION 4). Later briefs name each V13CHECK of a lib-function pair as actions-v13.log holds it, by line.
+  This wording slip recurred (RB-5-2c L51, RB-6c line 3). Not taken: nothing; no retake is possible or useful.
+- **SI-2** (the slips). Later briefs order the close 'lib, lib, HASHCHECK trailers.txt, then build the message'. A
+  statement that a folder is absent is written after the ls that reads it. Not taken: nothing.
+- **SI-3** (CORRECTION 6). A closing backup's file list is compared by step-file names with the previous commit's
+  backup list before staging. Not taken: leaving the four files recorded by sum only.
+- **SI-4** (the trailer-copy nit). Rule once that a backup-message.txt copy in a backup tree is trailer text, which
+  is backup-v13.sh's own exemption for message files its rule names (L26-29). Not taken: leaving backup-message.txt out
+  of later backups, which would break every backup's precedent since RB-5-2c.
+
+**Unchanged:** Q-155-7 is drafted and not asked. NEXT_Q stays Q-155-85, not drafted, because no finding needs a new
+owner question. Q-155-78, -81 and -84 are drafted and unasked. Checks for 3a are unchanged: compile 3 of 6, development
+3 of 3.
+
+**Backup.** This fixer's closing backup carries this log and report as they stand, the running-stages copies, the
+implementer's close records, the four step files above and the cont list. The log records the push. The report is
+carried as it stands with this section.
+
+- Correction (review fixer, 2026-12-14T20:40:28Z, to this section's first 'Corrections' bullet): the count 'lib, lib,
+  lib+check-step-v13.py' is in log line 3 only; section 2 does not state it. Section 2's only correction is
+  19:12:33Z -> 19:12:35Z. (Log line 51.)

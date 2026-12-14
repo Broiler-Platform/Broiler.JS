@@ -1,2 +1,0 @@
-3a-03-y04-direct-top => function:function
-# exit=0

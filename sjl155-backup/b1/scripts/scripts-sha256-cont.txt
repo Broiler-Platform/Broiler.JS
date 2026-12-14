@@ -674,3 +674,12 @@ fe6ec954ede05ce93bc46c70b1312c2850b85b0403bb484ad8112e9287fc9181  /tmp/claude-0/
 a6f0f6bd936a11dafa5184d5e6e3eadbfc73d477bffc0156bee436b23251f9e7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/d/hashes.txt
 76a5ec2058fb7611927258c9ac4e5f41b56c4afa2fdeffec6e34ac598d32e3ea  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/readings/d-reading.txt
 64bd47092e778351e5c0394e34cccf38e81d1aba2f73cf51349555b2abb93e8b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-d.txt
+# batch 2026-12-14T20:30:11Z RB-6c close: the backup 6d133cdd records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (copy, before none)
+ab743fa0443d864664d8dace79b7367f41bc50f7f8557d12e386b6e3e740eaf9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-backup/backup-message.txt
+155c007db350d8998724ddd842e32c7cb08deaaa5b441593e8f6065270b8de76  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-backup/files.txt
+e42826e92ff99445f12c9f541ab17ddbad3493b1c9186a2ff56b94692604bff1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-backup/hygiene-no-push-1.txt
+4f0cff104aa96f2b75441c93e8c50884511b8affdf1287640d7d6ffcb8553224  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-backup/backup-push.txt
+e5915610639d7a8277461e3b4dce5d88ed6e4cf9eb2c8520d589a7edaa1cb4d1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-running-stages-e5915610.txt
+# batch 2026-12-14T20:38:41Z RB-6c review fixer, first: the running-stages state as found (S-7, copy, before the rewrite)
+29ff0d08ab565b461355e047ae62981be477763c64f7b20cd4bafdaed78da441  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6c-fix-running-stages-29ff0d08.txt

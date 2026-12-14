@@ -1,0 +1,17 @@
+b1/notes/RB-6c-actions.log	b1/notes/RB-6c-actions.log
+b1/notes/RB-6c-report.md	b1/notes/RB-6c-report.md
+b1/notes/RB-6c-running-stages-e5915610.txt	b1/notes/RB-6c-running-stages-e5915610.txt
+b1/notes/RB-6c-fix-running-stages-29ff0d08.txt	b1/notes/RB-6c-fix-running-stages-29ff0d08.txt
+b1/notes/RB-6c-fix-running-stages-aea381a7.txt	b1/notes/RB-6c-fix-running-stages-aea381a7.txt
+b1/notes/RB-6c-backup/backup-message.txt	b1/notes/RB-6c-backup/backup-message.txt
+b1/notes/RB-6c-backup/files.txt	b1/notes/RB-6c-backup/files.txt
+b1/notes/RB-6c-backup/staged-sha256.txt	b1/notes/RB-6c-backup/staged-sha256.txt
+b1/notes/RB-6c-backup/hygiene-no-push-1.txt	b1/notes/RB-6c-backup/hygiene-no-push-1.txt
+b1/notes/RB-6c-backup/backup-push.txt	b1/notes/RB-6c-backup/backup-push.txt
+b1/c3a/a/acceptance-vs-ref.txt	b1/c3a/a/acceptance-vs-ref.txt
+b1/c3a/b/classify-prev.txt	b1/c3a/b/classify-prev.txt
+b1/c3a/b/classify-ref.txt	b1/c3a/b/classify-ref.txt
+b1/c3a/b/codes-aid.txt	b1/c3a/b/codes-aid.txt
+b1/notes/RB-6c-fix-backup/backup-message.txt	b1/notes/RB-6c-fix-backup/backup-message.txt
+b1/notes/RB-6c-fix-backup/files.txt	b1/notes/RB-6c-fix-backup/files.txt
+b1/scripts/scripts-sha256-cont.txt	b1/scripts/scripts-sha256-cont.txt
