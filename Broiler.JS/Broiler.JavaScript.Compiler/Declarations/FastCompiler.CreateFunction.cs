@@ -17,6 +17,11 @@ partial class FastCompiler
 {
     private int parameterInitializerDepth;
 
+    // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 item 1): the holder whose body block is compiled next, handed from
+    // CreateFunction to that VisitBlock as pendingAnnexBFunctionNames is, so that the holder's own `arguments` binding is a
+    // binding of its body's scope, made after its parameters are compiled; consumed and cleared by that VisitBlock.
+    private FastFunctionScope pendingCreatedArgumentsHolder;
+
     /// <summary>
     /// Item 1-1's remaining half: retains the enclosing scope for each function compiled, so its
     /// body can be re-compiled after this compilation has finished.
@@ -334,8 +339,13 @@ partial class FastCompiler
             // the parameter expressions, the body and the closures created in them.
             // While this boundary is active, identifier references that resolve
             // outside this function are routed through EvalShadowVariable bindings.
+            // Rows RS2/FF5 (commit 3a; design-3a 3.3): a sloppy function or arrow is an eval-shadow boundary where the model
+            // says a direct eval in its parameters or its own body may add to its variable environment (EnvironmentFacts,
+            // per function and arrow); an eval in a nested arrow makes the arrow the boundary, not this function. Strict code
+            // is tested first: the per-function map's eval facts are not read for it (class code, module code).
             var previousEvalShadowBoundary = evalShadowBoundary;
-            if (!isStrictFunction && (ParametersContainDirectEval(functionDeclaration) || BodyContainsDirectEval(functionDeclaration)))
+            var sloppyFacts = isStrictFunction ? null : FunctionFactsOf(functionDeclaration);
+            if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || sloppyFacts.DirectEvalInBody))
             {
                 evalShadowBoundary = cs;
                 cs.IsEvalShadowBoundary = true;
@@ -394,6 +404,11 @@ partial class FastCompiler
                 ? null
                 : (functionDeclaration.Body as AstBlock)?.AnnexBFunctionNames;
 
+            // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 item 1): a holder's own `arguments` binding is made by its
+            // body block, after the parameter list above is compiled and before the body, and registered there after the
+            // parameter initialisers have run.
+            pendingCreatedArgumentsHolder = sloppyFacts != null && sloppyFacts.CreatesArguments ? cs : null;
+
             // A function whose body (or parameter list) contains a direct eval must
             // materialize its `arguments` binding eagerly — the eval body resolves an
             // unqualified `arguments` through the runtime scope chain to this function's
@@ -410,6 +425,7 @@ partial class FastCompiler
             using (completionScopes.Push(null))
                 lambdaBody = VisitStatement(functionDeclaration.Body);
 
+            pendingCreatedArgumentsHolder = null;
             evalShadowBoundary = previousEvalShadowBoundary;
 
             // Emit only the binding-construction half here. The hoisted FunctionDeclaration
@@ -455,6 +471,8 @@ partial class FastCompiler
             // the by-address KeyString temp a private-method call needs). Snapshotting
             // VariableParameters before InitMembers would omit those temps, leaving the
             // IL generator unable to resolve them (KeyNotFoundException at emit time).
+            // 77a (commit 3a; design-3a 3.6 as amended under answer 124a): whether the frame-pop try holds the body's tail calls.
+            var holdsFrame = HoldsFrameBindings(functionDeclaration, sloppyFacts);
             vList.AddRange(s.VariableParameters);
 
             sList.Add(BExpression.Label(r, JSUndefinedBuilder.Value));
@@ -475,12 +493,18 @@ partial class FastCompiler
             // unwinds the frame stack to the depth it started from (RestoreDepth), however the
             // body completes. The wrapper also gave every `return` in such a body a finally still
             // to run, which ClrGeneratorV2 can only honor by unwinding the body's try regions.
+            // 77a (commit 3a; design-3a 3.6 as amended under answer 124a): a holder, or an arrow whose own direct eval declares
+            // into its frame (rule (b)), whose model says a direct eval or a `with` stands within it, resolves its tail calls
+            // inside the frame-pop try: an inner try/finally nested in the frame-pop try blocks the IL generator's tail call
+            // there (a try inside another try), so the frame, and the bindings eval code nested in it may read, stay while a
+            // callee runs. The inner finally runs nothing and there is no catch, so an exception passes through unchanged and
+            // the frame is popped once, last, as for any other function. Generator and async bodies have no frame-pop try.
             var block = functionDeclaration.Generator || functionDeclaration.Async
                 ? BExpression.Block(vList, bodyExpression)
                 : BExpression.Block(
                     vList,
                     BExpression.TryFinally(
-                        bodyExpression,
+                        holdsFrame ? BExpression.TryFinally(bodyExpression, BExpression.Empty) : bodyExpression,
                         JSContextStackBuilder.Pop(stackItem, cs.Context)));
 
             // adding lexical scope pending...

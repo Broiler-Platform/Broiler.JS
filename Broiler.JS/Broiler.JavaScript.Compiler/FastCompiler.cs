@@ -85,14 +85,17 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
     // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
     // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
-    // returns. Deferred bodies keep the compiler alive, so this map and the per-function facts map below, both of values
-    // copied from the model, are what lives with them.
+    // returns. Deferred bodies keep the compiler alive, so this map, the per-function facts map below and, from commit 3a,
+    // the reference and binding maps of the model's Dynamic answers (referenceFacts, bindingFacts), all of values copied
+    // from the model, are what lives with them.
     private readonly Dictionary<int, DirectEvalEntry> directEvalCalls;
 
     // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
     // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
     // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
-    // of its own, and no node of the library stays reachable from the compiler.
+    // of its own, and no node of the library stays reachable from the compiler. From commit 3a (rows RS2 and FF5) it also
+    // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
+    // Annex B alias facts.
     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
     // True while compiling a class field (member) initializer. A SuperCall is a
@@ -110,23 +113,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Numbers the anonymous programs above. Static and interlocked because compilation is not
     // confined to one thread, and a repeated name would defeat the point of numbering at all.
     private static int anonymousProgramSequence;
-
-    // The parser's options for a compilation's goal and top-level-await permission. The two common
-    // ones are the parser's own presets; the other two are made once here.
-    private static readonly FastParserOptions ScriptWithTopLevelAwait = FastParserOptions.Script with { AllowTopLevelAwait = true };
-    private static readonly FastParserOptions ModuleWithoutTopLevelAwait = FastParserOptions.Module with { AllowTopLevelAwait = false };
-
-    /// <summary>
-    /// The options the parser parses a compilation under: its goal, a module when
-    /// <see cref="JSCompilationOptions.IsModule"/> is set, and its permission to await at the top level.
-    /// </summary>
-    private static FastParserOptions ParserOptions(in JSCompilationOptions options) => (options.IsModule, options.AllowTopLevelAwait) switch
-    {
-        (false, false) => FastParserOptions.Script,
-        (false, true) => ScriptWithTopLevelAwait,
-        (true, true) => FastParserOptions.Module,
-        (true, false) => ModuleWithoutTopLevelAwait,
-    };
 
     /// <summary>
     /// Compiles <paramref name="code"/> as a script without top-level <c>await</c>.
@@ -146,7 +132,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     {
         pool = new FastPool();
         isModuleCompilation = options.IsModule;
-        var parserOptions = ParserOptions(options);
 
         // Code with no script of its own — eval, and the Function constructor's body — was named
         // "vm.js" without distinction, so every such program shared one name. A stack trace
@@ -173,9 +158,11 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         directEvalCatchParameterNames = isDirectEvalCompilation ? context?.DirectEvalCatchParameterNamesInScope : null;
         // Rows PN1 and DE3 (commit 2; the owner's answer 114a): where the running eval gives no visible private names, or
         // no caller's records, a compile under the eval flag takes the empty list of each, not none, as code no class
-        // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile that code
-        // starts as it runs (the Function constructors, a host's evalScript): the library refuses there an undeclared
-        // private name (EA0009) and a var a caller's record binds (EA0007), as the deleted SyntaxValidation call did.
+        // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile made while
+        // eval code runs (the Function constructors, a host's evalScript, a tiering recompile): the library refuses there an
+        // undeclared private name (EA0009), and the empty records default is so that a direct eval in such code receives a
+        // described chain and the library refuses there a var that a caller's record binds (EA0007), as the deleted
+        // SyntaxValidation call did.
         // Eval code's own compile has both lists already, but an indirect eval's private names; its text passed the
         // validating parse against the same empty list first (answer 113a).
         var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope ?? Array.Empty<string>() : null;
@@ -183,8 +170,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // add top level...
 
         // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
-        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)) and,
-        // from commit 2, the per-function facts map (row FF2), both of values copied from it.
+        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)),
+        // from commit 2 the per-function facts map (row FF2), and from commit 3a the reference and binding maps of its
+        // Dynamic answers (rows RS2 and FF5), all of values copied from it.
         // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
         // the library's forced strictness, and the flags, private names and caller's records of the request built once
         // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
@@ -199,12 +187,18 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
                 directEvalPrivateNames,
                 context.DirectEvalCallerScopes ?? Array.Empty<string>())
             : null;
-        var (jScript, model) = evalContext != null
-            ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
-            : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
+        // Rows RS2 and FF5 (commit 3a; answer 74a): the parse also walks the library's tree, on its own thread, and returns
+        // the compact facts of the model's answers the lowering reads (ParseProgram's third element).
+        var (jScript, model, resolutions) = evalContext != null
+            ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext, mapResolutions: true)
+            : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
         directEvalCalls = MapDirectEvalCalls(model, evalContext);
-        // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map.
-        functionFactsByOffset = MapFunctionFacts(model);
+        // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
+        // from commit 3a with each function's eval facts, its holder fact and the alias facts.
+        functionFactsByOffset = MapFunctionFacts(model, resolutions);
+        // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
+        referenceFacts = resolutions.References;
+        bindingFacts = resolutions.Bindings;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22).
@@ -304,6 +298,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var l = fx.ReturnLabel;
         var previousStrictMode = IsStrictMode;
         IsStrictMode = isStrictProgram;
+        // Commit 3a (second amendment of 2026-12-14, 4.3; ruling (li)): eval code's own top-level Annex B `arguments` var
+        // (the model's alias of an eval-level block function `arguments`) is made on the eval root before any of the code is
+        // compiled, as the block would make it lazily, so that an arrow's `arguments` chain or a holder's own binding at the
+        // eval's top level forwards to it whatever the order of compilation (case (iii)), as the model binds the name.
+        if (isDirectEvalCompilation && !isStrictProgram && resolutions.EvalLevelArgumentsAlias)
+            GetOrCreateDirectEvalRootVariable("arguments");
         var script = Visit(jScript);
         IsStrictMode = previousStrictMode;
         if (isStrictProgram)
@@ -654,8 +654,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
         // declarations nested in a block stay purely block-scoped.
-        if (expressionStatement.Expression is AstFunctionExpression { Generator: false, Async: false })
-            AppendAnnexBOuterBindingAssignments(statements, currentBinding, id.Name, temp.Variable);
+        if (expressionStatement.Expression is AstFunctionExpression { Generator: false, Async: false } blockFunction)
+            AppendAnnexBOuterBindingAssignments(statements, currentBinding, blockFunction, id.Name, temp.Variable);
         statements.Add(temp.Variable);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
@@ -732,7 +732,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // applies only to plain FunctionDeclarations; generator and async
         // declarations stay purely block-scoped.
         if (!functionDeclaration.Generator && !functionDeclaration.Async)
-            AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionName, temp.Variable);
+            AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionName, temp.Variable);
 
         statements.Add(temp.Variable);
         return BExpression.Block(variables, statements);
@@ -764,7 +764,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // Annex B 3.3 var copy-out is for plain FunctionDeclarations only.
         if (!functionDeclaration.Generator && !functionDeclaration.Async)
-            AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionName, temp.Variable);
+            AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionDeclaration, functionName, temp.Variable);
         statements.Add(temp.Variable);
 
         var inner = BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
@@ -773,12 +773,34 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return scoped;
     }
 
-    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, in StringSpan name, BExpression value)
+    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, AstFunctionExpression declaration, in StringSpan name, BExpression value)
     {
         if (IsStrictMode)
             return;
 
         var currentFunction = scope.Top.Function;
+
+        // Commit 3a (AB1's `arguments` alias by answer 53b; K14 / RS2 BlockFunction; design-3a 3.5 items 3 and 4, amendment
+        // A-14): where a function is being compiled, a block function named `arguments` reads the model's alias answer, kept
+        // per declaration. A BlockFunctionAlias whose variable scope is a function's or an arrow's (a holder) sets that
+        // holder's own binding and nothing else (B.3.2.1: fenv.SetMutableBinding creates it), before the non-simple arrow's
+        // skip below; a plain declaration the model admits no alias for (a parameter binds the name, a lexical conflict)
+        // makes no copy-out, in place of the parameter-name test. Every other answer keeps the base's whole path: the
+        // arguments binding and an existing var or function declaration the copy-out below, and a generator's or an async
+        // function's (which reaches here only from a switch case) the parameter-name test with it.
+        if (name.Equals("arguments") && currentFunction != null)
+        {
+            var declarationFacts = FunctionFactsOf(declaration);
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.BlockFunctionAlias && declarationFacts.ArgumentsAliasHolder >= 0)
+            {
+                statements.Add(BExpression.Assign(JSVariable.ValueExpression(CreatedArgumentsOf(declarationFacts.ArgumentsAliasHolder).Variable), value));
+                return;
+            }
+
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.None && !declaration.Generator && !declaration.Async)
+                return;
+        }
+
         if (currentFunction?.IsArrowFunction == true
             && !HasSimpleParameterList(currentFunction)
             && (name.Equals("arguments") || name.Equals("eval")))

@@ -26,8 +26,9 @@ partial class FastCompiler
 
     /// <summary>
     /// The direct-eval map of one compile (reading (i)): the model is read once, here, and dropped when the constructor
-    /// returns, so that the map, with the per-function facts map (<see cref="MapFunctionFacts"/>, commit 2), is all a
-    /// compiler, and the deferred bodies that keep it alive, holds of it. Keyed by the
+    /// returns, so that the map, with the per-function facts map (<see cref="MapFunctionFacts"/>, commit 2) and the
+    /// reference and binding maps of the model's Dynamic answers (<see cref="MapResolutions"/>, commit 3a), is all a
+    /// compiler, and the deferred bodies that keep it alive, holds of it, each of values copied from the model. Keyed by the
     /// offset of the call's <c>eval</c> IdentifierReference: on the library's side the <see cref="Lib.Identifier"/>
     /// reached by unwrapping every <see cref="Lib.ParenthesizedExpression"/> around the candidate's callee (a candidate's
     /// callee is such an identifier through any number of them), on the compiler's the callee identifier's own token,
@@ -228,19 +229,63 @@ partial class FastCompiler
     /// <summary>
     /// What the per-function facts map holds of one function (milestone SJL-15.5, commit 2; row FF2): the two parameter
     /// facts the lowering reads, copied once from its <see cref="Sem.FunctionFacts"/>, so that, as with
-    /// <see cref="DirectEvalEntry"/>, no node of the library stays reachable from the compiler (reading (i)).
+    /// <see cref="DirectEvalEntry"/>, no node of the library stays reachable from the compiler (reading (i)). From commit 3a
+    /// (rows RS2 and FF5; answers 53b and 59b) it also holds three of its <see cref="Sem.EnvironmentFacts"/>, whether it is
+    /// a holder (a function or arrow whose own <c>arguments</c> binding a block function's evaluation creates), and, for a
+    /// block function named <c>arguments</c>, its Annex B alias's kind and holder (<see cref="ArgumentsAliasKind"/>).
     /// </summary>
-    internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames)
+    internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames, bool directEvalInParameters, bool directEvalInBody,
+        bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder)
     {
         internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
 
         internal string[] ParameterNames { get; } = parameterNames;
+
+        // EnvironmentFacts.DirectEvalInParameters, DirectEvalInBody and DirectEvalOrWithWithin (commit 3a: M2, M3, M5).
+        internal bool DirectEvalInParameters { get; } = directEvalInParameters;
+
+        internal bool DirectEvalInBody { get; } = directEvalInBody;
+
+        internal bool DirectEvalOrWithWithin { get; } = directEvalOrWithWithin;
+
+        // A holder (commit 3a, design-3a 3.2's clause 2): a block function named `arguments` has this function or arrow as
+        // its variable scope by answer 59b's walk, and the model's alias for it is a BlockFunctionAlias.
+        internal bool CreatesArguments { get; } = createsArguments;
+
+        // For a block function named `arguments` (amendment A-14): its alias kind, and its holder's node offset where the
+        // kind is BlockFunctionAlias and the variable scope is a function's or an arrow's (-1 otherwise).
+        internal ArgumentsAliasKind ArgumentsAlias { get; } = argumentsAlias;
+
+        internal int ArgumentsAliasHolder { get; } = argumentsAliasHolder;
+    }
+
+    /// <summary>
+    /// The model's Annex B alias answer for a block function named <c>arguments</c> (milestone SJL-15.5, commit 3a;
+    /// amendment A-14; answer 53b): the binding its evaluation sets.
+    /// </summary>
+    internal enum ArgumentsAliasKind
+    {
+        /// <summary>Not a block function named <c>arguments</c>.</summary>
+        NotApplicable,
+
+        /// <summary>A binding of its own (<c>BindingKind.BlockFunctionAlias</c>), which a holder's evaluation creates.</summary>
+        BlockFunctionAlias,
+
+        /// <summary>The function's arguments binding (<c>BindingKind.Arguments</c>).</summary>
+        Arguments,
+
+        /// <summary>An existing <c>var</c> or top-level function declaration of the name (<c>BindingKind.Var</c> or <c>Function</c>).</summary>
+        VarOrFunction,
+
+        /// <summary>No alias: Annex B does not admit the declaration (a parameter binds the name, a lexical conflict, a generator or async function, strict code).</summary>
+        None,
     }
 
     /// <summary>
     /// The per-function facts map of one compile (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts
-    /// (<see cref="FunctionParameterFacts"/>, copied from its <see cref="Sem.FunctionFacts"/>) by the offset of its node,
-    /// read once from the model beside the direct-eval map (the part J note's "map of the per-function facts"). A
+    /// (<see cref="FunctionParameterFacts"/>, copied from its <see cref="Sem.FunctionFacts"/> and, from commit 3a, its
+    /// <see cref="Sem.EnvironmentFacts"/> and the parse's compact facts, <paramref name="resolutions"/>) by the offset of its
+    /// node, read once from the model beside the direct-eval map (the part J note's "map of the per-function facts"). A
     /// function here is a <see cref="Lib.FunctionNode"/> or a class's
     /// <see cref="Lib.StaticBlock"/>, the two nodes the bridge builds a compiled function of, at its node's offset; the
     /// program and a field initialiser, which the lowering compiles as no function of their own, are not held.
@@ -251,7 +296,8 @@ partial class FastCompiler
     /// another's facts.
     /// </remarks>
     /// <param name="model">The compile's semantic model.</param>
-    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model)
+    /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
+    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions)
     {
         var functions = model.Functions;
         var map = new Dictionary<int, FunctionParameterFacts>(functions.Count);
@@ -265,7 +311,12 @@ partial class FastCompiler
             for (var i = 0; i < parameterNames.Length; i++)
                 parameterNames[i] = names[i];
 
-            if (!map.TryAdd(facts.Node.Span.Offset, new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames)))
+            var offset = facts.Node.Span.Offset;
+            var environment = model.EnvironmentOf(facts.Node);
+            var alias = resolutions.ArgumentsAliases.TryGetValue(offset, out var aliasFacts) ? aliasFacts : (Kind: ArgumentsAliasKind.NotApplicable, Holder: -1);
+            var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
+                environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder);
+            if (!map.TryAdd(offset, functionFacts))
                 throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
         }
 

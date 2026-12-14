@@ -191,10 +191,19 @@ partial class FastCompiler
             var identifier = (AstIdentifier)left;
             var shouldSuppressAnonymousFunctionName = left.WasParenthesized && IsAnonymousFunctionDefinition(right);
 
+            // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
+            // writes through the binding the read takes (TryGetArgumentsRoute): the holder's own binding, or the eval shadow
+            // at an arrow's boundary, each forwarding the write outward until it is initialised. Under a `with` the base's
+            // path stays.
+            if (identifier.Name.Equals("arguments")
+                && TryGetArgumentsRoute(identifier, out var argumentsTargetFacts, out var argumentsTarget)
+                && !argumentsTargetFacts.InnermostIsWith)
+                return ShadowAssign(argumentsTarget, identifier, right, assignmentOperator, shouldSuppressAnonymousFunctionName);
+
             // A name that resolves outside a sloppy parameter-eval function is routed
             // through an EvalShadowVariable: writes go through SetValue so they forward
             // to the outer binding until the eval introduces the var.
-            if (TryResolveEvalShadow(identifier.Name, out var shadowVariable))
+            if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, shouldSuppressAnonymousFunctionName);
 
             // Reassigning `arguments` in a non-arrow function must target the
@@ -705,7 +714,19 @@ partial class FastCompiler
                     }
                     else
                     {
-                        if (!forceDynamicAssignment && TryResolveEvalShadow(id.Name, out var shadowVar))
+                        // Row RS2 (commit 3a): a destructuring target `arguments` the model answers Dynamic, as above.
+                        if (!forceDynamicAssignment
+                            && id.Name.Equals("arguments")
+                            && TryGetArgumentsRoute(id, out var argumentsPatternFacts, out var argumentsPatternTarget)
+                            && !argumentsPatternFacts.InnermostIsWith)
+                        {
+                            if (suppressAnonymousFunctionNameInference)
+                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+                            inits.Add(EvalShadowBuilder.SetValue(argumentsPatternTarget.Variable, init));
+                            return;
+                        }
+
+                        if (!forceDynamicAssignment && TryResolveEvalShadow(id, out var shadowVar))
                         {
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));

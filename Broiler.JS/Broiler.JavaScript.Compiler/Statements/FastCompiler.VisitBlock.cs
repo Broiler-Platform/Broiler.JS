@@ -32,12 +32,23 @@ partial class FastCompiler
         // so nested blocks do not inherit them.
         var annexBFunctionNames = pendingAnnexBFunctionNames;
         pendingAnnexBFunctionNames = null;
+
+        // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 items 1 and 3): the body block of a holder (a function or arrow
+        // whose own `arguments` binding a block function's evaluation creates) makes that binding in its own scope, after
+        // the parameters are compiled, and no hoisted var `arguments`: the holder's binding replaces it.
+        var createdArgumentsHolder = pendingCreatedArgumentsHolder;
+        pendingCreatedArgumentsHolder = null;
+        var createdArguments = createdArgumentsHolder != null ? CreateHolderArguments(scope, createdArgumentsHolder) : null;
+
         if (annexBFunctionNames != null)
         {
             var annexBEn = annexBFunctionNames.GetFastEnumerator();
             while (annexBEn.MoveNext(out var annexBName))
             {
                 if (lexicalBindings.Contains(annexBName.Value))
+                    continue;
+
+                if (createdArguments != null && annexBName.Equals("arguments"))
                     continue;
 
                 // Mark as a var (non-lexical) binding so the declaration site's
@@ -54,6 +65,9 @@ partial class FastCompiler
             while (en.MoveNext(out var v))
             {
                 var isLexical = lexicalBindings.Contains(v.Value);
+
+                if (createdArguments != null && v.Equals("arguments"))
+                    continue;
 
                 // A `var arguments` in an ordinary (non-arrow) function shares the
                 // function's own `arguments` binding rather than a fresh block-scope
@@ -199,6 +213,12 @@ partial class FastCompiler
                     variable.Expression = JSContextBuilder.Index(KeyOfName(v));
             }
         }
+
+        // Commit 3a (design-3a 3.5 item 1): the holder's binding is registered on its frame here, once the parameter
+        // initialisers have run, after the eval shadows' registration that precedes them, so that eval code run from the
+        // body finds it (and looks through it while it is uninitialised).
+        if (createdArguments != null)
+            blockList.Add(EvalShadowBuilder.Register(scope.Context, scope.StackItem, createdArguments.Variable));
 
         var se = block.Statements.GetFastEnumerator();
         while (se.MoveNext(out var stmt))

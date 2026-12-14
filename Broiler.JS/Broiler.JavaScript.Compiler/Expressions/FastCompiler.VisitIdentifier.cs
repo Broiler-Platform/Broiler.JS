@@ -11,7 +11,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    // Resolves <paramref name="name"/> to an EvalShadowVariable binding when the
+    // Resolves <paramref name="reference"/> to an EvalShadowVariable binding when the
     // current position is inside a sloppy function whose parameter list contains a
     // direct eval (<see cref="evalShadowBoundary"/>) AND the name resolves to a
     // binding OUTSIDE that function. The shadow forwards to the outer binding until
@@ -19,15 +19,26 @@ partial class FastCompiler
     // is captured by closures so they observe the eval-introduced value even after
     // the function returns. Returns false (use ordinary resolution) for names bound
     // inside the boundary function or names with no outer binding to forward to.
-    private bool TryResolveEvalShadow(in StringSpan name, out FastFunctionScope.VariableScope shadow)
+    // Row RS2 (commit 3a, answer 74a): the model's Dynamic/SloppyDirectEval answer selects this lowering. A reference gets
+    // a shadow chain only when the model answers Dynamic with SloppyDirectEval entries; the chain is built at the boundaries
+    // the walk below crosses, which must be the boundaries those entries name (CheckCrossedBoundaries), and a walk that
+    // crosses another boundary throws: the model and the lowering must not disagree on where a direct eval's var may land.
+    // Compared are the SloppyDirectEval entries only, less one of the function whose Parameters scope binds the name (that
+    // function's own body eval keeps the base's lowering: the walk returns false inside it). `arguments` keeps the base's
+    // exclusion here: an arrow's `arguments` the model answers Dynamic is routed by TryGetArgumentsRoute, its own walk.
+    private bool TryResolveEvalShadow(AstIdentifier reference, out FastFunctionScope.VariableScope shadow)
     {
         shadow = null;
         var boundary = evalShadowBoundary;
         if (boundary == null)
             return false;
 
+        var name = reference.Name;
         if (name.Equals("this") || name.Equals("arguments") || name.Equals("eval")
             || name.Equals("undefined") || name.Equals("super"))
+            return false;
+
+        if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry)
             return false;
 
         // A `with` object environment changes resolution dynamically; do not shadow.
@@ -94,6 +105,8 @@ partial class FastCompiler
 
         if (outer == null)
             return false; // undeclared name: nothing to forward to
+
+        CheckCrossedBoundaries(facts, crossedBoundaries, complete: !outer.IsEvalShadow);
 
         // Build the shadow chain outermost→innermost: the outermost crossed boundary
         // forwards to the real outer binding; each inner boundary forwards to the
@@ -338,6 +351,20 @@ partial class FastCompiler
             // Row EE1 (commit 2): `arguments` in a class field initializer (ClassFieldDefinition's ContainsArguments) is the
             // library's early error at the parse; the compiler's own check is deleted.
 
+            // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5, amendment A-6): an `arguments` reference the model answers
+            // Dynamic is read through 3a's bindings, chosen by its first entry 3a lowers (With entries, and the binding
+            // function's own entry, left out): BlockFunction through the holder's own binding; an arrow's SloppyDirectEval
+            // through the eval shadow at that boundary, chained outward by the model's entries (in a holder that is its own
+            // boundary, the holder's binding itself). Under a `with` the with-object lookup stays first and this binding is
+            // its fallback. It stands before TryGetBlockScopedArguments, which would meet an enclosing holder's binding
+            // before a nested boundary's shadow, and before the direct-eval check, so a holder at eval code's top level
+            // reads its binding. With no such entry, or nothing outward to forward to, the base's branch below runs.
+            if (TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsRoute))
+            {
+                var argumentsRead = throwIfMissing && argumentsRoute.ReadExpression != null ? argumentsRoute.ReadExpression : argumentsRoute.Expression;
+                return argumentsFacts.InnermostIsWith ? WithObjectLookupOr(identifier, argumentsRead) : argumentsRead;
+            }
+
             // A lexical binding named `arguments` declared in an INNER block scope (a
             // `let`/`const`/`class` or a block-level function declaration) shadows the
             // function's arguments object within that block, so `arguments` there must
@@ -426,7 +453,7 @@ partial class FastCompiler
             return MaterializeArgumentsBinding().Expression;
         }
 
-        if (TryResolveEvalShadow(identifier.Name, out var shadow))
+        if (TryResolveEvalShadow(identifier, out var shadow))
             // Same split as the static path below: a throwing read takes the dedicated read
             // expression, which raises ReferenceError once the forwarded-to global var has been
             // deleted; `typeof` (throwIfMissing == false) keeps the plain Expression, which must
@@ -447,6 +474,23 @@ partial class FastCompiler
                 ? JSContextBuilder.ResolveIdentifierStrict(KeyOfName(identifier.Name))
                 : JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name)))
             : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
+    }
+
+    // The base's with-aware read of `arguments` (an unqualified `arguments` first resolves against the with-object, whose
+    // own `arguments` property shadows the binding) with its fallback passed in: commit 3a's binding (design-3a 3.3).
+    private BExpression WithObjectLookupOr(AstIdentifier identifier, BExpression fallback)
+    {
+        var argumentsKey = KeyOfName(identifier.Name);
+        using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
+        var hasWithObject = BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
+        return BExpression.Block(
+            new Sequence<BParameterExpression> { withObjectTemp.Variable },
+            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(argumentsKey)),
+            BExpression.Condition(
+                hasWithObject,
+                JSValueBuilder.Index(withObjectTemp.Expression, argumentsKey),
+                fallback,
+                typeof(JSValue)));
     }
 
     // Finds a lexical `arguments` binding declared in an inner block scope (a

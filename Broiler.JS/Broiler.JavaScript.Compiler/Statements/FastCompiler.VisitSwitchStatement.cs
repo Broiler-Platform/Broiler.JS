@@ -420,7 +420,7 @@ partial class FastCompiler
             BExpression.Assign(currentBinding.Expression, temp.Variable)
         };
 
-        AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration.Id.Name, temp.Variable);
+        AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionDeclaration.Id.Name, temp.Variable);
         return BExpression.Block(variables, statements);
     }
 

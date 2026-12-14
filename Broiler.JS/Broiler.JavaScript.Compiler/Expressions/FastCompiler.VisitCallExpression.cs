@@ -151,7 +151,16 @@ partial class FastCompiler
                 && (nestedEvalInheritsSuperCall
                     ? ((JSContext)JSEngine.Current).DirectEvalSuperCallInDerivedConstructor
                     : scope.Top.RootScope.SuperConstructor != null);
-            var useActivationBinding = scope.Top.Function?.IsArrowFunction == true && parameterInitializerDepth > 0;
+            // Rule (b) (rows RS2/FF5, commit 3a; design-3a 3.4): an arrow's sloppy direct eval, in its parameters or its
+            // body, declares into the arrow's own frame, the variable environment EnvironmentOf(arrow) says it may add to.
+            // The arrow's own facts decide (the call stands in its parameters or its body), not the compiler-wide
+            // parameterInitializerDepth, which an arrow nested in another function's parameter initialiser inherits;
+            // strict code is tested first, so the per-function map's eval facts are not read for it. Rule (b) changes the
+            // activation, not the caller's records, so no early error moves through it.
+            var evalArrow = scope.Top.Function is { IsArrowFunction: true } enclosingArrow ? enclosingArrow : null;
+            var useActivationBinding = evalArrow != null && !IsStrictMode
+                && FunctionFactsOf(evalArrow) is var evalArrowFacts
+                && (evalArrowFacts.DirectEvalInParameters || evalArrowFacts.DirectEvalInBody);
             var activationOwner = disallowArgumentsDeclaration || useActivationBinding
                 ? scope.Top.StackItem
                 : NewLambdaExpression.StaticFieldExpression<FrameToken>(() => () => FrameToken.None);
@@ -455,7 +464,7 @@ partial class FastCompiler
                 && callee is AstIdentifier withCallee
                 && !withCallee.Name.Equals("eval")
                 && !(TryGetStaticIdentifierVariable(withCallee, out var withStatic) && withStatic != null)
-                && !TryResolveEvalShadow(withCallee.Name, out _))
+                && !TryResolveEvalShadow(withCallee, out _))
             {
                 var key = KeyOfName(withCallee.Name);
                 using var withObjTemp = scope.Top.GetTempVariable(typeof(JSObject));

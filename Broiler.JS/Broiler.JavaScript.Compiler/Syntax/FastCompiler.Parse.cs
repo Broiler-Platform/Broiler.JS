@@ -28,8 +28,13 @@ partial class FastCompiler
     /// <param name="forcedStrict">Whether the code is strict from its start: eval code whose caller is strict.</param>
     /// <param name="topLevelAwait">Whether <c>await</c> may stand at the top level of a script or a module.</param>
     /// <param name="context">Eval code's inherited context (<see cref="EvalRequestFor"/>); null for the other goals.</param>
+    /// <param name="mapResolutions">
+    /// Whether the parse also reads the model's answers the lowering keeps (milestone SJL-15.5, commit 3a; rows RS2 and FF5,
+    /// answer 74a): the typed walk over the library's tree (<see cref="MapResolutions"/>) runs here, on the parse's thread,
+    /// after the bridge has built the program, and only its compact facts leave the parse; null when not asked for.
+    /// </param>
     /// <exception cref="FastParseException">The library refused the source.</exception>
-    internal static (AstProgram Program, SemanticModel Model) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context)
+    internal static (AstProgram Program, SemanticModel Model, ParseResolutions Resolutions) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context, bool mapResolutions = false)
     {
         var span = code;
         var request = SyntaxRequests.For(span, goal, forcedStrict, topLevelAwait, goal == ParseGoal.Eval ? context : null, buildSemanticModel: true);
@@ -55,7 +60,10 @@ partial class FastCompiler
 
             var program = new BridgeTreeBuilder(span, tokens, result.Declarations, bridgeRequest).Build(result.Tree);
             tokens.Link();
-            return (program, result.Model);
+            // Commit 3a (design-3a 3.2; amendment A-1, A-2): the walk of result.Tree, on this thread's stack, where the
+            // compiler holds the library's tree; a throw of the walk is a refusal of the compile, as the parse's are.
+            var resolutions = mapResolutions ? MapResolutions(result.Tree, result.Model) : null;
+            return (program, result.Model, resolutions);
         });
     }
 
@@ -69,20 +77,4 @@ partial class FastCompiler
     /// </summary>
     internal static InheritedContext EvalRequestFor(int inheritedContext, bool inFunction, bool inMethod, bool inDerivedConstructor, bool inClassFieldInitializer, IReadOnlyList<string> visiblePrivateNames, string[] callerScopes)
         => EvalContextEncoding.Decode(inheritedContext, inFunction, inMethod, inDerivedConstructor, inClassFieldInitializer, visiblePrivateNames, callerScopes);
-
-    /// <summary>
-    /// The inherited context of the eval code compiled now under <paramref name="context"/>: the caller's records and flags
-    /// the running direct eval holds around this compile (<c>JSContext.CompileDirectEvalCodeAt</c>) or an indirect eval's
-    /// (<c>JSContext.EvaluateIndirectEvalCode</c>); where none is held, the flags the running direct eval pushed, as
-    /// before; and the visible private names.
-    /// </summary>
-    private static InheritedContext CompileEvalRequestFor(JSContext context, string[] privateNames)
-        => EvalRequestFor(
-            context.DirectEvalInheritedContext,
-            inFunction: !context.DirectEvalRejectsNewTarget,
-            inMethod: context.HasDirectEvalSuper,
-            inDerivedConstructor: context.DirectEvalSuperCallInDerivedConstructor,
-            inClassFieldInitializer: false,
-            privateNames,
-            context.DirectEvalCallerScopes);
 }
