@@ -630,3 +630,13 @@ a7dbf82532ee5dbd6c4326ba5129c95b7eeb9e5f0f8d59674b3df015bdd88402  /tmp/claude-0/
 7f19f26e50bbf919a82d2cb0dc95f8972cc4c3ec3e57e164e21116ce9c635583  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev3-devcmp.txt
 80b0dbc435f7677a3fff2852d10b417e6224f8a655de5c860dcd8d22c811285a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-dev3.txt
 e0cb967612cce7c89cc44e5ba3aeb3aa34d6982468ffabdd2fd87a5b4711eadb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/commit-id.txt
+# batch 2026-12-14T18:28:01Z RB-6b2 close: the backup 6df6f7ce records (message, file list, staged sums, the two hygiene outputs, push output) and the in-stage running-stages state (copy, before none). This log and the report are listed by the next stage
+17242327b5fb806157dd4013c2f9d9ecfae96a551af316e74c42ad9640bee7ca  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/backup-message.txt
+4e7813ecbde058acf9ca2fff7bcfa1196a3aa7e60417b8f95e0c3b98c9bd8465  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/files.txt
+f750f6658277e03caeca2a9de544ef2ee17e5a8697d792002cace6e59cbdaf91  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/staged-sha256.txt
+479617a2709778140599d43625fdae101130d908a1ca01d87435960bb2030f19  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/hygiene-no-push-1.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/hygiene-no-push-2.txt
+cfbcb45cb6d8a56cd3fbb8b75056e8f273620589bdc846dc69768b631c9c835a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-backup/backup-push.txt
+767cd9eb3fa90d9283beda12eb87f503ca26be8d02e2ef11fb9a0c217142110c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-running-stages-767cd9eb.txt
+# batch 2026-12-14T18:37:26Z RB-6b2 review fixer, first: the running-stages state as found (S-7 copy, before the rewrite)
+fe3fc3e38d783f2b220250c1beb528cd303b8fcae1181312d7d6888511337b01  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b2-fix-running-stages-fe3fc3e3.txt

@@ -1,5 +1,0 @@
-commit 5f29310febd6af69c74d0ea2c8cd5879475a066f
-tree f469f444b3ae88fa1ce5445724cd71c1b1f8afc3
-command git -C /home/user/broiler.js archive --format=tar 5f29310febd6af69c74d0ea2c8cd5879475a066f | tar -xf - -C /home/user/js-sjl155-build/c3a-compile-3
-files 14593 du-mib 1426
-dotnet environment: bash /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh dotnet-env c3a-compile-3 (env -i allowlist; TMPDIR=TMP=TEMP=/home/user/js-sjl155-build/.tmp-c3a-compile-3; NUGET_SCRATCH under it; telemetry off)

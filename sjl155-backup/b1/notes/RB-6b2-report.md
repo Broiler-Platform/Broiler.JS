@@ -163,6 +163,8 @@ no amendment, record or mapping changes it.
 - **config-v13.sh read as text.** Two lines of config-v13.sh were read as text with grep to stdout, to keep the new
   comments clear of LABELS and MODEL_RE. Nothing was sourced. This is recorded at L14 as a reading, since the brief bars
   any by-hand read of config-v13.sh into a shell.
+- **A sibling file during the backup.** Rewriting the backup's files.txt went through a sibling `files.txt.new` and
+  `mv`, inside `b1/notes/RB-6b2-backup` (L33). This was not a .tmp file and was not outside sjl-rest2.
 
 ## 8. Files (sums in the cont list; this stage's batches at 18:09:05Z, 18:12:49Z, 18:13:47Z, 18:17:03Z, 18:24:53Z and the close)
 
@@ -176,3 +178,74 @@ no amendment, record or mapping changes it.
   - `compile-3-command.txt` baff4ead, `compile-3/` (hashes fe8d70df);
   - `cleanup-after-compile-3.txt`, `cleanup-after-dev3.txt` 80b0dbc4.
 - **`b1/dev/`:** `c3a-dev3/` (hashes 6651d690), `c3a-dev3-devcheck.txt` a7dbf825, `c3a-dev3-devcmp.txt` 7f19f26e.
+
+## 9. Backup and final state (after the push; L31-L36)
+
+- **Backup commit** `6df6f7ce2d00bc696a25dd6c6524230fde0d506d`:
+  - tree `15d45a39`; parents 720c654c (the previous tip, read by ls-remote) and R1 c1874347;
+  - pushed by backup-v13.sh as a fast-forward 720c654c..6df6f7ce; ls-remote after is equal;
+  - 145 files, all under sjl155-backup/, each blob equal to `b1/notes/RB-6b2-backup/staged-sha256.txt` (f750f665);
+  - push output `backup-push.txt` cfbcb45c.
+- **The first hygiene check failed.** `hygiene-no-push-1.txt` read "HYGIENE FAIL rb6b-wf-output.md: a model identifier".
+  - That workflow output file was dropped from the backup; it stays cont-listed at bcbb21af.
+  - The second check was OK (`hygiene-no-push-2.txt`), and nothing was pushed in between.
+- **What the backup holds.** The backed-up log is lines 1-32 (L34 corrects L33's '1-34'). The backed-up report is
+  sections 0-8 (bfb9e229).
+- **The close batch** (18:28:01Z) listed the backup records and the in-stage running-stages copy (767cd9eb). The cont
+  list is now `22f8f098…` (564 entries). running-stages.txt reads `none 2026-12-14T18:28:02Z` (fe3fc3e3). This log and
+  this report are not listed; the next stage lists them.
+- **Final state:**
+  - main 18345e2b, porcelain 0; worktree [sjl-15-5] = R1 c1874347, 0 lines;
+  - o3a-r4 and the superseded f1460ed0, c51323ad and 06f3935a are dangling;
+  - gated.txt none; nothing running; build tree, suite and staging absent;
+  - actions-v13.log L5138-L5426: 241 V13CHECK, 48 HASHCHECK, 0 FAIL/REFUSED/DEPARTURE.
+- **Next:** RB-6c (the allow file and gated steps a-e on o3a-r4), with SP-C1's scan if the session takes it. NEXT_Q
+  Q-155-84.
+
+## 10. Review fixer (appended 2026-12-14; sections 0-9 above are unchanged; the log's lines 37-59 on are the fixer's)
+
+Three review lenses on o3a-r4 5f29310f: design-fidelity (2 nits), marked-points (1 nit) and checks-and-procedure
+(1 should-fix, 2 nits). Each finding was checked against the files, read only. No build, launch, mk-tree, compile,
+development or gated check was run, and no output, hash or object changed. **o3a-r4 stays
+`5f29310febd6af69c74d0ea2c8cd5879475a066f`** (tree f469f444). `b1/c3a/commit-id.txt` (e0cb9676) stands. Checks left for
+3a: compile c3a-compile-4..6; development none.
+
+| Finding | Holds? | Record | Drafted |
+|---|---|---|---|
+| Two Resolutions.cs comments (L288-292, L364-365) say a holder's chain is always compared. The code compares it only at BlockFunction-first references (design-fidelity nit 1) | yes [code] | CORRECTION 1 | RB-6b2 SI-1: no remake; fold into a later remake made for another cause |
+| design-check-o3a-r4.md section 4 cites RES L512-519 for CreateHolderArguments, which starts at L508 (design-fidelity nit 2) | yes (precision) | CORRECTION 2 | RB-6b2 SI-2 |
+| A chain ending Partial at an existing arrow eval shadow leaves the ending boundary uncompared (marked-points nit) | yes [code]; effect inference | CORRECTION 3 | RB-6b2 SI-3; Q-155-84 conditional |
+| rb6b-wf-output.md dropped from the backup with no session point (checks should-fix) | yes for the missing point. (xlvi)(3) names the previous stage's log and report, which the backup carried | CORRECTION 4 | RB-6b2 SI-4 (= SP-C4) |
+| The 18:11:01Z edit to FastFunctionScope.cs had no reading line before it (checks nit 1) | yes | CORRECTION 5 | RB-6b2 SI-5 |
+| The grep of config-v13.sh was recorded as a reading, not ruled (checks nit 2) | yes, as a point to rule | CORRECTION 6 | RB-6b2 SI-6 |
+
+**More on CORRECTION 3.** An eval shadow of `arguments` is made only by ArgumentsChain (Resolutions.cs L491). The base's
+TryResolveEvalShadow excludes `arguments` (VisitIdentifier.cs L37). So the boundary that ends a chain was compared when
+the earlier walk made its shadow, against that walk's own reference. The exception is a holder walk whose holder has no
+BlockFunction-first reference (C-1). The limit is inherited from design-3a 3.3's check (M2, `complete: false`). No
+development input reaches it.
+
+**Corrections to this report's text** (lines 1-203 are not rewritten):
+
+- Section 3: in the table row "`CheckCrossedBoundaries`' comment points to it", that comment and CheckHolderChain's
+  overstate the coverage, as CORRECTION 1 states. "Partial: half 1 only" carries CORRECTION 3's limit.
+- Section 6 gains **SP-C4**, the workflow output file and the backups. This is RB-6b2 SI-4.
+  - Recommended: leave `s155/*-wf-output*.md` out of the backups, as every earlier backup did. Keep them cont-listed in
+    the scratchpad.
+  - Alternative not taken: carry a masked copy under a new dated name in the next stage's backup.
+- Section 7 gains two slips:
+  - The 18:11:01Z doc-comment edit was read and made in the same step. No reading line came before it.
+  - The compile end line (L20) and the cleanup record's birth share the second 18:16:53Z.
+  
+  Its "config-v13.sh read as text" bullet is for the session to rule (RB-6b2 SI-6).
+- Section 9: the drop of rb6b-wf-output.md is SP-C4 above.
+
+**Proposed sequence (the session's):**
+
+1. Rule SI-3. Ask Q-155-84 only if the session does not take SI-3's recommendation.
+2. Rule SI-4 and SI-6.
+3. Record SI-1, SI-2 and SI-5.
+4. Go to RB-6c on `b1/c3a/commit-id.txt` (o3a-r4). Put SP-C1's and SI-3's shapes in the step-e scan.
+
+NEXT_Q: Q-155-84 is drafted, conditional and unasked. Q-155-78 and Q-155-81 stay drafted and unasked. The next new
+number after Q-155-84 is Q-155-85.

@@ -1,0 +1,16 @@
+SJL-15: records backup at the close of the review fixer of SJL-15.5 B-1 redo stage RB-6b2
+
+The three reviews of commit 3a's remade candidate were checked one by one against the files,
+read only, and every finding holds. The candidate is kept as built: no build, no remake and no
+check ran, and no output, hash or object changed. The stage log gains six correction lines:
+two code comments overstate where the holder chain is compared; one design-check citation is
+off by four lines; a chain that ends at an existing arrow eval shadow leaves that boundary
+uncompared, as the earlier check already did; the workflow output file left out of the backup
+had no session point; one source edit came before its reading line; and a text read of the
+configuration file is put to the session. Six session items are drafted and one owner
+question is drafted, conditional; none is asked or decided. This backup carries the stage log
+and report as they stand, the running-stages copies, the stage's own backup records written at
+its close, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
