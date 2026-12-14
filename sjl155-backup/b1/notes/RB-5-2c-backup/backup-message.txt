@@ -1,0 +1,23 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-5 commit 2 (RB-5-2c)
+
+Commit 2 was retaken under the owner's answer 116a. A third dated note to the design-2
+amendment of 2026-12-14 closes design-2 4.1's open step-b note with two rows: part C's
+reading of the two predicted K moves (J000072 and J001979, sloppy), previous answer commit
+1a's 'refused' with its SyntaxError type, now 'accepted', each admitted against the
+reference. A paper check of every step's key form found no further row. Commit 2's allow
+file was written anew in a new commit folder with eleven rows (the nine of the first taking
+byte for byte, then the two step-b rows) beside its own commit id, and listed before the
+first launch. All seven gated steps were then taken on the same candidate under the list
+424423fb and are clean: step a with exactly the two K moves, step b with exactly the two
+part C rows, step c equal to commit 1a with the timing test passing at its first run, step
+d with exactly the three vector and four probe-message moves, and the three test262 subsets
+equal to commit 1a and to the reference. Every move is an allow-file row and is admitted
+against the reference. The candidate was fast-forwarded onto the work branch as the gated
+object, its label map written first and the bundle remade. This backup carries the note,
+the paper check, the commit id, the allow file and its checks, each gated step's check
+outputs and hash lists, the readings, the commit-candidate log and label map, the previous
+stage's final log and report, the stage log and the continuation hash list. The first
+taking's two step folders stay as records.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

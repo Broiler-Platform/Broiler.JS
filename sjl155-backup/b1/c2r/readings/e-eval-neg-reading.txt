@@ -1,0 +1,8 @@
+# c2r-e-eval-neg read against the prediction (design-2 4 step e-eval-neg; amendment 7; paper check 329587df section 3 e: no move, 694 = 660/34), commit 1a's b1/c1a/e-eval-neg and $REF/e-eval-neg. Written 2026-12-14T09:48:28Z.
+run: gate.log lock HELD 09:36:48Z, gate PASS load1=0.51 procs=none checks=0 09:36:49Z, exit rc=0 09:48:11Z; runs.tsv rc=0 wall=681.6s maxrss=818MB; run-step END rc=0 09:48:10Z
+hashes.txt 0e688e722c854dbdc43a1a049e59c4d2e4b3ad6e686f51317d7b63018995f214 (sha256sum -c OK, 26 entries)
+check-step.rc 0; SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0; check-step.txt 37e37c3d46b62b6a8a7418f6b3cceb6c4a1568a4f7a1951b147506d59b8880a8; STOP 0, NOTE 0, INFO 0 (no message-only INFO line)
+WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
+watchdog: FLAG near-constant peak=1612 constant=1600 (recorded only, (xxviii))
+rows.tsv 5321421e: 694 rows, 660 passed / 34 skipped; cmp-equal to commit 1a's (b1/c1a/e-eval-neg, hashes.txt d8e6054a -c OK) and to $REF/e-eval-neg's
+reading: as predicted; no move, no allow row used; no stop.

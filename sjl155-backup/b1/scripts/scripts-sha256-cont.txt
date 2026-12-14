@@ -376,3 +376,45 @@ a333bceb8359a4b9bd2a91aee736ddd553edf3e1e9135dad96115674e51f5c9a  /tmp/claude-0/
 9b001d5e1662bc6f8fa82d6c9c03acbe933aee219b8f57e44599fb72522216a6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-running-stages-9b001d5e.txt
 6b1cce337c5b5f77702276abb6976f805a3a19d61907c8b4e838a0a5f45afad2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-actions-6b1cce33.log
 6677b5a6fc95e332a13936576cc5c3f8833c0d11f9b2ed403f86a3597f432b95  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-report-6677b5a6.md
+# batch 2026-12-14T07:59:00Z RB-5-2b review fixer close: records of the backup d719b1f2 (push output, hygiene output and staged sums written after or beside the staging; files.txt and backup-message.txt in it) and the fixer's in-stage running-stages state (8085188d, S-7, before 'none'). This stage's log (fixer lines 33 onward) and report (section 11 appended) are listed by the next stage
+c8de503543c1b68df953cae60933cd51958bd8e6bc22e1cc66cedff551b7f20c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-backup/hygiene-no-push-1.txt
+4e47166bb94bfe2d82eb0cfabcd602cfe70b2abb47d10db165e59effa4978baa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-backup/staged-sha256.txt
+11f4635c632b42a58d3f696435695b8bcf9f719e4cc0169b8bbacbcd6cc11529  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-backup/files.txt
+2dee60feb314d6f5c350c4322be1e9b1fe319c088c51592aece391b30c050151  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-backup/backup-message.txt
+8085188dd3755cd83e60415af51439b3a38c4547c7965eff64ec7cf7f38cfc53  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-fix-running-stages-8085188d.txt
+# batch 2026-12-14T08:17:35Z RB-5-2c first batch, before c2r's first launch (S-7; (xlv); 116a): RB-5-2b's closed stage log (daf695d9, 64 lines) and report (0042ec6f, 307 lines) at their own paths; sjl-rest2/plan.md as it stands (copy 69b6f7b5); the prior running-stages state 7b568f6d (copy, before the rewrite); the cont list as copied at c60225fd (338); this stage's pin-check output; the paper check of 116a (329587df, stop_needed false); note-3 to design-2's amendment of 2026-12-14 (116a verbatim, the two step-b rows; closes design-2 4.1's open step-b note); commit 2's retake folder b1/c2r before its first gated step: commit-id.txt '2 TAB 5999dca4' (o2r), the eleven-row allow file (748a710d's nine rows byte for byte, then the two 116a rows), its allow-check output (ALLOW OK rows=11) and the row check (RESULT OK)
+daf695d958f012339f286ce5c29d1e6d7762efe44ff81eabd6de649a3fceb77b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-actions.log
+0042ec6f64125b71716248e479acae4e10f1fefc9fbdc3344b1d6d8fc42cdd14  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2b-report.md
+69b6f7b53d52cc1aca50a8c8bef2d447405879a6cb7026edb7eff81b852e9bb0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-plan-69b6f7b5.md
+7b568f6d27b7a5aada3255e3178795c24e3127029817e5e9fe2a9210021ba41c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-running-stages-7b568f6d.txt
+c60225fd53521fffe24a43d96d59b03660ff44df873751a0efb6127a334d6eaa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-cont-list-c60225fd.txt
+8c2971c096d76bacff8bf53cea930def29f69cb68ed0a501340bd60c1c3ab9f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-pin-check-20261214.txt
+329587df24bbd3cc09d413cbe81a99df7ef70a3e90a99f72bd31ab347b5628c9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/paper-check-116a.md
+30331b0099a552de0f8e62aae96068339da6e7af62b310d60e4bb9cb3430ce62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb2a/design-2-amendment-2026-12-14-113a-note-3.md
+a7918f7c574d3255b02dd141fb4360a11d6bd52e383e719b8956520a7043b8bf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/commit-id.txt
+ee331cb660a609975da17e982f6b6b01cb7af02fc3a1150c01063bb9af83cfd2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/allow-prev.txt
+5ab24e51c630b477dd0b601bc298e0a8ae8d66fd2129d4c349b421fc49447116  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/allow-check-1.txt
+ce4a7e568c343499e2964e50eb618c6d3258523b0ba49da54d163793a3927551  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/allow-rows-check.txt
+# batch 2026-12-14T11:42:53Z RB-5-2c commit 2 made (sjl-15-5 fast-forwarded to o2r 5999dca4, the gated object): b1/c2r's label map (ec12c563, each step to itself) and its sha256 file, the commit-candidate log; the seven c2r step folders' hashes.txt (each step's files) and the seven readings (all as predicted, no stop); the backup's message, file list, first staged sums and first hygiene output
+ec12c563a8006414c6edfe3b4a4da6bca8e2a87efd0280f57df9098596cbba77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/label-map.txt
+fffdbc9b4c2f552122180a3bbbbbb33e2ea00a26d69dfb835ac9774ebe2cb6f2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/label-map.sha256
+523e5f39428dba6fcbc65dd51f1fa11bae1a3dd6326fc18ad2908fa9de42e746  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/commit-candidate.txt
+891c2260cb18b07b765b8d65cfd21b0b340ee0a8af064bf36d31181a06643022  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/a/hashes.txt
+aa836e252d023582db32b9fd662bef4bd33229d7480dc0e2a49add134b407912  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/b/hashes.txt
+1d233ba954f6595792ef1384e680d80843194c9c295312a58640315b05faa849  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/c/hashes.txt
+4cd2ef8c7ce80d434b91faefa5fea82cc7f0a823a777c565af687b2d6afa95db  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/d/hashes.txt
+0e688e722c854dbdc43a1a049e59c4d2e4b3ad6e686f51317d7b63018995f214  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/e-eval-neg/hashes.txt
+549c4d682e9336d3be63d8e887fb5c1f3db4ca457ab59e7d5e743de50794c751  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/e-annexb-neg/hashes.txt
+926fe5f5d8fc2214318973909b3f2c5b5991de55b75d433ad0fb106725cca7e9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/e-class-neg/hashes.txt
+f017c6c92801da65a9a9daf8695e2085bc94aa51e70ea6f2306bc7e2c31e4d35  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/a-reading.txt
+af9d00792fc8cf4a2b08855a93629d90adf816ae4172bb3bbe4105aab2d241e5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/b-reading.txt
+9f9db047c2e38e9c0ea18f63f97fd2bf54ca3950bb8b7b68e14b0eb8ea16a2e6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/c-reading.txt
+40fbf7f5d275605dbce7e492bce2453c399daed5fb02089092206088c58ab76a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/d-reading.txt
+be1e7a743747121e8c61620a516bff94c273ccc13d517c0c2c2a4ee0da433c6a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/e-eval-neg-reading.txt
+d53d2bbe4b310e97e973dfd9991cadd52590338c67ee4b71b3e3924397d7cfc2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/e-annexb-neg-reading.txt
+23c191c1f1c786704a07a59a501f1b67092bbba25bc98068f38f7d54d8fd7f17  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/readings/e-class-neg-reading.txt
+1e4c8baf92bb58cc1af5cef605e6b49761a3e3206830a57aa938244967a41925  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/backup-message.txt
+1c5962f4966c3b75c7012dbfc4faa58fdc979bf941b6d8eb12405c2fa7e14884  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/files.txt
+9b925cb6d84daedb845d6c7bc8d78c13d349968d91747c695552b94391adb59a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/staged-sha256-1.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/hygiene-no-push-1.txt

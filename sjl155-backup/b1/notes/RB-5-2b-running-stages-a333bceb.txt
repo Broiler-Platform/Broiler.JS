@@ -1,2 +1,0 @@
-# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
-RB-5 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at 153e42e8 (commit 1a); candidate o2r 5999dca4 (commit 2, design-2 as amended 2026-12-14) | yes (v13 lock and gate) | yes: RB-5-2b, commit 2 (allow file, seven gated steps c2-*, commit-candidate, backup) | /home/user/js-sjl155-build (one archive + build) and /dev/shm/js-sjl155-suite (a, b, e) | since 2026-12-14T07:29:04Z

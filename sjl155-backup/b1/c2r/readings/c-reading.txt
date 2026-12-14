@@ -1,0 +1,11 @@
+# c2r-c read against the prediction (design-2 4 step c; paper check 329587df section 3 c: 'stop=0 note=0 rows=7552 rc=0', the timing test as at 1a under 90a), commit 1a's b1/c1a/c (label map ec12c563: c -> c) and $REF/c. Written 2026-12-14T08:37:07Z.
+run: launch-events start and gate PASS 08:32:06Z load1=0.80 procs=none checks=0 (gate.log lock HELD), exit rc=0 08:36:50Z; runs.tsv rc=0 wall=283.3s maxrss=1342MB; run-step END rc=0 08:36:49Z
+hashes.txt 1d233ba954f6595792ef1384e680d80843194c9c295312a58640315b05faa849 (sha256sum -c OK, 30 entries)
+check-step.rc 0; SUMMARY c stop=0 note=0 rows=7552 rc=0; check-step.txt 81ea84693be109eb877778f610d0c84e4fb8bc42d31f10656d5bf8d7d6477c45; STOP 0, NOTE 0, INFO 0; check-stops.tsv empty
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0;Broiler.JavaScript.Parser.Tests rc=0;Broiler.JavaScript.Integration.Tests rc=0;
+timing.txt: ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:20.2850000 (first taking; commit 1a's first taking 16.008 s); no c-35c folder; STEPC.txt absent; answer 90a not invoked; label map c -> c
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0; build-warnings.txt cmp-equal to commit 1a's
+watchdog: FLAG near-constant peak=1769 constant=1600 (recorded only, (xxviii))
+against commit 1a (b1/c1a/c, hashes.txt e55a9a8c -c OK): rows.tsv cmp-equal (94df923a, 7552 rows); also cmp-equal to $REF/c/rows.tsv
+the two revised tests (CompilerTests.cs Duplicate_Params_Rejected_In_Generators, Duplicate_Params_Rejected_In_Async_Functions): keys unchanged, pass at 1a and at 2 (rows equal)
+reading: as predicted; no move against commit 1a, no allow row used (none written for c); the timing test passed at its first taking; no stop.

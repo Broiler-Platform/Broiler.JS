@@ -1,0 +1,8 @@
+2026-12-14T08:18:31Z start c2r-a a 5999dca4912f16ff1699e121a04c36545a2f4c4d
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/allow-prev.txt rows=11 sha256=ee331cb660a609975da17e982f6b6b01cb7af02fc3a1150c01063bb9af83cfd2
+2026-12-14T08:18:37Z archsize 1391 14331 1457920000; free 49191; projected low 45900
+2026-12-14T08:18:45Z build
+2026-12-14T08:20:17Z run a
+SUMMARY a stop=0 note=1376 rows=213926 rc=0
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
+2026-12-14T08:24:04Z END rc=0
