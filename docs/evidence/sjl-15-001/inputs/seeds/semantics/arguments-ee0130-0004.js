@@ -1,0 +1,1 @@
+var r = 'ran'; try { (function () { class C { x = arguments; } })(); } catch (e) { r = e.name; } r

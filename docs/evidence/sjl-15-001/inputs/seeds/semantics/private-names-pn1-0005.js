@@ -1,0 +1,1 @@
+var r = ''; try { eval("r += 'a'; this.#x"); } catch (e) { r += e.name; } r

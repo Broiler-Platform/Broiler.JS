@@ -1,0 +1,1 @@
+var r = 0; L: { r = 2; break L; r = 3; } r

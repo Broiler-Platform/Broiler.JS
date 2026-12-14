@@ -1,0 +1,1 @@
+function f() { return eval('super.x'); } f()

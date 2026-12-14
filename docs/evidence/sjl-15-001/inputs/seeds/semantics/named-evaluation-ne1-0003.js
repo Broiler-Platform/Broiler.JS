@@ -1,0 +1,1 @@
+let c = class {}; c.name

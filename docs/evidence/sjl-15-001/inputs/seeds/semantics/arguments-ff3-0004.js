@@ -1,0 +1,1 @@
+function f() { return (() => arguments[1])(); } f(1, 9)

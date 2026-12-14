@@ -1293,3 +1293,165 @@ This records-only merge changes no `Broiler.ECMAScript/` path and is no model co
 no decision's text changes, and nothing is dispatched or published here. Every clause is unmet, and none of it is
 accepted. **Next:** the publication of `0.1.0-preview.13` by a dispatch of `publish-shared.yml` on `main` after this
 merge; then Broiler.VM's pin commit (its decision D-pin), whose classification of the listed changes is Broiler.VM's.
+
+### SJL-15.5's records before its base (noted 2026-12-08)
+
+Filed on this records branch, which merges before SJL-15.5's base commit exists (decision PR-155-17 in
+[`SharedLibraries.md`](../../roadmap/SharedLibraries.md)): the dated rule files of 2026-12-03, 2026-12-03b, 2026-12-03c,
+2026-12-04, 2026-12-04b, 2026-12-05, 2026-12-06 and 2026-12-08; part C's comparison under `tools/part-c/`; part H's second
+seeds under `inputs/`; SJL-15.5's predeclared list under `cutover/predeclared/`; and part J's protocol (below).
+`decision-rule.md` and the revision of 2026-11-17 are unchanged, and the rule commit stays `98f2590d`.
+
+**Each dated rule file is filed byte-identical to the text whose SHA-256 the session logged, with the time, when it
+was fixed** (decision PR-155-22):
+
+| File | SHA-256 | Logged (UTC) |
+|---|---|---|
+| [`decision-rule-revised-2026-12-03.md`](decision-rule-revised-2026-12-03.md) | `fc6eb39f1c15592de6df5cb52bcf215813e23ed882c01ffafc9fd88f141d1d33` | 2026-12-03T19:16:25Z (as re-quoted) |
+| [`decision-rule-revised-2026-12-03b.md`](decision-rule-revised-2026-12-03b.md) | `5daa66329699310644630cf727e660203b1f4cb27543dbcfe6cf6c1e2cbd4922` | 2026-12-03T19:14:11Z |
+| [`decision-rule-revised-2026-12-03c.md`](decision-rule-revised-2026-12-03c.md) | `c9321be1e0b87ad26f9c9440736e3e2e0c77886518205a07e19d9249035a2fd4` | 2026-12-03T22:14:48Z |
+| [`decision-rule-revised-2026-12-04.md`](decision-rule-revised-2026-12-04.md) | `e1ef476967e4ce9913b2ac128a1fcbb8b2aa307996ae62441655631e68e31215` | 2026-12-04T11:27:19Z (as its review fixed it) |
+| [`decision-rule-revised-2026-12-04b.md`](decision-rule-revised-2026-12-04b.md) | `4fa6af5b06cd9ffd64691f34a94ef3c66957ca99049f4dd2cf5756299e67e0f5` | 2026-12-04T23:18:07Z |
+| [`decision-rule-revised-2026-12-05.md`](decision-rule-revised-2026-12-05.md) | `3c376afe502e60a4a95c8e213db432616f5eb54fe27ba1c7fc71837ae1b709ab` | 2026-12-05T10:11:49Z |
+| [`decision-rule-revised-2026-12-06.md`](decision-rule-revised-2026-12-06.md) | `11db640903dc2f6238d81275c3053487c960c592d26c637524c4420ab3fb96dd` | 2026-12-06T21:31:42Z |
+| [`decision-rule-revised-2026-12-08.md`](decision-rule-revised-2026-12-08.md) | `8665f7c331d80bc8d1d51378c60b54af27354f72c342112521b1da68abb3664d` | 2026-12-08T08:29:20Z |
+
+Each says what was seen before it was written. Between the logging of each of the first seven and this filing, the
+session's later scratch steps and comparisons of SJL-15.5's local branch were seen as they were taken, and nothing in the
+file was changed. The first three were fixed before any SJL-15.5 scratch run; the text of 2026-12-03 was re-quoted to
+the exact words the owner was shown before it was first used and is filed as re-quoted; the text of 2026-12-04 is filed
+in the form its review fixed before any commit of SJL-15.5 (the earlier logged form superseded); the next four were
+fixed after the scratch steps each names. The text of 2026-12-08 carries the owner's answer 59a; it was written at this
+filing, after SJL-15.5's scratch steps were seen, as it says, and fixed and logged before it was added here; no scratch
+step or run was taken between its logging and this filing. *(Added 2026-12-08, after the first commit of this records
+change:)* the session's log of the text of 2026-12-08 is filed as
+[`cutover/predeclared/hashes-log/b0-hashes.txt`](cutover/predeclared/hashes-log/b0-hashes.txt), so that the file can
+be checked against its log as the first seven can against `hashes-log/a0-hashes.txt`.
+
+**Disclosures, the session's, none changing a filed text:**
+- The text of 2026-12-04b says "eight" window-1 probe items (in its "What it does not admit" and "What it decides"
+  sections); the eight are seven probe items and one changed message, as its own item 3 and the owner's answer 48b
+  say. Read "eight" so.
+- The text of 2026-12-04b reads 46a's "the file the commit moves them to" of each literal alone; the owner's answer 50c
+  ("One file only") later settled it the narrow way, carried by the text of 2026-12-05.
+- The text of 2026-12-06 says it was written before commit 2's rebuilt candidate was made. That holds for the candidate
+  commit object; its tree had been written once, unrun and uncompared, by a review's single run of the rebuild script
+  before the text was fixed, which the text's list of what was seen does not name.
+- Part C's codes reading aid (`tools/part-c/codes-aid/`) was written and hashed after A-2's reference run at
+  `783e5759` and before SJL-15.5's first commit; it is a reading aid (it decides no class) and is filed unchanged.
+
+*Added 2026-12-08, after the first commit of this records change, on its review; none changes a filed text:*
+- The text of 2026-12-08 quotes part C's MET line as `decision-rule.md` has it, and its item 1 ("Part C admits, besides
+  the differences in C1, E, T and M, exactly these two") and item 4 ("the classes E, T, C1 and M") name the same four.
+  The revision of 2026-12-03 (its item 2) had already widened the MET line to "every difference is in C1, E, T or M, or
+  in rev-pass-absent, and is listed", and the text of 2026-12-08 leaves the earlier revisions standing but where its
+  item 1 says. Read item 1's "besides the differences in C1, E, T and M" as "besides those the MET line as revised on
+  2026-12-03 admits (C1, E, T, M and rev-pass-absent)"; the text of 2026-12-08 narrows nothing of that revision.
+- The text of 2026-12-08 carries, beyond answer 59a's chosen text, paragraphs it labels the session's reading: where
+  the deleted check stands; the reading of ECMA-262 15.5.1 and 15.8.1; and how part C's hashed classifier and its MET
+  line read the two variants, which admits a listed difference only where its base outcome is `refused` "with the type
+  and message the base gives above" (`Broiler.JavaScript.Runtime.JSException:SyntaxError`, `Duplicate parameter name
+  not allowed in this context`) and its after outcome `accepted`. Answer 59a's chosen text says "refused at the base,
+  accepted after" and names no type or message, so that condition is the session's, written after SJL-15.5's scratch
+  steps were seen. These readings are named here for the owner, who may overturn them; this note decides none of them.
+- The text of 2026-12-08's list of what was seen before it was written does not name two things read at the stage that
+  wrote it, before the text was fixed: Broiler.VM's window-2 evidence at `e781732b` (that repository's bundle
+  `sjl-15-001` README and its JSD-0088), and the session's paper drafts of this records change, written on 2026-12-07.
+  Neither is a run of this rule.
+
+**The owner's answers on SJL-15.5 that no dated file carries**, quoted from the session's record (each the owner's own,
+given before any SJL-15.5 run unless it says otherwise):
+- 41a (Q-155-1, base runs and dispatches). Chosen: "After the merge, no hold (Recommended)" - "SJL-15.5 merges first.
+  Every base run is taken from a clean archive of its first parent, as SJL-17.5's were. I dispatch test262-evidence.yml
+  once for the base and once for the after commit. Main is not held." Not taken: "Hold main as for W2"; "Not yet".
+- 41b (Q-155-2, parts F and G at 159fd811). Chosen: "Admit the early runs (Recommended)" - "F and G stand once the base
+  exists and 159fd811 is confirmed as the last model commit before it. Nothing is rerun." Not taken: "Retake the local
+  halves"; "Retake both halves".
+- 41f (Q-155-6, part J). Chosen: "Your lane, after merge (Recommended)". The session's record gives the chosen text
+  only in summary, which reads (a summary, not a quotation): protocol note first (lane win-x64-r7-5800x,
+  docs/roadmap/Measurement.md's harness, nine repetitions rotating B, A, A-again, the lane condition), then a brief to
+  the owner. Not taken: "Record it void". The protocol note follows below.
+- 41h (Q-155-12, part B's attempt flag at be6c4a5c). Chosen: "Keep 2nd-attempt reading (Recommended)" - "Part B is read
+  as recorded, and the flag is closed." Not taken: "First attempt decides"; "Later".
+- 42b (the configuration-J seed). Chosen: "Keep the list as hashed (Recommended)" - "Any move seen only in configuration
+  J stops the stage and comes to you then, by row (Q-155-7) or as a rehearsal stop (Q-155-10)." Not taken: "Read J at
+  A-2, add an addendum".
+- 42c (41c and the classifier checks). Chosen: "Stands, disclosed (Recommended)" - "File the dated text as hashed. The
+  script checks are disclosed in it and are not scratch comparisons of SJL-15.5." Not taken: "Read as scratch
+  comparisons".
+
+**The owner's answers 59a to 59c of 2026-12-07**, given after SJL-15.5's scratch steps were seen and before any judged
+run, quoted verbatim as the session's record holds them, with the options not taken. Answer 59a is also carried by the
+dated rule file of 2026-12-08, which it orders; answer 59b concerns SJL-15.5's commit 3a, which is not yet made, and is
+recorded in its cut-over record when that commit is made; answer 59c is applied in the note under decision PR-155-20 in
+[`SharedLibraries.md`](../../roadmap/SharedLibraries.md):
+- 59a (Q-155-26, SJL-15.5; asked 2026-12-07 ~20:45Z, before any judged SJL-15.5 run, while W2-8b ran). Q: J000072 `async function f(a, a) {}` and J001979 `function* g(a, a) {}` (sloppy), admitted by answer 50a "beside SJL-15.5's predeclared list, not a class of this rule", move at K from refused to accepted; part C's hashed classifier has no class for a move to acceptance, so part C cannot read MET while they move. How should the judged reading treat them?
+  Chosen: "Admit the two by row now (Recommended)" - before any judged run, a dated rule file admits at part C exactly these two K moves (J000072, J001979 sloppy; refused at the base, accepted after), by row, with the deleted check and ECMA-262 15.5.1, 15.8.1, as 50a admitted them to the list; it says it was written after SJL-15.5's scratch steps were seen. Strict variants stay refused; nothing else widens. A part A row of the same kind, if B-2's mandatory local test262 shows one, comes to the owner by row then, before B-5 and B-6.
+  Not taken: "Admit by cause, at C and A"; "Read 50a as already admitting them"; "Leave them regressions".
+- 59b (Q-155-27, SJL-15.5 commit 3a; asked with 59a). Q: the Annex B alias's variable scope (row AB1) is found by the draft's own walk over the model's public scopes (kind, parent; scope-kind filter), the walk the library does internally (AnnexBVarScope); no public member gives it; 53b asked commit 3 to read the model's answer. Which form?
+  Chosen: "Keep the walk, recorded (Recommended)" - the walk reads only public scope facts; recorded in the cut-over record as a composition of public answers, as reading (t) recorded FF4's names. No library change; the library commit stays 159fd811.
+  Not taken: "Add the member to the model first"; "Hold 3a for a redesign".
+- 59c (reading P4-3, SJL-15.5; asked with 59a). Q: commit 2's e-eval-neg held the lock and waited at the idle gate when window 2's push-pending flag appeared, then built and ran after the flag, before window 2's push; nothing committed; every step of commit 2 is retaken. How should decision PR-155-20's note read it?
+  Chosen: "A departure, recorded (Recommended)" - the note under PR-155-20 names it as a departure (a step that started its work after window 2's flag); no result from it is used.
+  Not taken: "Already running, within the decision".
+
+The session's decisions and readings on SJL-15.5 (PR-155-1 to PR-155-27) are recorded with their alternatives in
+[`SharedLibraries.md`](../../roadmap/SharedLibraries.md)'s SJL-15 section. Nothing here is a run of the rule; every
+clause is unmet, and none of it is accepted.
+
+**Part J's protocol, filed before any part J run (the owner's answer 41f of 2026-12-03).** Part J reads:
+"configuration: the harness Broiler.JS/docs/roadmap/Measurement.md names, on the lane the bundle names with its effective
+configuration; interleaved arms; repetitions and warm-up as Measurement.md fixes them; each lane's condition, that every
+workload compiles to the outcome the base gives, checked before and after", and "lane: the part is judged only on a
+controlled lane as Measurement.md requires; on a lane that is not controlled the part is void - neither MET nor NOT MET -
+and its runs are retained and recorded as void". The owner's answer 41f of 2026-12-03, given before any run of
+SJL-15.5 (Q-155-6, "part J's lane"), chose "Your lane, after merge (Recommended)": a protocol note filed before any part J
+run, naming the lane `win-x64-r7-5800x`, `docs/roadmap/Measurement.md`'s harness, nine repetitions rotating B, A and
+A-again, and the lane condition, then a brief to the owner; not taken, "Record it void". This note is that protocol.
+Part J is the owner's run on that lane, taken after SJL-15.5 merges (its arms are the base commit's build and the after
+commit's); the session takes no part J run, and the brief goes to the owner after the merge.
+
+- **The lane:** `win-x64-r7-5800x`, the lane the bundle names for part J by this note, the controlled lane on which
+  bundle `sjl-14-001`'s part I and bundle `sjl-3-001`'s part B were taken by the owner. Its effective configuration is
+  recorded by the run, as Measurement.md asks of a controlled lane; a run on any other lane is void (part J's "lane").
+- **The harness and its path.** No `Broiler.JS/docs/roadmap/Measurement.md` exists at any ref; the harness is the one
+  [`docs/roadmap/Measurement.md`](../../roadmap/Measurement.md) names, the benchmark project's `--compile-phases`, over
+  the real corpora of `CompilePhaseMetrics` that bundle `sjl-14-001`'s
+  [`inputs/workloads/README.md`](../sjl-14-001/inputs/workloads/README.md) names (part J's population: "the workloads of
+  bundle sjl-14-001's inputs/workloads, as committed with that rule"), as bundle `sjl-14-001`'s B10 read the same path
+  (decision PR-155-13).
+- **Repetitions and their order:** nine, and in each, B, A and A-again each run once, in an order that rotates by
+  repetition: B, A, A-again; then A, A-again, B; then A-again, B, A; and again. The order is balanced (each arm runs
+  first, second and third in a third of the repetitions) and process-isolated (each arm's run in each repetition is its
+  own process), as Measurement.md's acceptance gate asks in its item 1, and every repetition is in Q, as its item 4 asks;
+  bundle `sjl-14-001`'s B10 quotes both items. Nine is that note's count, which this note keeps.
+- **The harness's own repetitions and Q:** as bundle `sjl-14-001`'s B10 reads them: `--compile-phases` is passed its
+  repetitions as Measurement.md's example passes them, each process reports each column as the median of its own
+  repetitions, and **Q**, part J's "the median per workload and arm", is the median over an arm's nine processes of each
+  process's reported median for that workload; N and D are read from those Q as the rule writes them.
+- **A fresh confirmation run, warm-up, one corpus per process and the manifest:** as bundle `sjl-14-001`'s B10 reads
+  them: the whole protocol taken a second time in fresh processes on the same lane if the first run would read part J
+  MET, both retained, a reading that differs between the two going to the owner; no warm-up beyond the harness's own
+  order; one corpus per process; the manifest, written before the first run, naming the lane's folder and the SHA-256 of
+  its `machine.txt`, as the [lane's record](../lanes/win-x64-r7-5800x/README.md) asks.
+- **The lane condition**, part J's "that every workload compiles to the outcome the base gives, checked before and
+  after" (a reading of the session's, under the owner's direction of 2026-10-18; the owner may rule otherwise): before
+  the first repetition and after the last, each arm compiles every workload once outside the timed runs and its outcome
+  (accepted, or refused with its type and message) is recorded; the condition holds when A's and A-again's outcomes
+  equal B's for every workload at both checks. *Not taken:* reading the condition from the timed runs' own outcomes,
+  which records none.
+- **The arms**, the rule's "B the base commit's build; A the after commit's; A-again, the A/A lane": each built in
+  Release from a clean `git archive` of its commit, each running its own commit's harness, as bundle `sjl-14-001`'s B10
+  reads "Each arm runs its own commit's harness".
+- **The retention of the compiler's parse result** (an item the session left open at SJL-15.5's first commit, "decide
+  before part J's lane measurement"; its reading (i) of 2026-12-04 reduced the retention of the whole parse result, in
+  the commit after the first, to the map from a callee's offset to its encoded caller records, which the compiler reads
+  from the model once; a later commit keeps, the same way, a map of the per-function facts it reads from the model):
+  the arms are measured as their commits hold them, and the after commit's retention is
+  recorded in its cut-over record (a reading of the session's, under the owner's direction of 2026-10-18; the owner may
+  rule otherwise). *Not taken:* a further change to the retention before the merge for part J's sake, which would be a
+  code change made for a measurement.
+- **What part J decides:** no gate clause and no speed claim (the rule's "What part J decides"; the revision of
+  2026-11-17, matter 2). Its figures are retained only in the bundle's part J folder.
+- **Measured only by the owner.** Nothing in this note is measured by the session, and no figure is written into the
+  rule, the README's readings or `docs/roadmap/SharedLibraries.md`.

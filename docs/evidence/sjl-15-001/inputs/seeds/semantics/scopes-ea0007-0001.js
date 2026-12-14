@@ -1,0 +1,1 @@
+function f() { let x = 1; { eval('var y = 2;'); } return x + y; } f()

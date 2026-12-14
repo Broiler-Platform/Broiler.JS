@@ -1,0 +1,1 @@
+var f = async function (a = class extends Object { constructor() { super(); } }) {}; typeof f

@@ -1,0 +1,1 @@
+class x {} eval('function x() {}')

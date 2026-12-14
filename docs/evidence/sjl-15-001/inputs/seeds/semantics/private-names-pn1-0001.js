@@ -1,0 +1,1 @@
+class C { #x = 7; m() { return (() => eval('this.#x'))(); } } new C().m()

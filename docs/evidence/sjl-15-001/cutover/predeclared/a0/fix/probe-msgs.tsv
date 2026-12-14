@@ -1,0 +1,39 @@
+T004-EE0018-top	EE1	EE0018	THROWS (template) SyntaxError: Duplicate __proto__ fields are not allowed in object literals
+T005-EE0018-nested	EE1	EE0018	THROWS (template) SyntaxError: Duplicate __proto__ fields are not allowed in object literals
+T006-EE0018-called	EE1	EE0018	THROWS (template) SyntaxError: Duplicate __proto__ fields are not allowed in object literals
+T010-EE0058-top	LB1	EE0058	THROWS (template) SyntaxError: Illegal continue statement
+T011-EE0058-nested	LB1	EE0058	THROWS (template) SyntaxError: Illegal continue statement
+T012-EE0058-called	LB1	EE0058	THROWS (template) SyntaxError: Illegal continue statement
+T013-EE0059-top	LB1	EE0059	THROWS (template) SyntaxError: Illegal break statement
+T014-EE0059-nested	LB1	EE0059	THROWS (template) SyntaxError: Illegal break statement
+T015-EE0059-called	LB1	EE0059	THROWS (template) SyntaxError: Illegal break statement
+T028-EE0081-top	LB1	EE0081	THROWS (template) SyntaxError: No label found for L
+T029-EE0081-nested	LB1	EE0081	THROWS (template) SyntaxError: No label found for L
+T030-EE0081-called	LB1	EE0081	THROWS (template) SyntaxError: No label found for L
+T031-EE0082-top	LB1	EE0082	THROWS (template) SyntaxError: No label found for L
+T032-EE0082-nested	LB1	EE0082	THROWS (template) SyntaxError: No label found for L
+T033-EE0082-called	LB1	EE0082	THROWS (template) SyntaxError: No label found for L
+T076-EE0131-top	EE1	EE0131	THROWS (template) SyntaxError: Unexpected super call in eval code
+T079-EE0136-top	LB1	EE0136	THROWS (template) SyntaxError: No label found for L
+T080-EE0136-nested	LB1	EE0136	THROWS (template) SyntaxError: No label found for L
+T081-EE0136-called	LB1	EE0136	THROWS (template) SyntaxError: No label found for L
+T082-EE0137-top	LB1	EE0137	THROWS (template) SyntaxError: No label found for L
+T083-EE0137-nested	LB1	EE0137	THROWS (template) SyntaxError: No label found for L
+T084-EE0137-called	LB1	EE0137	THROWS (template) SyntaxError: No label found for L
+T106-EE0165-top	LB1	EE0165	THROWS (template) SyntaxError: No label found for L
+T107-EE0165-nested	LB1	EE0165	THROWS (template) SyntaxError: No label found for L
+T108-EE0165-called	LB1	EE0165	THROWS (template) SyntaxError: No label found for L
+T109-EE0166-top	LB1	EE0166	THROWS (template) SyntaxError: No label found for L
+T110-EE0166-nested	LB1	EE0166	THROWS (template) SyntaxError: No label found for L
+T111-EE0166-called	LB1	EE0166	THROWS (template) SyntaxError: No label found for L
+T112-EE0167-top	PN1	EE0167	THROWS (template) SyntaxError: Private name is not declared in an enclosing class
+T113-EE0167-nested	PN1	EE0167	THROWS (template) SyntaxError: Private name is not declared in an enclosing class
+T114-EE0167-called	PN1	EE0167	THROWS (template) SyntaxError: Private name is not declared in an enclosing class
+T115-EE0162-top	EE1	EE0162	THROWS (template) SyntaxError: Unexpected super property in eval code
+T116-EE0162-top	EE1	EE0162	THROWS (template) SyntaxError: Unexpected super property in eval code
+T117-EE0167-top	PN1	EE0167	THROWS (template) SyntaxError: Private name is not declared in an enclosing class
+V036-PN1	PN1	EA0009	THROWS SyntaxError: Private name is not declared in an enclosing class
+V047-EA0007	EA0007	EA0007	THROWS SyntaxError: Invalid declaration in direct eval code
+V050-EE1	EE1	EA0003	THROWS SyntaxError: Unexpected super property in eval code
+V052-EE1	EE1	EA0004	THROWS SyntaxError: Unexpected super call in eval code
+V053-EE1	EE1	EA0005	THROWS SyntaxError: Unexpected arguments in eval code inside a class field initializer

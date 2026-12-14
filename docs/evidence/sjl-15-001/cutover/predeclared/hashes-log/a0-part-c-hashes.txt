@@ -1,0 +1,4 @@
+155367b6300c86dc423128e6751a532b33f43c74c9a4e8ff405d1061cd65ec8b  ./classify_c.py
+d134e009ea73e4b5be5d8d8a2c17fef225422900211619adfc716a79187964c9  ./notes.md
+# taken 2026-12-03T18:33:31Z
+# superseded for the files ../hashes.txt names, by ../hashes.txt taken 2026-12-03T19:14:11Z after the verifier's findings were fixed; the lines above are the first versions (kept in ../fix/)

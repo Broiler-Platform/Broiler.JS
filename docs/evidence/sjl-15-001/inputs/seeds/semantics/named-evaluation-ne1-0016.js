@@ -1,0 +1,1 @@
+function f(g = function () {}) { return g.name; } f()

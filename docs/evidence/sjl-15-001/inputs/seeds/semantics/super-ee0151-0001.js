@@ -1,0 +1,1 @@
+var f = async function () { return { m() { return super.x; } }; }; typeof f

@@ -1,0 +1,9 @@
+# SJL-15.5 A-3 part 1: the codes reading aid (src/), hashed before its first build or run and before commit 1's first comparison (sha256sum format, paths relative to this folder)
+# UTC time: 2026-12-04T13:17:52Z
+5fb5468d6eae12ab3e69992f0549e2052c1d49784d99855a7f8304313e9a85fa  src/Program.cs
+c28efe7fc5f554082bdf525babe8fd0ecccd51f8be338cfca3453e5415fb4dc1  src/codes-aid.csproj
+5243b3cf3b5ed82e7a538c8c5194021e92b8666b105e06f24abfde1e1fbe0745  src/Manifest.cs
+# src/Manifest.cs is bundle sjl-12-001's tool's file at 783e5759 (blob 30479190a9c4a2119343f658a164a85717a7cea6), copied unchanged
+# the ids file of its run at the base (every input variant refused at P or K in ref/a/parse-corpus-c.tsv.gz)
+e6a4366272e8c806b4e88c3b44dbab70a97c52d0b2d4c334c874f3b85d4a3814  ids-ref-refused.tsv
+# 2026-12-04T13:31:38Z first run done (aid/base, 13:30:55-13:31:00Z, at 783e5759 over ids-ref-refused.tsv): source hashes in aid/base/aid-source.sha256.txt equal the lines above; built dll 91e02d5772c3ccfd4e4f25d1ebd7eaff851a8cfb018514f343fde7e2595c214f

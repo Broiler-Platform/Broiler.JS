@@ -1,0 +1,1 @@
+var x = 'g'; var o = { x: 'o' }; function f() { with (o) { return x; } } f()

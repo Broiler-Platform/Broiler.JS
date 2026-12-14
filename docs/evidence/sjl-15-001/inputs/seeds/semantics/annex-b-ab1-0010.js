@@ -1,0 +1,1 @@
+let g = 0; { function g() {} } typeof g

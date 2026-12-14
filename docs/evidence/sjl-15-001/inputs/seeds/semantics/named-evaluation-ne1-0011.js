@@ -1,0 +1,1 @@
+var z = function w() {}; z.name

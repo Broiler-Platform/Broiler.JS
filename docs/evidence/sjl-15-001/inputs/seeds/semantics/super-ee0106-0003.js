@@ -1,0 +1,1 @@
+eval('({ async *g() { super(); } });')

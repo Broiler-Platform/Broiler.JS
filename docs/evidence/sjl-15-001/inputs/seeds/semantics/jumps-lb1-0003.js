@@ -1,0 +1,1 @@
+var n = 0; A: B: C: do { n++; if (n < 3) continue B; } while (n < 5); n

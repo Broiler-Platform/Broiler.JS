@@ -1,0 +1,1 @@
+function f(a = { m() { return super.constructor === Object; } }.m()) { return a; } f()

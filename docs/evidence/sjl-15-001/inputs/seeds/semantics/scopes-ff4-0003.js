@@ -1,0 +1,1 @@
+function f(a = 1) { var a; return a; } f()

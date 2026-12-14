@@ -1,0 +1,1 @@
+var r = 'ran'; try { (function () { ({ __proto__: 1, __proto__: 2 }); })(); } catch (e) { r = e.name; } r
