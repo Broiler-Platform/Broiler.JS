@@ -1,8 +1,0 @@
-# c2r-e-class-neg read against the prediction (design-2 4 step e-class-neg; amendment 7; paper check 329587df section 3 e: no move, 5924 = 5144/747/33), commit 1a's b1/c1a/e-class-neg and $REF/e-class-neg. Written 2026-12-14T11:41:25Z.
-run: gate.log lock HELD and gate PASS load1=0.74 procs=none checks=0 10:21:55Z, exit rc=0 11:41:07Z; runs.tsv rc=0 wall=4751.4s maxrss=960MB; run-step END rc=0 11:41:06Z
-hashes.txt 926fe5f5d8fc2214318973909b3f2c5b5991de55b75d433ad0fb106725cca7e9 (sha256sum -c OK, 26 entries)
-check-step.rc 0; SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0; check-step.txt 559fa5e456ad5969a9724b7a11a4f75783372fbbde0a49b60471ce167904aed2; STOP 0, NOTE 0, INFO 0
-WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
-watchdog: FLAG near-constant peak=1616 constant=1600 (recorded only, (xxviii))
-rows.tsv da520194: 5924 rows, 5144 passed / 747 skipped / 33 failed; cmp-equal to commit 1a's (b1/c1a/e-class-neg, hashes.txt 9ecb2f92 -c OK) and to $REF/e-class-neg's (the reference's same 33 failed keys)
-reading: as predicted; no move, no allow row used; no stop. All seven steps of commit 2 (b1/c2r) clean.

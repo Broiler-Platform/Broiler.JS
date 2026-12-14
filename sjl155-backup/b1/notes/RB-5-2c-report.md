@@ -186,3 +186,81 @@ b1/c2r 5999dca4... 153e42e8... 0081301c... b1/c2/message-2.txt b1/c2/paths.txt b
    wrapper script file and no `.tmp` scratch file: the path lists were held inline in each shell call. Read-only
    copies: none was needed.
 
+## 6. The backup (log lines 40-45)
+
+**Staging.**
+- 138 files in `$S/sjl155-backup`: `b1/notes/RB-5-2c-backup/files.txt` 1c5962f4 (130) plus `files-2.txt` 75976c65.
+- The staged files' sums are in `staged-sha256.txt` 3178ff2b.
+- Hygiene with `--no-push` passed twice: `hygiene-no-push-1.txt` and `-2.txt`, each afdf42a9.
+
+**Message.** `backup-message.txt` 1e4c8baf, with subject 'SJL-15: '. Its last two lines are `trailers.txt` 46abfaae.
+
+**Push.**
+- ls-remote before the push gave `d719b1f2`, as expected.
+- `backup-v13.sh` pushed rc 0 (`backup-push.txt` f1cb1690). The backup commit is
+  `40c1d37b99a3846e56379b6e386caba382a62390` (tree `1051de0c`), with parents `d719b1f2` and `5999dca4`.
+- The push `d719b1f2..40c1d37b` was a fast-forward. ls-remote after the push equals the local tip.
+- The tree holds 138 files, all under `sjl155-backup/`, each blob equal to `staged-sha256.txt` (bad 0). The raw
+  message is cmp-equal to the message file.
+- The backed-up copy of this report is 128a2165 (sections 0-5), and the backed-up log is lines 1-40.
+
+**After the push.** The staging folder was removed. The close cont batch 2026-12-14T11:44:48Z (5 files) gave
+0f3d4922 (376). It lists:
+- `backup-push.txt`, `hygiene-no-push-2.txt`, `staged-sha256.txt` and `files-2.txt`;
+- the in-stage running-stages copy `b1/notes/RB-5-2c-running-stages-656d5682.txt`.
+
+That was the only push. sjl-15-5 is not pushed. No PR, no CI.
+
+## 7. Final state (log lines 45-47)
+
+- **Branches:** the worktree is on [sjl-15-5] at `5999dca4`, status 0 lines. main is `18345e2b`, porcelain 0.
+  Broiler.VM is `731c0afc`, porcelain 0.
+- **Gate and stages:** gated.txt is 'none 2026-12-14T11:41:07Z'. running-stages is 'none 2026-12-14T11:44:56Z'
+  (4a22b98e), written after the in-stage state 656d5682 was copied and listed.
+- **Processes:** live is empty. No dotnet, node or v13 process is running.
+- **Disk:** the build tree, suite and staging are absent. Free space on /home/user is 49118 MiB.
+- **Cont list:** 0f3d4922 (376 entries).
+- **Backup branch:** `40c1d37b`.
+- **actions-v13.log, this stage (L3778-4236):**
+  - 375 V13CHECK OK;
+  - 1 V13CHECK FAIL, the section 5 item 1 slip;
+  - 83 HASHCHECK OK and 0 FAIL;
+  - 0 DEPARTURE.
+- **Hygiene:** model-family tokens are 0 in this report, note-3 and the readings. The stage log holds such tokens
+  only inside the `/tmp/claude-0/...` path and the `claude/busy-lamport-...` branch name, as earlier logs do. No
+  e-mail-shaped text anywhere.
+
+## 8. For the session
+
+1. **Record or rule on the 08:18:03Z V13CHECK FAIL** (section 5 item 1). Nothing was run.
+2. **Earlier records:**
+   - `b1/c2/a` and `b1/c2/b` (the first taking) stay as records, unedited.
+   - `b1/c2/allow-prev.txt` 748a710d stays as written.
+3. **The next stage's first cont batch and backup should list** this report and `b1/notes/RB-5-2c-actions.log` as
+   they finally stand. The backup 40c1d37b carries the report's sections 0-5 and log lines 1-40.
+4. **Next by plan:** RB-5-3 (97a: main merged after commit 2, then R1). The previous commit's records for any later
+   step are `b1/c2r`: `commit-id.txt` a7918f7c, and `label-map.txt` ec12c563 listed at 11:42:53Z.
+5. **Commit 2's checks left** (compile 4, development 1) were not spent.
+
+## 9. Review fixer corrections (2026-12-14T11:52:35Z, appended; sections 0-8 unchanged)
+
+Three reviews (moves-and-allow, gate-procedure, records-and-hygiene) gave five nits and nothing blocking or
+should-fix. Each was checked against the files. The corrections are log lines 50-56.
+
+1. **Section 5 item 2 (paper check time) is not a slip.** The header window 'about 08:10-08:40Z' contains the
+   file's mtime 08:13:13Z. The file was written by 08:13:13Z, before the stage started (08:14:55Z), and was listed
+   at 08:17:35Z, before c2r-a (08:18:31Z), as (xlv) SI-2 requires. Its step-c rows predict the rule ('as at 1a
+   under 90a'), not c2r-c's 20.285 s result. The file stays as written.
+2. **Log line 3's '(xl) lib, lib, lib+check-step-v13.py'** names four checks. actions-v13.log L3787-3789 holds
+   three: lib, lib, check-step. The second lib serves both 'lib twice' for clean-env and the (xl) pair. Rules met.
+3. **Section 6's heading** reads 'The backup (log lines 40-44)'. Line 45 is the final cleanup (section 7).
+4. **Log line 48** was already superseded by line 49; both are superseded by log line 56 (final sums).
+5. **The paper check's writing time** (moves-and-allow nit): by 08:13:13Z, recorded here; no change to the file.
+
+**For the session (drafted, not done).**
+- **SI-1.** The next stage's first cont batch lists this report and `b1/notes/RB-5-2c-actions.log` at the sums
+  given in log line 56 and carries them in its backup. This fixer made no v13 call, no listing, no S-7 rewrite
+  (nothing ran on the machine) and no push.
+- **SI-2.** Item 1 of section 8 (the 08:18:03Z V13CHECK FAIL) stays for the session's ruling.
+
+No stop arose, so no owner question was drafted; NEXT_Q stays Q-155-74.

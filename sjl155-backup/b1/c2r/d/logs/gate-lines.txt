@@ -1,5 +1,0 @@
-2026-12-14T08:37:31Z lock c2r-d WAIT
-2026-12-14T08:37:31Z lock c2r-d HELD
-2026-12-14T08:37:31Z gate c2r-d WAIT load1=2.80 procs=none
-2026-12-14T08:38:32Z gate c2r-d WAIT load1=1.03 procs=none
-2026-12-14T08:38:42Z gate c2r-d PASS load1=0.87 procs=none checks=7

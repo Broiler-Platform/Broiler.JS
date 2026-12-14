@@ -418,3 +418,30 @@ d53d2bbe4b310e97e973dfd9991cadd52590338c67ee4b71b3e3924397d7cfc2  /tmp/claude-0/
 1c5962f4966c3b75c7012dbfc4faa58fdc979bf941b6d8eb12405c2fa7e14884  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/files.txt
 9b925cb6d84daedb845d6c7bc8d78c13d349968d91747c695552b94391adb59a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/staged-sha256-1.txt
 afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/hygiene-no-push-1.txt
+# batch 2026-12-14T11:44:48Z RB-5-2c close: records of the backup 40c1d37b (push output, second hygiene output, staged sums and second file list, written after or beside the staging; the message, files.txt, staged-sha256-1.txt and hygiene-no-push-1.txt were listed 11:42:53Z) and the in-stage running-stages state (copy, before 'none')
+f1cb1690b043fa287d117d8adc8ce400008ed588d573a8a6e2a6bec6f3090e0b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/hygiene-no-push-2.txt
+3178ff2b2678f658eff1e03aed6a647454486381eab1b495fd8ac9d7c31d0e0d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/staged-sha256.txt
+75976c65ce8d7d7944102ca86583001678c831e3f024df625132209a0d13593e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-backup/files-2.txt
+656d568281f070aa86d02f6369a49475ae01ce04ae283d0bcd4905a086abc710  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-running-stages-656d5682.txt
+# batch 2026-12-14T12:13:19Z RB-5-3 first batch (S-7; (xlvi)(3); (xlvii)): RB-5-2c's final stage log (5b5c014a, 56 lines) and report (2ad6e60d, 266 lines) at their own paths; sjl-rest2/plan.md as it stands (copy aeed3673); the prior running-stages state 4a22b98e (copy, before the rewrite); the records file as it stands (copy b7dfac5c, 1037 lines, through ruling (xlvii); staged by the merge's backup, which R1's README note cites); the paper check b1/merge/paper-check-rb5-3.md (f6305a13, stop_needed false); the merge's message file (design-2 L347-352 byte for byte, then trailers.txt's two lines; 8 lines, LF) and its msgcheck output (rc 0), before merge-v13.sh's first call
+5b5c014a726c1e766104f4e99a23c5b06e97949249df5e589af01608f4d61cf2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-actions.log
+2ad6e60d098e5776b340257ece11ec751ef2413da4047726afd7c52da6e4cb08  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-2c-report.md
+aeed367344f4a8669941ff614470b16834e75e041ba16d4467992e5e074fe984  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-plan-aeed3673.md
+4a22b98ef079b04e4ff77ce06780c907c0b9f80f058c555887a3bfe7370faf5f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-running-stages-4a22b98e.txt
+b7dfac5c1dd86ff3ab7b0b2566fb5ec5582d4ef664d5c7be22a2a5323adfed32  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-records-b7dfac5c.md
+f6305a137a46d48652c768dd76e8285c80f0145f9b9bd20f8409dcff358d7ef6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/paper-check-rb5-3.md
+88a081355126d0e26f18d039e58491e0e838152578aa1fb22606a24332fda792  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/message-merge.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/msgcheck-merge-1.txt
+# batch 2026-12-14T12:16:54Z RB-5-3 the merge made (merge-v13.sh, answer 97a; sjl-15-5 fast-forwarded to the merge 09a1ed65, parents commit 2 5999dca4 and main 18345e2b, docs only, no gated step): b1/merge's records written by merge-v13.sh (merge-id.txt, which docs_hops reads at 3a; the procedure's log with the plan's and the call's sections; the tree id; main's name-status (258: 255 A, 3 M); the declared and deleted lists; the folder's hashes.txt, written last); the merge backup's message, file list, first staged sums and first hygiene output, before R1 and before any later gated step
+d25d3e75949ebcef8406b08032b243934fbff8b4604e0152f4f56cbee1f130eb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/merge-id.txt
+ac9dfde166ebf2594932e49f10251805253de45f7de5b60f631c5dde286943ad  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/merge.txt
+d508d8caaf069f72a0970d4b6b49cbd366e9454248efc8d1191f091e14a05295  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/merge-tree.txt
+bdd0307e24ceb1c92ec1f63e600b51522d5be98698f883abb0cd47f845adf5bd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/main-name-status.txt
+e6cbc19b38b0e9d23e12517aa5db7894337d461dcd70a14ecd5982bb0648d250  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/merge-paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/merge-deleted.txt
+97689262d1c51f65f19236aee3f924645be2314faf0c723e63408fac5b720048  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/merge/hashes.txt
+61e762d07b72165f5f1776badfe0b27e3d5ec47f7f2715b4e81aa45ea713aee1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/backup-message.txt
+693bee9af93c15cea5297b3de4b34a2d15cfaddc53a6455aa9a33ea8cfb10a05  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/files.txt
+a3ade160c17dfb56ad113ea3b70fcda45374f192a938e8c424ab71fedd24c5d1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/staged-sha256-1.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/hygiene-no-push-1.txt

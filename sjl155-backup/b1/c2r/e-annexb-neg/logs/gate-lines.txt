@@ -1,3 +1,0 @@
-2026-12-14T09:48:45Z lock c2r-e-annexb-neg WAIT
-2026-12-14T09:48:45Z lock c2r-e-annexb-neg HELD
-2026-12-14T09:48:45Z gate c2r-e-annexb-neg PASS load1=0.64 procs=none checks=0
