@@ -445,3 +445,36 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/
 693bee9af93c15cea5297b3de4b34a2d15cfaddc53a6455aa9a33ea8cfb10a05  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/files.txt
 a3ade160c17dfb56ad113ea3b70fcda45374f192a938e8c424ab71fedd24c5d1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/staged-sha256-1.txt
 afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/hygiene-no-push-1.txt
+# batch 2026-12-14T12:20:40Z RB-5-3 the merge's backup close records (9492a06e: push output, second hygiene output, staged sums, second file list) and R1's inputs before its mk-tree (ruling (xlvii)): the read-only copies of the merge's docs/public-api.md and the bundle README; R1's seven source files (the five dated texts byte-identical to their logged sums e2cfb0d2, b97e8787, 2489a7e7, 4ec37f47, adc48e87; the README with the note; public-api.md with the new section and row), their sums, the declared and deleted lists and R1's message (design-2 L371-379, the one added sentence, L380, the trailers)
+acbe191182b00fc6e6b5b0f6904505d715235aa39cd583c56fac576577ab547c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/hygiene-no-push-2.txt
+9bc00972db9cd283ec4eeaba1df48408a5e1244a8b7d868c954710d0768afc04  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/staged-sha256.txt
+e1e5b3b0ffbe5c36bc978445d8c1d2ab72ed88dc11987468762614276bfc73c1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-merge/files-2.txt
+0502c250ea5a066646f3577032cb5152ef746374ce29dc6bd86d38b8e3f4bae3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/read/public-api-09a1ed65.md
+33ef5fdf3bcc98d95c741b8ebdda280bb676ece5733e7defbce47de126aa9c1c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/read/README-sjl-15-001-09a1ed65.md
+237bec90c47d705a407630af357d123857c40f831e87586e1d6d3c88a08e797d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/README.md
+b97e8787577c542fbdabee58ce09f085b64a2e268a447456cf08dfa36518759b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.md
+2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.tsv
+e2cfb0d2714146fbc58a8b5d033cd5e5a0ca10e743c033df8010530c42f121b7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/dated-2026-12-11-window1-lost.md
+4ec37f472cc5fca019dfa550fb95101fa080e0b7e5b241b925ed371408ac0987  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.md
+adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.tsv
+389d3f69343c4abe7cad1cc43d6cf404d9a709daa4e549037ff48bad63a709da  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src/docs/public-api.md
+7ef6a5e4b17b1dd18a456e499192ab0d0fe860089ba6ddbff357f5afdbaaebec  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/src-sums.txt
+54e6259ec22bc5943b3f2ca3355fb16bcbbd8a147e333b07322f54e0490ec3e5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/deleted.txt
+c30031b2795c079075dba9d8c7e54da69e762a70cd18f3d55cc8eb0f60de60d3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/message-r1.txt
+# batch 2026-12-14T12:21:45Z RB-5-3 R1 made over the merge (c1874347, tree c7ad3fc6, parent 09a1ed65; docs only), before its fast-forward: mk-tree's output, the path guard (7/7, docs only), msgcheck (rc 0), greps (the six predicted hits inside the byte-identical filed texts), the freeze at R1 (five OK, Frontend OK), the read-only checks (outside docs equal, step inputs unchanged, every blob at its sum), docs_hops for 3a over R1 and the merge, and the record r1-id.txt
+a8f18122f350a432f068114040aee5287e2d523bf04fc926cfc2b648489df1d2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/mk-tree-r1.txt
+4e5bf35ad8c78fd84a29b8f082a1a121ca664e3370f22cf3e51c6c42e8392f43  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/pathguard-r1.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/msgcheck-r1.txt
+599641fe771ef2b941bb7e998a68f4cd755df9a3c28b0778829253f90452ff03  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/greps-r1.txt
+314e4283eb562ff07c5745d4f64f40ac34c04a235409265a771b915aaed30650  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/freeze-r1.txt
+785d028efdc014f741d7c1721abd6497dad3eb655bc29d5b98cbc8c5379f73c6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/readonly-checks-r1.txt
+9e8078861af18576a14e5534a67951a70abdbd612d435ba402fb30eb1f5d3f7b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/docs-hops-r1.txt
+dce60adc9df44586d5d7e03dfd21fb0ec56a2b5b6c9ce5e7f4dafc0c5dcff107  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/r1-id.txt
+# batch 2026-12-14T12:22:45Z RB-5-3 R1 fast-forwarded (sjl-15-5 = c1874347, the records commit over the merge; docs only, no gated step) and the bundle remade by hand in merge-v13's create/verify/mv form (ruling (xlvii)(5)): the fast-forward and bundle record; R1's backup message, file list, first staged sums and first hygiene output
+dec9016b21541abbb7dba3fdefd4daa5bc50359c471babffb0f5374fd0d86cb3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-r1/backup-message.txt
+462294a10d4412983a30e8a582b170d3fbb58f8d2bd41337ac53b48873eeebb2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-r1/files.txt
+165d8add87d25859e98f598d89560ec6ecb4e5989c27b13ebddf7b381b2842d2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-r1/staged-sha256-1.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-5-3-backup-r1/hygiene-no-push-1.txt
+9fc2372c950698a688ccf8a7e4d67787fc47260bacd6a172ac82eb65fea0f269  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r1/ff-bundle-r1.txt

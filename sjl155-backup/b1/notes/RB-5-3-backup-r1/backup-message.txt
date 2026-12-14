@@ -1,0 +1,19 @@
+SJL-15: records backup after R1 in SJL-15.5 B-1 redo stage RB-5 (RB-5-3), the records commit
+
+R1, the redo's records commit, is made over the merge of main (09a1ed65) without an index
+or a worktree write, and the work branch is fast-forwarded to it; the bundle was remade and
+verified. R1 changes docs only: it files the dated texts under the owner's answers 89a and
+93a and, by the session's ruling, the dated text and three-row list under answer 105a, each
+byte-identical to the text whose SHA-256 was logged before it was used; it adds the
+public-api row the session's reading (p) owes for the direct-eval overload of commit 1, in a
+short section after the W2 section; and it appends to the bundle's README a note naming the
+redo, the loss of 2026-12-10/11 and the records rebuilt, which cites the records file by the
+merge's backup commit, with a table of the filed texts. Its path guard (seven docs paths),
+message check, greps (hits only inside the byte-identical texts, as predicted), the frozen
+blobs and the read-only checks all pass, and 3a's docs-only guard passes over R1 and the
+merge. Main was read unmoved on the remote right before R1. This backup carries R1's source
+files, sums, lists, message and check outputs, the read-only copies of main's two files,
+the merge backup's close records, the stage log and report and the continuation hash list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

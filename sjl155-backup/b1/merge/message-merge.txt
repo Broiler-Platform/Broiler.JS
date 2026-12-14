@@ -1,8 +1,0 @@
-SJL-15: merge main (B-0's records) into SJL-15.5's branch after commit 2
-
-Brings in main's records-only merge (Broiler.JS#1157), made after the branch's start at
-A-2's base, so that the records commit after it is made over those records. The merge
-changes docs only; the product tree equals commit 2's.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

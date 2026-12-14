@@ -1,0 +1,7 @@
+237bec90c47d705a407630af357d123857c40f831e87586e1d6d3c88a08e797d  docs/evidence/sjl-15-001/README.md
+b97e8787577c542fbdabee58ce09f085b64a2e268a447456cf08dfa36518759b  docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.md
+2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d  docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.tsv
+e2cfb0d2714146fbc58a8b5d033cd5e5a0ca10e743c033df8010530c42f121b7  docs/evidence/sjl-15-001/dated-2026-12-11-window1-lost.md
+4ec37f472cc5fca019dfa550fb95101fa080e0b7e5b241b925ed371408ac0987  docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.md
+adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096  docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.tsv
+389d3f69343c4abe7cad1cc43d6cf404d9a709daa4e549037ff48bad63a709da  docs/public-api.md

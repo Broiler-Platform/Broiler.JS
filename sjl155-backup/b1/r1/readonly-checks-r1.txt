@@ -1,0 +1,26 @@
+readonly checks of R1 c18743475f697970f1c541e594e15f14213eb58b over the merge 09a1ed65847d0083a66f70ce0f004bca5bde78b1 at 2026-12-14T12:21:21Z
+diff merge..R1 outside docs: rc 0
+step input unchanged: docs/evidence/sjl-12-001/tools/parse-corpus
+step input unchanged: docs/evidence/sjl-15-001/probes
+step input unchanged: docs/evidence/sjl-15-001/corrections
+step input unchanged: docs/evidence/sjl-15-001/inputs/closure-suites.txt
+M	docs/evidence/sjl-15-001/README.md
+A	docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.md
+A	docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.tsv
+A	docs/evidence/sjl-15-001/dated-2026-12-11-window1-lost.md
+A	docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.md
+A	docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.tsv
+M	docs/public-api.md
+blob sha256 OK docs/evidence/sjl-15-001/README.md 237bec90c47d705a407630af357d123857c40f831e87586e1d6d3c88a08e797d
+blob sha256 OK docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.md b97e8787577c542fbdabee58ce09f085b64a2e268a447456cf08dfa36518759b
+blob sha256 OK docs/evidence/sjl-15-001/dated-2026-12-11-commit1-stepc.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d
+blob sha256 OK docs/evidence/sjl-15-001/dated-2026-12-11-window1-lost.md e2cfb0d2714146fbc58a8b5d033cd5e5a0ca10e743c033df8010530c42f121b7
+blob sha256 OK docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.md 4ec37f472cc5fca019dfa550fb95101fa080e0b7e5b241b925ed371408ac0987
+blob sha256 OK docs/evidence/sjl-15-001/dated-2026-12-12-b1probes-reference.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096
+blob sha256 OK docs/public-api.md 389d3f69343c4abe7cad1cc43d6cf404d9a709daa4e549037ff48bad63a709da
+logged-sum identity OK dated-2026-12-11-window1-lost.md
+logged-sum identity OK dated-2026-12-11-commit1-stepc.md
+logged-sum identity OK dated-2026-12-11-commit1-stepc.tsv
+logged-sum identity OK dated-2026-12-12-b1probes-reference.md
+logged-sum identity OK dated-2026-12-12-b1probes-reference.tsv
+38
