@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /home/user/js-sjl155-build/c3a-compile-2/Broiler.JS/Broiler.JavaScript.Parser.Tests/Broiler.JavaScript.Parser.Tests.csproj (in 345 ms).
+  5 of 6 projects are up-to-date for restore.
+  Broiler.ECMAScript.Algorithms -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.ECMAScript/Broiler.ECMAScript.Algorithms/bin/Release/net10.0/Broiler.ECMAScript.Algorithms.dll
+  Broiler.JavaScript.Expressions -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.JS/Broiler.JavaScript.Expressions/bin/Release/net10.0/Broiler.JavaScript.Expressions.dll
+  Broiler.ECMAScript.Frontend -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/bin/Release/net10.0/Broiler.ECMAScript.Frontend.dll
+  Broiler.JavaScript.Ast -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.JS/Broiler.JavaScript.Ast/bin/Release/net10.0/Broiler.JavaScript.Ast.dll
+  Broiler.JavaScript.Parser -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.JS/Broiler.JavaScript.Parser/bin/Release/net10.0/Broiler.JavaScript.Parser.dll
+  Broiler.JavaScript.Parser.Tests -> /home/user/js-sjl155-build/c3a-compile-2/Broiler.JS/Broiler.JavaScript.Parser.Tests/bin/Release/net10.0/Broiler.JavaScript.Parser.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.15

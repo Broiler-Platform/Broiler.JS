@@ -1,0 +1,22 @@
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
+index d2980a9e..f6a24054 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
+@@ -394,7 +394,7 @@ partial class FastCompiler
+                 }
+ 
+                 // A Script's program root holds no binding the model names: only the arguments object a top-level reference
+-                // materialised (R-3a-5), which the chain never takes (case (ii)).
++                // materialised (the base's own deviation), which the chain never takes (case (ii)).
+                 if (current.Function == null && current.Parent == null && !isDirectEvalCompilation)
+                     break;
+ 
+@@ -440,7 +440,7 @@ partial class FastCompiler
+     /// BlockFunction): an eval shadow of <c>arguments</c> that forwards reads and writes to the binding the model's next
+     /// entry outward names until the block function's evaluation sets it. For an arrow whose parameters hold a direct eval
+     /// the chain starts at the arrow itself, so its parameter-level eval shadow of <c>arguments</c> is made (or reused) and
+-    /// is the outer (SP-32); for any other arrow it starts outside the arrow, so a holder that is its own eval boundary has
++    /// is the outer; for any other arrow it starts outside the arrow, so a holder that is its own eval boundary has
+     /// one binding; a non-arrow holder's outer is its own parameters' materialised binding.
+     /// </summary>
+     private FastFunctionScope.VariableScope CreateHolderArguments(FastFunctionScope bodyScope, FastFunctionScope holderScope)

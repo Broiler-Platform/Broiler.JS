@@ -137,6 +137,120 @@ merge --ff-only c1874347` rc 0 (7 files, 697 insertions written into the worktre
 `mv`: `b1/bundle/sjl-15-5.bundle` `5312a2549a1f93859d892fa8949d533217b9465f30b7b3c93a9697233a0a1d5f`, 497993705 bytes,
 head `c1874347`. Listed in batch `2026-12-14T12:22:45Z` (cont list `3cffbccc`, 425).
 
-## 6. R1's backup, the second push
+## 6. R1's backup, the second push (log lines 20-21)
 
-(Written after the push; see below.)
+First staging 27 files (`files.txt` 462294a1, `staged-sha256-1.txt` 165d8add) and `--no-push` hygiene rc 0 before the
+fast-forward (section 5). Completed with `files-2.txt` (7 more: the first sums and hygiene output, `ff-bundle-r1.txt`,
+the file list, this report as it stood (sections 0-5), the cont list `3cffbccc` (425) and the stage log, lines 1-20):
+34 files (`staged-sha256.txt`), each cmp-equal to its source. `--no-push` hygiene again rc 0 at 12:24:07Z
+(`hygiene-no-push-2.txt`). ls-remote before (12:24:08Z): `9492a06e`, the merge backup made in this stage, present
+locally (no fetch). `backup-v13.sh` rc 0 (12:24:08Z-12:24:11Z; `b1/notes/RB-5-3-backup-r1/backup-push.txt`): backup
+commit **`be7965b674994fc709e5eb762c6c87399ad0c665`**, tree `10a520d4`, parents `9492a06e` and `c1874347`; pushed
+`9492a06e..be7965b6`, a fast-forward; ls-remote equal; 34 files, all under `sjl155-backup/`; no `sjl-15-5` on the
+remote. Staging folder removed. Close batch `2026-12-14T12:24:34Z` (push output, second hygiene, staged sums, second file
+list, the in-stage running-stages copy af008c08); cont list after: `a120036f` (430). running-stages then
+`none 2026-12-14T12:24:34Z` (45c7f90a).
+
+## 7. Final state (log line 24)
+
+broiler.js HEAD = main = `18345e2b`, porcelain 0. Worktree `/home/user/js-sjl155` on `sjl-15-5` at
+`c18743475f697970f1c541e594e15f14213eb58b` (R1), first parents `09a1ed65` (merge), `5999dca4` (commit 2), `153e42e8`
+(commit 1a); `status --porcelain --ignored` 0 lines; never pushed. Broiler.VM `731c0afc`, porcelain 0. gated.txt
+`none 2026-12-14T11:41:07Z` (nothing launched). running-stages `none 2026-12-14T12:24:34Z`. live empty; cont-check OK
+`a120036f` (430). No dotnet/node/v13 process; no build tree, suite, staging folder or `.new` file. Bundle `5312a254`
+(head `c1874347`). `pack-a57d9be0` in place. Backup branch `be7965b6`. Main on the remote `18345e2b` at every read
+(12:12:27Z, 12:15:40Z, 12:15:56Z, 12:20:58Z, 12:24:11Z).
+
+## 8. Points for the session (none a stop; none owner-reserved)
+
+- **SI-1, the public-api section's place.** Ruling (xlvii)(1) reads "after the 2026-11-19 W2 section"; the section is
+  placed literally there, between the W2 section and the 2026-11-17 section. The file's other sections run newest first,
+  so a 2026-12-14 section below a 2026-11-19 one breaks that order. Recorded as a reading; moving it above the W2
+  section would be a later docs change.
+- **SI-2, the row's wording against the code.** One clause of the paper check's draft ("an indirect eval passes the
+  empty list") is left out after reading `DirectEvalSupport.cs` L102-127: `Execute` is the direct-eval entry and an
+  indirect eval does not call it. The rest follows the draft, made exact against L117-127 (section 5).
+- **SI-3, the added sentence's place in R1's message.** design-2 L375-379 is one sentence holding the 93a clause and
+  the README clause; the 105a sentence is added after it (after "2026-12-10/11."), on three new lines, leaving L371-379
+  and L380 byte for byte.
+- **SI-4, the records file's staged path.** The merge's backup stages the records copy (b7dfac5c) under
+  `records/common-rules-1118-reconstructed.md` (a rename from its listed copy, recorded in `files.txt`), so the README
+  note cites it by a path greps does not flag. The note cites backup commit `9492a06e` by its full id.
+- **SI-5, slips of this stage, each written when found:** (a) 12:12:54Z: the three assignments MODEL_FAM, MODEL_RE and
+  EMAIL_RE taken from `config-v13.sh` by `source <(grep ...)` for a read-only hygiene pre-scan, without the lib+config
+  pair (config read b80deee2; log line 3); (b) two log lines carried hand-typed stamps ahead of the events (12:17:20Z for
+  about 12:17:14Z; 12:24:10Z for about 12:20:30Z), each corrected by a CORRECTION line (log lines 11, 14); every later line
+  takes `date -u`; the other hand-typed stamps (log lines 2-4, 6-9, 11-12) were typed a few seconds after their events; (c)
+  12:21:46Z: a second, read-only `cont-check` inside a log line's command substitution without its own lib twice
+  immediately before (log line 17; result equal to the checked one).
+- **SI-6, a note.** `--plan` left the dangling merge object `5518799b` (as the paper check foresaw). `backup-v13.sh`
+  appended its two lines to `b1/notes/plan.md`. `b1/merge/hashes.txt` also sums the paper check and the message file.
+  The bundle's `docs/evidence/sjl-15-001/hashes.txt` is not updated by R1 (stale since 12-03; main does not keep it).
+- **Next stage's first batch** lists this log and this report as they finally stand, and its backup carries them.
+
+## 9. Figures
+
+| Item | Value | Backed by |
+|---|---|---|
+| merge | `09a1ed65847d0083a66f70ce0f004bca5bde78b1` (parents `5999dca4`, `18345e2b`; tree `47ed6320`) | `b1/merge/merge-id.txt`, `merge.txt` |
+| R1 | `c18743475f697970f1c541e594e15f14213eb58b` (parent `09a1ed65`; tree `c7ad3fc6`) | `b1/r1/mk-tree-r1.txt`, `r1-id.txt` |
+| sjl-15-5 | `c1874347`, not pushed | `b1/r1/ff-bundle-r1.txt`, log line 24 |
+| bundle | `5312a2549a1f93859d892fa8949d533217b9465f30b7b3c93a9697233a0a1d5f`, 497993705 bytes | `b1/r1/ff-bundle-r1.txt` |
+| backups | `9492a06e4082e158918da66bab70ba853761c032` (merge), `be7965b674994fc709e5eb762c6c87399ad0c665` (R1); both fast-forwards | the two `backup-push.txt` |
+| cont list | `0f3d4922` (376) to `a120036f` (430), six batches | log lines 4, 9, 14, 16, 19, 22 |
+| NEXT_Q | Q-155-74 (not asked) | section 0 |
+
+## 10. Review fixer (appended 2026-12-14; sections 0-9 unchanged)
+
+Three reviews: merge-and-r1-content (3 nits), procedure (2 should-fix, 2 nits), records-and-hygiene (1 should-fix,
+1 nit). None blocking. Each finding was checked read-only against R1 `c1874347`, `actions-v13.log` L4237-4501, the
+backups `9492a06e` and `be7965b6`, and this stage's log. All hold as facts. The corrections are appended to the stage
+log as CORRECTION lines 1-6 of the review fixer; nothing earlier is rewritten. No run, build, v13 call, commit, branch
+change, fetch or push; the merge `09a1ed65`, R1 `c1874347`, the bundle `5312a254` and the backup branch `be7965b6` are
+unchanged.
+
+Corrections to this report (read with sections 0-9):
+
+- **Section 5, 'The README note'.** The note's last paragraph (R1 README L1505-1507) says the three dated texts state
+  that "the rule commit stays `98f2590d`". The texts state only the first two clauses (window1-lost L81-82,
+  commit1-stepc L87-88, b1probes-reference L58-59); none names `98f2590d` or "rule commit". The claim is true in the
+  bundle's own voice (main's README L1303). R1 is not amended (SI-7).
+- **Section 5, 'R1's message'.** The added sentence's "(two B-1 probes read against the reference's answers)" shortens
+  105a: blockargs-arrow-non-simple-after is read against its manifest from 3a. The filed text and the note are exact
+  (SI-9).
+- **SI-5(a).** No V13CHECK of `config-v13.sh` appears anywhere in the stage block (L4237-4501), and no DEPARTURE line
+  was written; the read was chosen for a planned pre-scan (SI-10).
+- **SI-5(c).** The line before that cont-check was a HASHCHECK (L4443), not lib twice (SI-11).
+- **SI-5(b).** The merge backup `9492a06e` holds this log's lines 1-10 only, so its copy carries line 10's ahead
+  stamp uncorrected; `be7965b6` holds lines 1-20 with the corrections (SI-12).
+- **Section 2.** `b1/notes/RB-5-3-records-b7dfac5c.md` is a writable staging copy in `b1/notes`, not a read-only copy
+  under `b1/merge/read` or `b1/r1/read` (SI-13).
+
+Session items drafted (the session's to decide; none decided here; none owner-reserved):
+
+- **SI-7** (content nit 1). Record the README note's "and the rule commit stays `98f2590d`" as a reading (the bundle's
+  statement, not the texts'), or split the sentence in a later records commit: "... or of its revisions. The rule
+  commit stays `98f2590d`." Never amend R1.
+- **SI-8** (content nit 2, the implementer's SI-1, confirmed). Rule whether (xlvii)(1)'s "after the 2026-11-19 W2
+  section" meant file position (as placed, L155, breaking newest first) or order of time; a later records commit may
+  move the section above L102.
+- **SI-9** (content nit 3). Record R1's message's 105a parenthesis as a reading (shortened; the filed text governs).
+- **SI-10** (slip (a); procedure and records should-fix). Record as a departure of RB-5-3 ((xl)(1)/(xlv) pattern; the
+  third time; no retake: config `b80deee2`, a read-only pre-scan, the hygiene check made later by `backup-v13.sh
+  --no-push`). Later briefs: no by-hand read of `config-v13.sh` into a shell in any form, `source <(grep ...)` included
+  (grep it as text, or the lib+config pair first in the same shell call); a planned deviation gets `lib dep` before it.
+  The reviewers differ on whether a DEPARTURE line was owed (procedure: found afterwards, none owed; records: chosen
+  for a planned step, owed); the session rules.
+- **SI-11** (slip (c)). Record as a departure of RB-5-3 ((xxxiv)/(xxxv) pattern; no retake; result equal to the
+  checked one). Later briefs: no lib function inside a log line's command substitution; a log line takes its figures
+  from the checked output.
+- **SI-12** (stamps). Note that only `be7965b6`'s copy of this log carries lines 11 and 14; `9492a06e`'s carries line
+  10 uncorrected; lines 13-14 are out of time order. Later briefs: every log stamp from `date -u` at the time of writing.
+- **SI-13** (records copy). Accept `b1/notes/RB-5-3-records-b7dfac5c.md` as a staging source (the S-7 copies'
+  pattern), or name in later briefs where such copies go and that they are made read-only.
+- **SI-14.** The next stage's first cont batch lists this log and this report as they finally stand, and its backup
+  carries them ((xlvi)(3) pattern).
+
+Not taken by the fixer: S-7 rewrite of `running-stages.txt` (nothing runs; it stays `none 2026-12-14T12:24:34Z`,
+45c7f90a), cont listing and backup push (no v13 call made; the RB-5-2c fixer's form). No owner question: no finding is
+owner-reserved; Q-155-74 not drafted; **NEXT_Q stays Q-155-74**.

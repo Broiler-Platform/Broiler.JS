@@ -1,0 +1,2 @@
+3a-45-arrow-eval-arguments-with => object|object
+# exit=0

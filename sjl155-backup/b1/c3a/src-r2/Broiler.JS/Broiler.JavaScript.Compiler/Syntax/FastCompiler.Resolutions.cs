@@ -1,0 +1,464 @@
+using System;
+using System.Collections.Generic;
+using Broiler.JavaScript.Ast.Expressions;
+using Lib = Broiler.ECMAScript.Syntax;
+using Sem = Broiler.ECMAScript.Semantics;
+
+namespace Broiler.JavaScript.Compiler;
+
+partial class FastCompiler
+{
+    // Rows RS2 and FF5 (milestone SJL-15.5, commit 3a; answer 74a): the semantic model's Dynamic answers, read once per
+    // compile by the typed walk over the shared tree (SharedTreeWalk) inside the parse (ParseProgram), kept by the
+    // identifier's offset. Only what the lowering reads is kept, never a model object: the model is still dropped when the
+    // constructor returns. References and bindings have a map each, since a reference and a binding can meet at one offset.
+    private readonly Dictionary<int, ReferenceFacts> referenceFacts;
+    private readonly Dictionary<int, ReferenceFacts> bindingFacts;
+
+    /// <summary>
+    /// One entry of a Dynamic answer (milestone SJL-15.5, commit 3a): the scope's kind, the offset of its node (the function
+    /// or arrow for a <c>Function</c> or <c>Parameters</c> scope, the statement for a <c>With</c> scope) and the entry's own
+    /// reason, derived by the model's documented rule (<see cref="EntryReason"/>).
+    /// </summary>
+    internal readonly record struct DynamicEntry(int FunctionOffset, Sem.ScopeKind Kind, Sem.DynamicReason Reason);
+
+    /// <summary>
+    /// What the lowering keeps of one Dynamic answer (milestone SJL-15.5, commit 3a; rows RS2 and FF5): the name, the
+    /// innermost entry's reason (the model's <c>Resolution.Reason</c>), every entry innermost first, and the offset of the
+    /// function whose <c>Parameters</c> scope binds the name where the answer's fallback is that scope (-1 otherwise).
+    /// </summary>
+    internal sealed class ReferenceFacts
+    {
+        internal ReferenceFacts(string name, Sem.DynamicReason innermost, DynamicEntry[] entries, int bindingFunctionOffset)
+        {
+            Name = name;
+            Innermost = innermost;
+            Entries = entries;
+            BindingFunctionOffset = bindingFunctionOffset;
+            foreach (var entry in entries)
+            {
+                if (entry.Reason == Sem.DynamicReason.SloppyDirectEval)
+                    HasSloppyDirectEvalEntry = true;
+
+                if (FirstLowered == null && entry.Reason != Sem.DynamicReason.With && !IsBindingFunctionsOwn(entry))
+                    FirstLowered = entry;
+            }
+        }
+
+        internal string Name { get; }
+
+        internal Sem.DynamicReason Innermost { get; }
+
+        internal bool InnermostIsWith => Innermost == Sem.DynamicReason.With;
+
+        internal DynamicEntry[] Entries { get; }
+
+        internal int BindingFunctionOffset { get; }
+
+        // Some entry is a scope a sloppy direct eval may add to.
+        internal bool HasSloppyDirectEvalEntry { get; }
+
+        // The first entry 3a lowers: neither a With entry (the with lowering's) nor a SloppyDirectEval entry of the function
+        // whose Parameters scope binds the name (that function's own body eval keeps the base's lowering); null if none.
+        internal DynamicEntry? FirstLowered { get; }
+
+        // A SloppyDirectEval entry of the function whose Parameters scope binds the name.
+        internal bool IsBindingFunctionsOwn(DynamicEntry entry)
+            => entry.Reason == Sem.DynamicReason.SloppyDirectEval && entry.FunctionOffset == BindingFunctionOffset;
+    }
+
+    /// <summary>
+    /// The compact facts the parse returns beside the program and the model when they are asked for (milestone SJL-15.5,
+    /// commit 3a; ParseProgram's third element): the reference and binding maps of the Dynamic answers, the holders (each
+    /// function or arrow whose own <c>arguments</c> binding a block function's evaluation creates) by the offset of their
+    /// node, each block function named <c>arguments</c>'s alias kind and holder by the offset of its node, and whether eval
+    /// code's own top level has such an alias. Nothing here keeps a node, a scope or a declaration of the library.
+    /// </summary>
+    internal sealed class ParseResolutions
+    {
+        internal Dictionary<int, ReferenceFacts> References { get; } = new();
+
+        internal Dictionary<int, ReferenceFacts> Bindings { get; } = new();
+
+        internal HashSet<int> Holders { get; } = new();
+
+        internal Dictionary<int, (ArgumentsAliasKind Kind, int Holder)> ArgumentsAliases { get; } = new();
+
+        internal bool EvalLevelArgumentsAlias { get; set; }
+    }
+
+    /// <summary>
+    /// Reads the model's answers over <paramref name="tree"/> once (milestone SJL-15.5, commit 3a; design-3a 3.2 and its
+    /// amendment of 2026-12-14, A-1, A-2 and A-14): run on the parse thread, inside the parse, so that only compact facts
+    /// leave it. Each Dynamic answer of an IdentifierReference or a BindingIdentifier is kept with each entry's reason, and
+    /// each block function named <c>arguments</c> with its alias kind and holder (answers 53b and 59b).
+    /// </summary>
+    /// <remarks>
+    /// The walk throws, refusing the compile, where the model and the lowering would disagree: two Dynamic answers at one
+    /// offset; an entry whose scope is not a <c>With</c>, <c>Function</c> or <c>Parameters</c> scope; a derived
+    /// <c>BlockFunction</c> entry of a name other than <c>arguments</c>; an innermost derived reason other than the
+    /// model's; and a <c>BlockFunction</c> entry of a function that is not a holder (clause 1 outside clause 2).
+    /// </remarks>
+    internal static ParseResolutions MapResolutions(Lib.ProgramNode tree, Sem.SemanticModel model)
+    {
+        var resolutions = new ParseResolutions();
+        SharedTreeWalk.Visit(
+            tree,
+            reference => Keep(resolutions.References, reference.Span.Offset, reference.Name, model, model.Resolve(reference)),
+            binding => Keep(resolutions.Bindings, binding.Span.Offset, binding.Name, model, model.Resolve(binding)),
+            declaration => MapArgumentsAlias(resolutions, model, declaration));
+        CheckBlockFunctionEntries(resolutions.References, resolutions.Holders);
+        CheckBlockFunctionEntries(resolutions.Bindings, resolutions.Holders);
+        return resolutions;
+    }
+
+    // Keeps a Dynamic answer, each entry with its derived reason; every other answer is not kept, so a miss reads "not
+    // Dynamic" and the lowering does what commit 2 does.
+    private static void Keep(Dictionary<int, ReferenceFacts> map, int offset, string name, Sem.SemanticModel model, Sem.Resolution resolution)
+    {
+        if (resolution.Kind != Sem.ResolutionKind.Dynamic)
+            return;
+
+        var scopes = resolution.DynamicScopes;
+        var entries = new DynamicEntry[scopes.Count];
+        for (var i = 0; i < entries.Length; i++)
+            entries[i] = new DynamicEntry(scopes[i].Node.Span.Offset, scopes[i].Kind, EntryReason(model, scopes[i], name));
+
+        if (entries.Length == 0 || resolution.Reason is not { } innermost || entries[0].Reason != innermost)
+            throw new InvalidOperationException("The reason derived for the innermost entry of a dynamic answer for '" + name + "' differs from the semantic model's: the model and the lowering must not disagree on where a binding may appear.");
+
+        var bindingFunction = resolution.Fallback is { Kind: Sem.ResolutionKind.Static, Scope: { Kind: Sem.ScopeKind.Parameters } bound }
+            ? bound.Node.Span.Offset
+            : -1;
+        if (!map.TryAdd(offset, new ReferenceFacts(name, innermost, entries, bindingFunction)))
+            throw new InvalidOperationException("Two dynamic answers at one offset of the source: the reference map is keyed by the offset of the identifier.");
+    }
+
+    /// <summary>
+    /// Each entry's reason, as the model builds its entries (the documented rule of <c>DynamicReason</c> and of
+    /// <c>Resolution.DynamicScopes</c>): a <c>With</c> scope's is <c>With</c>; a function's or arrow's <c>Function</c>
+    /// scope is <c>SloppyDirectEval</c> where its body holds a sloppy direct eval, and its <c>Parameters</c> scope where its
+    /// parameters do, or its body does and it has no parameter expressions (no separate variable environment); every other
+    /// <c>Function</c> or <c>Parameters</c> entry is <c>BlockFunction</c>, which gains <c>arguments</c> alone.
+    /// </summary>
+    private static Sem.DynamicReason EntryReason(Sem.SemanticModel model, Sem.Scope entry, string name)
+    {
+        if (entry.Kind == Sem.ScopeKind.With)
+            return Sem.DynamicReason.With;
+
+        bool sloppyDirectEval;
+        if (entry.Kind == Sem.ScopeKind.Function)
+        {
+            sloppyDirectEval = model.EnvironmentOf(entry.Node).DirectEvalInBody;
+        }
+        else if (entry.Kind == Sem.ScopeKind.Parameters)
+        {
+            var environment = model.EnvironmentOf(entry.Node);
+            sloppyDirectEval = environment.DirectEvalInParameters
+                || (environment.DirectEvalInBody && !model.FactsOf(entry.Node).HasParameterExpressions);
+        }
+        else
+        {
+            throw new InvalidOperationException("A dynamic answer for '" + name + "' has an entry that is not a with, function or parameters scope: no other scope may gain a binding at run time.");
+        }
+
+        if (sloppyDirectEval)
+            return Sem.DynamicReason.SloppyDirectEval;
+
+        if (name != "arguments")
+            throw new InvalidOperationException("A dynamic answer for '" + name + "' has an entry that may gain only 'arguments': a block function's evaluation creates no other binding.");
+
+        return Sem.DynamicReason.BlockFunction;
+    }
+
+    /// <summary>
+    /// A block function named <c>arguments</c>'s alias facts (amendment A-14; answers 53b and 59b): its alias kind, read
+    /// from the model's <c>AnnexBAlias</c>, and, for a <c>BlockFunctionAlias</c> whose variable scope (59b's walk) is a
+    /// function's or an arrow's, that function's node offset, which makes it a holder (design-3a 3.2's clause 2).
+    /// </summary>
+    private static void MapArgumentsAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
+    {
+        var function = statement.Function;
+        if (function.Name is not { Name: "arguments" } name || model.DeclarationOf(name) is not { IsBlockFunction: true } declaration)
+            return;
+
+        var alias = model.AnnexBAlias(declaration);
+        var kind = ArgumentsAliasKind.None;
+        var holder = -1;
+        if (alias != null)
+        {
+            switch (alias.Kind)
+            {
+                case Sem.BindingKind.BlockFunctionAlias:
+                {
+                    kind = ArgumentsAliasKind.BlockFunctionAlias;
+                    var varScope = ArgumentsAliasVarScopeOf(model, model.ScopeOf(statement));
+                    var varScopeKind = varScope == null ? Sem.FunctionKind.Script : model.FactsOf(varScope.Node).Kind;
+                    if (varScope != null && varScopeKind != Sem.FunctionKind.Script && varScopeKind != Sem.FunctionKind.EvalCode)
+                    {
+                        holder = varScope.Node.Span.Offset;
+                        resolutions.Holders.Add(holder);
+                    }
+                    else if (varScopeKind == Sem.FunctionKind.EvalCode)
+                    {
+                        resolutions.EvalLevelArgumentsAlias = true;
+                    }
+
+                    break;
+                }
+
+                case Sem.BindingKind.Arguments:
+                    kind = ArgumentsAliasKind.Arguments;
+                    break;
+                case Sem.BindingKind.Var:
+                case Sem.BindingKind.Function:
+                    kind = ArgumentsAliasKind.VarOrFunction;
+                    break;
+                default:
+                    throw new InvalidOperationException("A block function named 'arguments' has an Annex B alias that is neither its own, the arguments binding nor an existing var or function declaration.");
+            }
+        }
+
+        if (!resolutions.ArgumentsAliases.TryAdd(function.Span.Offset, (kind, holder)))
+            throw new InvalidOperationException("Two block functions at one offset of the source: the alias facts are keyed by the offset of the function's node.");
+    }
+
+    // Answer 59b's walk, a composition of public answers: from the block function's scope up ParentOf past Block, Catch,
+    // Switch, For, With, ClassBody and FunctionName scopes to the first Function, Parameters, Script, Module or StaticBlock
+    // scope (the internal DeclarationsWalk.AnnexBVarScope re-composed).
+    private static Sem.Scope ArgumentsAliasVarScopeOf(Sem.SemanticModel model, Sem.Scope scope)
+    {
+        for (var current = scope; current != null; current = model.ParentOf(current))
+        {
+            if (current.Kind is Sem.ScopeKind.Function or Sem.ScopeKind.Parameters or Sem.ScopeKind.Script
+                or Sem.ScopeKind.Module or Sem.ScopeKind.StaticBlock)
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
+    // Clause 1 of design-3a 3.2, a cross-check: every BlockFunction entry names a holder's scope.
+    private static void CheckBlockFunctionEntries(Dictionary<int, ReferenceFacts> map, HashSet<int> holders)
+    {
+        foreach (var facts in map.Values)
+        {
+            foreach (var entry in facts.Entries)
+            {
+                if (entry.Reason == Sem.DynamicReason.BlockFunction && !holders.Contains(entry.FunctionOffset))
+                    throw new InvalidOperationException("A dynamic answer for 'arguments' names a function that no block function's alias makes a holder: the model and the lowering must not disagree on where the binding appears.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Dynamic answer kept for <paramref name="identifier"/>, by its offset, checked against its name (H-1): a for-loop
+    /// temporary, whose name holds a ':' no identifier can, at a real token's offset is the lowering's own and misses; any
+    /// other name that differs throws.
+    /// </summary>
+    private bool TryGetReferenceFacts(AstIdentifier identifier, out ReferenceFacts facts)
+    {
+        var offset = identifier.Start.Span.Offset;
+        var name = identifier.Name.Value;
+        return TryGetFacts(referenceFacts, offset, name, out facts) || TryGetFacts(bindingFacts, offset, name, out facts);
+    }
+
+    private static bool TryGetFacts(Dictionary<int, ReferenceFacts> map, int offset, string name, out ReferenceFacts facts)
+    {
+        if (map == null || !map.TryGetValue(offset, out facts))
+        {
+            facts = null;
+            return false;
+        }
+
+        if (string.Equals(facts.Name, name, StringComparison.Ordinal))
+            return true;
+
+        if (name != null && name.Contains(':', StringComparison.Ordinal))
+        {
+            facts = null;
+            return false;
+        }
+
+        throw new InvalidOperationException("The identifier at this offset is not the one the reference map holds there: the map is keyed by the offset of the identifier.");
+    }
+
+    // M2's consistency check (design-3a 3.3): the eval-shadow boundaries a walk crossed must be among the model's
+    // SloppyDirectEval entries (the binding function's own left out, and for `arguments` those before the first
+    // BlockFunction entry, whose holder's own binding carries the rest); where the walk reached the binding itself rather
+    // than a shadow or a holder's binding already made, they must be exactly those entries.
+    private static void CheckCrossedBoundaries(ReferenceFacts facts, List<FastFunctionScope> crossed, bool complete)
+    {
+        var expected = new HashSet<int>();
+        foreach (var entry in facts.Entries)
+        {
+            if (entry.Reason == Sem.DynamicReason.BlockFunction)
+                break;
+
+            if (entry.Reason == Sem.DynamicReason.SloppyDirectEval && !facts.IsBindingFunctionsOwn(entry))
+                expected.Add(entry.FunctionOffset);
+        }
+
+        var seen = new HashSet<int>();
+        foreach (var boundary in crossed)
+        {
+            var offset = boundary.Function.Start.Span.Offset;
+            if (!expected.Contains(offset))
+                throw new InvalidOperationException("A reference to '" + facts.Name + "' crosses an eval-shadow boundary the semantic model does not name: the model and the lowering must not disagree on where a direct eval's var may land.");
+
+            seen.Add(offset);
+        }
+
+        if (complete && seen.Count != expected.Count)
+            throw new InvalidOperationException("A reference to '" + facts.Name + "' does not cross every eval-shadow boundary the semantic model names: the model and the lowering must not disagree on where a direct eval's var may land.");
+    }
+
+    // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): the binding 3a reads or writes an `arguments` reference through,
+    // chosen by the first entry 3a lowers: a BlockFunction entry's holder's own binding, or for an arrow's SloppyDirectEval
+    // entry the eval shadow at that boundary, chained outward. False where the answer is not Dynamic, has no such entry, or
+    // the chain has no outer binding to forward to: the base's lowering then stays.
+    private bool TryGetArgumentsRoute(AstIdentifier identifier, out ReferenceFacts facts, out FastFunctionScope.VariableScope binding)
+    {
+        binding = null;
+        if (!TryGetReferenceFacts(identifier, out facts) || facts.FirstLowered is not { } first)
+            return false;
+
+        if (first.Reason == Sem.DynamicReason.BlockFunction)
+            return TryGetCreatedArguments(first.FunctionOffset, out binding);
+
+        binding = ArgumentsChain(scope.Top, facts, out _);
+        return binding != null;
+    }
+
+    // The holder's own `arguments` binding (design-3a 3.5 item 1) for a reference inside the holder whose node is at
+    // <paramref name="holderOffset"/>: the binding its body scope made.
+    private bool TryGetCreatedArguments(int holderOffset, out FastFunctionScope.VariableScope binding)
+    {
+        for (var current = scope.Top; current != null; current = current.Parent)
+        {
+            if (current.CreatedArguments != null && current.Function != null && current.Function.Start.Span.Offset == holderOffset)
+            {
+                binding = current.CreatedArguments;
+                return true;
+            }
+        }
+
+        binding = null;
+        return false;
+    }
+
+    // At a block function named `arguments` whose alias makes the function being compiled a holder (amendment A-14): that
+    // holder's own binding. The holder is scope.Top's function, whose node must be at the offset the facts give; a mismatch
+    // throws, as a miss of the per-function map does.
+    private FastFunctionScope.VariableScope CreatedArgumentsOf(int holderOffset)
+    {
+        var holder = scope.Top.Function;
+        if (holder != null && holder.Start.Span.Offset == holderOffset)
+        {
+            for (var current = scope.Top; current != null && current.Function == holder; current = current.Parent)
+            {
+                if (current.CreatedArguments != null)
+                    return current.CreatedArguments;
+            }
+        }
+
+        throw new InvalidOperationException("No holder's own arguments binding for this block function: the alias facts name a holder the lowering is not compiling.");
+    }
+
+    /// <summary>
+    /// The binding an <c>arguments</c> chain forwards to, walking outward from <paramref name="start"/> (design-3a 3.3 and
+    /// 3.5 item 2, as amended by the second amendment's 4.3): an eval shadow or a holder's own binding met on the way; an
+    /// ordinary binding of <c>arguments</c> (a program-level or eval-level declaration, case (iii), forwarded by the base's
+    /// rule for a global-object-backed binding); at the first non-arrow function, its materialised binding; at a Script's
+    /// program root nothing, its materialised arguments object included (cases (i) and (ii)), and at eval code's top level
+    /// nothing but an eval-level binding. Each arrow eval-shadow boundary crossed on the way gets its shadow of
+    /// <c>arguments</c>, chained outermost first. Where nothing lies outward, null; nothing here calls
+    /// <c>MaterializeArgumentsBinding</c> where the root scope has no function.
+    /// </summary>
+    private FastFunctionScope.VariableScope ArgumentsChain(FastFunctionScope start, ReferenceFacts facts, out bool isGlobal)
+    {
+        isGlobal = false;
+        var crossed = new List<FastFunctionScope>();
+        FastFunctionScope.VariableScope outer = null;
+        var outerIsGlobal = false;
+        for (var current = start; current != null; current = current.Parent)
+        {
+            if (current.TryGetOwnVariable("arguments", out var own) && own.Variable != null)
+            {
+                if (own.IsEvalShadow)
+                {
+                    outer = own;
+                    break;
+                }
+
+                // A Script's program root holds no binding the model names: only the arguments object a top-level reference
+                // materialised (the base's own deviation), which the chain never takes (case (ii)).
+                if (current.Function == null && current.Parent == null && !isDirectEvalCompilation)
+                    break;
+
+                outer = own;
+                outerIsGlobal = current.Function == null
+                    && !own.IsLexical
+                    && !(isDirectEvalCompilation && usesDirectEvalLocalVarEnvironment);
+                break;
+            }
+
+            if (current.IsEvalShadowBoundary && current.Function is { IsArrowFunction: true })
+                crossed.Add(current);
+
+            if (ReferenceEquals(current, current.RootScope))
+            {
+                if (current.Function != null)
+                    outer = MaterializeArgumentsBinding();
+
+                break;
+            }
+        }
+
+        if (outer == null)
+            return null;
+
+        if (facts != null)
+            CheckCrossedBoundaries(facts, crossed, complete: !outer.IsEvalShadow);
+
+        var next = outer;
+        var nextIsGlobal = outerIsGlobal;
+        for (var i = crossed.Count - 1; i >= 0; i--)
+        {
+            next = crossed[i].CreateEvalShadow("arguments", next.Variable, nextIsGlobal);
+            nextIsGlobal = false;
+        }
+
+        isGlobal = nextIsGlobal;
+        return next;
+    }
+
+    /// <summary>
+    /// Makes a holder's own <c>arguments</c> binding in its body scope (design-3a 3.5 items 1 and 2; K14, row RS2
+    /// BlockFunction): an eval shadow of <c>arguments</c> that forwards reads and writes to the binding the model's next
+    /// entry outward names until the block function's evaluation sets it. For an arrow whose parameters hold a direct eval
+    /// the chain starts at the arrow itself, so its parameter-level eval shadow of <c>arguments</c> is made (or reused) and
+    /// is the outer; for any other arrow it starts outside the arrow, so a holder that is its own eval boundary has
+    /// one binding; a non-arrow holder's outer is its own parameters' materialised binding.
+    /// </summary>
+    private FastFunctionScope.VariableScope CreateHolderArguments(FastFunctionScope bodyScope, FastFunctionScope holderScope)
+    {
+        var holder = holderScope.Function;
+        var start = holder.IsArrowFunction && !FunctionFactsOf(holder).DirectEvalInParameters ? holderScope.Parent : holderScope;
+        var outer = ArgumentsChain(start, null, out var outerIsGlobal);
+        return bodyScope.CreateCreatedArguments(outer?.Variable, outerIsGlobal);
+    }
+
+    // Commit 3a (77a; design-3a 3.6): whether a function's frame-pop try holds its tail calls, so that the bindings its frame
+    // carries stay visible to eval code nested in it while a callee runs: sloppy code whose model says a direct eval or a
+    // `with` stands within it, and that is a holder, or an arrow whose own body's direct eval now declares into its frame
+    // (rule (b)). Generator and async bodies have no frame-pop try.
+    private static bool HoldsFrameBindings(AstFunctionExpression function, FunctionParameterFacts facts)
+        => facts != null
+            && !function.Generator
+            && !function.Async
+            && facts.DirectEvalOrWithWithin
+            && (facts.CreatesArguments || (function.IsArrowFunction && facts.DirectEvalInBody));
+}

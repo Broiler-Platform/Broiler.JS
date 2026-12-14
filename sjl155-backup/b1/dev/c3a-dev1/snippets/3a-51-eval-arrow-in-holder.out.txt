@@ -1,0 +1,2 @@
+3a-51-eval-arrow-in-holder => object|function
+# exit=0

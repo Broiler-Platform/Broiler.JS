@@ -1,0 +1,2 @@
+3a-15-escape-closure => object
+# exit=0

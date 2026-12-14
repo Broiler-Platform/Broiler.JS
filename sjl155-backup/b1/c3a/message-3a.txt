@@ -1,0 +1,30 @@
+SJL-15: read the model's dynamic answers for eval and block-function arguments (SJL-15.5 commit 3a)
+
+The compiler walks the shared library's typed tree once per compile and keeps, by each
+identifier's offset, the semantic model's answers that are Dynamic: a sloppy direct eval's
+var, or the arguments binding a block function's evaluation creates. Two entries at one
+offset throw. The lowering reads them in place of its own tests (row RS2, answer 74a):
+
+- A function or an arrow is an eval-shadow boundary where the model says a sloppy direct
+  eval in its parameters or body may add to its variable environment, and an arrow's
+  direct eval now declares into the arrow's own frame (row FF5: probe V015 and vector
+  scopes/ff5/0004 move to the specification's answer).
+- An arrow, or a function with parameter expressions, whose block function named
+  arguments has the model's BlockFunctionAlias gets a binding of its own that the
+  declaration's evaluation sets and that until then forwards outward, through the
+  bindings the model's dynamic entries name, to the enclosing function's arguments. A
+  simple function's arguments alias is read from the model (BindingKind.Arguments, answer
+  53b), and its variable scope by a walk over the model's public scopes (answer 59b).
+- Such a holder, and an arrow whose own direct eval now declares into its frame, resolves
+  a tail call inside its frame-pop try when the model says a direct eval or a with
+  statement stands within it, so the bindings on its frame stay visible to eval code
+  nested in it (answer 77a).
+
+Known wrong answers remain for 3b or later engine work, as answer 77a directs. Their
+shapes were re-derived in the redo's design, not taken from the lost B-1 snippets: a
+closure that outlives its holder, and an indirect eval run above a holder's frame (under
+77a's residual names); and the design's own residuals: deep tail recursion in a held
+frame, and an arrow's eval var that a closure reads after the arrow returned.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

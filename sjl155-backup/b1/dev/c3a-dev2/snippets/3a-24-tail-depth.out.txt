@@ -1,0 +1,15 @@
+Stack overflow.
+Repeated 7440 times:
+--------------------------------
+   at DynamicClass.inline-/home/user/js-sjl155-build/dev-c3a-dev2/.snip-3a-24-tail-depth.js:5,26(Broiler.JavaScript.ExpressionCompiler.Closures, Broiler.JavaScript.Runtime.Arguments ByRef)
+   at Broiler.JavaScript.BuiltIns.Function.JSFunction.InvokeFunction(Broiler.JavaScript.Runtime.Arguments ByRef)
+--------------------------------
+   at DynamicClass.body-:0,0(Broiler.JavaScript.ExpressionCompiler.Closures, Broiler.JavaScript.Runtime.Arguments ByRef)
+   at Broiler.JavaScript.Engine.JSContext.Evaluate(System.String, System.String, Broiler.JavaScript.Runtime.JSValue, Boolean)
+   at Broiler.JavaScript.Engine.JSContext.Eval(System.String, System.String, Broiler.JavaScript.Runtime.JSValue)
+   at BroilerJS.Program.RunScriptHost(System.IO.FileInfo)
+   at BroilerJS.Program+<>c__DisplayClass4_0.<RunScriptHostOnOwnThread>b__0()
+   at BroilerJS.Program+<>c__DisplayClass5_0.<RunHostOnOwnThread>b__0()
+   at System.Threading.Thread.StartCallback()
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh: line 55: 26359 Aborted                 env -i ${keep[@]+"${keep[@]}"} "PATH=$p" "${DOTNET_ASSIGN[@]}" "$@"
+# exit=134

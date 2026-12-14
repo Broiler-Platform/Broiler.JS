@@ -1,0 +1,2 @@
+3a-04-y04-args => object2:object2
+# exit=0
