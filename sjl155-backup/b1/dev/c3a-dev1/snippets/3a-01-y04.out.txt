@@ -1,2 +1,0 @@
-3a-01-y04 => object:object
-# exit=0

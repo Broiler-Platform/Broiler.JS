@@ -1,0 +1,16 @@
+SJL-15: records backup after commit 3a's candidate in SJL-15.5 B-1 redo stage RB-6 (RB-6b)
+
+Commit 3a's candidate is made over R1 without an index or a worktree write and left dangling;
+the work branch stays at R1. It implements the reconciled design of commit 3a and its two dated
+amendments in the twelve declared paths of the compiler folder: the compiler's typed walk over
+the shared library's tree and the maps of the semantic model's dynamic answers, the eval-shadow
+decision from the model, an arrow's direct eval declaring into its own frame, a holder's own
+arguments binding with the program-scope rule, and the frame-held tail call. Its second compile
+check builds with no warning and no error, and its second development check is clean: every
+decisive and expected row equal, every B-1 probe matching or equal to the reference, no
+exception line. The first development check found the holder's binding overwritten through the
+caller's overlay; the fix keeps that binding out of the overlay's second list, as the design
+keeps it out of the first. No gated step was taken.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

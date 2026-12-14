@@ -120,3 +120,65 @@ compile-1-command.txt fe147520, compile-2-command.txt 5f9dd259, compile-1/ and c
 cleanup-after-*.txt, expected-snippets-3a-dev.tsv c23823b0. `b1/dev/`: c3a-dev1/ (hashes b5e26978), c3a-dev2/ (hashes
 71dca1c4), c3a-dev1-devcheck.txt 39268fce, c3a-dev1-devcmp-c2-dev2.txt 0a658d6c, c3a-dev2-devcheck.txt a53d9366,
 c3a-dev2-devcmp.txt 4337bc7e.
+
+## 9. Backup and final state (after the push; L37-L41)
+
+- Backup commit `e06bc2e1d052d53205cb945772fe5d52872901c8` (tree 89a6a0f9; parents be7965b6, the previous tip read by
+  ls-remote, and R1 c1874347), pushed by backup-v13.sh as a fast-forward be7965b6..e06bc2e1; ls-remote after equal;
+  291 files under sjl155-backup/, each blob equal to `b1/notes/RB-6b-backup/staged-sha256.txt` (8c115d93); hygiene OK
+  (`hygiene-no-push-1.txt`, `backup-push.txt`). The staged copies of this report and log are the pre-push versions.
+- Close batch: the backup records and the in-stage running-stages copy listed; cont list `0d384c7b…` (508 entries).
+  running-stages.txt `none` (e442cc3b). Not listed: this log and this report (the next stage lists them).
+- Final state: main 18345e2b porcelain 0; worktree [sjl-15-5] = R1 c1874347, 0 lines; o3a f1460ed0 and the two
+  superseded objects dangling; gated.txt none; nothing running; build tree, suite and staging absent; actions-v13.log
+  from L4502: 0 FAIL/REFUSED, 0 DEPARTURE lines.
+
+## 10. Review fixer (appended 2026-12-14; sections 0-9 above are unchanged; the log's lines 42-79 are the fixer's)
+
+Three review lenses on o3a f1460ed0 (design-fidelity: 3 should-fix, 2 nits; marked-points: 1 should-fix, 2 nits;
+checks-and-procedure: 1 should-fix, 2 nits). Each finding was checked against the files read only. No build, launch,
+mk-tree, compile, development or gated check was run, and no output, hash or object changed. **o3a stays
+`f1460ed061b3c0f95a1f056f5504eaae5f09091e`** (tree a87abfbc, o3a-r3.diff 8a9070d1). Checks left for 3a: compile 4,
+development 1 (the last).
+
+| Finding | Holds? | Record | Drafted |
+|---|---|---|---|
+| SP-B3 goes beyond design-3a 3.5 item 1: it covers M2's arrow shadows of `arguments` and the `with` overlay's content (3.7), fixes a mechanism the design did not foresee, and rests on a reading made after c3a-dev1 was seen (design-fidelity sf1 = checks sf1) | yes | CORRECTION 1. design-check-o3a-r3.md's RESULT is read as corrected there | SI-1 (recommended: rule it inside the design); Q-155-82 (conditional) |
+| The holder chain's consistency check (3.5 item 2, risk 3) is not implemented (design-fidelity sf2) | yes [code] | CORRECTION 2 | SI-2: a code fix inside the declared paths, with its predicted outcome; not made here |
+| M5's held frames turn deep recursion into a process abort, not R-3a-2's RangeError (design-fidelity sf3) | yes [run]. Cause [code + inference] | CORRECTION 3. SP-B4 superseded | SI-3; Q-155-83 (to be asked before RB-6c) |
+| `delete arguments` in a program-scope or eval-top-level holder arrow no longer folds to `false` (design-fidelity nit 1) | yes (code reading, not run) | CORRECTION 4 | SI-4 |
+| SP-B2's wider reach, and its alternative wrongly named (design-fidelity nit 2 = marked-points nit 1) | yes | CORRECTION 5 | SI-5 |
+| ArgumentsChain classes a block-level or switch-case non-lexical `arguments` at Script or global-eval top level as global-backed (marked-points sf) | yes [code]; effect inference | CORRECTION 6 | SI-6 (record as a residual; no code change) |
+| SP-32 is met through CreateHolderArguments/ArgumentsChain. CreateCreatedArguments' reuse branch is unreachable (marked-points nit 3) | yes | CORRECTION 7 | SI-7 |
+| Log lines 5-8 were written after the events. The greps fix came before its reading line (checks nit 1) | yes | CORRECTION 8 | SI-8 |
+| Section 5's "written before any change" cannot be shown: same second (checks nit 2) | yes | CORRECTION 9. Section 5 reads "written before the remake (mk-tree 16:16:34Z)" | SI-8 |
+
+Other corrections:
+
+- SP-B1 now carries its basis, the base write path's trace (CORRECTION 10).
+- V-3 has now been checked by two reviewers [code]. This closes section 6's "NOT checked by this implementer".
+- The reviewers' footprints are recorded in SI-9.
+
+**Corrections to this report's text**, read as follows (lines 1-134 are not rewritten):
+
+- Section 0: "No stop. No owner question drafted" is the implementer's close. After the review, Q-155-82 (conditional)
+  and Q-155-83 are drafted, and neither is asked.
+- Section 5: in "Diagnosis (L22, written before any change ...)", the parenthesis reads "written before the remake
+  (mk-tree 16:16:34Z), in the same second as src-r3's change".
+- Section 5: the "Fix" bullet and section 6's SP-B3 are as CORRECTION 1 states.
+- Section 6:
+  - SP-B2 as CORRECTION 5 states.
+  - SP-B4 as CORRECTION 3 states.
+  - In the review points, V-3 is checked.
+
+**Proposed sequence (the session's):**
+
+1. Rule SI-1. Ask Q-155-82 only if SI-1 is not ruled inside the design.
+2. Ask Q-155-83.
+3. If Q-155-83's answer or SI-2 calls for code, make one remake from a new src-r4 by mk-tree over R1. Then run
+   c3a-compile-3 and c3a-dev3, the last development check (DEVSTOP_Q Q-155-39 if it is not CLEAN). These run in a stage
+   of their own, before RB-6c.
+4. Add SI-4's and SI-6's shapes to RB-6c's step-e scan list.
+
+NEXT_Q: Q-155-84. Q-155-78 and Q-155-81 stay drafted and unasked. Q-155-82 is conditional and Q-155-83 is drafted; none
+is asked.

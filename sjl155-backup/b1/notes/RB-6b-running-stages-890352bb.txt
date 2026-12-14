@@ -1,0 +1,2 @@
+# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
+RB-6 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at c1874347 (R1); candidate o3a for commit 3a (design-3a as amended 2026-12-14, two amendments) made by mk-tree over R1, dangling | yes (v13 lock and gate) | yes: RB-6b, commit 3a candidate (design check, mk-tree, compile checks c3a-compile-<k>, development checks c3a-dev1..3; no gated step a-e, no commit) | /home/user/js-sjl155-build (one archive + build) | since 2026-12-14T15:27:55Z

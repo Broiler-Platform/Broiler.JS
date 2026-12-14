@@ -1,2 +1,0 @@
-3b-05-eval-arguments-under-empty-with => object
-# exit=0

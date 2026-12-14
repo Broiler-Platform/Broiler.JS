@@ -1,3 +1,0 @@
-2026-12-14T15:57:56Z lock c3a-compile-1 WAIT
-2026-12-14T15:57:56Z lock c3a-compile-1 HELD
-2026-12-14T15:57:56Z gate c3a-compile-1 PASS load1=0.13 procs=none checks=0

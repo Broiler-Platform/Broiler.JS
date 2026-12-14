@@ -565,3 +565,12 @@ e063fb66b798bf07ebc1fabeb5d499a8bd1a8955cea3f8810cdaf75c7337310f  /tmp/claude-0/
 a53d9366cf76b0fd36dcd8e559ba2be128bc715b679580c6e3e3feb0bdd82efd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev2-devcheck.txt
 4337bc7e6ffef19c57620f045d9fca7d09820b0a3643bd8a8698333174c97369  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3a-dev2-devcmp.txt
 fc5f548943ddae35f9c7a8697d38118922e61221946756253daa9601eafab0d4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/cleanup-after-dev2.txt
+# batch 2026-12-14T16:30:33Z RB-6b close: the backup e06bc2e1's records (message, file list, staged sums, hygiene and push outputs) and the in-stage running-stages state (copy, before 'none'). This stage's log and report are listed by the next stage
+8031619dbf1fb2165e5e8e916b2d6f991e6076626e4d976a0903d4b899d7f419  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-backup/backup-message.txt
+bd4797f5c923e2228e3e4652e2960afb391d531fd3ccccde0be0a444d339d512  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-backup/files.txt
+8c115d937cc0ad4d17e498d191e81c9b5044a48a673683b70cb8f519fee8f0a5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-backup/hygiene-no-push-1.txt
+fb17f77561e025c470e34a4e89a0ee36d796d632601cc4c09bcf854e41489b92  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-backup/backup-push.txt
+890352bb390fadac6fb343e2235811dcf77156645c2d62dbf6aea11b580f0bf5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-running-stages-890352bb.txt
+# batch 2026-12-14T16:48:28Z RB-6b review fixer, its first: the running-stages state as found (S-7, before the rewrite)
+e442cc3bd239f605f6e3c443eac5ae011396654f890a3c8f37e6a5393e991c32  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6b-fix-running-stages-e442cc3b.txt

@@ -1,2 +1,0 @@
-c3b3-03-alias-no-eval-control => function:2:2
-# exit=0

@@ -1,0 +1,13 @@
+b1/notes/RB-6b-actions.log	b1/notes/RB-6b-actions.log
+b1/notes/RB-6b-report.md	b1/notes/RB-6b-report.md
+b1/notes/RB-6b-running-stages-890352bb.txt	b1/notes/RB-6b-running-stages-890352bb.txt
+b1/notes/RB-6b-fix-running-stages-e442cc3b.txt	b1/notes/RB-6b-fix-running-stages-e442cc3b.txt
+b1/notes/RB-6b-fix-running-stages-a781a584.txt	b1/notes/RB-6b-fix-running-stages-a781a584.txt
+b1/notes/RB-6b-backup/backup-message.txt	b1/notes/RB-6b-backup/backup-message.txt
+b1/notes/RB-6b-backup/files.txt	b1/notes/RB-6b-backup/files.txt
+b1/notes/RB-6b-backup/staged-sha256.txt	b1/notes/RB-6b-backup/staged-sha256.txt
+b1/notes/RB-6b-backup/hygiene-no-push-1.txt	b1/notes/RB-6b-backup/hygiene-no-push-1.txt
+b1/notes/RB-6b-backup/backup-push.txt	b1/notes/RB-6b-backup/backup-push.txt
+b1/notes/RB-6b-fix-backup/backup-message.txt	b1/notes/RB-6b-fix-backup/backup-message.txt
+b1/notes/RB-6b-fix-backup/files.txt	b1/notes/RB-6b-fix-backup/files.txt
+b1/scripts/scripts-sha256-cont.txt	b1/scripts/scripts-sha256-cont.txt

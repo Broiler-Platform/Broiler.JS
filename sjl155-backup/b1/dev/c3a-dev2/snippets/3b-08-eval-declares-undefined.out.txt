@@ -1,2 +1,0 @@
-3b-08-eval-declares-undefined => undefined
-# exit=0
