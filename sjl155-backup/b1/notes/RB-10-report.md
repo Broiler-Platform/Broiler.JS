@@ -213,3 +213,130 @@ holds 222 V13CHECK, 52 HASHCHECK and 3 DEPARTURE lines, with 0 FAIL or REFUSED.
   The e steps will be 3b's first observation of them.
 - **Not listed in the cont list:** this log and this report as they finally stand. The next stage lists them, as
   precedent.
+
+## 8. The backup and final state (appended after the push at 2026-12-15T08:48:47Z; sections 0-7 unchanged, = the backed-up 09cb4b8b)
+
+**Backup** (log lines 34-35):
+- Staging (log line 34):
+  - The S-7 in-stage copy is b1/c3b-g/read/RB-10-running-stages-b1120318.txt, mode 0444.
+  - trailers.txt passed HASHCHECK (46abfaae) before the message was built (L8451-L8453).
+  - Message: backup-message.txt 2afda572.
+  - File list: files.txt 9e1e6f54, 176 files.
+  - The step-file comparison with 3a's backup list ((liv) SI-3) is stepfile-compare.txt 8e8812cc. It is missing only
+    c/STEPC.txt, which c3b-c never wrote, and has 0 extra.
+  - staged-sha256.txt 27acfb62: 176 entries, 0 bad.
+- `backup-v13.sh --no-push` gave hygiene OK (hygiene-no-push-1.txt afdf42a9).
+- ls-remote before the push read 205c4b3a, as expected.
+- The push (backup-push.txt e44c5d77) made backup commit **6bab3700e71cd52e4a5ef994ce571600c872c05e**:
+  - tree d9ee7e50;
+  - parents 205c4b3a and R2 52425115;
+  - pushed 205c4b3a..6bab3700 as a fast-forward.
+- Checks after the push:
+  - ls-remote after reads 6bab3700;
+  - 176 files, all under sjl155-backup/, every blob equal to the staged sums;
+  - 0 wf-output paths;
+  - the message is cmp-equal;
+  - the staging folder has been removed.
+- The backed-up log is log lines 1-34. The backed-up report is sections 0-7.
+
+**Close records:**
+- The cont batch at 2026-12-15T08:47:49Z listed 8 files: the six RB-10-backup records, the Q-155-86 correction
+  20891d0a and the S-7 copy b1120318. Cont list afterwards: **95769760…a246**, 1033 entries, 1154 lines. HASHCHECK OK
+  8 of 8 (L8460-L8490).
+- running-stages.txt was set to 'none 2026-12-15T08:47:57Z' (d6989050).
+
+**Final state** (log line 38, with the CORRECTION in log line 39):
+- **Repository:**
+  - main 18345e2b, porcelain 0.
+  - sjl-15-5 = R2 52425115, clean and never pushed.
+  - o3b-r2 541ebb42 is dangling and not committed.
+- **Machine:**
+  - gated.txt reads 'none 2026-12-15T08:41:58Z', and live is empty (L8491-L8493).
+  - No process remains. The build tree, suite and staging folder are absent.
+- **Remote:** backup branch 6bab3700; no sjl-15-5 on the remote.
+- **actions-v13.log for the whole stage** (L8174-L8496): 258 V13CHECK, 61 HASHCHECK, 4 DEPARTURE, 0 FAIL or REFUSED.
+
+**Departure 6** (added to section 6): log line 38 wrote the ls-remote time in an approximate form. Log line 39 corrects
+it: the read was bracketed by its call's date -u stamps, 08:48:06Z and 08:48:10Z. It was recorded by lib dep at
+2026-12-15T08:48:33Z (L8494-L8496).
+
+**Not in the cont list:** this report and the stage log as they finally stand. The next stage lists them and carries
+them in its backup.
+
+## 9. Review fixer (appended 2026-12-15T08:57:41Z; sections 0-8 stand as written, corrected by the log's CORRECTION lines)
+
+No gated run, build, launch or check run was made. No gated output, hash, commit or branch changed. The stage's result
+stands: steps a-c clean with rows equal to 3a's, and the expected step-d stop (stop=8) on 3b-02, 3b-08, 3b-14 and 3b-17
+against ref and prev, at c3b-dev2's answers.
+
+### 9.1 Findings
+
+| Lens | Finding | Checked | Record |
+|---|---|---|---|
+| moves-and-allow | none | the lens's notes agree with the files | none needed |
+| gate-procedure should-fix 1 = records-and-hygiene should-fix 1 | DEPARTURE L8280 cites log line 12 as stamped 07:45:36Z; it is stamped 07:45:37Z | holds | CORRECTION 1 (log line 48); DEPARTURE recorded late at L8518-L8520 |
+| gate-procedure nit 1 | the exact-stamp rule was broken again after log line 14 (line 38) | holds | CORRECTION 2 (log line 49): the implementer's stamp slips are five; SI-2 |
+| gate-procedure nit 2 | check-step-v13.py's allow-check was run by hand with `python3 -I`, no -B, no DEPARTURE | holds | CORRECTION 3 (log line 50); DEPARTURE recorded late at L8521-L8523; SI-3 |
+| gate-procedure nit 3 = records-and-hygiene nit 1 | the records sum differs from the brief's (6fa6cb1a vs a1562367), unstated | holds | CORRECTION 5 (log line 52): 6fa6cb1a is a1562367's first 1101 lines |
+| records-and-hygiene should-fix 2 | s155/rb10-wf-output.md aeace04b is not in the cont list | holds | CORRECTION 4 (log line 51); SI-1 |
+| records-and-hygiene nit 2 | the close records are neither backed up nor listed | holds (precedent) | CORRECTION 6 (log line 53); carried by this fixer's backup; SI-4 |
+
+The corrected tally for section 6 item 3 and section 8's departure 6 is five stamp slips of the implementer:
+- log line 10 ('07:40:00Z', exact 07:40:03Z);
+- log line 12 ('07:45:2xZ', exact 07:45:19Z);
+- L8280's garbled '07:40:2xZ-free' phrase;
+- L8280's '07:45:36Z' citation (exact 07:45:37Z), the one the stage left uncorrected;
+- log line 38 ('08:48:1xZ-free'), written after log line 14's commitment.
+
+Section 6 also gains item 7, the by-hand allow-check (CORRECTION 3).
+
+The records-and-hygiene lens also noted that c3b-d's gate first read WAIT at load1=2.65 (07:56:25Z) and passed at
+07:57:26Z, and that the records do not name the load's cause. This is not a finding. The gate handled it, and nothing
+was changed.
+
+### 9.2 The fixer's own slips
+
+1. The start line (log line 41) gave rb10-wf-output.md's mtime as '07:35Z'. That is an approximate form; stat reads
+   2026-12-15T07:35:09Z. It was corrected by log line 42 and recorded by lib dep at the time (L8497-L8499).
+2. A read-only call ran a stray `grep -c … <(:) 2>&1 | head -0`, which is a process substitution. It read an empty
+   stream, wrote nothing, and its output was discarded. The count was taken by a pipe in the same call. It was recorded
+   by lib dep at the time (L8505-L8507; log line 44).
+
+No result depends on either.
+
+### 9.3 Session items (drafted, not decided)
+
+- **RB-10 fix SI-1 (the stopped run's output).**
+  - Diagnosis: s155/rb10-wf-output.md aeace04b was never cont-listed. This fixer does not list it, because this
+    workflow run's output is written after the fixer returns:
+    - a write to the same path after a listing would fail every later cont-check;
+    - a write there before the listing would lose aeace04b.
+  - Item: the session writes this run's output at a new path (not s155/rb10-wf-output.md). The next stage's first
+    batch reads s155/rb10-wf-output.md unchanged at aeace04bc8722de4d8c4f1545333c33b0d9bb26c2dc8f55c4ac21653c0498e3e
+    and lists it. It stays out of backups, under (liii) SI-4.
+  - Predicted outcome: the cont list covers every RB-10 workflow output, and cont-check stays OK.
+- **RB-10 fix SI-2 (stamps).**
+  - Diagnosis: five implementer stamp slips and one fixer slip were typed rather than read.
+  - Item: the next brief says that every stamp inside a log or DEPARTURE line comes from a shell variable set by
+    `date -u` (or `stat`) in the same call, never typed, and that no '…x', '-free' or minute-only time form is written.
+  - Predicted outcome: no stamp CORRECTION lines.
+- **RB-10 fix SI-3 (allow-check).**
+  - Diagnosis: check-step-v13.py's allow-check subcommand has been run by hand at RB-6c, RB-6e and RB-10 with
+    `python3 -I`, against 'check-step never by hand' and 'python3 -I -B only'. It judges no step.
+  - Item: a session ruling. Either the allow-check subcommand (run through `lib-v13.sh clean-env -`, after its V13CHECK
+    pair) is the admitted by-hand form and is exempt from -B, or the next filing uses the shell row check alone, or runs
+    allow-check with `python3 -I -B`.
+  - Predicted outcome: no further DEPARTURE for it.
+- **RB-10 fix SI-4 (lists).**
+  - The next stage's first batch lists RB-10-actions.log and RB-10-report.md as they finally stand (sums in the
+    fixer's last log line), with this fixer's close records.
+
+### 9.4 Owner questions
+
+No new owner question is drafted. No finding concerns Q-155-86. It stands as redrafted
+(b1/c3b-g/q-155-86-correction-2026-12-15.md 20891d0a): not asked and not decided. NEXT_Q stays Q-155-86, and the next
+new number stays Q-155-94. Q-155-89 is not drafted, because there was no drift.
+
+### 9.5 Next step
+
+The session asks Q-155-86. On the owner's answer, the steps follow in the order given in section 7.

@@ -1,7 +1,0 @@
-# RB-10: step-file names of this backup's list (b1/c3b-g/<step>/... for a, b, c, d) compared with commit 3a's backup list (b1/notes/RB-6e-backup/files.txt b477b475, b1/c3a-r/<step>/... for the same steps), before staging ((liv) SI-3); 2026-12-15T08:46:48Z
-commit 3a's step files (a-d, b1/c3a-r/ read as b1/c3b-g/): 148; this list's step files (a-d): 147
-names in 3a's (mapped) absent from this list: b1/c3b-g/c/STEPC.txt  (c/STEPC.txt: no fail-then-pass at c3b-c, the file was not written)
-names in this list's step files absent from 3a's (mapped): 0
-step files of b1/c3b-g on disk (a-d) not in this list: 93 (build logs, trx, rows.tsv and other run outputs, recorded by sum in each step's hashes.txt, as at 3a)
-c-35c and e steps: not taken at RB-10 (no folder)
-readings: 4 (a-d)

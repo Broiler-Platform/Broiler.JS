@@ -1143,3 +1143,14 @@ a52179c50504b1c06c5b2d3966b420f24cda23278830b7acaca9674ea73cc630  /tmp/claude-0/
 42cb31f257b3faef1442fdfdd9ab173e39aadeefabb9ed2cc6bf292ab5edc368  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/d/hashes.txt
 46e49a177b1b4946452fc7055e6c5ffb4d6f961641723622fa9c4a83461f78b2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/readings/d-reading.txt
 116d1b41d61aedddd247fff9b3fc16194e4690c7952f0a85db9aca894bd178d7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-after-d.txt
+# batch 2026-12-15T08:47:49Z RB-10 close: the backup 6bab3700 records (message, file list, step-file comparison, staged sums, hygiene output, push output), the Q-155-86 dated correction (not asked) and the in-stage running-stages state (copy b1120318, 0444, before none); o3b-r2 541ebb42 dangling; sjl-15-5 = R2 52425115, not pushed; no gated run running
+2afda5720a86bb9e0e4d29e45237c72f2458725b63d8b20f8ba21e6b6efc8d9d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/backup-message.txt
+9e1e6f549b0220336a8f75dc3e4c4d327fb0054d8f3e1328a56722babc261bb6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/files.txt
+8e8812cc0b6a8630a557c8bb58831bd1452c37a42fed88644cf1e171f27637f0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/stepfile-compare.txt
+27acfb621c649e0a12dfae4b6dc48d076377dce1de5db3b22e274b54961866e8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/hygiene-no-push-1.txt
+e44c5d77f961ef603aecdf8100b6dddd1cacb8a965399b3e2e08d274e34d882c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-backup/backup-push.txt
+20891d0a34eb8050496c111deee52110f72e58aaa96c1baf9dfaed2f48c62550  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/q-155-86-correction-2026-12-15.md
+b1120318565b087706a88b8fff189bccb240002525f3e318034846beb0ecd6dd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-running-stages-b1120318.txt
+# batch 2026-12-15T08:55:57Z RB-10 review fixer, first (S-7): the running-stages state as found (none 2026-12-15T08:47:57Z), copied 0444 before the rewrite
+d6989050b0d5fb2f57b7715bdaa2b2823d808394dae8d05727964ad5f242044f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-fix-running-stages-d6989050.txt

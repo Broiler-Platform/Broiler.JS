@@ -1,2 +1,0 @@
-3a-11-arrow-write-before => function|number
-# exit=0

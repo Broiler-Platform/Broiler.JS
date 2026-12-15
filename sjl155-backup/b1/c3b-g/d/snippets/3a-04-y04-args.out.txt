@@ -1,2 +1,0 @@
-3a-04-y04-args => function:function
-# exit=0
