@@ -1,0 +1,86 @@
+--- /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/pre-fix-9/scripts/mk-admit-v13.py	2026-12-14 20:56:21.416819648 +0000
++++ /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/mk-admit-v13.py	2026-12-15 09:26:35.873958426 +0000
+@@ -36,8 +36,11 @@
+   125a's dated text      d snippet|<name> exact:<reference answer> -> exact:<answer at commit 3a>: the 29 rows of the
+                          block "admit-125a" of $S/rb6a/design-3a-amendment-2026-12-14-125a.md, read from the session's
+                          records (not git) at the SHA-256 DATED_125A pins, appended after every other line (v13 fix 8)
++  129a's dated text      d snippet|<name> exact:<reference answer> -> exact:<answer at commit 3b>: the 4 rows of the
++                         block "admit-129a" of $S/rb9c/design-3b-amendment-2026-12-15-129a.md, read as 125a's are, at
++                         the SHA-256 DATED_129A pins, appended after 125a's rows (v13 fix 9)
+ Nothing else is admitted: no test262 path (2: "none can be named now"), no step c or closure-suite test (4: every test
+-passes at both commits), no window-1 key (89a), no K row marked "no row" (7), no snippet but 125a's 29 (94a). Answer
++passes at both commits), no window-1 key (89a), no K row marked "no row" (7), no snippet but 125a's 29 and 129a's 4 (94a). Answer
+ 93a's one step-c admission (commit 1 only, a SyntaxError) is a dated list of the redo, not a merged file:
+ check-step-v13.py reads it (--stepc-admit; spec 2.5 item 6), and it is not translated here.
+ 
+@@ -80,6 +83,12 @@
+ DATED_125A_ROWS = 29
+ SNIPPET_KEY = re.compile(r"d\|snippet\|[A-Za-z0-9][A-Za-z0-9._-]*")
+ SHA_ANSWER = re.compile(r"sha256:[0-9a-f]{64}")
++# v13 fix 9 (answer 129a): commit 3b's 4 step-d snippet moves, each at its observed output, read from a second dated text
++# in the session's records exactly as 125a's are (block "admit-129a", exact on both sides), held to the SHA-256 pinned
++# here; any other sum, a malformed row, a count other than 4 or a key also in 125a's text stops the script (rc 1, with
++# the reason) before anything is written.
++DATED_129A = ("rb9c/design-3b-amendment-2026-12-15-129a.md", "bae9fbbd0b889c9a4f82e96a671f511b14cde4dc200293769d56459cd723ca18")
++DATED_129A_ROWS = 4
+ 
+ 
+ def show(repo, commit, path, want):
+@@ -167,6 +176,38 @@
+     return rows
+ 
+ 
++def dated_129a():
++    """The rows of answer 129a's dated text (v13 fix 9): [(line, key, reference answer, answer at 3b, direction)]."""
++    s = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
++    path = os.path.join(s, DATED_129A[0])
++    try:
++        data = open(path, "rb").read()
++    except OSError as e:
++        sys.exit("mk-admit-v13.py: %s cannot be read: %s; nothing written" % (path, e))
++    got = hashlib.sha256(data).hexdigest()
++    if got != DATED_129A[1]:
++        sys.exit("mk-admit-v13.py: %s has sha256 %s, not %s; nothing written" % (path, got, DATED_129A[1]))
++    rows, opened, seen = [], False, set()
++    for n, line in enumerate(data.decode("utf-8").split("\n"), start=1):
++        if not opened:
++            opened = line == "```admit-129a"
++            continue
++        if line == "```":
++            break
++        f = line.split("\t")
++        if (len(f) != 4 or not SNIPPET_KEY.fullmatch(f[0]) or not SHA_ANSWER.fullmatch(f[1]) or not SHA_ANSWER.fullmatch(f[2])
++                or f[1] == f[2] or f[3] not in ("toward", "away") or f[0] in seen):
++            sys.exit("mk-admit-v13.py: %s line %d: not a 129a row (key, sha256 reference answer, another sha256 answer, "
++                     "toward|away; each key once); nothing written" % (DATED_129A[0], n))
++        seen.add(f[0])
++        rows.append((n, f[0], f[1], f[2], f[3]))
++    else:
++        sys.exit("mk-admit-v13.py: %s: no closed admit-129a block; nothing written" % DATED_129A[0])
++    if len(rows) != DATED_129A_ROWS:
++        sys.exit("mk-admit-v13.py: %s: %d rows, %d expected; nothing written" % (DATED_129A[0], len(rows), DATED_129A_ROWS))
++    return rows
++
++
+ def refusal(text):
+     """'refused: <type>: <message>[ (note)]' -> (type, message)."""
+     t = text[len("refused: "):] if text.startswith("refused: ") else text
+@@ -185,6 +226,9 @@
+     t = {k: show(repo, commit, BASE + k, v) for k, v in FILES.items()}
+     show(repo, commit, RULE_1208[0], RULE_1208[1])
+     d125a = dated_125a()
++    d129a = dated_129a()  # v13 fix 9
++    if {r[1] for r in d125a} & {r[1] for r in d129a}:
++        sys.exit("mk-admit-v13.py: a key is in both 125a's and 129a's dated texts; nothing written")
+     out = ["# admit-v13.tsv: written by mk-admit-v13.py from Broiler.JS %s (%s); each source at its logged SHA-256" % (commit, BASE),
+            "# step\tkey glob\treference answer\tanswer\tsource"]
+ 
+@@ -261,6 +305,8 @@
+     out.append("# probe-msgs rows: %d (predeclared.md 6 names 39)" % n_msgs)
+     for n, key, rp, np, direction in d125a:  # v13 fix 8: after every other line, so no earlier line moves
+         add("d", key, "exact:" + rp, "exact:" + np, "%s:%d (125a; %s)" % (os.path.basename(DATED_125A[0]), n, direction))
++    for n, key, rp, np, direction in d129a:  # v13 fix 9: after 125a's rows, so no earlier line moves
++        add("d", key, "exact:" + rp, "exact:" + np, "%s:%d (129a; %s)" % (os.path.basename(DATED_129A[0]), n, direction))
+     with open(a["--out"], "w", encoding="utf-8", newline="\n") as w:
+         w.write("\n".join(out) + "\n")
+     print("mk-admit-v13.py: %d admissions written to %s" % (sum(1 for l in out if not l.startswith("#")), a["--out"]))

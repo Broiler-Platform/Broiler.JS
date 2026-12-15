@@ -1,0 +1,1 @@
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-prev-3b-retake-draft.txt rows=4 sha256=d9f102e5a981f23a76f82438f037891a940f351c353e9d5eb1ff93298edbfa5f

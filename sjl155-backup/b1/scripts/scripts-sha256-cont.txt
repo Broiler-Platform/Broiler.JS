@@ -1154,3 +1154,68 @@ e44c5d77f961ef603aecdf8100b6dddd1cacb8a965399b3e2e08d274e34d882c  /tmp/claude-0/
 b1120318565b087706a88b8fff189bccb240002525f3e318034846beb0ecd6dd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-running-stages-b1120318.txt
 # batch 2026-12-15T08:55:57Z RB-10 review fixer, first (S-7): the running-stages state as found (none 2026-12-15T08:47:57Z), copied 0444 before the rewrite
 d6989050b0d5fb2f57b7715bdaa2b2823d808394dae8d05727964ad5f242044f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-fix-running-stages-d6989050.txt
+# batch 2026-12-15T08:59:25Z RB-10 review fixer close: the backup 8662eaab records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (S-7, before none)
+73f538f47c5a009b62bce3e83a44a2dd19c934862e7addc2b9b7948c65fc7c89  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-fix-backup/backup-message.txt
+8e5f07ed4ffe3f90a25f5831099ca17403ff85e752d54553b38aa2d4170197a6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-fix-backup/files.txt
+7d17042ccf846995c6499d23907826a797e4d71b9991d75f730758fd202ec1d8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-fix-backup/hygiene-no-push-1.txt
+d463d6e7ad1aaa32e2292bf2134b45c3fa5d8404a5c4bb6fcc837b015ae7e00a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-fix-backup/backup-push.txt
+c729129d9ac588ff66555ed1b5c2a526e6aaa3758d06db29dcb9eed906672551  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-fix-running-stages-c729129d.txt
+# batch 2026-12-15T09:23:45Z v13 fix 9 first batch ((lxvii) SI-4; S-7): RB-10-actions.log and RB-10-report.md as they stand, rb10-wf-output.md and rb10-wf-output-2.md (cont-listed, out of backups), the dated copies of sjl-rest2/plan.md, the records file and b1/notes/plan.md, the S-7 copy of running-stages.txt before its rewrite; no gated run running
+fe129649fe7800f4a74a4954f58aeb5993d7f5204e78eb6bc607308da30e3ec8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-actions.log
+6e29ac21fade4e2974dae88ee193a79cdec1b65bc6a2eb2eccb2c30e36fbc5aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-report.md
+aeace04bc8722de4d8c4f1545333c33b0d9bb26c2dc8f55c4ac21653c0498e3e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb10-wf-output.md
+12c72981414a48f154350395d988bf328cfa657f1276a222cd871e84018b7869  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb10-wf-output-2.md
+1bce70b84b5c50795e39a986bbda6d38e819ab70fe42c9c369815d34b3a1133e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-plan-1bce70b8.md
+dff0badb591397a7d1f780e0860a4d65b764ddf3ddf7596a343bb032f39b9707  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-records-dff0badb.md
+429d8a418cd716555995084ea50d45692c12beade332f2ad8606980914a7b55a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-notes-plan-429d8a41.md
+718d80e5209357fd03c3f96c7c6c154f1fc54c89766531686aab44d865ce2d15  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-running-stages-718d80e5.txt
+# batch 2026-12-15T09:25:25Z v13 fix 9 second batch: the 129a dated text, listed before any v13 change (mk-admit pins it); no gated run running
+bae9fbbd0b889c9a4f82e96a671f511b14cde4dc200293769d56459cd723ca18  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb9c/design-3b-amendment-2026-12-15-129a.md
+# batch 2026-12-15T09:36:03Z v13 fix 9 third batch: the old list 4fc1838b and the intermediate list c050c1e9, the file lists of pre-fix-9, fix9-edit, fix9-dry and fix9-harness, the draft 4-row allow file, the final list and MANIFEST as built (91cb181a, e014fa8d) and the regenerated admit list's twin (50e926de; admit-v13.tsv is a v13-list path); no gated run running
+4fc1838b256d2c67c566cea2b7c6711aa89cd17ed12898cef8346ddb102c79a8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/list-4fc1838b.txt
+c050c1e936ccb6487744cbbb3f51cb758a42a0e5448cb57a0dad13147e3adaf9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/list-c050c1e9.txt
+7c69f67e35980d39dfe596a1850d1a9f28146f191b6723a7338d3579e9947082  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/pre-fix-9-files.sha256
+1b5e6aa2c25db4038a53a03c18df32094a3d91b83fba3dd42a0b9b90ee9eef24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-edit-files.sha256
+4f4fbe5a59c16414a89218ad85eee91dd16f9497ce899ad5650a8d79a61cc796  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry-files.sha256
+149627856f02dcab1b8f73f3a62d2556a080aed27db1059535dfcb0182149e8f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-harness-files.sha256
+d9f102e5a981f23a76f82438f037891a940f351c353e9d5eb1ff93298edbfa5f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-prev-3b-retake-draft.txt
+91cb181a160a7879926caf4643602680221507c2c7d00db8de0df46329f1f672  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-edit/list-final-build.txt
+e014fa8d74f3172188b01fb6ecf58da32006635f0513392d0fa1a6ca62c7e993  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-edit/MANIFEST-final-build.sha256
+50e926de4e6d793c06313407bb75739cf912f0bb87fede4a2d9a8c4eec6ebb1c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-edit/admit-regen.tsv
+# batch 2026-12-15T09:54:27Z v13 fix 9 close batch: the self-test transcript under 91cb181a (777/0), the fix-9 report with section 12, the reviews kept as data, the S-7 copy of running-stages.txt before its rewrite to none, the close's fix9-close files (the second draft allow file and its allow-check, the final list, MANIFEST, admit list and generator by copy, the fixer's report text, section 12's source, the self-test console, rc and the side copy of selftest-v13.out) and the dry readings' 20 outputs; no gated run running
+b67050788d69d7afdcd83a4f85b85bd9deb5cbe994eef4cfe7be316910d204c1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/selftest-v13-91cb181a-close.out
+05beff9c6774d9d559b2f5d72e822baa224551cd5dacae0f97d8566455bc9ee8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13-fix9-report.md
+09a480819e439e7cd62939c8472e39f98c759a7f68c1ffe276d2cfcf093858a6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-reviews.md
+3584df31b5eaf94f0fb971e612d928ba17a607d922559a4c226ae67df9ad8edd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix9-close-running-stages-3584df31.txt
+85aa484b2b1e67f0ebba3fdb5cb4932359d83b21f53eabe2ee151fb209137584  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/allow-prev-3b-retake-draft-2.txt
+cb6786f9083ae759e8e363fe4b6d795bf87a39f19be0c666970731913277e87b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/allow-check-draft-2.txt
+91cb181a160a7879926caf4643602680221507c2c7d00db8de0df46329f1f672  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/list-91cb181a.txt
+e014fa8d74f3172188b01fb6ecf58da32006635f0513392d0fa1a6ca62c7e993  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/MANIFEST-e014fa8d.sha256
+50e926de4e6d793c06313407bb75739cf912f0bb87fede4a2d9a8c4eec6ebb1c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/admit-v13.tsv.50e926de
+e73f74477ef17119ab28a1cc982a8132613ac8f7993afdf320f1a14dd800392c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/mk-admit-v13.py.e73f7447
+bf29297ca067c1937e276e561fa263bf2b306545410d757ef75c9c38d5e5aded  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/v13-fix9-report.fixer.md
+e4a7c0dc3443a1066e69b603d20c569cbed3246a6edd381abfbe98e975818d29  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/report-section-12.md
+b67050788d69d7afdcd83a4f85b85bd9deb5cbe994eef4cfe7be316910d204c1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/st-run/console.out
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/st-run/rc.txt
+8e162b4943f758a1fc9d09bae25e647d623a776d2837224649856221d16c016b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/st-run/selftest-v13.out.8e162b49
+7b593d628988c2592307a230aa9471f9ae1d6a7c1bfdc5a83d82ce2a8ed49c71  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/a/check-step.txt
+39c8ef40952afc61ebecafb9091d85eacf23c95c1980caf581f05a75658c8b74  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/a/check-step.diff
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/a/check-step.rc
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/a/check-stops.tsv
+390b06402b010135b9873dbba445a536f9188096f244912f81fe350633d2efe1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/b/check-step.txt
+6ca23d81e5d293f930224fe32e200aca9a8bf87c616c49f03207deec6ae9de0c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/b/check-step.diff
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/b/check-step.rc
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/b/check-stops.tsv
+edcb10ceb4c83a338cfa6f778356f5c5ec366e808d3b630e4a6d4c85fcd27fa2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/c/check-step.txt
+065d32b0a5077d4ebef7036020768b7308bf9d732f358c0d1d52dd6855de0c48  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/c/check-step.diff
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/c/check-step.rc
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/c/check-stops.tsv
+f733e894d71baa9f9074512d49e29d3457cb78333c84e655b015ae331ccbff3e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/d/check-step.txt
+5f8b218fb64c12b3362a7c9b9bec74e5106f3fd965f8c2a22432f495101d9f18  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/d/check-step.diff
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/d/check-step.rc
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/d/check-stops.tsv
+da0315635b4ceca7d4b01cdd83b72b26f1618a01974ccb8012c70bd200fec884  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/dry-summary.txt
+da0315635b4ceca7d4b01cdd83b72b26f1618a01974ccb8012c70bd200fec884  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/dry-run.out
+5168c0c7e1f7e97cf3eaefc982cc3f0ca96a1e91574a0eb3b07f3192085453be  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-check-draft.txt
+481fa18326df65ab1c0c92d880fe17e6808e7666a5140288ec78e0e313c7d639  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-rows-check-draft.txt

@@ -1,0 +1,123 @@
+echo "== 27. v13 fix 9 (answer 129a): commit 3b's 4 step-d snippet rows admitted against the reference; RB-10's 8 real STOP lines"
+# The real rows, copied as fixtures on 2026-12-15 (v13 fix 9), each held to its recorded sum below:
+# - SNIP27: 5 snippet outputs of b1/c3b-g/d/snippets (c3b-d, o3b-r2 541ebb42): 129a's 4 and the unmoved control
+#   3b-10-alias-update-delete-under-function-eval (outside the 4 and outside 125a's 29); one line each, the name, a TAB,
+#   the output with each line end written as the two characters \n; 3b-17's output keeps its build path, which each check
+#   below normalises with run-step's --norm "<TREE>=<that path>" (so its row is the real normalised sum a7787e43);
+# - ROWS27: their 15 rows.tsv lines, verbatim: 5 of $REF/d/rows.tsv, 5 of b1/c3a-r/d/rows.tsv (commit 3a; equal to the
+#   reference's for these 5), then 5 of b1/c3b-g/d/rows.tsv;
+# - STOP27: the 8 STOP lines of b1/c3b-g/d/check-step.txt (4 against the reference, 4 against commit 3a), verbatim.
+# 27a-27b: the fixtures are the real rows; 27b: the list without 129a's rows with an allow file naming the 4 gives exactly
+# the 8 real STOP lines (98a); 27c: the real list holds exactly 129a's 4 d|snippet rows, exact on both sides, its last 4
+# lines, at the real answers, 3 toward and 3b-17 away; 27d: under the real list and that allow file, rc 0 and 8 NOTEs, the
+# control no line; 27e: 3b-17 at another output (its stack's line number moved, the drift a later commit would show) still
+# stops on both sides; 27f: a snippet outside the 4 and 125a's 29 that moves (the control) still stops on both sides; 27g:
+# mk-admit's dated_129a() on a copy of the real dated text gives the real list's last 4 lines, and a text one byte off is
+# refused by its sum. Section 27 compares through files and pipes only (no process substitution, no null-device redirect).
+F27=$ROOT/f27; mkdir -p "$F27"
+N27="<TREE>=/home/user/js-sjl155-build/c3b-d"
+cat > "$F27/snip27.tsv" <<'SNIP27'
+3b-02-eval-call-under-with-this	3b-02-eval-call-under-with-this => true:fn\n# exit=0\n
+3b-08-eval-declares-undefined	3b-08-eval-declares-undefined => number\n# exit=0\n
+3b-10-alias-update-delete-under-function-eval	3b-10-alias-update-delete-under-function-eval => 6:function:true:function:function\n# exit=0\n
+3b-14-arrow-eval-arguments-captured-with	3b-14-arrow-eval-arguments-captured-with => number\n# exit=0\n
+3b-17-bridge-only-alias-global-eval	Uncaught TypeError: undefined is not a function\nat InvokeFunction in /home/user/js-sjl155-build/c3b-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:line 74\nat native in /home/user/js-sjl155-build/c3b-d/.snip-3b-17-bridge-only-alias-global-eval.js:line 7\n\n    at InvokeFunction:/home/user/js-sjl155-build/c3b-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:74,1\n    at native:/home/user/js-sjl155-build/c3b-d/.snip-3b-17-bridge-only-alias-global-eval.js:7,1\n\n\n# exit=1\n
+SNIP27
+cat > "$F27/rows27.tsv" <<'ROWS27'
+d|snippet|3b-02-eval-call-under-with-this	sha256:10d7ff0d2055949fe7a5aefded46b616eb60b649ca019af9053a2a144bce9986	
+d|snippet|3b-08-eval-declares-undefined	sha256:26bc4aa6ddcb0afd86662d767c5b8d6de00ba2fd29dee7e69dfb65fca6caf100	
+d|snippet|3b-10-alias-update-delete-under-function-eval	sha256:0503eee84cb3f61c9ad2b89b82e89b07d8cb296104a936f4ff8c0c3389149f61	
+d|snippet|3b-14-arrow-eval-arguments-captured-with	sha256:80ab619050d49be19ccfdd1ecc3b40552d418e89f926674eb57b94537ce5d976	
+d|snippet|3b-17-bridge-only-alias-global-eval	sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f	
+d|snippet|3b-02-eval-call-under-with-this	sha256:10d7ff0d2055949fe7a5aefded46b616eb60b649ca019af9053a2a144bce9986	
+d|snippet|3b-08-eval-declares-undefined	sha256:26bc4aa6ddcb0afd86662d767c5b8d6de00ba2fd29dee7e69dfb65fca6caf100	
+d|snippet|3b-10-alias-update-delete-under-function-eval	sha256:0503eee84cb3f61c9ad2b89b82e89b07d8cb296104a936f4ff8c0c3389149f61	
+d|snippet|3b-14-arrow-eval-arguments-captured-with	sha256:80ab619050d49be19ccfdd1ecc3b40552d418e89f926674eb57b94537ce5d976	
+d|snippet|3b-17-bridge-only-alias-global-eval	sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f	
+d|snippet|3b-02-eval-call-under-with-this	sha256:afa2b6db1f4f7eb817e0321b1d241898f8e33c35c3a2b9dad86612b605da27d7	
+d|snippet|3b-08-eval-declares-undefined	sha256:01e90b26992ad93b07f1d5233f1c13eab438f0f5ffcf747eff423731bf1271da	
+d|snippet|3b-10-alias-update-delete-under-function-eval	sha256:0503eee84cb3f61c9ad2b89b82e89b07d8cb296104a936f4ff8c0c3389149f61	
+d|snippet|3b-14-arrow-eval-arguments-captured-with	sha256:0d996fd7bd37861dc65c1209e26363f9a053cecf771f383c435a629b5a26afc0	
+d|snippet|3b-17-bridge-only-alias-global-eval	sha256:a7787e43c40ca9fdd45c644aff71e1c11982bcdea9b99d662153cc494fc0aa0b	
+ROWS27
+cat > "$F27/stop27.txt" <<'STOP27'
+STOP d d|snippet|3b-02-eval-call-under-with-this ref=sha256:10d7ff0d2055949fe7a5aefded46b616eb60b649ca019af9053a2a144bce9986 now=sha256:afa2b6db1f4f7eb817e0321b1d241898f8e33c35c3a2b9dad86612b605da27d7 (not in the list)
+STOP d d|snippet|3b-08-eval-declares-undefined ref=sha256:26bc4aa6ddcb0afd86662d767c5b8d6de00ba2fd29dee7e69dfb65fca6caf100 now=sha256:01e90b26992ad93b07f1d5233f1c13eab438f0f5ffcf747eff423731bf1271da (not in the list)
+STOP d d|snippet|3b-14-arrow-eval-arguments-captured-with ref=sha256:80ab619050d49be19ccfdd1ecc3b40552d418e89f926674eb57b94537ce5d976 now=sha256:0d996fd7bd37861dc65c1209e26363f9a053cecf771f383c435a629b5a26afc0 (not in the list)
+STOP d d|snippet|3b-17-bridge-only-alias-global-eval ref=sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f now=sha256:a7787e43c40ca9fdd45c644aff71e1c11982bcdea9b99d662153cc494fc0aa0b (not in the list)
+STOP d d|snippet|3b-02-eval-call-under-with-this prev=sha256:10d7ff0d2055949fe7a5aefded46b616eb60b649ca019af9053a2a144bce9986 now=sha256:afa2b6db1f4f7eb817e0321b1d241898f8e33c35c3a2b9dad86612b605da27d7 (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+STOP d d|snippet|3b-08-eval-declares-undefined prev=sha256:26bc4aa6ddcb0afd86662d767c5b8d6de00ba2fd29dee7e69dfb65fca6caf100 now=sha256:01e90b26992ad93b07f1d5233f1c13eab438f0f5ffcf747eff423731bf1271da (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+STOP d d|snippet|3b-14-arrow-eval-arguments-captured-with prev=sha256:80ab619050d49be19ccfdd1ecc3b40552d418e89f926674eb57b94537ce5d976 now=sha256:0d996fd7bd37861dc65c1209e26363f9a053cecf771f383c435a629b5a26afc0 (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+STOP d d|snippet|3b-17-bridge-only-alias-global-eval prev=sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f now=sha256:a7787e43c40ca9fdd45c644aff71e1c11982bcdea9b99d662153cc494fc0aa0b (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+STOP27
+t "27a SNIP27 is 5 of b1/c3b-g/d/snippets' outputs (sum)" b529eab6ba0fefc7565c0c4c66642a74f9cf4cc03325b7420b4e7d2754cb2af7 "$(sha256sum "$F27/snip27.tsv" | cut -d' ' -f1)"
+t "27a ROWS27 is the 15 real rows.tsv lines, verbatim (sum)" c84d33ca548390ba222a1f1a561f54bbfb8a53790cc823cdcce47b133557f32a "$(sha256sum "$F27/rows27.tsv" | cut -d' ' -f1)"
+t "27a STOP27 is b1/c3b-g/d/check-step.txt's 8 STOP lines, verbatim (sum)" f0b67ab8e14c81a36049e856e1ce2a5c5fe03f17391b3545a3a6e1be0e10bf43 "$(sha256sum "$F27/stop27.txt" | cut -d' ' -f1)"
+head -5 "$F27/rows27.tsv" > "$F27/rows27-ref.tsv"; sed -n '6,10p' "$F27/rows27.tsv" > "$F27/rows27-3a.tsv"; tail -5 "$F27/rows27.tsv" > "$F27/rows27-3b.tsv"
+t "27a the reference's and commit 3a's lines are equal for the 5" same "$(cmp -s "$F27/rows27-ref.tsv" "$F27/rows27-3a.tsv" && echo same || echo differ)"
+# alt27 <name> <old text> <new text>: SNIP27 with <old text> replaced by <new text> in that one output, on stdout
+alt27() { python3 -I -B -c 'import sys
+for l in open(sys.argv[1], encoding="utf-8"):
+    n, _, o = l.rstrip("\n").partition("\t")
+    if n == sys.argv[2]:
+        assert sys.argv[3] in o
+        o = o.replace(sys.argv[3], sys.argv[4])
+    sys.stdout.write("%s\t%s\n" % (n, o))' "$F27/snip27.tsv" "$1" "$2" "$3"; }
+mkdir -p "$F27/ref/d" "$F27/prev/d"; cp "$F27/rows27-ref.tsv" "$F27/ref/d/rows.tsv"; cp "$F27/rows27-3a.tsv" "$F27/prev/d/rows.tsv"; hashf "$F27/ref/d"; hashf "$F27/prev/d"
+# the allow fixture (129a's 4 rows, previous = commit 3a's = the reference's answer, new = 3b's) and the pairs it names
+python3 -I -B -c 'import sys
+rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1], encoding="utf-8")]
+pre, now = dict((r[0], r[1]) for r in rows[5:10]), dict((r[0], r[1]) for r in rows[10:])
+keys = sorted({l.split(" ")[2] for l in open(sys.argv[2], encoding="utf-8")})
+open(sys.argv[3], "w").write("".join("d\t%s\t%s\t%s\tfixture: answer 129a row\n" % (k, pre[k], now[k]) for k in keys))
+open(sys.argv[4], "w").write("".join("%s\t%s\t%s\n" % (k, pre[k], now[k]) for k in sorted(keys)))' "$F27/rows27.tsv" "$F27/stop27.txt" "$F27/allow27.txt" "$F27/pairs27.tsv"
+t "27a the allow fixture's 4 rows are of check-step's form" yes "$(rc_of $CS allow-check --allow "$F27/allow27.txt" > "$F27/allow27.rc"; has '^ALLOW OK .* rows=4 ')"
+# the list without 129a's rows: the real list less its 4 "(129a; ...)" lines, nothing else changed
+grep -vP '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv" > "$F27/admit-old.tsv" || true
+t "27b the list without 129a's rows is the real list less 4 lines" 4 "$(( $(wc -l < "$HERE/admit-v13.tsv") - $(wc -l < "$F27/admit-old.tsv") ))"
+mk26 "$F27/now-old" "$F27/snip27.tsv"
+t "27b under it, with the allow file, the real rows stop (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F27/now-old" --ref "$F27/ref/d" --prev "$F27/prev/d" --prev-rule admitted-and-predicted --admit "$F27/admit-old.tsv" --allow "$F27/allow27.txt" --norm "$N27")"
+t "27b ... with exactly RB-10's 8 STOP lines" same "$(grep '^STOP ' "$F27/now-old/check-step.txt" | cmp -s - "$F27/stop27.txt" && echo same || echo differ)"
+t "27b the fixture's 5 rows equal b1/c3b-g/d/rows.tsv's lines (3b-17 normalised to a7787e43)" same "$(grep '^d|snippet|' "$F27/now-old/rows.tsv" | cmp -s - "$F27/rows27-3b.tsv" && echo same || echo differ)"
+t "27c the real list: 4 rows by 129a's text, exact on both sides, its last 4 lines" "4 4 4" "$(grep -cP '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|[A-Za-z0-9._-]+\texact:sha256:[0-9a-f]{64}\texact:sha256:[0-9a-f]{64}\tdesign-3b-amendment-2026-12-15-129a\.md:[0-9]+ \(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(tail -4 "$HERE/admit-v13.tsv" | grep -cP '\(129a; (toward|away)\)$' || true)"
+grep -P '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv" | awk -F'\t' '{print $2 "\t" substr($3, 7) "\t" substr($4, 7)}' | LC_ALL=C sort > "$F27/admit-pairs.tsv"
+t "27c the rows name exactly the 4 keys at the real reference and 3b answers" same "$(cmp -s "$F27/admit-pairs.tsv" "$F27/pairs27.tsv" && echo same || echo differ)"
+t "27c 3 toward and 1 away, the away 3b-17" "3 1 1" "$(grep -cP '\(129a; toward\)$' "$HERE/admit-v13.tsv") $(grep -cP '\(129a; away\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|3b-17-bridge-only-alias-global-eval\t.*\(129a; away\)$' "$HERE/admit-v13.tsv")"
+mk26 "$F27/now-new" "$F27/snip27.tsv"
+t "27d under the real list, with the allow file, nothing stops (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F27/now-new" --ref "$F27/ref/d" --prev "$F27/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F27/allow27.txt" --norm "$N27")"
+t "27d SUMMARY: no STOP, 8 NOTEs" yes "$(has '^SUMMARY d stop=0 note=8 ' "$F27/now-new/check-step.txt")"
+t "27d each of the 4 is a NOTE against the reference by its 129a row" 4 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ ref=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(admit-v13\.tsv:[0-9]+: design-3b-amendment-2026-12-15-129a\.md:[0-9]+ \(129a; (toward|away)\)\)$' "$F27/now-new/check-step.txt" || true)"
+t "27d ... and allowed against the previous commit by its allow row" 4 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ prev=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(against the previous commit, allowed \(.*/allow27\.txt:[0-9]+\)\)$' "$F27/now-new/check-step.txt" || true)"
+grep '^NOTE ' "$F27/now-new/check-step.txt" | awk '{print $3}' > "$F27/note-keys.txt"; awk '{print $3}' "$F27/stop27.txt" > "$F27/stop-keys.txt"
+t "27d the NOTE keys are exactly the 8 STOP keys of the real run" same "$(cmp -s "$F27/note-keys.txt" "$F27/stop-keys.txt" && echo same || echo differ)"
+t "27d the unmoved control gives no line" no "$(has 'd\|snippet\|3b-10-alias-update-delete-under-function-eval' "$F27/now-new/check-step.txt")"
+# 27e: 3b-17 at another output: its stack's JSUndefined.cs line 74 -> 75 (a drift 129a's text sends to a new owner question)
+alt27 3b-17-bridge-only-alias-global-eval 'JSUndefined.cs:line 74' 'JSUndefined.cs:line 75' >"$F27/snip27-e.tsv"
+t "27e one output changed in the fixture" 1 "$(diff "$F27/snip27.tsv" "$F27/snip27-e.tsv" | grep -c '^>' || true)"
+mk26 "$F27/now-e" "$F27/snip27-e.tsv"
+t "27e under the real list it stops (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F27/now-e" --ref "$F27/ref/d" --prev "$F27/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F27/allow27.txt" --norm "$N27")"
+t "27e against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|3b-17-bridge-only-alias-global-eval ref=sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F27/now-e/check-step.txt")"
+t "27e ... the new answer is not 129a's a7787e43" no "$(has 'now=sha256:a7787e43' "$F27/now-e/check-step.txt")"
+t "27e against the previous commit: not admitted against the reference" yes "$(has '^STOP d d\|snippet\|3b-17-bridge-only-alias-global-eval prev=sha256:f976bca2[0-9a-f]{56} now=sha256:[0-9a-f]{64} \(against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference\)$' "$F27/now-e/check-step.txt")"
+t "27e exactly those two stop; the other 3 are NOTEs on both sides" yes "$(has '^SUMMARY d stop=2 note=6 ' "$F27/now-e/check-step.txt")"
+# 27f: a snippet outside the 4 and outside 125a's 29 that moves (the control 3b-10)
+alt27 3b-10-alias-update-delete-under-function-eval '=> 6:' '=> 7:' >"$F27/snip27-f.tsv"
+mk26 "$F27/now-f" "$F27/snip27-f.tsv"
+t "27f the control is in neither dated text's rows nor the allow file" "0 0" "$(grep -cP '^d\td\|snippet\|3b-10-.*\((125a|129a); ' "$HERE/admit-v13.tsv" || true) $(grep -c '3b-10' "$F27/allow27.txt" || true)"
+t "27f a move outside the 4 stops under the real list (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F27/now-f" --ref "$F27/ref/d" --prev "$F27/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F27/allow27.txt" --norm "$N27")"
+t "27f against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|3b-10-alias-update-delete-under-function-eval ref=sha256:0503eee84cb3f61c9ad2b89b82e89b07d8cb296104a936f4ff8c0c3389149f61 now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F27/now-f/check-step.txt")"
+t "27f ... and against the previous commit; the 4 are NOTEs" yes "$([ "$(has '^STOP d d\|snippet\|3b-10-alias-update-delete-under-function-eval prev=sha256:0503eee8' "$F27/now-f/check-step.txt")" = yes ] && [ "$(has '^SUMMARY d stop=2 note=8 ' "$F27/now-f/check-step.txt")" = yes ] && echo yes || echo no)"
+# 27g: mk-admit's reader of the 129a text, on a copy of the real text beside a copy of the script
+M27=$ROOT/m27; mkdir -p "$M27/v13/scripts" "$M27/rb9c"
+cp "$HERE/mk-admit-v13.py" "$M27/v13/scripts/"; cp "$(dirname "$V13DIR")/rb9c/design-3b-amendment-2026-12-15-129a.md" "$M27/rb9c/"
+D129=$M27/rb9c/design-3b-amendment-2026-12-15-129a.md
+R129='import importlib.util, sys
+sp = importlib.util.spec_from_file_location("mka", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+for n, k, a, b, d in m.dated_129a():
+    print("d\t%s\texact:%s\texact:%s\tdesign-3b-amendment-2026-12-15-129a.md:%d (129a; %s)" % (k, a, b, n, d))'
+t "27g dated_129a() reads the real text's 4 rows (rc 0)" 0 "$(rc_of python3 -I -B -c "$R129" "$M27/v13/scripts/mk-admit-v13.py")"
+tail -4 "$HERE/admit-v13.tsv" > "$F27/admit-tail4.tsv"
+t "27g ... equal to the real list's last 4 lines" same "$(cmp -s "$F27/admit-tail4.tsv" "$LAST" && echo same || echo differ)"
+printf 'x' >> "$D129"
+t "27g a text one byte longer is refused by its sum (rc 1, nothing returned)" 1 "$(rc_of python3 -I -B -c "$R129" "$M27/v13/scripts/mk-admit-v13.py")"
+t "27g ... the refusal names the pinned sum" yes "$(has 'design-3b-amendment-2026-12-15-129a\.md has sha256 [0-9a-f]{64}, not bae9fbbd0b889c9a4f82e96a671f511b14cde4dc200293769d56459cd723ca18; nothing written$')"

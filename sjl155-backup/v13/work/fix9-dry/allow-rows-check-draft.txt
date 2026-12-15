@@ -1,0 +1,12 @@
+# draft allow file row check (read only; check-step-v13.py load_allow/load_rows/load_admit/admitted imported after its V13CHECK pair; python3 -I -B in lib clean-env -), v13 fix 9
+draft /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-prev-3b-retake-draft.txt sha256 d9f102e5a981f23a76f82438f037891a940f351c353e9d5eb1ff93298edbfa5f
+admit-v13.tsv sha256 50e926de4e6d793c06313407bb75739cf912f0bb87fede4a2d9a8c4eec6ebb1c (2325 admissions); prev b1/c3a-r/d, new b1/c3b-g/d and $REF/d rows.tsv each at its hashes.txt (load_rows)
+row 1 d|snippet|3b-02-eval-call-under-with-this: prev EQUAL b1/c3a-r/d/rows.tsv L310: True; EQUAL $REF/d/rows.tsv L310: True; new EQUAL b1/c3b-g/d/rows.tsv L310: True; admitted ref->new: admit-v13.tsv:2333: design-3b-amendment-2026-12-15-129a.md:49 (129a; toward) -> OK
+row 2 d|snippet|3b-08-eval-declares-undefined: prev EQUAL b1/c3a-r/d/rows.tsv L316: True; EQUAL $REF/d/rows.tsv L316: True; new EQUAL b1/c3b-g/d/rows.tsv L316: True; admitted ref->new: admit-v13.tsv:2334: design-3b-amendment-2026-12-15-129a.md:50 (129a; toward) -> OK
+row 3 d|snippet|3b-14-arrow-eval-arguments-captured-with: prev EQUAL b1/c3a-r/d/rows.tsv L322: True; EQUAL $REF/d/rows.tsv L322: True; new EQUAL b1/c3b-g/d/rows.tsv L322: True; admitted ref->new: admit-v13.tsv:2335: design-3b-amendment-2026-12-15-129a.md:51 (129a; toward) -> OK
+row 4 d|snippet|3b-17-bridge-only-alias-global-eval: prev EQUAL b1/c3a-r/d/rows.tsv L325: True; EQUAL $REF/d/rows.tsv L325: True; new EQUAL b1/c3b-g/d/rows.tsv L325: True; admitted ref->new: admit-v13.tsv:2336: design-3b-amendment-2026-12-15-129a.md:52 (129a; away) -> OK
+rb8/allow-prev-3b.tsv CONDITIONAL row d|snippet|3b-02-eval-call-under-with-this: key/prev/new equal to the draft's row: True
+rb8/allow-prev-3b.tsv CONDITIONAL row d|snippet|3b-08-eval-declares-undefined: key/prev/new equal to the draft's row: True
+rb8/allow-prev-3b.tsv CONDITIONAL row d|snippet|3b-14-arrow-eval-arguments-captured-with: key/prev/new equal to the draft's row: True
+3b-17's row: no rb8 row (rb8 drafted none: unpredicted at 3b); its prev f976bca2 and new a7787e43 as above
+RESULT OK, 4 of 4 rows OK; 3 of 3 rb8 CONDITIONAL rows equal in key/prev/new

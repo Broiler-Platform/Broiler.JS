@@ -1,0 +1,5 @@
+3b-02-eval-call-under-with-this	3b-02-eval-call-under-with-this => true:fn\n# exit=0\n
+3b-08-eval-declares-undefined	3b-08-eval-declares-undefined => number\n# exit=0\n
+3b-10-alias-update-delete-under-function-eval	3b-10-alias-update-delete-under-function-eval => 6:function:true:function:function\n# exit=0\n
+3b-14-arrow-eval-arguments-captured-with	3b-14-arrow-eval-arguments-captured-with => number\n# exit=0\n
+3b-17-bridge-only-alias-global-eval	Uncaught TypeError: undefined is not a function\nat InvokeFunction in /home/user/js-sjl155-build/c3b-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:line 74\nat native in /home/user/js-sjl155-build/c3b-d/.snip-3b-17-bridge-only-alias-global-eval.js:line 7\n\n    at InvokeFunction:/home/user/js-sjl155-build/c3b-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:74,1\n    at native:/home/user/js-sjl155-build/c3b-d/.snip-3b-17-bridge-only-alias-global-eval.js:7,1\n\n\n# exit=1\n

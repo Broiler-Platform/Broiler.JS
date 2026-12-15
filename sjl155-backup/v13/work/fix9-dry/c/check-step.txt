@@ -1,0 +1,7 @@
+# DRY READING (v13 fix 9; a record, not a check): check-step-v13.py's own functions on the recorded rows of b1/c3b-g/c against $REF/c and b1/c3a-r/c-35c, reference and previous-commit loops recomputed, every other line carried from the recorded check-step.txt; the control under the recorded admit and allow files reproduced the recorded file exactly
+# check-step-v13 step=c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/c
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a-r/c-35c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 50e926de4e6d793c06313407bb75739cf912f0bb87fede4a2d9a8c4eec6ebb1c
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-dry/allow-prev-3b-retake-draft.txt d9f102e5a981f23a76f82438f037891a940f351c353e9d5eb1ff93298edbfa5f
+# stepc-admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3b
+SUMMARY c stop=0 note=0 rows=7552 rc=0
