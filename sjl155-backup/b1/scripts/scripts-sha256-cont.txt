@@ -803,3 +803,44 @@ fda248ffc0c5cde3ba67b2b759f4c0a5e7265b30f5d517e10da6f452f8fe4dfd  /tmp/claude-0/
 # batch 2026-12-15T01:11:08Z RB-6e review fixer, first: the running-stages state as found (S-7 copy, cp -p, before the rewrite) and the implementer's final cleanup record (not listed at the RB-6e close)
 50fa69fb300e3291b43c3ae96b77c11758b1dbff7d1e5e629b96298d563e6865  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-running-stages-50fa69fb.txt
 32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a-r/cleanup-final.txt
+# batch 2026-12-15T01:14:26Z RB-6e review fixer close: the backup 04e34907 records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (copy, before none); b1/c3a-r and commit 3a unchanged
+97e250a587929a93bd63d378451af574195e9dd867ea759647c96bda3e7208d0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-backup/backup-message.txt
+96f3157ba478063154384ac61387a82d146dac1aaefb50eaa886699d7a979794  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-backup/files.txt
+d580604960d29f6febe1c4f8d95d95d25329d3b8029a20cc79ab34513b1b33c3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-backup/hygiene-no-push-1.txt
+139ff7b661dab2fb2b800bd80150ee4890b9cedb1b4a87636bf69068da7e42b6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-backup/backup-push.txt
+6a2ee4b610df7a76a1d0f224e57775101f1ba671f4aff2812af5a21bb9236bca  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-running-stages-6a2ee4b6.txt
+# batch 2026-12-15T01:36:44Z RB-7 implementer, the stage's first (S-7; (xlviii)(7), (lvi) SI-4; R2 not yet made): RB-6e's final log (f8dad20a, 78 lines) and report (dee66947, 375 lines); b1/notes/plan.md as backup-v13.sh appended it (dated copy 56a423a2); sjl-rest2/plan.md and the records file as they stand (copies 0deb4d25, 1b679ec3, with ruling (lvii)); the running-stages state as found (copy 0b2b74c5, before the rewrite); s155/rb6e-wf-output.md 3aa2db76 (cont-listed, kept out of backups, (liii) SI-4); the paper check b1/r2/paper-check-rb7.md 220a6b95; copies 0444 under b1/r2/read; no gated run
+f8dad20a44f589e21e39684a46d25b2673fc5ce3b990c0e8f787f3d8c1daa492  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-actions.log
+dee669471971cdde1d1170c716fd40962b0e042286e67969fe985743c9644129  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-report.md
+56a423a2d77b21257f5e61faa123ca195381301aee3df228a08c9db803c0b8b6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-notes-plan-56a423a2.md
+0deb4d2542c068b04f0672cb774bdbf1348262fc5161cdc048b667bda3e02c4c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-plan-0deb4d25.md
+1b679ec3b4a26bdff1970d13a5f671aeb8e0982dbab6c9d6ad21d274ab3b8cd2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-records-1b679ec3.md
+0b2b74c5826d4ad4fbd09cc3d2dc125f8c6e193745dd9f1a0458b01735192c16  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-running-stages-0b2b74c5.txt
+3aa2db76c644014c63f9dda3aa8a58af58d279097b1b3097fec6d11025538cb7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb6e-wf-output.md
+220a6b95b8c8dbbfdbfe00e1d6874aaa69ce429565bcb96c2fd322332bddf555  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/paper-check-rb7.md
+# batch 2026-12-15T01:39:49Z RB-7 R2's inputs before mk-tree (R1's route): the 0444 read copies of 5f29310f's README (98d36765) and public-api (339d8800); the two source files (README with the SI-7 split and the 3a cut-over note; public-api with the 2026-12-15 row and the 2026-12-14 section moved newest-first); src-sums.txt, paths.txt (2), deleted.txt (empty), message-r2.txt (with trailers.txt by cat), source-checks-r2.txt; no gated run
+237bec90c47d705a407630af357d123857c40f831e87586e1d6d3c88a08e797d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/README-sjl-15-001-5f29310f.md
+389d3f69343c4abe7cad1cc43d6cf404d9a709daa4e549037ff48bad63a709da  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/public-api-5f29310f.md
+2d7c352b381d3bf240cab42ff1d6168f43ddd1d9bd06f881f306bcab4f0d50f4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/src/docs/evidence/sjl-15-001/README.md
+1f2e6ec3ed9d73ee2b493650d618f4c8a082bbd98030e5fadc7bdc441d5018fb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/src/docs/public-api.md
+31b5508fc0eb1e2bc830f753091d395642af54eab223ca13249d1012c91a99f1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/src-sums.txt
+a4a331effdc7c074f8a62abe3a670b5badb771fe4db520181239318a6e22abeb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/deleted.txt
+b8c9784cd224f2ac0bf37d341fbe3161ae3692f0d8fe4138d764d798fc388854  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/message-r2.txt
+1eff273a36ec9d00aaabac6b6aa9cb8462815e034cca3d62aedd5d029ef1a537  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/source-checks-r2.txt
+# batch 2026-12-15T01:41:15Z RB-7 R2 made (524251153003ded79b3bb84b2d83f20ff719e410, one parent commit 3a 5f29310f, docs only, not yet on sjl-15-5): mk-tree output, path guard, message check, greps, freeze, read-only checks, docs_hops for 3b over R2, r2-id.txt; no gated run
+a4a2a844dd728a7a84d8f68a66711f0bb9cbfca9fc01b299b75349e6e0cb8ea5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/mk-tree-r2.txt
+cb67219bd412741142e11566d13e13030bbe0440298d7dd447637675876abb24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/pathguard-r2.txt
+62b9508b2cf9483940534a952c1225ccc0aebeba8d9e2094ff4642cd51089b47  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/msgcheck-r2.txt
+15eb4bd2af5bdfc0d4850101593b2d2e2aec2c5c21b5675147c66c3f883c0738  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/greps-r2.txt
+d225ccaf8c0126bc3fae48487c1a2e3e71a8348a29c43e1a6381c2d4413d2a11  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/freeze-r2.txt
+31156890987be2fb90caa1d6c6784d7cd0645cee7aa63a3798a698771831a2e5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/readonly-checks-r2.txt
+1a3d8140c4e423e9c9397a2a3be200df8ecdb08e3ecbbedf6d8bb7fe994ce56c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/docs-hops-r2.txt
+26fe42f852779dd7fe8c1f833635b4318edbef7cf7f8c0923319eade440a13a8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/r2-id.txt
+# batch 2026-12-15T01:42:49Z RB-7 after R2's fast-forward (sjl-15-5 = 52425115, not pushed) and bundle (41b4f242): the R2 backup's first records (message, file list, staged sums, hygiene output) and the fast-forward and bundle record; no gated run
+e3c4a4f89402e20c1509b0f42928d6b19b453caccd8ead474cd5cf39b41b1b2e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/backup-message.txt
+7ea0339a9bcf3c9f23e8d493cace77f17fbce0c8e859c0f02456429ff7352d0c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/files.txt
+62767a43376cabdabf8a3330abe0f5f966c71d08ca74d1c60d7bb1b91adbdded  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/staged-sha256-1.txt
+dd854d455e7b100cfc034a580ac894a9a5523adc8641f215a550fd9477b2c3b1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/hygiene-no-push-1.txt
+d89aed62391bd4747c45a03648722a6bd15ef389a27b9c92b966aebf6460e582  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/ff-bundle-r2.txt

@@ -1,2 +1,0 @@
-# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
-RB-6 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at 5f29310f (commit 3a, made at RB-6e; never pushed) | no gated run (v13 calls: backup-v13.sh only) | no: RB-6e review fixer, records corrections and session items on RB-6e (b1/c3a-r kept as written); no build, launch, mk-tree, compile, development or gated check, no commit | none (build tree and suite absent) | since 2026-12-15T01:11:19Z
