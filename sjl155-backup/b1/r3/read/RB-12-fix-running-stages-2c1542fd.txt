@@ -1,0 +1,2 @@
+# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
+RB-12 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at f711a2b0 (R3, made at RB-12; never pushed); main 18345e2b (read only) | no gated step (the RB-12 review fixer: corrections and session items only; v13 calls: lib functions and backup-v13.sh) | yes: RB-12 review fixer, records only (no run, build, commit or branch change; R3 not amended); one backup push | none (no build tree, no suite) | since 2026-12-15T14:13:50Z

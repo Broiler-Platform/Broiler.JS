@@ -137,6 +137,136 @@ The prediction (log line 20, corrected at log line 21 before the event) was foll
 - Batch 13:57:59Z, 6 files (these four and the two ff-bundle files), cont list OK `949c9151` (1177), HASHCHECK 6 of 6
   (actions L9526-L9550).
 
-## 7. The push
+## 7. The push (log lines 24-26)
 
-(Written after the push.)
+- Staging part 2, 13:59:13Z, used `files-2.txt` `00ccc16b` (8 files): staged-sha256-1, hygiene-no-push-1, the two
+  ff-bundle files, files-2 itself, this report as it stood (`00d37e0b`), the cont list (`949c9151`) and this log
+  (lines 1-24, `093ea4a7`).
+- 36 staged files, each cmp-equal; `staged-sha256.txt` `1fa1ba83`. `--no-push` rc 0 "hygiene OK" (actions
+  L9551-L9553; `hygiene-no-push-2.txt` `56fdd50e`).
+- ls-remote before: backup `70a532a4`, as expected.
+- `backup-v13.sh <message>` (pair L9554-L9555, msgcheck L9556) rc 0: backup commit
+  `01cd84e107bcd1defebf293986115c96799d6f57`, tree `328e21d6`, parents `70a532a4` and `f711a2b0` (R3).
+- It was pushed `70a532a4..01cd84e1`, a fast-forward. ls-remote after equals it; main `18345e2b`; 0 refs naming sjl-15.
+- Tree: 36 files, all under `sjl155-backup/`, 0 wf-output, each blob equal to staged-sha256.txt. The raw message is
+  cmp-equal to backup-message.txt.
+- (`b1/notes/RB-12-backup/backup-push.txt` `e20eb865`, `backup-push-stderr.txt` `2eea7d06`.)
+- backup-v13.sh appended its line to `b1/notes/plan.md`, now `f249b695`.
+- The staging folder was removed.
+- Close batch 14:00:07Z, 6 files: the push records and the in-stage running-stages copy
+  `b1/r3/read/RB-12-running-stages-6d7d0837.txt`. Cont list OK `cb62b204` (1183); HASHCHECK 6 of 6 (actions
+  L9557-L9581).
+- running-stages: `none 2026-12-15T14:00:07Z` (`109b036f`).
+
+## 8. Final state (log line 29) and slips
+
+**Final state.** main `18345e2b`, porcelain 0. Worktree on sjl-15-5 = R3 `f711a2b0`, status 0, never pushed.
+Broiler.VM `731c0afc`, porcelain 0. gated.txt `none 2026-12-15T13:11:49Z`; running-stages
+`none 2026-12-15T14:00:07Z`; live empty. Cont list `cb62b204f90084e6f7f95664395cc7848231b3e5f3428489a81eea4c88c35650`
+(1183). No dotnet, node or v13 process. Bundle `3c1a6966` is the only file in b1/bundle. Backup branch `01cd84e1`.
+actions-v13.log L9381-L9586: 160 V13CHECK, 42 HASHCHECK, 4 DEPARTURE, 0 FAIL/REFUSED.
+
+**Slips (each recorded by `lib dep` when it was seen; none changed a listed file, R3 or the backup):**
+
+1. actions L9383 (13:48:06Z): three read-only calls made before the log existed held a stray `2>&1`.
+2. actions L9391 (13:48:48Z): one read-only `ls -d ... 2>&1 | head`.
+3. actions L9483 (13:55:23Z): the first write of `readonly-checks-r3.txt` ended with a leftover read-only line holding a
+   process substitution and `2>/dev/null`, which echoed "placeholder-skip" into the unlisted file. The file was
+   rewritten whole by pipes before it was listed (log line 16).
+4. actions L9522 (13:57:03Z): the first staging call compared lists with a process substitution (read-only). In the
+   same call, cp refused its first copy because the target folder was absent; the fallback made the folder. The
+   comparison was retaken by pipes (log line 19).
+
+**Refused write attempts, logged when they happened:** two source builds refused on their own assertions and wrote
+nothing (log lines 8-9). The fast-forward prediction's count slip was corrected before the event (log line 21).
+
+## 9. Points for the session (none a stop; none owner-reserved)
+
+- **SI-1 (records reading, OP-5 as ruled):** the amendment's and brief's anchor "DirectEvalSupport.cs L467-470 at
+  541ebb42" is R2's line number. At 541ebb42 the text is L589-L592 (in `TryGetNestedDirectEvalText`, L574). R3's note
+  cites lines 589 to 592.
+- **SI-2 (OP-1 under 130a):** `docs_hops WT R3 541ebb42 3c` gives rc 1 (`b1/r3/docs-hops-r3.txt`). 3c's gated steps
+  over R3 are refused until v13 fix 10 is made and listed. That stage is next.
+- **SI-3 (first batch):** `rb12-wf-output-paper.md` `bba692b1` was cont-listed (out of backups), as RB-7's fixer listed
+  rb7-wf-output-paper.md. A dated copy of actions-v13.log at `a097f915` (its first 9380 lines) was listed and backed up,
+  per rb11 next_facts.
+- **SI-4 (form):** R3's README section was re-wrapped greedily at 120 columns with code spans kept whole. The paper
+  check's own draft wrap differs in line breaks only; joined, the text is equal. The corrected paragraphs of R2's note
+  equal the paper check's exact lines.
+- **SI-5 (slips):** the four DEPARTUREs of section 8, for the session's acceptance as late departures. None needs a
+  retake.
+- Carry-forwards: only 7's parameterBindings part is discharged (OP-9). All others stay open as the paper check's 1(c)
+  lists.
+
+## 10. Figures
+
+| Figure | Value | Backed by |
+| --- | --- | --- |
+| R3 | `f711a2b02da8036ccb28cb61110dc5f4b7db6e76`, tree `31d91a0c...`, parent `541ebb42...` | `b1/r3/mk-tree-r3.txt`, `r3-id.txt`, `readonly-checks-r3.txt` |
+| README source | `d3b316e3...`, 1640 lines | `b1/r3/src-sums.txt`, `source-checks-r3.txt` |
+| public-api source | `d1dde427...`, 940 lines | `b1/r3/src-sums.txt`, `source-checks-r3.txt` |
+| message | `82e026c7...`, 15 lines | `b1/r3/message-r3.txt`, `msgcheck-r3.txt` |
+| guards | pathguard, msgcheck, greps rc 0; freeze_at rc 0 | `b1/r3/{pathguard,msgcheck,greps,freeze}-r3.txt` |
+| docs_hops 3c | rc 1 (evidence, 130a) | `b1/r3/docs-hops-r3.txt` |
+| bundle | `3c1a6966...`, 498032806 bytes, head f711a2b0 | `b1/r3/ff-bundle-r3.txt` |
+| backup | `01cd84e107bcd1defebf293986115c96799d6f57`, ff from `70a532a4`, 36 files | `b1/notes/RB-12-backup/backup-push.txt`, `staged-sha256.txt` |
+| cont list | `cb62b204...`, 1183 entries | close batch, log line 27 |
+| running-stages | `none 2026-12-15T14:00:07Z` (`109b036f`) | log line 28 |
+| NEXT_Q | none pending; next new number Q-155-95 | records L1112 |
+
+## 11. Review fixer (appended 2026-12-15; log lines 31-50)
+
+Three review lenses read RB-12: r3-content (2 should-fix, 1 nit), procedure (1 should-fix, 3 nits),
+records-and-hygiene (none). Each finding was checked against the files, git at 541ebb42 and f711a2b0, and the
+implementer transcript, read only. **R3 `f711a2b0` stands as made and is not amended**; no run, build, commit or branch
+change; no output or hash changed. Sections 0-10 above are not rewritten; this section corrects them.
+
+| Finding | Checked | Record | Session item |
+| --- | --- | --- | --- |
+| r3-content should-fix 1: "A gap read again" (README L1613-L1623) says the list holds `arguments` only when a non-arrow body hoists or declares it; `CreateFunction.cs` L967-L969 add every parameter name first, so a parameter named `arguments` (arrows too) is in the list | holds (the paper check's 1(c) reading was right; its 1(a) draft and CI-26 carry the omission; no figure depends on it: the list is read only for `eval`) | log lines 34, 42 | SI-1 |
+| r3-content should-fix 2: "The texts behind it" (L1625-L1629) leaves out `b1/c3b-g/q-155-86-correction-2026-12-15.md` (`20891d0a`), which supersedes the amendment's section 9 | holds; the text is cont-listed and on the backup branch at `6bab3700` | log lines 35, 42 | SI-2 |
+| r3-content nit: "What 3b takes" (L1567-L1585) gives three host argument names of eight and no `arguments` exception | holds as wording; faithful to 3b's message | log lines 36, 43 | SI-3 |
+| procedure should-fix: DEPARTURE L9383 says three calls and "about 13:47Z"; L9391 "about 13:48:2xZ" | holds: two calls, 13:45:32Z and 13:45:57Z; the third call was at 13:48:17Z | log line 37 | SI-4 |
+| procedure nit 2: log lines 13-14 name five checks for four actions lines; one lib check fewer before `clean-env` than R2's chain | holds; late DEPARTURE actions L9596-L9598 | log line 38 | SI-4 |
+| procedure nit 3: records `1b0a3952` against the brief's `1c7514c4` not read as a change | holds; `head -n 1110` = `1c7514c4` | log line 39 | none |
+| procedure nit 4: absence statements do not name their reads | holds as form; the reads exist and are named | log line 40 | SI-4 |
+
+**Corrections to the sections above.**
+
+- Section 3: the note's "A gap read again" omits the parameter-name case (SI-1), and "The texts behind it" omits the
+  Q-155-86 correction (SI-2). The claim "names only verified code members (OP-6)" stands; two wordings in "What 3b
+  takes" are narrower than the code (SI-3).
+- Section 4: the table row "lib, lib, lib, mk-tree (actions L9469-L9472)" is right; log lines 13-14 are corrected.
+  The chain has one lib check fewer before `clean-env` than R2's chain.
+- Section 8, slips 1 and 2: slip 1 reads "two read-only calls (13:45:32Z, 13:45:57Z) held a stray `2>&1`". The second
+  call also held a plain `tail` of a wrong path. Slip 2's call was at 13:48:17Z.
+- Section 8, final state: the absences are backed by implementer call 91 at 14:00:28Z (`ls -A`, `find -newermt`) and
+  by `ff-bundle-r3.txt`'s last line (log line 40).
+
+**Departures recorded late by `lib dep`** (each after its pair lib+lib):
+
+- actions L9590-L9592: the fixer's own read-only `2>&1`, at 14:10:40Z.
+- actions L9593-L9595: the reviewers' self-reported read-only stray forms.
+- actions L9596-L9598: R3's mk-tree chain form.
+
+The fixer also typed one running-stages stamp (log line 41).
+
+**Session items** (log lines 45-50; recommendation first, the alternative not taken after it):
+
+- **SI-1.** Recommended: a records reading now. The next records commit then makes a quoted in-place correction:
+  "holds `arguments` only when a parameter is so named or a non-arrow function's body hoists or lexically declares that
+  name, never for the function's own `arguments` object". Under 130a, 3c may stand over only the one docs-only commit
+  R3, so that records commit is the one after 3c. Not taken: a records reading only.
+- **SI-2.** Recommended: rule the Q-155-86 correction one of 3b's texts, and correct the note in place in the same
+  records commit: "... with corrections 1 to 4 and the dated correction of 2026-12-15 to its draft of Q-155-86 ...".
+  Not taken: a records-only ruling that it is a question draft, superseded by 129a.
+- **SI-3.** Recommended: no change now, with the later wordings given in log line 48. Not taken: an in-place correction
+  now.
+- **SI-4.** Recommended: accept every slip and form as a late departure, with no retake. Later briefs: a DEPARTURE
+  gives exact times; an absence names its read; a changed record is a READING; the next R-route stage copies R2's
+  chain exactly. Not taken: rule the chain form no departure.
+
+**No owner question.** NEXT_Q: none pending. The next new number is Q-155-95, because the brief's "Q-155-94" was spent
+by 130a. Q-155-78, -81 and -84 stay drafted and unasked.
+
+The closing backup and final state follow in log lines 51 onward.

@@ -1,7 +1,0 @@
-frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
-frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
-frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
-frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
-frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md ba2023f7a36f4332da509cc95c083519bd850ae7
-frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 f711a2b02da8036ccb28cb61110dc5f4b7db6e76 -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
-freeze_at rc=0

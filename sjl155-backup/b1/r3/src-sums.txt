@@ -1,2 +1,0 @@
-d3b316e3d378715b06983de39364a93408facd7567d98e8c42ffda5165845f2a  docs/evidence/sjl-15-001/README.md
-d1dde4275cff1e73c103c46386b2b77cae5f11ffc57e9394e1b798d13ccd6fe1  docs/public-api.md
