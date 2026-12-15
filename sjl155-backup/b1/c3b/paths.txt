@@ -1,6 +1,0 @@
-Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs
-Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
-Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs
-Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
-Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
-Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs

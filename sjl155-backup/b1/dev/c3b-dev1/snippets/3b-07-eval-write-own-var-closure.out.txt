@@ -1,2 +1,0 @@
-3b-07-eval-write-own-var-closure => 5:5
-# exit=0

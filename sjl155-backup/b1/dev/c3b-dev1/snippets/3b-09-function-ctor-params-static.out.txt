@@ -1,2 +1,0 @@
-3b-09-function-ctor-params-static => 1:number
-# exit=0

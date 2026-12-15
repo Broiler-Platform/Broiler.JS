@@ -1,2 +1,0 @@
-c3b3-01-alias-direct-block => function:2:2
-# exit=0

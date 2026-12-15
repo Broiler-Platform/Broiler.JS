@@ -976,3 +976,12 @@ aa899686d29190ac40dc9f78c9f85d7c7a0d17f4417785a14119951a5a77808b  /tmp/claude-0/
 23af720e5dc19c7dfff1081583b0c72c01da0f68278992b2787522c1e3ceb234  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3b-dev1-devcmp-c3a-dev3.txt
 cb6c662484fb146b015c6c5b7edddc790131b50c9a193f01b955c2de8f7e24d2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/cleanup-after-dev1.txt
 aa899686d29190ac40dc9f78c9f85d7c7a0d17f4417785a14119951a5a77808b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/commit-id.txt
+# batch 2026-12-15T05:00:28Z RB-9 close: the backup a9702d1b records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (copy 11cd3b56, 0444, before none); o3b 6c3c48ac the candidate, dangling; sjl-15-5 = R2 52425115, not pushed; no gated run
+659a0dc1a721cb004320b5d559b3b573dac02cddadec43cf4b077e1e43f90755  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9-backup/backup-message.txt
+47e6a8e1e6e4dbb3464149667ba386b9f21743b21c9f418da68ffa0e1781ee18  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9-backup/files.txt
+da38ccc03156d70b26848c25480b2e34eed235b999f0755a312c93fa6fb0372e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9-backup/hygiene-no-push-1.txt
+19c64677f4a95b3906134b66bf4add42243fba5f7e89ff9aab5599f1520f9041  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9-backup/backup-push.txt
+11cd3b56e4ed682fea9f80ffe2ccc91723c8d0a50f0e9837aed2a864335cfb02  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/read/RB-9-running-stages-11cd3b56.txt
+# batch 2026-12-15T05:18:28Z RB-9 review fixer, first: the S-7 copy of running-stages.txt as found (none 2026-12-15T05:00:28Z, f9d3d98f, 0444, before the rewrite); no gated run running
+f9d3d98f225d498201416be650f5c162e89c4ca4733ada522cf2e8d06d1ec5f6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/read/RB-9-fix-running-stages-f9d3d98f.txt

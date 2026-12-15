@@ -1,2 +1,0 @@
-3b-03-with-eval-reads-with-object => number:number
-# exit=0
