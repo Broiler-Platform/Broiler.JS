@@ -794,3 +794,12 @@ b477b47532d34583fe8bad99fe115a3dd441f800415317b8c5725405254b8c1f  /tmp/claude-0/
 84147f795c280b2778decc8a012103850ad047f66deb04b2c6a3002e8180f37b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/staged-sha256-1.txt
 afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/hygiene-no-push-1.txt
 f96b525581b1e2a39aa8449851524cf11ab44654fe31a06234a8996a70aeb1b4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/stepfile-compare.txt
+# batch 2026-12-15T00:59:00Z RB-6e close: the backup d9764924 records (push output, second hygiene output, staged sums, second file list) and the in-stage running-stages state (copy, before none); commit 3a made (sjl-15-5 = 5f29310f, not pushed)
+31ea533e473792684eb2e8a6d7694bf3994d45afb3938de02702b82e71c5ec7f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/backup-push.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/hygiene-no-push-2.txt
+fda248ffc0c5cde3ba67b2b759f4c0a5e7265b30f5d517e10da6f452f8fe4dfd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/staged-sha256.txt
+3105d3b8923cec86f2f3671f1263c6ff4444133bf4a8ed7e29cd043b93fb03dc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-backup/files-2.txt
+6c346b5b5341a47cf4a52c0c5dbe059ec4d6d6190b3651ba7138d4462e2d4454  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-running-stages-6c346b5b.txt
+# batch 2026-12-15T01:11:08Z RB-6e review fixer, first: the running-stages state as found (S-7 copy, cp -p, before the rewrite) and the implementer's final cleanup record (not listed at the RB-6e close)
+50fa69fb300e3291b43c3ae96b77c11758b1dbff7d1e5e629b96298d563e6865  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-6e-fix-running-stages-50fa69fb.txt
+32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a-r/cleanup-final.txt

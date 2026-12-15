@@ -239,3 +239,137 @@ Common to every step:
 ## 8. Backup
 
 (Appended after the push.)
+
+The text below was added after the push. Lines 1-241 of this file are the backed-up copy, f75d19fd.
+
+**Message.** First `trailers.txt` was HASHCHECKed (46abfaae, after its pair lib+lib, 00:55:16Z). Then the message
+`b1/notes/RB-6e-backup/backup-message.txt` 048fdd0c was written: subject `SJL-15: `, body, a blank line, then
+trailers.txt's two lines by cat (log L43).
+
+**Comparison with commit 2's backup list, before staging** ((liv) SI-3; `b1/notes/RB-6e-backup/stepfile-compare.txt`
+f96b5255):
+- All 107 of commit 2's step-file names (`b1/c2r/<step>/...`, read as `b1/c3a-r/`) are in this list.
+- This list adds 92: `c/STEPC.txt`, nine c-35c records and the 82 `d/snippets` outputs.
+- There are seven readings, as in commit 2's backup.
+
+**Staging.**
+
+| Part | Files | List | Staged sums |
+|---|---|---|---|
+| 1, before commit-candidate | 240 | `files.txt` b477b475 | `staged-sha256-1.txt` 84147f79 |
+| 2, after it | 247 in total | `files-2.txt` 3105d3b8 | `staged-sha256.txt` fda248ff |
+
+- Part 2 adds commit-candidate.txt, the label map and its sum, the report and the backup records, and re-copies the log
+  (lines 1-49) and the cont list (9ceacf2b).
+- Every staged file was cmp-equal to its source.
+
+**Hygiene.** `backup-v13.sh --no-push` ran twice, each giving `hygiene OK` (`hygiene-no-push-1.txt` and
+`hygiene-no-push-2.txt`, afdf42a9 both).
+
+**Push** (log L50; `b1/notes/RB-6e-backup/backup-push.txt` 31ea533e):
+- **ls-remote before:** `9727a811c34e539f38975b007d9fcbe39527f53f`. The object was in the local store, so the fetch at
+  backup-v13.sh L74 was not reached.
+- **Commit:** `backup-v13.sh <message>` made backup commit `d97649246045464a10a4dee743e349b5b68a796d`, tree
+  664479a1, parents 9727a811 and 5f29310f.
+- **Push:** `9727a811..d9764924`, a fast-forward (`merge-base --is-ancestor` OK). The remote printed a moved-repository
+  notice and nothing else.
+- **ls-remote after:** d9764924, equal.
+- **Tree:** 247 files, all under `sjl155-backup/`. Each blob's sha256 equals staged-sha256.txt (bad 0), and there are 0
+  wf-output paths.
+- **Message:** cmp-equal to backup-message.txt.
+- **Plan file:** `b1/notes/plan.md` was appended by backup-v13.sh (00:58:36Z).
+- This was the stage's only push. sjl-15-5 was not pushed; there was no PR and no CI.
+
+**After the push** (log L51-L54):
+- The staging folder was removed.
+- **Cont batch** 2026-12-15T00:59:00Z listed 5 files: backup-push.txt, hygiene-no-push-2.txt, staged-sha256.txt,
+  files-2.txt and the S-7 copy `b1/notes/RB-6e-running-stages-6c346b5b.txt`. Result: cont list 9d5f50a9 (713), HASHCHECK
+  OK 5 of 5.
+- **Final cleanup:** `b1/c3a-r/cleanup-final.txt`, both absent. Not listed.
+- **running-stages.txt** was rewritten to `none 2026-12-15T00:59:10Z` (50fa69fb).
+
+## 9. Final state (log L55; read 00:59:19Z-00:59:20Z)
+
+- **Repositories:**
+  - broiler.js main 18345e2b, porcelain 0.
+  - Worktree [sjl-15-5] at `5f29310febd6af69c74d0ea2c8cd5879475a066f`, `status --porcelain --ignored` 0 lines. This is
+    **commit 3a** (o3a-r4, parent R1). It was never pushed.
+  - Broiler.VM 731c0afc, porcelain 0.
+- **Gate and stages:**
+  - gated.txt `none 2026-12-15T00:53:46Z`;
+  - running-stages `none 2026-12-15T00:59:10Z`;
+  - live empty;
+  - no dotnet, MSBuild, VBCSCompiler, node, flock, tail or v13 run process;
+  - build tree, suite and staging absent; v13/tmp empty.
+- **Cont list:** 9d5f50a9b5eeba01e16237a9374dc6fd5113483932abba6d28011bedb1c245a2 (713 entries).
+- **Backup branch:** `d97649246045464a10a4dee743e349b5b68a796d` (ls-remote). No sjl-15-5 on the remote.
+- **actions-v13.log L6071-L6597:** 416 V13CHECK, 111 HASHCHECK, 0 FAIL, REFUSED or DEPARTURE.
+- **Not listed** (the next stage's first batch lists them and its backup carries them):
+  - this report as it now stands;
+  - the stage log as it finally stands;
+  - `b1/c3a-r/cleanup-final.txt`.
+- **Checks for 3a:** compile 3 of 6 and development 3 of 3, unchanged. No check is spent by this stage.
+- **NEXT_Q:**
+  - Q-155-85 stays reserved and is not drafted, since there was no 3a-24/3a-37 drift.
+  - Q-155-86 is not drafted, since there was no stop.
+  - Q-155-78, -81 and -84 are drafted and unasked.
+- **For the next stage:** b1/c3a-r is commit 3a's record.
+  - Its label map (c9f5ff20, `c -> c-35c`) is listed.
+  - A3_PREV for 3b is `b1/c3a-r`, with step c read through `c-35c` by the map.
+
+## 10. Review fixer (appended 2026-12-15 from 01:10Z; sections 0-9 unchanged)
+
+The fixer ran no gated run, build, launch or check. No output, hash, commit or branch was changed: sjl-15-5 stays
+`5f29310febd6af69c74d0ea2c8cd5879475a066f` (commit 3a, never pushed), and b1/c3a-r stands as written. Its records are
+`RB-6e-actions.log` from line 57: the corrections are lines 60-64, the findings line 65 and the session items 66-71.
+
+| lens | finding | outcome |
+|---|---|---|
+| all three | should-fix: step c read `stop=2`, line 17 predicted `stop=1`; the stage continued without a ruling | holds; CORRECTION 1; SI-1 |
+| moves-and-allow | nit: P-1 copied the c1 precedent, not cmd_stepc_class | holds; CORRECTION 2; SI-1 |
+| gate-procedure / commit-and-hygiene | should-fix / nit: `/dev/stdout.c2r`, and section 7 item 5 says "Departures: none" | holds; CORRECTION 3; SI-2 |
+| gate-procedure / commit-and-hygiene | nit: e-class-neg missing from the SI-8 slip record; its V13CHECK pairs unnamed | holds; CORRECTION 4; SI-3 |
+| gate-procedure | nit: e-eval-neg start is 23:03:32Z, not 23:03:33Z | holds; CORRECTION 5 |
+| commit-and-hygiene | nit: report, log and cleanup-final.txt not cont-listed | holds; cleanup-final.txt listed at 01:11:08Z; this report and the log go to the next stage's first batch |
+
+**Corrections to sections 0-9** (each also a log line; the backed-up copies are not edited):
+
+- **Sections 4 and 7 item 1 (CORRECTION 1).** Log line 17's other allowed form, `SUMMARY c stop=1 ... rc=10`, was
+  wrong for a commit with A3_PREV set. check-stops.tsv holds the timing key twice, once `ref` and once `prev`.
+  check-step-v13.py L1032-1041 (cmd_stepc_class) classes exactly that shape as timing-only, so the frozen scripts
+  expect `stop=2`. Every earlier fail-then-pass under s155 read `stop=1` because none had a previous-commit loop. The
+  result met answer 90a's text (records L927) and the brief's "with the timing test under 90a", but not line 17's
+  literal count. The continue rests on the implementer's reading; the session rules it (SI-1).
+- **Section 7 item 6 and paper check P-1 (CORRECTION 2).** P-1 (3f753de5 L239-241, not edited) should have derived the
+  count from cmd_stepc_class: `stop=1 or 2, the timing key only (ref, and prev where A3_PREV is set)`.
+- **Section 7 item 5 (CORRECTION 3)** reads: "Departures: one probable by-hand write outside sjl-rest2 (item 3),
+  transient and not a gated input. No DEPARTURE line was made: it was not foreseen, and dep() refuses a backdated event
+  (lib-v13.sh L224-229, spec 6.4). It stands as a slip in log line 42 and this correction." The other sentences of
+  item 5 stand. `/dev/stdout.c2r` is absent now (ls at 01:10:34Z).
+- **Section 7 item 7 (CORRECTION 4).** e-class-neg belongs in the list too: its PREDICTION (line 37, 23:41:34Z) shares
+  its second with its launch call's first V13CHECK (actions-v13.log L6407, lib-v13.sh 23:41:34Z; launch-v13.sh L6408
+  23:41:35Z). The three listed cases share their second with their pairs as well: L6283-L6284 (22:09:57Z), L6325-L6326
+  (23:03:27Z), L6366-L6367 (23:13:39Z). Only a, b and c are in earlier seconds: 21:51:48Z vs L6159-L6160
+  (21:51:58Z-21:51:59Z), 21:57:39Z vs L6200-L6201 (21:57:40Z), 22:04:02Z vs L6241-L6242 (22:04:09Z).
+- **Section 3 table and section 7 item 7 (CORRECTION 5).** e-eval-neg started at 23:03:32Z and its gate passed at
+  23:03:33Z (launch-events.log L219-L220). The table row reads `23:03:32 (gate 23:03:33)-23:13:02`.
+
+**Session items (drafted, not decided; recommendation first, then the alternative not taken):**
+
+- **SI-1** (CORRECTIONS 1-2). Recommended: rule that a 90a fail-then-pass whose stop rows are the timing key alone,
+  against `$REF` and, where A3_PREV is set, the previous commit (stop=1 or 2; stepc-class `timing-only`), is 90a's
+  predicted form, so RB-6e's continue and commit 3a stand. Later PREDICTION lines and paper checks (3b's first) derive
+  the count from cmd_stepc_class. Not taken: rule it a missed stop; then Q-155-86 is drafted after the fact and commit
+  3a (sjl-15-5 5f29310f, a parent of backup d9764924) goes to the owner. No allow row or rerun is needed either way.
+- **SI-2** (CORRECTION 3). Recommended: record the probable `/dev/stdout.c2r` write as a departure with no DEPARTURE
+  line, no retake; later briefs say a redirect names only a path under sjl-rest2 and screen output is piped. Not
+  taken: none needed.
+- **SI-3** (CORRECTION 4). Recommended: later briefs stamp a PREDICTION in an earlier second than its launch call's
+  first V13CHECK, naming that actions-v13.log line. Not taken: none needed.
+- **SI-4** (section 7 item 2). Recommended: rule that a file a v13 script appends to (b1/notes/plan.md, now ca1bb644)
+  is listed by a dated copy, never in place. Not taken: list it in place, which breaks the cont list's check after the
+  next push.
+
+**No owner question.** 90a's text covers the step c form, so SI-1 is the session's ruling. Q-155-85 stays reserved and
+is not drafted (3a-24 and 3a-37 at their exact sums). Q-155-86 is not drafted. Q-155-78, -81 and -84 are drafted and
+unasked.

@@ -1,2 +1,0 @@
-timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Failed duration=00:00:18.9110000
-times wide=2000 wideMs=3755 baselineMs=450 baseline=500 ratio=8.3

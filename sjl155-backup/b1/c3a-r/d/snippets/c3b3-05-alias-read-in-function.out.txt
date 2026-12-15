@@ -1,2 +1,0 @@
-c3b3-05-alias-read-in-function => 2:2:function2
-# exit=0
