@@ -40,6 +40,25 @@ partial class FastCompiler
         pendingCreatedArgumentsHolder = null;
         var createdArguments = createdArgumentsHolder != null ? CreateHolderArguments(scope, createdArgumentsHolder) : null;
 
+        // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body block of a function whose model says its
+        // variable environment is separate makes a binding of its own for each body var or top-level function declaration
+        // named like a parameter, handed down from CreateFunction and cleared at once. A var's binding starts from the
+        // parameter's value, read here at the block's top, after the parameter initialisers have run; a function
+        // declaration's starts undefined and takes the function object through its PostInit, which lands on this binding.
+        // Each is a var binding (not an eval lexical name, not an Annex B block), and the hoisting loop below skips it.
+        var separateVariables = pendingSeparateVariables;
+        pendingSeparateVariables = null;
+        if (separateVariables != null)
+        {
+            foreach (var (name, isFunction, parameter) in separateVariables)
+            {
+                var separate = isFunction
+                    ? scope.CreateVariable(name, null, newScope: true, initialize: true)
+                    : scope.CreateVariable(name, parameter.Expression, newScope: true);
+                separate.IsLexical = false;
+            }
+        }
+
         if (annexBFunctionNames != null)
         {
             var annexBEn = annexBFunctionNames.GetFastEnumerator();
@@ -64,6 +83,11 @@ partial class FastCompiler
             var en = hoistingScope.GetFastEnumerator();
             while (en.MoveNext(out var v))
             {
+                // Rows FF4, DE2 and FF2 (commit 3c): a name the separate bindings above made is skipped, tested first, ahead of
+                // the holder's `arguments` and the `var arguments` branch below.
+                if (separateVariables != null && IsSeparateVariableName(separateVariables, v))
+                    continue;
+
                 var isLexical = lexicalBindings.Contains(v.Value);
 
                 if (createdArguments != null && v.Equals("arguments"))
@@ -95,7 +119,9 @@ partial class FastCompiler
                     // function-root binding (TryGetBlockScopedArguments / GetVariable). With a simple
                     // parameter list there is a single environment, so the `var` shares the
                     // function's own arguments binding (S13_A15_T2).
-                    if (!HasSimpleParameterList(rootFunction))
+                    // Row FF4 (commit 3c): the model's HasSeparateVariableEnvironment decides, in place of the non-simple-list
+                    // proxy; the binding below keeps the lexical flag CreateVariable gives it.
+                    if (FunctionFactsOf(rootFunction).HasSeparateVariableEnvironment)
                     {
                         var parameterArguments = MaterializeArgumentsBinding();
                         scope.CreateVariable("arguments", parameterArguments.Expression, newScope: true);

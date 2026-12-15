@@ -232,10 +232,14 @@ partial class FastCompiler
     /// <see cref="DirectEvalEntry"/>, no node of the library stays reachable from the compiler (reading (i)). From commit 3a
     /// (rows RS2 and FF5; answers 53b and 59b) it also holds three of its <see cref="Sem.EnvironmentFacts"/>, whether it is
     /// a holder (a function or arrow whose own <c>arguments</c> binding a block function's evaluation creates), and, for a
-    /// block function named <c>arguments</c>, its Annex B alias's kind and holder (<see cref="ArgumentsAliasKind"/>).
+    /// block function named <c>arguments</c>, its Annex B alias's kind and holder (<see cref="ArgumentsAliasKind"/>). From
+    /// commit 3c (rows FF1, FF4 and FF6) it also holds its strictness, whether its variable environment is separate and
+    /// whether it is async or a generator, and (reading (t), answer 134a) the body declarations named like a parameter
+    /// that get a binding of their own (<c>SeparateVariableName</c>).
     /// </summary>
     internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames, bool directEvalInParameters, bool directEvalInBody,
-        bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder)
+        bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder,
+        bool isStrict, bool hasSeparateVariableEnvironment, bool isAsync, bool isGenerator, SeparateVariableName[] separateVariableNames)
     {
         internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
 
@@ -257,7 +261,30 @@ partial class FastCompiler
         internal ArgumentsAliasKind ArgumentsAlias { get; } = argumentsAlias;
 
         internal int ArgumentsAliasHolder { get; } = argumentsAliasHolder;
+
+        // Rows FF1, FF4 and FF6 (commit 3c; design-3c 3.1 to 3.3): the function's FunctionFacts.IsStrict,
+        // HasSeparateVariableEnvironment, IsAsync and IsGenerator, copied once.
+        internal bool IsStrict { get; } = isStrict;
+
+        internal bool HasSeparateVariableEnvironment { get; } = hasSeparateVariableEnvironment;
+
+        internal bool IsAsync { get; } = isAsync;
+
+        internal bool IsGenerator { get; } = isGenerator;
+
+        // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where HasSeparateVariableEnvironment holds, the body
+        // var and top-level function declarations named like a parameter, each to get a binding of its own; empty otherwise.
+        internal SeparateVariableName[] SeparateVariableNames { get; } = separateVariableNames;
     }
+
+    /// <summary>
+    /// A body <c>var</c> or top-level function declaration named like a parameter, in a function whose variable
+    /// environment the model says is separate (milestone SJL-15.5, commit 3c; rows FF4, DE2 and FF2, reading (t), answer
+    /// 134a): its binding is one of its own in the body, a <c>var</c>'s starting from the parameter's value and a function
+    /// declaration's from undefined, then its function object (<c>IsFunction</c>: a function declaration of the name stands
+    /// among them).
+    /// </summary>
+    internal readonly record struct SeparateVariableName(string Name, bool IsFunction);
 
     /// <summary>
     /// The model's Annex B alias answer for a block function named <c>arguments</c> (milestone SJL-15.5, commit 3a;
@@ -293,16 +320,32 @@ partial class FastCompiler
     /// <remarks>
     /// One pass over <see cref="Sem.SemanticModel.Functions"/>, and each read one lookup. A second function at one offset
     /// throws, as a function the map does not hold does in <see cref="FunctionFactsOf"/>: one function must never read
-    /// another's facts.
+    /// another's facts. From commit 3c (row FF1) the same pass takes the program's strictness from its one
+    /// <c>ProgramNode</c> entry (none, or a second, throws); and (rows FF4, DE2 and FF2, reading (t), answer 134a), where a
+    /// function's variable environment is separate, its body declarations named like a parameter, read from its
+    /// <c>Function</c> scope, which one pass over the model's scopes finds, made only when such a function exists.
     /// </remarks>
     /// <param name="model">The compile's semantic model.</param>
     /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
-    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions)
+    /// <param name="programIsStrict">The program's <c>FunctionFacts.IsStrict</c> (commit 3c, row FF1).</param>
+    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions, out bool programIsStrict)
     {
         var functions = model.Functions;
         var map = new Dictionary<int, FunctionParameterFacts>(functions.Count);
+        bool? programStrictness = null;
+        Dictionary<int, Sem.Scope> functionScopes = null;
         foreach (var facts in functions)
         {
+            // Row FF1 (commit 3c): the program's strictness, from its one entry.
+            if (facts.Node is Lib.ProgramNode)
+            {
+                if (programStrictness != null)
+                    throw new InvalidOperationException("Two programs in one semantic model: the program's strictness is read from its one entry.");
+
+                programStrictness = facts.IsStrict;
+                continue;
+            }
+
             if (facts.Node is not (Lib.FunctionNode or Lib.StaticBlock))
                 continue;
 
@@ -314,13 +357,80 @@ partial class FastCompiler
             var offset = facts.Node.Span.Offset;
             var environment = model.EnvironmentOf(facts.Node);
             var alias = resolutions.ArgumentsAliases.TryGetValue(offset, out var aliasFacts) ? aliasFacts : (Kind: ArgumentsAliasKind.NotApplicable, Holder: -1);
+            // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body declarations named like a parameter, read
+            // from the model's Function scope only where the variable environment is separate.
+            var separateVariableNames = Array.Empty<SeparateVariableName>();
+            if (facts.HasSeparateVariableEnvironment && facts.Node is Lib.FunctionNode)
+            {
+                functionScopes ??= MapFunctionScopes(model);
+                separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
+            }
+
             var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
-                environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder);
+                environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder,
+                facts.IsStrict, facts.HasSeparateVariableEnvironment, facts.IsAsync, facts.IsGenerator, separateVariableNames);
             if (!map.TryAdd(offset, functionFacts))
                 throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
         }
 
+        programIsStrict = programStrictness ?? throw new InvalidOperationException("No program in the semantic model: the program's strictness is read from its one entry.");
         return map;
+    }
+
+    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): each function's Function scope by its node's offset, from
+    // one pass over the model's scopes; an if clause's implicit block shares its function's node but is a Block scope, so it
+    // is not taken. A second at one offset throws.
+    private static Dictionary<int, Sem.Scope> MapFunctionScopes(Sem.SemanticModel model)
+    {
+        var scopes = new Dictionary<int, Sem.Scope>();
+        foreach (var scope in model.Scopes)
+        {
+            if (scope.Kind != Sem.ScopeKind.Function || scope.Node is not Lib.FunctionNode function)
+                continue;
+
+            if (!scopes.TryAdd(function.Span.Offset, scope))
+                throw new InvalidOperationException("Two Function scopes at one offset of the source: a function's body declarations are read from its one Function scope.");
+        }
+
+        return scopes;
+    }
+
+    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the var and top-level function declarations of a
+    // function's Function scope (its var-scoped declarations, not lexical) whose name is one of its parameter names, one
+    // per name in source order, IsFunction where any of them is a function declaration. A function without its Function
+    // scope throws: one function must never read another's declarations.
+    private static SeparateVariableName[] SeparateVariableNamesOf(Dictionary<int, Sem.Scope> functionScopes, int offset, string[] parameterNames)
+    {
+        if (!functionScopes.TryGetValue(offset, out var bodyScope))
+            throw new InvalidOperationException("No Function scope of the semantic model at the offset of this function: its body declarations are read from that scope.");
+
+        List<SeparateVariableName> names = null;
+        foreach (var declaration in bodyScope.Declarations)
+        {
+            if (declaration.IsLexical
+                || declaration.Kind is not (Sem.BindingKind.Var or Sem.BindingKind.Function)
+                || Array.IndexOf(parameterNames, declaration.Name) < 0)
+                continue;
+
+            names ??= new List<SeparateVariableName>();
+            var isFunction = declaration.Kind == Sem.BindingKind.Function;
+            var index = -1;
+            for (var i = 0; i < names.Count; i++)
+            {
+                if (string.Equals(names[i].Name, declaration.Name, StringComparison.Ordinal))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            if (index < 0)
+                names.Add(new SeparateVariableName(declaration.Name, isFunction));
+            else if (isFunction)
+                names[index] = names[index] with { IsFunction = true };
+        }
+
+        return names == null ? Array.Empty<SeparateVariableName>() : names.ToArray();
     }
 
     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of

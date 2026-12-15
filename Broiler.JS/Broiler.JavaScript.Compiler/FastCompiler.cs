@@ -74,6 +74,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // inner blocks do not pick them up.
     private IFastEnumerable<StringSpan> pendingAnnexBFunctionNames;
 
+    // Rows FF4, DE2 and FF2 (milestone SJL-15.5, commit 3c; reading (t), answer 134a): the separate bindings handed from
+    // CreateFunction to the next VisitBlock (the function body), as the Annex B names above are: each body var or top-level
+    // function declaration named like a parameter, where the model says the function's variable environment is separate,
+    // with the parameter's binding a var starts from. Consumed and cleared by that VisitBlock.
+    private (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
+
     // The genuine top-level lexical (let/const/class) binding names of the direct
     // eval body currently being compiled. Used to recognise when a B.3.4 `if`-clause
     // FunctionDeclaration's name collides with such a binding so its Annex B var
@@ -207,8 +213,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
         directEvalCalls = MapDirectEvalCalls(model, evalContext);
         // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
-        // from commit 3a with each function's eval facts, its holder fact and the alias facts.
-        functionFactsByOffset = MapFunctionFacts(model, resolutions);
+        // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
+        // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
+        functionFactsByOffset = MapFunctionFacts(model, resolutions, out var programIsStrict);
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
@@ -229,7 +236,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
         // Module code is always strict code (ES2024 11.2.2), with or without a directive; so is a strict caller's eval code.
-        var isStrictProgram = isModuleCompilation || forcedStrict || HasUseStrictDirective(jScript);
+        // Row FF1 (commit 3c; ruling (lxxiii)(2)): the directive term is the model's FunctionFacts.IsStrict of the program; the
+        // module and forced-strict terms stay, so the parse goal decides nothing here.
+        var isStrictProgram = isModuleCompilation || forcedStrict || programIsStrict;
 
         // A module body is compiled as a resumable body (see the end of this constructor), so it
         // is suspendable exactly like a top-level-await program even when it has no `await`.
@@ -465,33 +474,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         Method = lambda;
     }
 
-    private static bool HasUseStrictDirective(AstStatement body)
-    {
-        if (body is not AstBlock block)
-            return false;
-
-        var statements = block.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
-        {
-            if (statement is not AstExpressionStatement { Expression: var expression })
-                return false;
-
-            if (!expression.IsStringLiteral(out var literal))
-                return false;
-
-            if (IsUseStrictDirectiveLiteral((AstLiteral)expression))
-                return true;
-        }
-
-        return false;
-    }
-
-    // Row FF1's read site (commit 2): moved here from SyntaxValidation, which commit 2 deletes, its answers unchanged;
-    // commit 3 reads FunctionFacts.IsStrict in place of HasUseStrictDirective.
-    private static bool IsUseStrictDirectiveLiteral(AstLiteral literal)
-        => literal.TokenType == TokenTypes.String
-            && (literal.Start.Span.Value == "\"use strict\"" || literal.Start.Span.Value == "'use strict'");
-
     private static BExpression WrapInStrictMode(BExpression body)
     {
         var strictScope = BExpression.Parameter(typeof(IDisposable), "#strictScope");
@@ -688,7 +670,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
         // declarations nested in a block stay purely block-scoped.
-        if (expressionStatement.Expression is AstFunctionExpression { Generator: false, Async: false } blockFunction)
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (expressionStatement.Expression is AstFunctionExpression blockFunction && FunctionFactsOf(blockFunction) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, currentBinding, blockFunction, id.Name, temp.Variable);
         statements.Add(temp.Variable);
 
@@ -765,7 +748,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
         // declarations stay purely block-scoped.
-        if (!functionDeclaration.Generator && !functionDeclaration.Async)
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionName, temp.Variable);
 
         statements.Add(temp.Variable);
@@ -797,7 +781,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         };
 
         // Annex B 3.3 var copy-out is for plain FunctionDeclarations only.
-        if (!functionDeclaration.Generator && !functionDeclaration.Async)
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionDeclaration, functionName, temp.Variable);
         statements.Add(temp.Variable);
 
@@ -831,7 +816,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
                 return;
             }
 
-            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.None && !declaration.Generator && !declaration.Async)
+            // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.None && !declarationFacts.IsGenerator && !declarationFacts.IsAsync)
                 return;
         }
 

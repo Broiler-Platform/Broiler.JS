@@ -671,11 +671,11 @@ partial class FastCompiler
     // Commit 3a (77a; design-3a 3.6): whether a function's frame-pop try holds its tail calls, so that the bindings its frame
     // carries stay visible to eval code nested in it while a callee runs: sloppy code whose model says a direct eval or a
     // `with` stands within it, and that is a holder, or an arrow whose own body's direct eval now declares into its frame
-    // (rule (b)). Generator and async bodies have no frame-pop try.
+    // (rule (b)). Generator and async bodies have no frame-pop try. Row FF6 (commit 3c): the kind is the model's.
     private static bool HoldsFrameBindings(AstFunctionExpression function, FunctionParameterFacts facts)
         => facts != null
-            && !function.Generator
-            && !function.Async
+            && !facts.IsGenerator
+            && !facts.IsAsync
             && facts.DirectEvalOrWithWithin
             && (facts.CreatesArguments || (function.IsArrowFunction && facts.DirectEvalInBody));
 }

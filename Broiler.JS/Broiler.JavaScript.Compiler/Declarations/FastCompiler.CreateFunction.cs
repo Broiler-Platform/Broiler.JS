@@ -89,6 +89,10 @@ partial class FastCompiler
         var node = functionDeclaration;
         var functionLength = GetExpectedArgumentCount(functionDeclaration.Params);
 
+        // Rows FF1, FF2, FF4 and FF6 (commit 3c): the function's facts, read once from the per-function facts map; the
+        // parameter names below are read from it, in place of a lookup of their own.
+        var facts = FunctionFactsOf(functionDeclaration);
+
         // get text...
 
         var previousScope = scope.Top;
@@ -135,7 +139,7 @@ partial class FastCompiler
             // concurrent compilation can interleave into the range, and the emitted guard's key
             // compare is what makes that cost a poisoned speculation instead of an answer.
             var firstReadSite = PropertyInlineCacheSite.NextReadSite;
-            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(functionDeclaration, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction, out var mentionsArguments);
+            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(functionDeclaration, facts.IsAsync || facts.IsGenerator, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction, out var mentionsArguments);
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
@@ -252,7 +256,9 @@ partial class FastCompiler
             var r = s.ReturnLabel;
 
             var inheritedStrictMode = IsStrictMode || forceStrictMode || createClass;
-            var isStrictFunction = inheritedStrictMode || HasUseStrictDirective(functionDeclaration.Body);
+            // Row FF1 (commit 3c; ruling (lxxiii)(2)): the function's own term is the model's FunctionFacts.IsStrict, in place
+            // of the compiler's directive test; the inherited term stays, so the parse goal decides nothing here.
+            var isStrictFunction = inheritedStrictMode || facts.IsStrict;
             // Row EE1 (commit 2): the function's own early errors are the library's, at the parse; the compiler's check
             // (ValidateFunctionEarlyErrors) is deleted.
 
@@ -270,7 +276,7 @@ partial class FastCompiler
             // Row FF2 (commit 2): the parameter names are the model's (FunctionFacts.ParameterNames, through the per-function
             // facts map), in place of the deleted walk over the parameter list.
             var parameterNames = new List<StringSpan>();
-            foreach (var parameterName in ParameterNamesOf(functionDeclaration))
+            foreach (var parameterName in facts.ParameterNames)
                 parameterNames.Add(new StringSpan(parameterName));
             var scalarParameterNames = CollectScalarParameterNames(functionDeclaration, cs, parameterNames);
             foreach (var parameterName in parameterNames)
@@ -329,7 +335,8 @@ partial class FastCompiler
             // ones that merely called it — see CallFrameStack.IsLexicallyVisible.
             sList.Add(BExpression.Assign(stackItem, CallStackItemBuilder.New(cs.Context, scriptInfo, nameOffset, nameLength, point.Line, point.Column,
                 nodeCode.Offset, nodeCode.Offset + nodeCode.Length,
-                suspendable: functionDeclaration.Generator || functionDeclaration.Async)));
+                // Row FF6 (commit 3c): this and the kind tests below read the model's FunctionFacts.IsGenerator and IsAsync.
+                suspendable: facts.IsGenerator || facts.IsAsync)));
 
             var argumentElements = args;
 
@@ -404,6 +411,14 @@ partial class FastCompiler
                 ? null
                 : (functionDeclaration.Body as AstBlock)?.AnnexBFunctionNames;
 
+            // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where the model says the function's variable
+            // environment is separate, its body block makes a binding of its own for each body var or top-level function
+            // declaration named like a parameter, a var's starting from the parameter's binding made above; handed over as
+            // the Annex B names are, right before the body.
+            pendingSeparateVariables = functionDeclaration.Body is AstBlock && facts.SeparateVariableNames.Length > 0
+                ? SeparateVariablesOf(cs, facts.SeparateVariableNames)
+                : null;
+
             // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 item 1): a holder's own `arguments` binding is made by its
             // body block, after the parameter list above is compiled and before the body, and registered there after the
             // parameter initialisers have run.
@@ -426,6 +441,7 @@ partial class FastCompiler
                 lambdaBody = VisitStatement(functionDeclaration.Body);
 
             pendingCreatedArgumentsHolder = null;
+            pendingSeparateVariables = null;
             evalShadowBoundary = previousEvalShadowBoundary;
 
             // Emit only the binding-construction half here. The hoisted FunctionDeclaration
@@ -458,7 +474,7 @@ partial class FastCompiler
             // InitOnlyList above), so they take precedence over a same-named parameter.
             sList.AddRange(s.PostInitList);
 
-            if (functionDeclaration.Generator)
+            if (facts.IsGenerator)
                 sList.Add(BExpression.Yield(JSUndefinedBuilder.Value));
 
             sList.Add(lambdaBody);
@@ -499,7 +515,7 @@ partial class FastCompiler
             // there (a try inside another try), so the frame, and the bindings eval code nested in it may read, stay while a
             // callee runs. The inner finally runs nothing and there is no catch, so an exception passes through unchanged and
             // the frame is popped once, last, as for any other function. Generator and async bodies have no frame-pop try.
-            var block = functionDeclaration.Generator || functionDeclaration.Async
+            var block = facts.IsGenerator || facts.IsAsync
                 ? BExpression.Block(vList, bodyExpression)
                 : BExpression.Block(
                     vList,
@@ -518,12 +534,12 @@ partial class FastCompiler
             BLambdaExpression lambda;
             BExpression jsf;
 
-            if (functionDeclaration.Generator)
+            if (facts.IsGenerator)
             {
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
                     replaceContext: cs.Context, replaceScriptInfo: scriptInfo);
 
-                jsf = JSGeneratorFunctionBuilderV2.New(lambda, fxName, code, functionLength, functionDeclaration.Async, primeOnInvoke: true, coerceThis: !isStrictFunction);
+                jsf = JSGeneratorFunctionBuilderV2.New(lambda, fxName, code, functionLength, facts.IsAsync, primeOnInvoke: true, coerceThis: !isStrictFunction);
 
                 // A strict generator runs its body under the strict-mode runtime flag (a failed
                 // [[Set]] throws, `caller`/`arguments` are poisoned). The flag is carried into
@@ -533,7 +549,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     jsf = JSFunctionBuilder.EnableStrictMode(jsf);
             }
-            else if (functionDeclaration.Async)
+            else if (facts.IsAsync)
             {
 
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
@@ -993,6 +1009,36 @@ partial class FastCompiler
         return [.. bindings];
     }
 
+    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the separate bindings' hand-over, each name with the
+    // function's own parameter binding of that name, which the parameter list made; every name is a parameter's, so a miss
+    // is an internal error.
+    private static (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] SeparateVariablesOf(
+        FastFunctionScope functionScope, SeparateVariableName[] names)
+    {
+        var separate = new (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[names.Length];
+        for (var i = 0; i < names.Length; i++)
+        {
+            if (!functionScope.TryGetOwnVariable(names[i].Name, out var parameter))
+                throw new InvalidOperationException("No parameter binding of this function for a body declaration named like a parameter: the model's parameter names and the compiled parameters disagree.");
+
+            separate[i] = (names[i].Name, names[i].IsFunction, parameter);
+        }
+
+        return separate;
+    }
+
+    // Rows FF4, DE2 and FF2 (commit 3c): whether a body block's separate bindings hold a hoisted name (VisitBlock's skip).
+    private static bool IsSeparateVariableName((string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] separateVariables, in StringSpan name)
+    {
+        foreach (var separate in separateVariables)
+        {
+            if (name.Equals(separate.Name))
+                return true;
+        }
+
+        return false;
+    }
+
     private static readonly IReadOnlySet<string> NoCapturedNames = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
@@ -1088,7 +1134,7 @@ partial class FastCompiler
     /// eval, a <c>with</c>, or a <c>debugger</c> — disqualifies the whole function as before.
     /// </para>
     /// </remarks>
-    private static bool TryPlanScalarReplacement(AstFunctionExpression functionDeclaration,
+    private static bool TryPlanScalarReplacement(AstFunctionExpression functionDeclaration, bool isAsyncOrGenerator,
         out IReadOnlySet<string> capturedNames, out IReadOnlySet<string> hoistedCapturedNames,
         out bool hasNestedFunction, out bool mentionsArguments)
     {
@@ -1099,8 +1145,8 @@ partial class FastCompiler
         // not looked, and "did not look" must read as "may mention it".
         mentionsArguments = true;
 
-        if (functionDeclaration.Async
-            || functionDeclaration.Generator
+        // Row FF6 (commit 3c): the caller passes the model's FunctionFacts.IsAsync || IsGenerator.
+        if (isAsyncOrGenerator
             || ParametersContainDirectEval(functionDeclaration)
             || BodyContainsDirectEval(functionDeclaration))
         {
