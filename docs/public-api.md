@@ -99,6 +99,12 @@ row's second cell read "`0.1.0-preview.1`, the first version the stream will pub
 row's second cell began "`0.1.0-preview.1` published; `0.1.0-preview.2`, with the numerics area, the
 next", and its third cell ended at "`BigIntText` and `BigIntPolicy`".*
 
+## Public API changes, 2026-12-15 (commit 3b's direct-eval members, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `DirectEvalSupport.InheritedArgumentsPlan` (a nested class whose constructor and members are internal), and `DirectEvalSupport.StoreInheritedArgumentsPlan(int)`, `PassOnInheritedArgumentsPlan(DirectEvalSupport.InheritedArgumentsPlan)`, `TakeProgramArgumentsPlan()`, `ClearProgramArgumentsPlan()` and `ResolveInheritedArguments(DirectEvalSupport.InheritedArgumentsPlan, bool)` | `Compiler` | added | The compiler emits calls to them for commit 3b's row RS2: a direct eval whose callee's answer has a `with` entry stores the with objects that lie inside the function owning `arguments`, the eval program takes them (or clears them, when it writes or binds `arguments` itself), and its `arguments` consults them before that function's `arguments`. They are public because the compiler finds them by `GetMethod` with no binding flags, as it finds `Execute`; nothing outside the compiler calls them. No existing member changes |
+
 ## Public API changes, 2026-12-15 (commit 3a's compiler scope members, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
 
 | Member | Assembly | Disposition | What it does now |

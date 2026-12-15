@@ -1520,7 +1520,9 @@ model whose reason is a sloppy direct eval (in a function or an arrow) or a bloc
 through its own walk of the library's typed tree, as the owner's answer 74a orders ("Read Resolve via compiler walk");
 row FF5's part for arrows (an arrow's direct eval declares into the arrow's own frame); and, of row AB1, the alias
 named `arguments` alone, which the compiler recognises by the model's answer (`BindingKind.Arguments`, answer 53b). A
-block function named `arguments` (K14 of the predeclared list) gets a binding of its own.
+block function named `arguments` (K14 of the predeclared list) gets a binding of its own. The records commit after
+commit 3a also gave `docs/public-api.md` a section of 2026-12-15 with one row, for the two public members 3a adds to the
+compiler's `FastFunctionScope` (`CreatedArguments` and `CreateCreatedArguments`).
 
 **What 3a leaves to commit 3b:** the rest of RS2 (its `With` entries), RS1 (its `GetVariable` half) and RS3. Row AB1's
 other aliases, FF3's materialisation of `arguments` and NE1 stay for later commits of the series.
@@ -1538,13 +1540,15 @@ Function, Parameters, Script, Module or StaticBlock. That walk is a composition 
 
 **Its admitted moves.** At its step d, 29 of the redo's own snippets moved as 3a's reviewed design predicted: 23
 toward the specification's answer and 6 away from it. The owner's answer 125a of 2026-12-14 admitted all 29 at their
-observed outputs, which is the first admission of known wrong answers, and 3a's gated steps were then taken again.
-The answers that are known to be wrong remain for commit 3b or later engine work, as answer 77a directs.
+observed outputs; its admission of the 6 away is the first admission of known wrong answers, and 3a's gated steps were
+then taken again. The answers that are known to be wrong remain for commit 3b or later engine work, as answer 77a
+directs.
 
-**The texts behind it.** The redo's design of commit 3a, its amendments and records of 2026-12-14 (under answers
-117a, 121a to 124a, with its development expected file) and the dated text of 2026-12-14 under answer 125a name no
-filing in this bundle. They stay on the backup branch `claude/busy-lamport-m3yprr-sjl155-backup`, as the note above
-says of the later texts of commits 1 to 2.
+**The texts behind it.** The redo's design of commit 3a, its amendments and records of 2026-12-14 (under the session's
+ruling of 2026-12-14 and answers 117a to 124a, with its development expected file, and the session's SI-2 mapping and
+paper corrections) and the dated text of 2026-12-14 under answer 125a, with its correction, name no filing in this
+bundle. They stay on the backup branch `claude/busy-lamport-m3yprr-sjl155-backup`, as the note above says of the later
+texts of commits 1 to 2.
 
 **Corrected in place by this commit** (the records commit after commit 2 is not changed). In the note above, the
 sentence "Each of the three texts says it is not a revision of this bundle's rule: it changes no part, class, row,
@@ -1552,3 +1556,85 @@ table or bound of `decision-rule.md` or of its revisions, and the rule commit st
 texts say its first part and not its last clause, which is this bundle's own statement. `docs/public-api.md`'s section
 of 2026-12-14 moves ahead of the section of 2026-11-19, into the file's newest-first order. Nothing here is a run of
 the rule; every clause is unmet, and none of it is accepted.
+
+### SJL-15.5's commit 3b: its cut-over record (noted 2026-12-15)
+
+Filed by SJL-15.5's records commit over its commit 3b, on the work package's branch `sjl-15-5`. Commit 3b is the second
+of the consecutive commits that the session's reading (s) of 2026-12-06 lets commit 3 be made as, "one row family each",
+and the last of the order the owner's answer 87a of 2026-12-11 gives ("commit 2 with merge and R1, 3a, R2, 3b"). This
+note is its cut-over record.
+
+**What 3b takes.** The rows the note above on commit 3a leaves to it: row RS1's `GetVariable` half, the rest of row RS2
+(its `With` entries) and row RS3. Every identifier reference's answer from the semantic model (`Resolve`: its kind, its
+fallback's kind and its dynamic scopes) is kept by the reference's offset, read once per compile by commit 3a's walk of
+the library's typed tree, and chooses the reference's lowering; the storage stays the lowering's. A static answer reads
+the binding the compiler's scope walk finds, as before. An answer with a `With` entry takes the with lookup; a direct
+eval whose callee's answer has a `With` entry calls an eval that the with object supplies with that object as `this`,
+and eval code's `arguments` then consults the with objects inside the function that owns `arguments` before that
+function's `arguments`. A global answer takes the run-time global lookup, except a name the compiler holds the binding
+of: a host's argument name (a CommonJS module's `require`, `module` and `exports`) and a Script's Annex B alias that the
+model lists, which keeps its global property binding (answer 83a's model read). `undefined` is folded only for a global
+answer without such a binding, and in eval code as before. The eval shadow takes the model's answer for every name but
+`arguments`. The compiler reads the model as answer 74a orders ("Read Resolve via compiler walk"), inside
+`Broiler.JS/Broiler.JavaScript.Compiler/` only: the answers are kept by `MapResolutions` and found by `NameReferenceOf`
+(`Syntax/FastCompiler.Resolutions.cs`), the Script's alias names are read by `IsScriptAnnexBAliasName`
+(`Syntax/FastCompiler.ModelFacts.cs`), the lowering is chosen by `TryGetStorageByKind` and `GlobalAnswerHasStorage`
+(`Expressions/FastCompiler.VisitIdentifier.cs`), and the with objects for eval code's `arguments` are kept by
+`DirectEvalSupport.InheritedArgumentsPlan` and read by `DirectEvalSupport.ResolveInheritedArguments`. No member is added
+to the model, and the library commit stays `159fd811`. `docs/public-api.md` gains, in this commit, a row for the public
+members 3b adds to the compiler's `DirectEvalSupport`.
+
+**How it was made.** Its design of 2026-12-11 was reconciled with the code after commit 3a by an amendment of 2026-12-15
+and four corrections of it, and the candidate that was committed was remade once, by a text of the same day, after its
+first development check: a direct eval's operands are kept in their order where a generator's or an async function's
+rewrite would move them past the store of the with objects, and the function that owns `arguments` makes its binding
+wherever such a store is compiled.
+
+**Its admitted moves.** At its step d, 4 of the redo's own snippets moved against commit 3a and the reference. 3 moved
+toward the specification's answer, as 3b's reviewed design predicted: 3b-02 (`false:undefined` to `true:fn`), 3b-08
+(`undefined` to `number`) and 3b-14 (`object` to `number`). 1 moved away from it: 3b-17, a Script block function that
+the parser bridge gives a global alias and the model does not, then a global-level direct eval, prints `function:2` at
+the reference, at commit 3a and in the specification's answer, and ends at 3b in the TypeError "undefined is not a
+function" (exit 1), the outcome of the design's own route. The owner's answer 126a of 2026-12-15 chose: "Model only,
+admit (Recommended)" - Keep the design. Step d then stops on 8 lines (3b-02, 3b-08, 3b-14, 3b-17), and 3b-17's TypeError
+is admitted as a second known wrong answer (an exception exit). No gated test reaches the shape. The owner's answer 129a
+of 2026-12-15 chose: "Admit four, retake (Recommended)" - Write a dated admission text and add all four rows to the
+admit list (new list hash, reviewed self-test). Then retake all seven steps in a new commit folder (~2.9 h); the e steps
+are seen for the first time there. 3b-17 becomes the second admitted known wrong answer. The dated text under answer
+129a admitted the 4 at exactly their observed outputs; 3b's seven gated steps were then taken again, each was clean, its
+e steps equal to commit 3a's and the reference's, and commit 3b was made. 3b-17's answer, like the 6 away answers under
+answer 125a, remains for a later commit or for engine work, as answer 77a directs.
+
+**What 3b leaves.** The engine's global variable mirror, which can hold an alias's earlier value after a global-level
+direct eval (its origin open, answer 127a); the global answers of a block function that the parser bridge gives a global
+alias and the model does not (3b-17 above); row RS1's `TryResolveBinding` half, for a later commit of the series; and,
+as the note above on commit 3a says, row AB1's other aliases, FF3's materialisation of `arguments` and NE1.
+
+**A gap read again.** The session's reading (t) of 2026-12-06 carried "the parameterBindings gap ("arguments" left out
+of FDI's parameterBindings)" to the work package's records. Read at commit 3b: the compiler's list of a function's
+parameter bindings for its direct evals (`CollectDirectEvalParameterBindings`,
+`Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs`, lines 965 to 994) holds
+`arguments` only when a non-arrow function's body hoists or lexically declares that name, never for the function's own
+`arguments` object. Since commit 2 no compiler check reads `arguments` from that list: at run time it is read only for
+the name `eval` (`TryGetNestedDirectEvalText`, `Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs`, lines 589
+to 592). The shape the gap concerned, a direct eval in a sloppy function's parameter initialiser that declares
+`var arguments`, is refused by the library as a SyntaxError against the caller's records (answers 114a and 115a). Commit
+3b changes no capture of parameter bindings. The gap is recorded here; the list goes with the later commit of the series
+that changes `Execute`'s parameters.
+
+**The texts behind it.** The redo's design of commit 3b (2026-12-11), its amendment of 2026-12-15 with corrections 1 to
+4, the diagnosis of snippet 3b-17, the remake text and the development expected file (all of 2026-12-15), and the dated
+text under answer 129a, which quotes answers 126a and 129a whole, name no filing in this bundle. They stay on the backup
+branch `claude/busy-lamport-m3yprr-sjl155-backup`, as the notes above say of the texts of commits 1 to 3a. The admission
+texts under answers 125a and 129a go with the redo's admission files to a later records commit.
+
+**Corrected in place by this commit** (the records commit after commit 3a is not changed). In the note above on commit
+3a: the parenthesis "(under answers 117a, 121a to 124a, with its development expected file)" reads "(under the session's
+ruling of 2026-12-14 and answers 117a to 124a, with its development expected file, and the session's SI-2 mapping and
+paper corrections)", and "the dated text of 2026-12-14 under answer 125a" reads "the dated text of 2026-12-14 under
+answer 125a, with its correction", because the texts behind 3a include texts of the session's and a correction of 125a's
+text; "admitted all 29 at their observed outputs, which is the first admission of known wrong answers" reads "admitted
+all 29 at their observed outputs; its admission of the 6 away is the first admission of known wrong answers", because
+only the 6 away are known wrong answers; and one sentence is added at the end of its paragraph "What 3a takes", naming
+the row that commit gave `docs/public-api.md`, which the note did not name. Nothing here is a run of the rule; every
+clause is unmet, and none of it is accepted.
