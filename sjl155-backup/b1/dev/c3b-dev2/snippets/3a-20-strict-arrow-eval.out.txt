@@ -1,0 +1,2 @@
+3a-20-strict-arrow-eval => undefined
+# exit=0

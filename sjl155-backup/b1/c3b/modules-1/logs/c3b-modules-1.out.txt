@@ -1,0 +1,1 @@
+c3b-modules-1 build=0 test=0 shutdown=0 warnings=0 errors=0 summary=Passed!  - Failed:     0, Passed:   193, Skipped:     0, Total:   193, Duration: 2 s - Broiler.JavaScript.Modules.Tests.dll (net10.0) 

@@ -1,0 +1,5 @@
+commit 541ebb420a0f28a27d2f58e04be6d204b8badc87
+tree a67ab82c4b9ded58e5c05298dad423107e80d178
+command git -C /home/user/broiler.js archive --format=tar 541ebb420a0f28a27d2f58e04be6d204b8badc87 | tar -xf - -C /home/user/js-sjl155-build/c3b-modules-1
+files 14593 du-mib 1426
+dotnet environment: bash /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh dotnet-env c3b-modules-1 (env -i allowlist; TMPDIR=TMP=TEMP=/home/user/js-sjl155-build/.tmp-c3b-modules-1; NUGET_SCRATCH under it; telemetry off)

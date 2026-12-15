@@ -1,0 +1,2 @@
+3bd-04-own-parameter-default-eval-typeof-arguments => object
+# exit=0

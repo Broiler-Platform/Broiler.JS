@@ -1,0 +1,2 @@
+3bd-02-catch-pattern-eval-typeof-arguments => object
+# exit=0

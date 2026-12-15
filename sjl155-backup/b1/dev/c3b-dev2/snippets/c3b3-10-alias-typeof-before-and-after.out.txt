@@ -1,0 +1,2 @@
+c3b3-10-alias-typeof-before-and-after => undefined:function:2
+# exit=0

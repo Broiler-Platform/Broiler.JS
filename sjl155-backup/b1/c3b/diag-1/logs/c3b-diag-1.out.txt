@@ -1,0 +1,1 @@
+c3b-diag-1 build=0 snippets=4 shutdown=0 warnings=0 errors=0

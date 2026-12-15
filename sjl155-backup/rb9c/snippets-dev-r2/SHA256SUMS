@@ -1,0 +1,4 @@
+9e1282410542e0aed997fc7b61395238af34e48afa059c6bf76f48b5562f188e  3bd-01-generator-store-after-arguments.js
+aa2b3e82d90abece9ead8f5b86fb8d0c473f7a8aad673f9af2ce8b31fe41c9ef  3bd-02-catch-pattern-eval-typeof-arguments.js
+1b966a3d696f0a5da171316de239b5205878348164563ea7c0dafe09e598e411  3bd-03-arrow-pattern-eval-typeof-arguments.js
+3178e5d7f4b517d17c4a02a3715ed03be7e68635aef755daadda17314b4e45e6  3bd-04-own-parameter-default-eval-typeof-arguments.js

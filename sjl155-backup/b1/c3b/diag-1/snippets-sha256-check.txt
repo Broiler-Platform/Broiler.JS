@@ -1,0 +1,4 @@
+3bd-01-generator-store-after-arguments.js: OK
+3bd-02-catch-pattern-eval-typeof-arguments.js: OK
+3bd-03-arrow-pattern-eval-typeof-arguments.js: OK
+3bd-04-own-parameter-default-eval-typeof-arguments.js: OK
