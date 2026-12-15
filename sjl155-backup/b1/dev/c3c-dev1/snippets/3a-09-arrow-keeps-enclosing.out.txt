@@ -1,0 +1,2 @@
+3a-09-arrow-keeps-enclosing => function|object
+# exit=0

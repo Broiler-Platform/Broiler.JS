@@ -1,0 +1,2 @@
+3c-02-paren-directive-script => sloppy
+# exit=0

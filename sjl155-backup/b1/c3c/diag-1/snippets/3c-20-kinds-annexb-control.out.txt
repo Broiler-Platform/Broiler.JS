@@ -1,0 +1,2 @@
+3c-20-kinds-annexb-control => function,undefined,undefined,undefined
+# exit=0

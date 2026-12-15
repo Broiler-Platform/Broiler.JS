@@ -1,0 +1,30 @@
+# inputs: rb14/allow-prev-3c.draft.tsv aaad611f b1/c3b-r/d/rows.tsv a768671a v13/scripts/admit-v13.tsv fec84c53 b1/c3a-r/allow-prev.txt 71e25913
+data rows 2
+row 1 fields==5: OK
+row 1 step d: OK
+row 1 key starts d|: OK
+row 1 prev != now: OK
+row 1 design reference present: OK
+row 1 (step,key,prev) once: OK
+row 1 key in c3b-r d/rows.tsv: OK
+row 1 rows.tsv has 3 fields (key, answer, empty): OK
+row 1 prev == c3b-r rows.tsv field 2 (L213): OK
+row 1 admit rows for key: L2258: OK
+row 1 now matches an admit row's new pattern: OK
+row 1 prev matches that admit row's old pattern: OK
+row 1 key=d|probe|V010-FF4 prev="2,2" now="2,1"
+row 2 fields==5: OK
+row 2 step d: OK
+row 2 key starts d|: OK
+row 2 prev != now: OK
+row 2 design reference present: OK
+row 2 (step,key,prev) once: OK
+row 2 key in c3b-r d/rows.tsv: OK
+row 2 rows.tsv has 3 fields (key, answer, empty): OK
+row 2 prev == c3b-r rows.tsv field 2 (L38172): OK
+row 2 admit rows for key: L2148: OK
+row 2 now matches an admit row's new pattern: OK
+row 2 prev matches that admit row's old pattern: OK
+row 2 key=d|vec|semantics/scopes/ff4/0002 prev=classified-divergence|value: str:"2,2" now=match (divergence no longer holds)|value: str:"2,1"
+vector now-form = 3a-r ff5/0004 form (<status>|value: <type>:<value>), str type as prev: OK
+RESULT OK

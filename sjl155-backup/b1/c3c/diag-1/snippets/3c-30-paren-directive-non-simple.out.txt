@@ -1,0 +1,2 @@
+3c-30-paren-directive-non-simple => false
+# exit=0

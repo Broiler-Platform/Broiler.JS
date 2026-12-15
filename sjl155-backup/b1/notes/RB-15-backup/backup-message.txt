@@ -1,0 +1,15 @@
+SJL-15: records backup at the close of RB-15 (commit 3c candidate), SJL-15.5 B-1 redo
+
+RB-15 made commit 3c's candidate o3c d34e5279 over R3 with mk-tree, from the reviewed
+source of the five declared compiler files (function facts: strictness, separate variable
+environments, kinds). The path guard, greps and message check passed. The compile check
+gave 0 warnings and 0 errors. The development check was clean, every row as at 3b, the
+one bundle move V010 2,2 to 2,1 as designed. The diag run of the 30 draft snippets gave
+node's answer on all 25 decisive and expected rows; the 5 diag rows are recorded, one a
+kept wrong answer as designed. No gated step, no commit, no branch move, no owner
+question. This backup carries the stage log and report, the candidate's records, the
+check folders, the readings, the last stage's final log and backup records, and the
+cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

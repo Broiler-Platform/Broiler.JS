@@ -1,0 +1,8 @@
+# active classes (o3c vs R3): APEV APEVR CKA CKFN FPEV FPEVF MOV MOVB MOVE MOVN MOVO NSXA PDIR PDIRS SCO SFF SFFN
+# CI classes: CI11 CI12 CI13 CI13A CI14
+scan-out-r3/snippets82-hits.tsv dc4b6c77 inputs-with-a-class 22 ci-inputs 21 {'CI12': 3, 'CI13': 1, 'CI13A': 2, 'CI14': 16} active-inputs 1 both 0
+scan-out-r3/b1probes86-hits.tsv 5c177b1c inputs-with-a-class 7 ci-inputs 0 {} active-inputs 6 both 0
+scan-out-r3/bundle-probes-hits.tsv 9130363d inputs-with-a-class 3 ci-inputs 0 {} active-inputs 3 both 0
+scan-out-r3/vectors-hits.tsv 122abca1 inputs-with-a-class 7 ci-inputs 0 {} active-inputs 7 both 0
+scan-out-r3/t262-e-hits.tsv ab890588 inputs-with-a-class 50 ci-inputs 2 {'CI12': 2} active-inputs 48 both 0
+TOTAL ci-inputs 23 both 0

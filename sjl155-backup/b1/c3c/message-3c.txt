@@ -1,0 +1,35 @@
+SJL-15: read the model's strictness, separate variable environments and function kinds (SJL-15.5 commit 3c)
+
+The lowering reads three of the model's function facts in place of its own (rows FF1, FF4
+and FF6; FF2 has nothing left to move):
+
+- Strictness: a function's and the program's FunctionFacts.IsStrict replaces the
+  compiler's directive test, which is deleted. The program keeps its module and
+  forced-strict terms and a function its inherited strictness, so the parse goal still
+  decides nothing. A parenthesised "use strict" is no longer read as a directive. A
+  function written in a class's computed key, a static field initialiser or an instance
+  field initialiser of a class without a constructor is strict, as class code is: it
+  gets an unmapped arguments object, no Annex B copy-out and strict direct eval, and a
+  function that only a parenthesised "use strict" made strict gets them back.
+- Separate variable environment: where the model says a function's variable environment
+  is separate, a body var or top-level function declaration named like a parameter gets
+  a binding of its own, starting from the parameter's value (a var) or the function
+  object, so parameter closures keep the parameter (probe V010: 2,2 to 2,1). The names
+  are the model's declarations of the function's body that are parameter names (reading
+  (t), answer 134a). A body var arguments follows the model's fact too.
+- Kinds: the model's IsAsync and IsGenerator replace the tree's flags where the compiler
+  holds the function's facts; the values are the same.
+
+Apart from probe V010 and vector ff4/0002, no step input observes these changes, among
+them the separate bindings of arrows, generators, async functions, methods and
+constructors; they are named here, as answer 135a directs.
+
+Left as they are: an arrow without parameter expressions whose body declares a var of a
+parameter's name keeps its own body binding, and the compiler's other kind reads stay
+(for the declarations commit and the arguments commit); a class key's or field's own
+expression keeps the surrounding strictness; strict eval code's own environment keeps
+the compiler's test; the Annex B arrow sites and the lexical flag of a body var
+arguments (for the arguments and aliases commit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

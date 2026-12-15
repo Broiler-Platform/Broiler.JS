@@ -1,0 +1,2 @@
+3c-06-static-field-arrow-store => ReferenceError:undefined
+# exit=0

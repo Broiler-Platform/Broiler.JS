@@ -1,0 +1,7 @@
+# line ends of commit 3c's candidate source (b1/c3c/src, o3c) against R3 f711a2b0, the five declared paths
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs	changed	R3 CRLF 1	o3c CRLF 1	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs	changed	R3 CRLF 31	o3c CRLF 31	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs	changed	R3 CRLF 0	o3c CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs	changed	R3 CRLF 0	o3c CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs	changed	R3 CRLF 0	o3c CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+RESULT OK

@@ -1,0 +1,5 @@
+commit d34e52793775c712051de3f35d6d5c58d8543108
+tree d28b01d06aba7a8d4b50a0251f81e4eda8b4493a
+command git -C /home/user/broiler.js archive --format=tar d34e52793775c712051de3f35d6d5c58d8543108 | tar -xf - -C /home/user/js-sjl155-build/c3c-compile-1
+files 14593 du-mib 1426
+dotnet environment: bash /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh dotnet-env c3c-compile-1 (env -i allowlist; TMPDIR=TMP=TEMP=/home/user/js-sjl155-build/.tmp-c3c-compile-1; NUGET_SCRATCH under it; telemetry off)
