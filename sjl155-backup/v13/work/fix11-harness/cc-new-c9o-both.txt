@@ -1,0 +1,4 @@
+=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:31Z
+step a: a rc 0, hashes, env and exit line OK
+step b: b rc 0, hashes, env and exit line OK
+REFUSED step c: stepc-owner REFUSED: the 35c rerun did not pass (c-35c/check-step.rc 10, timing outcome Failed): both takings failed, a stop (136a: both failing still stops)

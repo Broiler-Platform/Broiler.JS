@@ -1,0 +1,84 @@
+73a74,78
+> # v13 fix 11 (answer 136a), 9g-9p: commit-candidate's step loop on folders holding a step-c stop outside 90a (c/STEPC.txt
+> # 'stop', the run's exit rc 10, c-35c passed): commit 3c with its owner record stepc-owner.txt, filed and listed, takes
+> # c -> c-35c (refused only at HEAD, so nothing moves); the record missing, not listed, naming other figures or listed after
+> # step d's first launch, both takings failed, another stop key and commit 3d are each refused by their own branch of
+> # lib-v13.sh stepc_owner; 3b's 90a fail-then-pass needs no record, as before; run-step reads no STEPC.txt.
+939a945,1021
+> # v13 fix 11 (answer 136a, ruling (lxxvii)): step c's owner record (lib-v13.sh stepc_owner, read by commit-candidate).
+> # mk9o makes $S/b1/<name> with a, b, c and c-35c as run-step leaves a step-c stop outside 90a (c/STEPC.txt 'stop',
+> # check-step.rc 10, the run's exit rc 10); rec9o writes the record with the fixture's figures, list9o lists it and records
+> # the cont list. CC9 passes the parent $C0, so a folder whose step loop passes is refused at HEAD and nothing moves.
+> TX9=$V13DIR/docs/stepc-owner-136a-2026-12-15.md; TXS9=$(sha256sum "$TX9" | cut -d' ' -f1)
+> mk9o() { # mk9o <name> <commit id> <stops: timing|other> <rerun: passed|failed>
+>   local cd=$S/b1/$1 id=$2 st l fqn=${TK##*|}
+>   mkdir -p "$cd"; printf '%s\t%s\n' "$id" "$CAND" > "$cd/commit-id.txt"
+>   { echo "# batch $(utcnow) selftest $1"; sha256sum "$cd/commit-id.txt"; } >> "$CONT"
+>   for st in a b c; do
+>     mkdir -p "$cd/$st"; echo "commit $CAND" > "$cd/$st/archive.txt"; echo 0 > "$cd/$st/check-step.rc"
+>     echo "SUMMARY $st stop=0 note=0 rows=1 rc=0" > "$cd/$st/check-step.txt"
+>     printf 'label=%s-%s step=%s commit=%s out=%s tree=x reference-mode=0\nB1_LIST_SHA256=%s\nA3_PREV=ref\ncommit id %s from %s\n' \
+>       "$1" "$st" "$st" "$CAND" "$cd/$st" "$B1_LIST_SHA256" "$id" "$cd/commit-id.txt" > "$cd/$st/env.txt"
+>   done
+>   echo 10 > "$cd/c/check-step.rc"; echo stop > "$cd/c/STEPC.txt"
+>   printf '%s\tref\t%s\t%s\n%s\tprev\t%s\t%s\n' "$TK" "['Passed']" "['Failed']" "$TK" "['Passed']" "['Failed']" > "$cd/c/check-stops.tsv"
+>   [ "$3" = timing ] || printf 'c|P|N.C.Other\tref\t%s\t%s\n' "['Passed']" "['Failed']" >> "$cd/c/check-stops.tsv"
+>   printf 'timing %s outcome=Failed duration=00:00:21.5\ntimes wide=2000 wideMs=1830 baselineMs=201 baseline=500 ratio=9.1\n' "$fqn" > "$cd/c/timing.txt"
+>   mkdir -p "$cd/c-35c"; cp "$cd/c/archive.txt" "$cd/c-35c/archive.txt"
+>   if [ "$4" = passed ]; then
+>     echo 0 > "$cd/c-35c/check-step.rc"; echo "SUMMARY c-35c stop=0 note=0 rows=1 rc=0" > "$cd/c-35c/check-step.txt"
+>     printf 'timing %s outcome=Passed duration=00:00:02.1\ntimes: a pass prints no times or ratio\n' "$fqn" > "$cd/c-35c/timing.txt"
+>     l="STEPC fail-then-pass first=9.1 (1830/201) rerun=passed (00:00:02.1) outside 90a's scope (commit $id): the 35c/73a stop"
+>     [ "$3" = timing ] || l="STEPC other-failure: rerun once on the same binaries (35c), rerun check rc=0; a stop to the owner"
+>   else
+>     echo 10 > "$cd/c-35c/check-step.rc"; echo "SUMMARY c-35c stop=1 note=0 rows=1 rc=10" > "$cd/c-35c/check-step.txt"
+>     printf 'timing %s outcome=Failed duration=00:00:22.0\ntimes wide=2000 wideMs=1870 baselineMs=201 baseline=500 ratio=9.3\n' "$fqn" > "$cd/c-35c/timing.txt"
+>     l="STEPC both-failed first=9.1 (1830/201) rerun=9.3 (1870/201) (00:00:22.0): a stop to the owner at NEXT_Q"
+>   fi
+>   printf 'SUMMARY c stop=2 note=0 rows=1 rc=10\n%s\n' "$l" > "$cd/c/check-step.txt"; echo "$l" > "$cd/c-35c/STEPC.txt"
+>   for st in a b c c-35c; do hashf "$cd/$st"; done
+>   printf '%s exit %s-a rc=0\n%s exit %s-b rc=0\n%s exit %s-c rc=10\n' "$(utcnow)" "$1" "$(utcnow)" "$1" "$(utcnow)" "$1" >> "$LG/launch-events.log"
+> }
+> rec9o() { # rec9o <name> <commit id> [<ratio>]: the owner record of the fixture's figures (ratio 9.1 unless given)
+>   printf 'commit\t%s\t%s\nanswer\t136a\t%s\t%s\nfirst\tc\toutcome=Failed\tduration=00:00:21.5\twideMs=1830\tbaselineMs=201\tratio=%s\nrerun\tc-35c\toutcome=Passed\tduration=00:00:02.1\tcheck-step.rc=0\n' \
+>     "$2" "$CAND" "$TX9" "$TXS9" "${3:-9.1}" > "$S/b1/$1/stepc-owner.txt"
+> }
+> list9o() { { echo "# batch $(utcnow) selftest $1 owner record"; sha256sum "$S/b1/$1/stepc-owner.txt"; } >> "$CONT"; bash "$L" cont-record; }
+> CC9() { bash "$HERE/commit-candidate-v13.sh" "$S/b1/$1" "$CAND" "$C0" "$TR8" "$ROOT/msg8.txt" "${CCA[@]}"; }
+> mk9o c9o-ok 3c timing passed; rec9o c9o-ok 3c; list9o c9o-ok
+> t "9g 3c, a timing-only fail-then-pass and its listed record: the step loop passes, refused only at HEAD" 1 "$(rc_of CC9 c9o-ok)"
+> t "9g the reason is HEAD" yes "$(has "REFUSED HEAD is not $C0")"
+> t "9g step c by 136a's owner record, label c -> c-35c" yes "$(has '^step c: answer 136a.s owner record \(commit 3c\), label c -> c-35c$')"
+> t "9g c-35c stands for step c" yes "$(has '^step c: c-35c rc 0, hashes, env and exit line OK$')"
+> t "9g stepc_owner's OK line in commit-candidate.txt" yes "$(has '^stepc-owner OK commit 3c: ' "$S/b1/c9o-ok/commit-candidate.txt")"
+> t "9g the record is what lib-v13.sh stepc-owner-expect prints" 0 "$(bash "$L" stepc-owner-expect "$S/b1/c9o-ok" 3c > "$ROOT/expect9g.txt" || true; rc_of cmp -s "$ROOT/expect9g.txt" "$S/b1/c9o-ok/stepc-owner.txt")"
+> mk9o c9o-none 3c timing passed
+> t "9h no record: refused" 1 "$(rc_of CC9 c9o-none)"
+> t "9h by the missing-record branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-none/stepc-owner.txt missing')"
+> mk9o c9o-unl 3c timing passed; rec9o c9o-unl 3c
+> t "9i a record not in the cont list: refused" 1 "$(rc_of CC9 c9o-unl)"
+> t "9i by the HASHCHECK branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-unl/stepc-owner.txt: HASHCHECK FAIL')"
+> mk9o c9o-fig 3c timing passed; rec9o c9o-fig 3c 9.4; list9o c9o-fig
+> t "9j a listed record naming other figures: refused" 1 "$(rc_of CC9 c9o-fig)"
+> t "9j by the figures branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-fig/stepc-owner.txt is not the owner record of this folder.s figures')"
+> mk9o c9o-late 3c timing passed
+> echo "$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:%SZ) start c9o-late-d step=d out=$S/b1/c9o-late/d" >> "$LG/launch-events.log"
+> rec9o c9o-late 3c; list9o c9o-late
+> t "9k a record listed only after step d's first launch: refused" 1 "$(rc_of CC9 c9o-late)"
+> t "9k by the listing branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-late/stepc-owner.txt was not in a recorded cont list by step d.s first launch')"
+> mk9o c9o-both 3c timing failed; rec9o c9o-both 3c; list9o c9o-both
+> t "9l both takings failed, a listed record: refused" 1 "$(rc_of CC9 c9o-both)"
+> t "9l by the both-failed branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: the 35c rerun did not pass .*: both takings failed')"
+> mk9o c9o-oth 3c other passed; rec9o c9o-oth 3c; list9o c9o-oth
+> t "9m another stop key, a listed record: refused" 1 "$(rc_of CC9 c9o-oth)"
+> t "9m by the stop-key branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: c/check-stops.tsv holds a stop key other than the timing test')"
+> mk9o c9o-3d 3d timing passed; rec9o c9o-3d 3d; list9o c9o-3d
+> t "9n commit 3d, a listed record: refused" 1 "$(rc_of CC9 c9o-3d)"
+> t "9n by the id branch (136a is 3c only)" yes "$(has 'REFUSED step c: stepc-owner REFUSED: commit 3d is not in STEPC_OWNER_IDS')"
+> mk9o c9o-3b 3b timing passed; echo "fail-then-pass-90a c -> c-35c" > "$S/b1/c9o-3b/c/STEPC.txt"; hashf "$S/b1/c9o-3b/c"
+> echo "STEPC fail-then-pass first=9.1 (1830/201) rerun=passed (00:00:02.1) (answer 90a, commit 3b; label map c -> c-35c)" > "$S/b1/c9o-3b/c-35c/STEPC.txt"; hashf "$S/b1/c9o-3b/c-35c"
+> echo "$(utcnow) exit c9o-3b-c rc=0" >> "$LG/launch-events.log"
+> t "9o 3b's 90a fail-then-pass needs no record: the step loop passes, refused only at HEAD" 1 "$(rc_of CC9 c9o-3b)"
+> t "9o the reason is HEAD" yes "$(has "REFUSED HEAD is not $C0")"
+> t "9o step c by 90a, as before" yes "$(has '^step c: answer 90a.s fail-then-pass \(commit 3b\), label c -> c-35c$')"
+> t "9p run-step reads no STEPC.txt (it only writes one): nothing holds d or e back after c's stop (v13 fix 11)" 0 "$(grep -E 'STEPC\.txt' "$HERE/run-step-v13.sh" | grep -vE '^[[:space:]]*#' | grep -cvE '> "\$(OUT|C35)/STEPC\.txt"' || true)"

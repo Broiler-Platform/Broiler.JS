@@ -1,0 +1,4 @@
+=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:31Z
+step a: a rc 0, hashes, env and exit line OK
+step b: b rc 0, hashes, env and exit line OK
+REFUSED step c: stepc-owner REFUSED: c/check-stops.tsv holds a stop key other than the timing test Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount, or none: not a timing-only stop

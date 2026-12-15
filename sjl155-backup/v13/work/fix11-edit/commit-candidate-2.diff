@@ -1,0 +1,38 @@
+12c12,16
+< # its hashes; the candidate's parent = HEAD = <parent40>, one parent, its tree = <tree40>, its message cmp-equal to
+---
+> # its hashes, or (v13 fix 11, answer 136a) run-step's timing-only stop outside 90a (c/STEPC.txt 'stop', its run's exit
+> # rc 10) of a commit in lib-v13.sh STEPC_OWNER_IDS whose folder holds the owner record stepc-owner.txt, listed by step
+> # d's first launch there (lib-v13.sh stepc_owner; its steps a, b and c may then name STEPC_OWNER_PRIOR_LIST, the list fix
+> # 11 superseded, in place of the current one), c -> c-35c either way; the candidate's parent = HEAD = <parent40>,
+> # one parent, its tree = <tree40>, its message cmp-equal to
+74a79,85
+> # v13 fix 11 (answer 136a, ruling (lxxvii)): a commit in lib-v13.sh STEPC_OWNER_IDS whose step c took the owner route
+> # (c/STEPC.txt 'stop') keeps its steps a, b and c as taken under STEPC_OWNER_PRIOR_LIST, the list fix 11 superseded
+> carry=""
+> if [ -f "$CD/c/STEPC.txt" ] && [ "$(cat "$CD/c/STEPC.txt")" = stop ]; then
+>   for x in $STEPC_OWNER_IDS; do [ "$CID" != "$x" ] || carry=$STEPC_OWNER_PRIOR_LIST; done
+> fi
+> 
+84c95,99
+<   grep -qx "B1_LIST_SHA256=$B1_LIST_SHA256" "$d/env.txt" || no "$d was taken under another v13 list than $B1_LIST_SHA256"
+---
+>   if ! grep -qx "B1_LIST_SHA256=$B1_LIST_SHA256" "$d/env.txt"; then
+>     { [ -n "$carry" ] && case "$s" in a|b|c) true ;; *) false ;; esac && grep -qx "B1_LIST_SHA256=$carry" "$d/env.txt"; } \
+>       || no "$d was taken under another v13 list than $B1_LIST_SHA256"
+>     say "step $s: taken under the v13 list $carry, which v13 fix 11 superseded; kept as taken (answer 136a, ruling (lxxvii))"
+>   fi
+90c105,107
+<   [ "$(grep -E "^[0-9TZ:-]+ exit $lab rc=" "$LOGS/launch-events.log" 2>/dev/null | tail -1 | sed 's/.* rc=//')" = 0 ] || no "launch-events.log's last exit line for $lab is not rc=0"
+---
+>   ex=$(grep -E "^[0-9TZ:-]+ exit $lab rc=" "$LOGS/launch-events.log" 2>/dev/null | tail -1 | sed 's/.* rc=//')
+>   # v13 fix 11 (136a): step c's owner route ends its run at rc 10 (run-step's 35c/73a stop); stepc_owner decides below
+>   [ "$ex" = 0 ] || { [ "$s" = c ] && [ "$ex" = 10 ] && [ -f "$d/STEPC.txt" ] && [ "$(cat "$d/STEPC.txt")" = stop ]; } || no "launch-events.log's last exit line for $lab is not rc=0"
+99a117,123
+>   elif [ "$s" = c ] && [ "$rc" = 10 ] && [ -f "$d/STEPC.txt" ] && [ "$(cat "$d/STEPC.txt")" = stop ]; then
+>     # v13 fix 11 (answer 136a, ruling (lxxvii)): the timing-only stop outside 90a, continued by the owner's answer filed
+>     # in the folder and listed by step d's first launch there (else now); lib-v13.sh stepc_owner checks it all
+>     dfirst=$( [ ! -f "$LOGS/launch-events.log" ] || awk -v o="out=$CD/d" '$2=="start" { for (i=3;i<=NF;i++) if ($i == o) { print $1; exit } }' "$LOGS/launch-events.log")
+>     ow=$(stepc_owner "$CD" "$CID" "${dfirst:-$(utc)}") || no "step c: $(echo "$ow" | tail -1)"
+>     say "$ow"
+>     LABEL[c]=c-35c; say "step c: answer $STEPC_OWNER_ANSWER's owner record (commit $CID), label c -> c-35c"

@@ -1,3 +1,0 @@
-RB-16 review fixer step-file compare ((liv) SI-3), written 2026-12-15T20:01:38Z: names under b1/c3c-g in b1/notes/RB-16-fix-backup/files.txt against commit 3b's backup list b1/notes/RB-11-backup/files.txt (names under b1/c3b-r)
-commit 3b: 211 step-folder files outside read/; this list: 0 step-folder files outside read/ (4 read/ copies: RB-16-fix-running-stages-9a27431c.txt, RB-16-fix-notes-plan-0a2def55.md, RB-16-running-stages-ec66c07a-reconstructed.txt, RB-16-fix-close-running-stages-2e465eaa.txt)
-reason: a review fixer makes no step record; commit 3c's step records (a, b, c, c-35c) are carried by the stage's close backup 7ddd6ac875f8ca70d7864e2f478bfc616490c5bd (RB-16-backup/stepfile-compare.txt 2171c15c)

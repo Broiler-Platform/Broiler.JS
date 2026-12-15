@@ -1,0 +1,17 @@
+SJL-15: records backup at the close of v13 fix 11 (answer 136a), SJL-15.5 B-1 redo
+
+The closer of v13 fix 11 read the three reviews and checked each finding against the
+files, read only. commit-candidate now finds step d's first launch by any spelling of its
+folder or by its label, and refuses a folder whose step d has no start line, so the
+owner record cannot be listed after d. Step c's rc 10 also needs check-step.rc 10. New
+self-test cases cover every reachable branch of the record check and the list carry's
+step limit. The records findings are closed by correction lines and late departure
+records. The v13 list changed again and the full self-test passed with no failure.
+Nothing gated ran, nothing was fetched, and the worktree was not written. This backup
+carries the stage log and report, the reviews, the dated copies, the changed v13 files
+but the self-test script, the fix 11 work and close files, the dated text of answer
+136a, the self-test transcript, the last stage's final log and backup records, and the
+cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

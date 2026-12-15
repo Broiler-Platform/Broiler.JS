@@ -1,2 +1,0 @@
-# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
-| RB-16 | broiler.js worktree /home/user/js-sjl155 (sjl-15-5 = R3 f711a2b0; candidate o3c d34e5279) | yes, v13 lock and gate | yes: commit 3c's seven gated steps c3c-a..c3c-e-class-neg on o3c in b1/c3c-g (A3_PREV b1/c3b-r), one at a time, then commit-candidate, bundle and backup; since 2026-12-15T19:30:18Z | /home/user/js-sjl155-build and /dev/shm/js-sjl155-suite while a step runs |

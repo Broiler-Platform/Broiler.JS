@@ -1,0 +1,51 @@
+157a158,170
+> *Fixed again on 2026-12-15 by v13 fix 11 (the owner's answer 136a to Q-155-101, "Host timing, continue"; ruling
+> (lxxvii)), between runs, after commit 3c's step c stopped on the timing test alone (9.4x, 2956 ms against 315 ms) with
+> its same-binary 35c rerun passing, and before 3c's step d; pre-fix text `work/pre-fix-11/spec-v13.md`. 136a reads that
+> taking as host timing for 3c only: the label map takes c -> c-35c and the stage goes on. `lib-v13.sh` now holds
+> `STEPC_OWNER_IDS="3c"` beside `DOCS_HOP_ONE_IDS`, the dated text `docs/stepc-owner-136a-2026-12-15.md` at its pinned sum,
+> `stepc_owner_expect` and `stepc_owner`; `commit-candidate-v13.sh` maps c -> c-35c, as for 90a's fail-then-pass, for a
+> listed commit whose folder holds the owner record `stepc-owner.txt` of that taking's figures, listed by step d's first
+> launch there (2.2, 2.5 item 3, 5.4, 7 item 9, N-38); on that route steps a, b and c may name the list this fix
+> supersedes (`STEPC_OWNER_PRIOR_LIST`, `c67f0b3d`, under which they were taken) in place of the current one (5.4).
+> `STEPC_90A_COMMITS`, `config-v13.sh`, `check-step-v13.py`, the
+> admission table and the reference are unchanged; run-step's comments only. Not taken: a retake folder `b1/c3c-r`;
+> widening `STEPC_90A_COMMITS`. A new v13 list follows (6.1); the list `c67f0b3d` is superseded (`work/list-c67f0b3d.txt`).*
+> 
+475a489,490
+>   *(2026-12-15, v13 fix 11, answer 136a: step c also maps to `c-35c` for a commit in `lib-v13.sh` `STEPC_OWNER_IDS`
+>   (3c) whose timing-only stop outside 90a is answered by the owner record `stepc-owner.txt` in its folder (2.5 item 3).)*
+593a609,620
+>      *(2026-12-15, v13 fix 11, answer 136a "Host timing, continue", ruling (lxxvii): for commit 3c only
+>      (`lib-v13.sh` `STEPC_OWNER_IDS`), that stop is answered by an owner record the session files in the commit folder,
+>      `stepc-owner.txt`, four TAB lines (`stepc_owner_expect` prints them): `commit <id> <commit40>`; `answer 136a <the
+>      dated text docs/stepc-owner-136a-2026-12-15.md> <its pinned sum>`; `first c outcome= duration= wideMs= baselineMs=
+>      ratio=` from `c/timing.txt`; `rerun c-35c outcome= duration= check-step.rc=` from `c-35c`. It is listed in the
+>      cont list before step d's first launch in the folder. Run-step itself is unchanged: it still writes the stop
+>      (`c/STEPC.txt` 'stop', rc 10), and it reads nothing of its own folder's step c, so d and the e steps launch after
+>      it. `commit-candidate-v13.sh` then takes `c -> c-35c` when `lib-v13.sh` `stepc_owner` accepts the folder: the id
+>      listed; the timing key the only stop key; c-35c passed at its hashes with this item's stop line for the id; the
+>      dated text at its pin; the record byte-equal to the expected one, at HASHCHECK OK and listed by d's first launch.
+>      Both takings failing, any other stop key, an id not listed (3d-3g keep 90a's end) and a record missing, unlisted,
+>      listed late or naming other figures are each refused. 90a's scope and `STEPC_90A_COMMITS` are unchanged.)*
+1070c1097,1102
+< with more than one parent is refused under either `MERGE_RULE` (the merge is 5.8's procedure alone). [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+---
+> with more than one parent is refused under either `MERGE_RULE` (the merge is 5.8's procedure alone). *(2026-12-15,
+> v13 fix 11, answer 136a: a step c at rc 10 whose `c/STEPC.txt` reads 'stop' (its run's exit rc 10, then accepted for
+> step c only) is taken as `c-35c` when `lib-v13.sh stepc_owner <commit folder> <id> <step d's first launch, else now>`
+> accepts it (2.5 item 3); else `REFUSED step c: <its refusal line>`. On that route only, steps a, b and c may name
+> `lib-v13.sh` `STEPC_OWNER_PRIOR_LIST` (`c67f0b3d`, the list fix 11 superseded, under which they were taken) where every
+> step otherwise names the current `B1_LIST_SHA256`; d and the e steps name the current one.)* [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+1331c1363,1369
+<    worktree; a correct call fast-forwards and the head equals the candidate.
+---
+>    worktree; a correct call fast-forwards and the head equals the candidate. *(2026-12-15, v13 fix 11, answer 136a:
+>    9g-9p, folders holding a step-c stop outside 90a, called with a wrong parent so that nothing moves: 3c with its
+>    filed, listed owner record passes the step loop with `c -> c-35c` (refused only at HEAD), the record equal to
+>    `stepc-owner-expect`; no record, an unlisted record, other figures, a record listed after step d's first launch,
+>    both takings failed, another stop key and commit 3d are each refused by their own branch; 3b's 90a fail-then-pass
+>    needs no record; run-step reads no `STEPC.txt`; 9q-9s: steps a-c under the superseded list pass on the owner route,
+>    under another list, or on 90a's route, are refused.)*
+1610a1649
+> | N-38 | Commit 3c's timing-only step-c stop, continued [v13 fix 11, answer 136a, ruling (lxxvii); 2026-12-15] | `lib-v13.sh` `STEPC_OWNER_IDS="3c"` and the owner record `stepc-owner.txt` (four TAB lines, byte-equal to `stepc_owner_expect`, listed by step d's first launch), read by `commit-candidate-v13.sh` for `c -> c-35c`; on that route steps a-c may name the list fix 11 superseded (`STEPC_OWNER_PRIOR_LIST`); run-step unchanged (2.2, 2.5 item 3, 5.4) | a retake folder `b1/c3c-r` (all seven steps again; a new timing taking could fail again); `STEPC_90A_COMMITS` widened to 3c in `config-v13.sh` (an owner question and a config edit; 136a does not widen 90a); a run-step gate holding d until the record is filed (v13 never held d after c) |

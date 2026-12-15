@@ -1,0 +1,35 @@
+13,14c13,16
+< # rc 10) of a commit in lib-v13.sh STEPC_OWNER_IDS whose folder holds the owner record stepc-owner.txt, listed by step
+< # d's first launch there (lib-v13.sh stepc_owner; its steps a, b and c may then name STEPC_OWNER_PRIOR_LIST, the list fix
+---
+> # rc 10, check-step.rc 10) of a commit in lib-v13.sh STEPC_OWNER_IDS whose folder holds the owner record stepc-owner.txt,
+> # listed by step d's first launch there (the earliest launch-events start line naming <commit folder>/d by out= in any
+> # spelling or by d's label; a folder holding d with no such line is refused; close of fix 11) (lib-v13.sh stepc_owner;
+> # its steps a, b and c may then name STEPC_OWNER_PRIOR_LIST, the list fix
+107c109,111
+<   [ "$ex" = 0 ] || { [ "$s" = c ] && [ "$ex" = 10 ] && [ -f "$d/STEPC.txt" ] && [ "$(cat "$d/STEPC.txt")" = stop ]; } || no "launch-events.log's last exit line for $lab is not rc=0"
+---
+>   # (close of fix 11: only with c/check-step.rc 10 as well, so that a step c at rc 0 never passes on that exit)
+>   [ "$ex" = 0 ] || { [ "$s" = c ] && [ "$ex" = 10 ] && [ -f "$d/STEPC.txt" ] && [ "$(cat "$d/STEPC.txt")" = stop ] \
+>     && [ -f "$d/check-step.rc" ] && [ "$(cat "$d/check-step.rc")" = 10 ]; } || no "launch-events.log's last exit line for $lab is not rc=0"
+119,121c123,138
+<     # in the folder and listed by step d's first launch there (else now); lib-v13.sh stepc_owner checks it all
+<     dfirst=$( [ ! -f "$LOGS/launch-events.log" ] || awk -v o="out=$CD/d" '$2=="start" { for (i=3;i<=NF;i++) if ($i == o) { print $1; exit } }' "$LOGS/launch-events.log")
+<     ow=$(stepc_owner "$CD" "$CID" "${dfirst:-$(utc)}") || no "step c: $(echo "$ow" | tail -1)"
+---
+>     # in the folder and listed by step d's first launch there; lib-v13.sh stepc_owner checks it all. Close of fix 11
+>     # (review M-1): step d's first launch is the earliest launch-events 'start' line whose out= names <commit folder>/d
+>     # in any spelling (realpath -m -s on both sides, as launch's confine reads a path) or whose label is d's own
+>     # (d/env.txt); a folder holding a step d with no such line is refused; the call's own time only with no step d
+>     dcan=$(realpath -m -s -- "$CD/d")
+>     dlab=$( [ ! -f "$CD/d/env.txt" ] || sed -n 's/^label=\([^ ]*\) .*/\1/p' "$CD/d/env.txt" )
+>     dfirst=$( [ ! -f "$LOGS/launch-events.log" ] \
+>       || awk '$2=="start" { o=""; for (i=4;i<=NF;i++) if (substr($i,1,4)=="out=") { o=substr($i,5); break }; print $1, $3, o }' "$LOGS/launch-events.log" \
+>       | while read -r w lb o; do
+>           if { [ -n "$dlab" ] && [ "$lb" = "$dlab" ]; } || { [ -n "$o" ] && [ "$(realpath -m -s -- "$o")" = "$dcan" ]; }; then echo "$w"; fi
+>         done | LC_ALL=C sort | sed -n 1p )
+>     if [ -z "$dfirst" ]; then
+>       [ ! -e "$CD/d" ] || no "step c: $CD/d exists but launch-events.log holds no start line for it (out= in any spelling, or its label ${dlab:-none}): step d's first launch cannot be read"
+>       dfirst=$(utc)
+>     fi
+>     ow=$(stepc_owner "$CD" "$CID" "$dfirst") || no "step c: $(echo "$ow" | tail -1)"

@@ -1,0 +1,2 @@
+=== commit-candidate a563f79b709ceb92ca9fa9b565ab20ba576a6fa8 at 2026-12-15T20:38:20Z
+REFUSED /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/run-20261215T203812Z-13246/s/b1/c9o-xlist/a was taken under another v13 list than 7de6de0d450fe70da70247f1242d26f16ab68e2413e6816cca8e0b588c5695fe
