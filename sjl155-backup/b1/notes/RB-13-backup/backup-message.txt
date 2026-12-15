@@ -1,0 +1,16 @@
+SJL-15: records backup at the close of RB-13 (B-1c2b re-plan, paper), SJL-15.5 B-1 redo
+
+The closer of RB-13 read the three reviews of the B-1c2b re-plan (commits 3c to 3g)
+and checked each finding against the files, read only. Every finding held. The
+re-plan now names the probe set step d reads, applies the recorded reading of 118a
+(commit 3c reads no parse goal), places the carried scan shapes and K5 at 3e, states
+reading (t)'s composition, gives step c's recorded fail-then-pass rate and the
+recorded cost of a commit, and marks the commit-order extension after 3g as the
+owner's. The records commits of 3c to 3g are a session point (one after 3g); the
+owner questions on the split, on reading (s) and on the later stages are drafted, and
+the records question is kept contingent. Nothing was built, run or committed. This
+backup carries the re-plan and the drafter's text, the stage log and report, the
+dated copies, the last stage's final log and backup records, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

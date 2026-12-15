@@ -1379,3 +1379,20 @@ a714c3eecae63647c00f51c9bdfbe9fab76c2fe3c1ffbc550ae7940d3ccf8d60  /tmp/claude-0/
 0439a6b66147042c36fb4b2e6509c61acd632dc6710c65bc7e4c91ccf52ab8c7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix10-close/pre/spec-v13.md
 b246c5f034cff4c8004d72997e510baaf8a68856ada2a57918ef94fdb3c0542b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix10-close/pre/MANIFEST.sha256
 d2705d115d80b35012950a0617ff9c7edb262970156ca68a1fab719beca1adb6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix10-close/pre/scripts-sha256-v13.txt
+# batch 2026-12-15T16:06:01Z RB-13 close (the stage's one batch): (lxxii)(8)'s items (v13-fix10-actions.log cb57596c, the seven v13-fix10-backup records, the dated copy of b1/notes/plan.md 44470323, the S-7 copy of running-stages 16b1b197, v13fix10-wf-output.md 22becb07 out of backups), the B-1c2b re-plan c1169db4 and the drafter's text 1012cbae, a snapshot of the RB-13 log up to the batch, the RB-13 report, and the in-stage running-stages copy 6645d4b0; no gated run running
+cb57596c2b9302dc3acf9cc8a4dc77ecaa1704d0f8ec1546bfdca12a932aeafa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-actions.log
+07ab9cd7d354ee11f9546d37ada1805ffd55e77fafd28f1df42563eef5993385  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/backup-message.txt
+3f9a3eddd0cca18f534a0f260b76281d348b5efa2d6c38a71051fccf7da741cd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/backup-push-stderr.txt
+b93c553c177e5a165c8238e503a22e4ae4a9d57826373287b9f8b18470190c74  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/backup-push.txt
+f64afd60679748dc666f8474d393e5b045469c583376ec0e331421c4fe298059  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/files.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/hygiene-no-push-1-stderr.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/hygiene-no-push-1.txt
+18bc34bfbaab7c1a052add71eb6918423bf4a0d0ede69be6b574a87ce4eea606  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/v13-fix10-backup/staged-sha256.txt
+4447032336bb9050b837862ce5b29624b5d5fa29b5f9df30daf2e684db6198c8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-13-notes-plan-44470323.md
+16b1b1976ac67fc7ec88a037c26dda5b71f77cb4a313a3ddb4529897667fe21f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-13-running-stages-16b1b197.txt
+22becb07d15cc1d39cdaa6c94030e41fd47815c46a4218862e25d3551d12336e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13fix10-wf-output.md
+c1169db4fcc05bbfd896f4f5e93026920e23357ccfbdf2096ac359bd33ffe8ca  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb13/replan-b1c2b-2026-12-15.md
+1012cbae169b044d29f845bc1bdcc42989114c1bc14db1edbe683a81707b1658  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb13/replan-b1c2b-2026-12-15.drafter-1012cbae.md
+490b920cf569ae25134912070da9443adea8b4f83ed175d45764a6f2cd63e99b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-13-actions-snapshot-batch.log
+44e4ba21188d801acc531b813df4032ab6ee9daacecc3225953e0f7318a53274  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-13-report.md
+6645d4b078198bec95b4d52292152fd55c86e1f709a6d5ab5f6b1399da2c5c4e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-13-close-running-stages-6645d4b0.txt
