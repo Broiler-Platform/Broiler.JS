@@ -198,3 +198,92 @@ No gated result depends on either item, and no retake is proposed.
 - **SP-3:** the next stage's first batch should list this report and the stage log as they finally stand, and a dated
   copy of `b1/notes/plan.md`.
 - **NEXT_Q:** Q-155-101, to be asked. The next new number is Q-155-102; none was drafted.
+
+## 8. Backup and close (log L26-L30)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L11808-L11810,
+  19:47:56Z), then the message `b1/notes/RB-16-backup/backup-message.txt` 723d63fe (16 lines; its last two lines are
+  cmp-equal to trailers.txt).
+- **Step-file names compared with commit 3b's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-16-backup/stepfile-compare.txt` 2171c15c.
+  - 3b had 213 step-folder files; this list has 75.
+  - 152 are absent here: d, the three e steps, their cleanup records and readings, commit-candidate.txt, the label map
+    and its sum, and 3b's two RB-11-named read/ copies. A stage stopped at c does not make them.
+  - 14 are here and not in 3b's list: c/STEPC.txt, the nine c-35c records (commit 3a's selection), the filled question,
+    and three read/ copies.
+  - None of 3b's a, b or c step-file names is missing.
+- **File list:** `files.txt` d889bef9, 85 paths, 0 wf-output paths. Staged sums: `staged-sha256.txt` e57461a2 (85);
+  every staged file cmp-equal to its source.
+- **Hygiene:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9). ls-remote before the push
+  gave e77c9c87, as expected.
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt` e50ee604, stderr `backup-push-stderr.txt` 60af010b).
+  - Backup commit **7ddd6ac875f8ca70d7864e2f478bfc616490c5bd**, tree 06c44f57, parents e77c9c87 and R3 f711a2b0.
+  - A fast-forward e77c9c87..7ddd6ac8; ls-remote afterwards was equal.
+  - The tree holds 85 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals staged-sha256.txt,
+    and the message is cmp-equal.
+  - The staging folder was removed after the push.
+  - backup-v13.sh appended its line to `b1/notes/plan.md`, which now reads 0a2def55.
+- **What the backup carries:** the stage log's lines 1-27 (the staged sum equals `head -n 27`), and this report's
+  sections 0-7 (b19c7eab).
+- **Close cont batch** at 2026-12-15T19:50:34Z: the seven RB-16-backup records and the in-stage S-7 copy bd5e3b34.
+  - Cont list **b6e8b0b66d3371a6aceba90c1f035fcc9fd51484ca4f38b2a54a3711411b457e** (1662 entries).
+  - HASHCHECK OK 8 of 8 (AL L11817-L11847).
+- **running-stages.txt** reads `none 2026-12-15T19:50:42Z`.
+- **Left for the next stage's first batch:** this report and the stage log as they finally stand, and a dated copy of
+  `b1/notes/plan.md` (0a2def55).
+
+## 9. Final state (log L31)
+
+- **sjl-15-5 = R3 f711a2b02da8036ccb28cb61110dc5f4b7db6e76** in `/home/user/js-sjl155`. The worktree is clean, and the
+  branch has never been pushed. Commit 3c is **not** made: o3c d34e5279 stays dangling.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = 7ddd6ac8. The bundle is unchanged at 3c1a6966,
+  head f711a2b0.
+- **Machine:** gated.txt `none 2026-12-15T19:45:27Z`. Nothing is live: no build tree, suite, staging folder or stray
+  file.
+- **actions-v13.log for this stage:** L11592-L11852 hold 210 V13CHECK, 50 HASHCHECK and 1 DEPARTURE (L11639), with
+  0 FAIL or REFUSED.
+- **Commit folder `b1/c3c-g`:**
+  - a, b, c and c-35c;
+  - commit-id.txt b156f034, allow-prev.txt fc2d2240 (frozen; both rows unused, since d was not run);
+  - the readings and cleanup records;
+  - `q-155-101-filled.md` 40e1dbe8.
+- **Owner question:** Q-155-101, filled, to be asked. Next new number: Q-155-102; none drafted.
+
+## 10. Review fixer (log L33 onwards)
+
+Appended by the RB-16 review fixer. Nothing above this section was changed. No gated output, hash, object, commit or
+branch was changed. The stage result in sections 0-4 stands.
+
+- **Findings:** three lenses, 7 findings, all of which hold.
+  - gate-procedure should-fix 1 and 2: CORRECTIONS 1-2 (log L42-L43).
+  - Five nits: CORRECTIONS 3-5 (log L44-L46). The handoff range was flagged by all three lenses as one point.
+- **CORRECTION 1 (section 6 and SP-2):** the allow-check ran after `lib, lib, check-step-v13.py` (AL L11597-L11599),
+  two checks short of R2's chain under (lxxi)(4). It is a departure, recorded late as AL L11876. Read section 6 as
+  holding three items, with this one added.
+- **CORRECTION 2 (section 6 item 2 and SP-2):** the 19:30:31Z rewrite over ec66c07a is an **S-7 departure** (AL L11879),
+  not only a slip. The state is reconstructed byte-exact from the implementer transcript as
+  `b1/c3c-g/read/RB-16-running-stages-ec66c07a-reconstructed.txt` and listed (batch 2026-12-15T19:58:57Z, HASHCHECK
+  AL L11873).
+- **CORRECTION 3:** the backed-up report is lines 1-200 (b19c7eab), not 1-249 as the implementer's handoff said.
+  Section 8 and log L29 and L32 are right.
+- **CORRECTION 4:** the "Costs" paragraph of `q-155-101-filled.md` (L57-L60) is the RB-16 implementer's note for the
+  session, not the session's note. The file is not edited, and the asked text is unchanged.
+- **CORRECTION 5:** the cont-batch pair lines are named one by one in log L46.
+- **DEPARTUREs by lib dep** (AL L11874-L11885; each event is stamped at the time of recording, because dep refuses a
+  backdated event):
+  - L11876: the allow-check chain.
+  - L11879: S-7 at the second rewrite.
+  - L11882: the reviewers' self-reported strays.
+  - L11885: the fixer's own slips (one harness spill of a read; a typed stamp in log L35, corrected by L36).
+- **Session items** (none decided here):
+  - **fix SI-1:** accept L11876 and L11879 as late departures, with no retake. Later briefs restate R2's chain for a
+    clean-env allow-check, S-7 for every running-stages rewrite, and per-pair line citations.
+  - **fix SI-2:** ask Q-155-101 in the filled words (40e1dbe8), attributing the Costs paragraph to the implementer.
+    Cite the report as lines 1-200.
+  - **fix SI-3:** accept L11882 and L11885 as late departures.
+  - **fix SI-4:** the next stage's first batch lists this log and this report as they stand at the fixer's close, a
+    dated copy of `b1/notes/plan.md`, and its own S-7 copy.
+- **Owner questions:** Q-155-101, filled, to be asked. No Q-155-102 was needed; none was drafted.
+- **Fixer close:** the records backup is a fast-forward by backup-v13.sh. The details are in the log after this
+  section.

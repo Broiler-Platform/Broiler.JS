@@ -1,8 +1,0 @@
-2026-12-15T19:36:35Z start c3c-b b d34e52793775c712051de3f35d6d5c58d8543108
-ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt rows=2 sha256=fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
-2026-12-15T19:36:40Z archsize 1393 14593 1459824640; free 47812; projected low 44519
-2026-12-15T19:36:46Z build
-2026-12-15T19:39:32Z run b
-SUMMARY b stop=0 note=700 rows=107196 rc=0
-WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
-2026-12-15T19:41:11Z END rc=0
