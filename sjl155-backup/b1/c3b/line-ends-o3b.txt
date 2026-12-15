@@ -1,0 +1,8 @@
+# line ends of commit 3b's candidate source (b1/c3b/src) against R2 52425115, the six declared paths
+Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs	changed	R2 CRLF 0	o3b CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs	changed	R2 CRLF 98	o3b CRLF 98	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs	changed	R2 CRLF 0	o3b CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs	changed	R2 CRLF 31	o3b CRLF 31	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs	changed	R2 CRLF 0	o3b CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs	changed	R2 CRLF 0	o3b CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+RESULT OK

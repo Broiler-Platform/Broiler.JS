@@ -1,0 +1,25 @@
+SJL-15: read the model's static, with and global answers (SJL-15.5 commit 3b)
+
+Every identifier reference's answer from the semantic model is kept by its offset, read
+once per compile by commit 3a's walk, and chooses the reference's lowering (rows RS1, RS2
+and RS3); the storage stays the lowering's:
+
+- A static answer reads the binding the compiler's scope walk finds, as before.
+- An answer with a with entry takes the with lookup. A direct eval whose callee's answer
+  has a with entry calls an eval the with object supplies with that object as this, and
+  eval code's arguments then consults the with objects inside the function that owns
+  arguments before that function's arguments.
+- A global answer takes the run-time global lookup, except a name this compiler holds the
+  binding of: a host's argument name (a CommonJS module's require, module and exports),
+  and a Script's Annex B alias, which keeps its global property binding (answer 83a's
+  model read). undefined is folded only for a global answer without such a binding, and in
+  eval code as before.
+- The eval shadow takes the model's answer for every name but arguments.
+
+Left as they are: the engine's global variable mirror, which can hold an alias's earlier
+value after a global-level direct eval; a block function that the parser bridge gives a
+global alias and the model does not, whose global answers now take the run-time lookup;
+the binding half of RS1, for a later commit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

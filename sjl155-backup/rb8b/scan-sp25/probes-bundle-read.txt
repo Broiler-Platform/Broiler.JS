@@ -1,0 +1,13 @@
+READ 2026-12-15T03:52:45Z probes bundle, read-only (sha256sum, wc, grep); writes only this record (run 2: run 1 of 03:52:33Z printed the arguments-write line count without the line; this run lists it)
+CMD sha256sum P; wc -l P; grep -n -w with P; grep -n -w with P | grep -c -w eval; grep -c -w eval P; grep -n -E RX P  (RX = arguments[[:space:]]*([-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=[^=]|arguments[[:space:]]*(\+\+|--)|(\+\+|--)[[:space:]]*arguments|delete[[:space:]]+arguments)
+P=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/probes-bundle/program.js
+2f61c6858f8be398decbd0bb61b7887bee265810daf4850f78574e16c68befe7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/probes-bundle/program.js
+228 /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/probes-bundle/program.js
+LINES-WITH-TOKEN-with:
+191:tt("V018-RS2", "__reached = true; var x = 'g'; var o = { x: 'o' }; function f() { with (o) { return x; } } f()");
+192:tt("V019-RS2", "__reached = true; var o = { x: 1 }; with (o) { var x = 2; } o.x");
+LINES-WITH-TOKEN-with-AND-eval: 0
+LINES-WITH-TOKEN-eval: 27
+LINES-MATCHING-RX (assign/update/delete of arguments, conservative):
+181:tt("V008-FF3", "__reached = true; function f() { let arguments = 6; return arguments; } f()");
+RESULT plan candidates (a direct eval enclosed by a with inside its owner, in the file or in any probe string read as eval code): 0. No line holding the token with holds the token eval (each probe is one line, compiled by the indirect eval at L50). The one RX line (V008-FF3) is a let declaration of arguments inside a function, with no with and no eval.
