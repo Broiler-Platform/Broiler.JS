@@ -1,0 +1,10 @@
+c3c-b reading, written 2026-12-15T19:41:31Z (read only, against the PREDICTION line, b1/c3b-r/b and $REF)
+run: runs.tsv 'c3c-b rc=0 wall=276.6s maxrss=996MB started=2026-12-15T19:36:34Z ended=2026-12-15T19:41:11Z'; gate PASS load1=0.81 procs=none checks=0; exit rc=0 2026-12-15T19:41:11Z
+hashes.txt 757e7af7 (62 entries) sha256sum -c: 0 failures
+check-step.rc 0; SUMMARY b stop=0 note=700 rows=107196 rc=0 (check-step.txt ca31ade5)
+tests.rc: Compiler, Integration, Modules, Portable rc=0; 233 b|test rows, 0 Failed or Skipped
+STOP 0, INFO 0, NOTE 700 (698 b|dump, 2 b|unclassified: K|J000072|sloppy admit-v13.tsv:2135, K|J001979|sloppy :2137), all citing admit-v13.tsv against the reference; 0 against 3b; NOTE lines sha256 c44646cf = c3b-r/b's
+rows.tsv 11ca1730 cmp-equal to b1/c3b-r/b/rows.tsv
+classify-ref(-k), classify-prev(-k) .txt and unclassified.tsv, codes-K/P/ids, codes-aid.txt: each cmp-equal to b1/c3b-r/b's
+WARNINGS b now=0 ref=0 new=0 gone=0 rc=0; frozen blobs 5 OK; frontend freeze OK; check-stops.tsv 0 bytes; gated.txt 'none 2026-12-15T19:41:11Z'
+RESULT: AS PREDICTED; no stop.

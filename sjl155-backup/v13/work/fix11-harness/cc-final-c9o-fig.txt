@@ -1,4 +1,0 @@
-=== commit-candidate a563f79b709ceb92ca9fa9b565ab20ba576a6fa8 at 2026-12-15T20:38:18Z
-step a: a rc 0, hashes, env and exit line OK
-step b: b rc 0, hashes, env and exit line OK
-REFUSED step c: stepc-owner REFUSED: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/run-20261215T203812Z-13246/s/b1/c9o-fig/stepc-owner.txt is not the owner record of this folder's figures (lib-v13.sh stepc-owner-expect prints it)

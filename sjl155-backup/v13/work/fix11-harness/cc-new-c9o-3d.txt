@@ -1,4 +1,0 @@
-=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:31Z
-step a: a rc 0, hashes, env and exit line OK
-step b: b rc 0, hashes, env and exit line OK
-REFUSED step c: stepc-owner REFUSED: commit 3d is not in STEPC_OWNER_IDS (3c; answer 136a is for it only): 90a's end, the 35c/73a stop

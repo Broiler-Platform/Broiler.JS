@@ -1,0 +1,25 @@
+RB-16b reading of c3c-d, 2026-12-15T22:11:15Z (read only; pipes, diff of two files, awk over two files and cmp -s; nothing written but this file; rewritten whole at this time, before listing: the first write, 2026-12-15T22:10:44Z (04408372), took runs.tsv's line by the prefix c3c-d, which also caught the c3c-diag-1 line)
+launch-events: start 2026-12-15T21:30:26Z (launcher 11357), gate passed 2026-12-15T21:30:26Z (load1=0.24 procs=none checks=0), exit c3c-d rc=0 2026-12-15T22:09:28Z; runs.tsv: c3c-d	rc=0	wall=2341.0s	maxrss=821MB	started=2026-12-15T21:30:26Z	ended=2026-12-15T22:09:27Z
+hashes.txt 41f894a1 -c bad lines 0 of 117
+check-step.rc 0; SUMMARY d stop=0 note=191 rows=111716 rc=0; check-step.txt 094f11bd
+STOP 0; NOTE 191 (d|probe 120, d|vec 38, d|snippet 33; citing admit-v13.tsv 189; allowed by the allow file 2: allow-prev.txt:1 allow-prev.txt:2 ); INFO 96 (d|b1probe; INFO lines sha256 f45c1191, c3b-r-d's 59cc0984; equal after the two lines' commit text 'commit 3c' -> 'commit 3b': 59cc0984); 'not used' lines 0; check-stops.tsv 0 bytes
+the four lines naming the two moves (check-step.txt line: text):
+117:NOTE d d|probe|V010-FF4 ref="2,2" now="2,1" (admit-v13.tsv:2258: probes.tsv:88 (predeclared.md 6: to the specification's answer))
+165:NOTE d d|vec|semantics/scopes/ff4/0002 ref=classified-divergence|value: str:"2,2" now=match (divergence no longer holds)|value: str:"2,1" (admit-v13.tsv:2148: part-e.tsv:12 (predeclared.md 5))
+291:NOTE d d|probe|V010-FF4 prev="2,2" now="2,1" (against the previous commit, allowed (/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt:1))
+292:NOTE d d|vec|semantics/scopes/ff4/0002 prev=classified-divergence|value: str:"2,2" now=match (divergence no longer holds)|value: str:"2,1" (against the previous commit, allowed (/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt:2))
+NOTE lines other than the four: sha256 76e28bf1; c3b-r-d's ref= NOTE lines: 76e28bf1 (187 lines); so against $REF 187 + 2 = 189 NOTEs, against 3b 2
+tests.rc: vectors rc=0 (the report decides; a missing or incomplete report is a run failure)
+rows.tsv 52e1205b (111716 rows:  86 b1probe, 171 probe, 82 snippet, 111377 vec,); diff against b1/c3b-r/d/rows.tsv (a768671a): 4 lines at 213c213 38172c38172 
+< d|probe|V010-FF4	"2,2"	
+> d|probe|V010-FF4	"2,1"	
+< d|vec|semantics/scopes/ff4/0002	classified-divergence|value: str:"2,2"	
+> d|vec|semantics/scopes/ff4/0002	match (divergence no longer holds)|value: str:"2,1"	
+against $REF/d/rows.tsv: 199 rows differ (c3b-r/d: 197); b1/c3b-r/d's two rows L213 and L38172 equal $REF's: cda927b0 cda927b0
+probes-bundle/answers.tsv against c3b-r: 128c128 (V010-FF4 "2,2" -> "2,1")
+snippets/: 82 outputs; cmp-equal to b1/c3b-r/d/snippets: 81; the other, 3b-17-bridge-only-alias-global-eval.out.txt, equal after substituting the build label c3c-d -> c3b-r-d: yes (its 4 differing lines name /home/user/js-sjl155-build/<label>/...)
+InvalidOperationException rows: 0
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0; freeze.txt: 6 OK lines, 0 other
+env.txt: 1 line B1_LIST_SHA256=512ac15c...; commit id 3c from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/commit-id.txt (b156f034faf9e0f2a7759db; A3_PREV /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r; A3_ALLOW sha256 fc2d22403befc4; A3_ALLOW listed by 2026-12-15T19:31:04Z (cont-recorded), the commit's first launch 2026-12-15T19:31:04Z; docs-only hop f711a2b02da8036ccb28cb61110dc5f4b7db6e76 docs-only (parent 541ebb420a0f28a27d2f58e04be6d204b8badc87); B1REF adc48e87 '; commit 3c': 1
+gated.txt: none 2026-12-15T22:09:28Z
+RESULT: AS PREDICTED (PREDICTION c3c-d); no stop

@@ -1,6 +1,0 @@
-=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:32Z
-step a: a rc 0, hashes, env and exit line OK
-step b: b rc 0, hashes, env and exit line OK
-step c: answer 90a's fail-then-pass (commit 3b), label c -> c-35c
-step c: c-35c rc 0, hashes, env and exit line OK
-REFUSED HEAD is not da4311769950511b63f77ca8a249e8ecf4bfb6e4

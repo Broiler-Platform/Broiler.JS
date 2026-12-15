@@ -1,0 +1,5 @@
+# check-step-v13 step=e-annexb-neg dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/e-annexb-neg
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-annexb-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/e-annexb-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv fec84c53424b19943461e7f4055037c621c655690cbeae49b2f9a16b90181b45
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
+SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0

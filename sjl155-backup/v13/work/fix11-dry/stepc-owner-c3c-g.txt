@@ -1,2 +1,0 @@
-stepc-owner REFUSED: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/stepc-owner.txt missing (answer 136a's owner record, filed and listed in the cont list before step d's first launch)
-stepc_owner rc=1

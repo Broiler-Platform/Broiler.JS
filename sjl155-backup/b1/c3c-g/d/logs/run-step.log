@@ -1,0 +1,9 @@
+2026-12-15T21:30:27Z start c3c-d d d34e52793775c712051de3f35d6d5c58d8543108
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt rows=2 sha256=fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
+2026-12-15T21:30:31Z archsize 1393 14593 1459824640; free 47723; projected low 44430
+2026-12-15T21:30:37Z build
+2026-12-15T21:31:48Z run d
+SUMMARY d stop=0 note=191 rows=111716 rc=0
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0
+2026-12-15T22:09:27Z END rc=0

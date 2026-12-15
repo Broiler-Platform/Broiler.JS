@@ -1,7 +1,0 @@
-=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:29Z
-step a: a rc 0, hashes, env and exit line OK
-step b: b rc 0, hashes, env and exit line OK
-stepc-owner OK commit 3c: answer 136a (/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/stepc-owner-136a-2026-12-15.md 280cdf1f503492e1fd7dd0841a2ba6f022be383f4a65a43c61571e432ad3cd4c); first taking outcome=Failed duration=00:00:21.5 wide=2000 wideMs=1830 baselineMs=201 baseline=500 ratio=9.1; 35c rerun outcome=Passed duration=00:00:02.1, check-step.rc 0; record /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/run-20261215T203324Z-7223/s/b1/c9o-ok/stepc-owner.txt 94b8533554ab3e3f794a76e2e62ecb691b2a8b454fe63faafa7f990a2f59f2ee listed by 2026-12-15T20:33:29Z (limit 2026-12-15T20:33:29Z); label c -> c-35c
-step c: answer 136a's owner record (commit 3c), label c -> c-35c
-step c: c-35c rc 0, hashes, env and exit line OK
-REFUSED HEAD is not da4311769950511b63f77ca8a249e8ecf4bfb6e4

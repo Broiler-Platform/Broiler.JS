@@ -1,4 +1,0 @@
-=== commit-candidate e508ca5321ca3bb8119d67433796ec0425aee295 at 2026-12-15T20:33:30Z
-step a: a rc 0, hashes, env and exit line OK
-step b: b rc 0, hashes, env and exit line OK
-REFUSED step c: stepc-owner REFUSED: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/run-20261215T203324Z-7223/s/b1/c9o-late/stepc-owner.txt was not in a recorded cont list by step d's first launch (2026-12-15T20:32:30Z)

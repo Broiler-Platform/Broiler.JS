@@ -1,0 +1,14 @@
+RB-16b reading of c3c-e-annexb-neg, 2026-12-15T22:42:27Z (read only; pipes and cmp -s; nothing written but this file)
+launch-events: 2026-12-15T22:20:13Z start;2026-12-15T22:20:13Z gate;2026-12-15T22:42:14Z exit; 2026-12-15T22:42:14Z exit c3c-e-annexb-neg rc=0
+runs.tsv: c3c-e-annexb-neg	rc=0	wall=1320.6s	maxrss=821MB	started=2026-12-15T22:20:13Z	ended=2026-12-15T22:42:14Z
+hashes.txt 3cc99d3e -c bad lines 0 of 26
+check-step.rc 0; SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0; check-step.txt 85ef0009
+STOP 0; NOTE 0; INFO 0; check-stops.tsv 0 bytes
+statuses (field 2 of rows.tsv):  4 failed  1999 passed  99 skipped 
+failed rows: e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|original e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|terser e|test/annexB/language/global-code/script-decl-lex-collision.js|original e|test/annexB/language/global-code/script-decl-lex-collision.js|terser 
+run_test262.rc: run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure) (c3b-r: run_test262 rc=1 (0 )
+rows.tsv b4c9c12e; cmp-equal to b1/c3b-r/e-annexb-neg/rows.tsv (b4c9c12e): yes; to $REF/e-annexb-neg/rows.tsv (b4c9c12e): yes
+WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0; freeze.txt: 6 OK lines, 0 other
+env.txt: 1 line B1_LIST_SHA256=512ac15c...; commit id 3c from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/commit-id.txt (b156f034faf9e0f2a7759db; A3_PREV /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r; A3_ALLOW sha256 fc2d22403befc4; docs-only hop f711a2b02da8036ccb28cb61110dc5f4b7db6e76 docs-only (parent 541ebb420a0f28a27d2f58e04be6d204b8badc87)
+gated.txt: none 2026-12-15T22:42:14Z
+RESULT: AS PREDICTED (PREDICTION c3c-e-annexb-neg); no stop
