@@ -844,3 +844,12 @@ e3c4a4f89402e20c1509b0f42928d6b19b453caccd8ead474cd5cf39b41b1b2e  /tmp/claude-0/
 62767a43376cabdabf8a3330abe0f5f966c71d08ca74d1c60d7bb1b91adbdded  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/staged-sha256-1.txt
 dd854d455e7b100cfc034a580ac894a9a5523adc8641f215a550fd9477b2c3b1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/hygiene-no-push-1.txt
 d89aed62391bd4747c45a03648722a6bd15ef389a27b9c92b966aebf6460e582  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/ff-bundle-r2.txt
+# batch 2026-12-15T01:44:48Z RB-7 close: the backup 2fd9d5f1 records (push output, second hygiene output, staged sums, second file list) and the in-stage running-stages state (copy, before none); R2 made (sjl-15-5 = 52425115, not pushed)
+bd1463406ce4be464b82c37ac32b15915e287042d9969de0d5b65713ca4cd73e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/backup-push.txt
+dd854d455e7b100cfc034a580ac894a9a5523adc8641f215a550fd9477b2c3b1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/hygiene-no-push-2.txt
+97e161baa9d187e310b590fa9faa8aa20c9705a9a49ceb1ec005ed016036beed  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/staged-sha256.txt
+d3a27cf3a709f40ee53409d776b7dea32eea89b2bc1b435d93184960834e150f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-7-backup/files-2.txt
+ede327d1ff173be4d378791d42747e6f8bed5c186650942940c5c707a975921c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-running-stages-ede327d1.txt
+# batch 2026-12-15T01:55:56Z RB-7 review fixer, its first (S-7): the running-stages state as found (copy bb8354e9, 0444, before the rewrite) and s155/rb7-wf-output-paper.md (the paper check's workflow output, which RB-7 left unlisted; cont-listed, kept out of backups); no gated run
+bb8354e9b9e62da3eb1fcbd798a9dd2fcf2b48ed2ca6aa705ccfb94014e103c8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r2/read/RB-7-fix-running-stages-bb8354e9.txt
+01777be60a884b06b625db7d385afca83dbee8d8dd292ca856f4659c080ec8d0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb7-wf-output-paper.md

@@ -1,9 +1,15 @@
 f8dad20a44f589e21e39684a46d25b2673fc5ce3b990c0e8f787f3d8c1daa492  b1/notes/RB-6e-actions.log
 dee669471971cdde1d1170c716fd40962b0e042286e67969fe985743c9644129  b1/notes/RB-6e-report.md
+f58553d286bc86648fe0cfb7882dbd774b4ae549b7a02eaffe886f1a476f96ae  b1/notes/RB-7-actions.log
 e3c4a4f89402e20c1509b0f42928d6b19b453caccd8ead474cd5cf39b41b1b2e  b1/notes/RB-7-backup/backup-message.txt
+d3a27cf3a709f40ee53409d776b7dea32eea89b2bc1b435d93184960834e150f  b1/notes/RB-7-backup/files-2.txt
 7ea0339a9bcf3c9f23e8d493cace77f17fbce0c8e859c0f02456429ff7352d0c  b1/notes/RB-7-backup/files.txt
+dd854d455e7b100cfc034a580ac894a9a5523adc8641f215a550fd9477b2c3b1  b1/notes/RB-7-backup/hygiene-no-push-1.txt
+62767a43376cabdabf8a3330abe0f5f966c71d08ca74d1c60d7bb1b91adbdded  b1/notes/RB-7-backup/staged-sha256-1.txt
+8f13927a9ce2eb11802c20f60acca6f0bb315e44218f73d0b23dc4a32a1e0b2b  b1/notes/RB-7-report.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  b1/r2/deleted.txt
 1a3d8140c4e423e9c9397a2a3be200df8ecdb08e3ecbbedf6d8bb7fe994ce56c  b1/r2/docs-hops-r2.txt
+d89aed62391bd4747c45a03648722a6bd15ef389a27b9c92b966aebf6460e582  b1/r2/ff-bundle-r2.txt
 d225ccaf8c0126bc3fae48487c1a2e3e71a8348a29c43e1a6381c2d4413d2a11  b1/r2/freeze-r2.txt
 15eb4bd2af5bdfc0d4850101593b2d2e2aec2c5c21b5675147c66c3f883c0738  b1/r2/greps-r2.txt
 b8c9784cd224f2ac0bf37d341fbe3161ae3692f0d8fe4138d764d798fc388854  b1/r2/message-r2.txt
@@ -24,3 +30,4 @@ a4a331effdc7c074f8a62abe3a670b5badb771fe4db520181239318a6e22abeb  b1/r2/paths.tx
 31b5508fc0eb1e2bc830f753091d395642af54eab223ca13249d1012c91a99f1  b1/r2/src-sums.txt
 2d7c352b381d3bf240cab42ff1d6168f43ddd1d9bd06f881f306bcab4f0d50f4  b1/r2/src/docs/evidence/sjl-15-001/README.md
 1f2e6ec3ed9d73ee2b493650d618f4c8a082bbd98030e5fadc7bdc441d5018fb  b1/r2/src/docs/public-api.md
+20b0f91c744fe0ae7ece58c8ebe9c1c0fa0eebaafa248a9297da40bc484a568d  b1/scripts/scripts-sha256-cont.txt

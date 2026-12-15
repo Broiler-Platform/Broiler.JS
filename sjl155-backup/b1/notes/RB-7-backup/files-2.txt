@@ -1,7 +1,0 @@
-b1/notes/RB-7-backup/staged-sha256-1.txt
-b1/notes/RB-7-backup/hygiene-no-push-1.txt
-b1/r2/ff-bundle-r2.txt
-b1/notes/RB-7-backup/files-2.txt
-b1/notes/RB-7-report.md
-b1/scripts/scripts-sha256-cont.txt
-b1/notes/RB-7-actions.log
