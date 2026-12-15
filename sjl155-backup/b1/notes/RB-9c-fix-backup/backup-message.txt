@@ -1,0 +1,16 @@
+SJL-15: records backup at the close of the review fixer of SJL-15.5 B-1 redo stage RB-9c
+
+The three reviews of commit 3b's remake, a dangling commit over R2, were checked one by one
+against the files, read only. The remake stands as made: no run, build, check or commit was
+made, and no output, hash, commit or branch changed. All ten findings hold. The stage log gains
+ten correction lines and two late departure records, and the report a fixer's section: the two
+comparison records of the second development check had their hashes swapped in the prose, one
+departure went uncited, approximate times and shared log lines recur, the diagnostic run's
+summary counts copies rather than runs, and the record of the candidate's id, the field
+initializer gate, the spill at the eval program's top level and the narrowed presence check
+are made precise. Five session items are drafted; no owner question is drafted. This backup
+carries the stage log and report as they stand, the running-stages copies, the stage close
+records the last backup left out, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

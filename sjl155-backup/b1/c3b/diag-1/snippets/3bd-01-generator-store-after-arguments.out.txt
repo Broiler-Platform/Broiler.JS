@@ -1,2 +1,0 @@
-3bd-01-generator-store-after-arguments => object
-# exit=0

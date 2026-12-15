@@ -1,2 +1,0 @@
-3bd-03-arrow-pattern-eval-typeof-arguments => object
-# exit=0

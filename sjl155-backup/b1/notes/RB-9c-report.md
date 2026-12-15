@@ -265,3 +265,103 @@ staged. The report is not edited after the push; the log carries the push result
   `c3b-dev2-devcmp-c3a-dev3.txt`.
 - **Stage notes under `b1/notes`:** `RB-9c-actions.log`, this report, `RB-9c-batch1-paths.txt`,
   `RB-9c-dev2-launch.txt` (empty: the refused call), `RB-9c-dev2-launch-2.txt` and `RB-9c-backup/`.
+
+## 10. Review fixer (appended 2026-12-15T07:14:48Z; sections 0-9 stand as written, corrected by the log's CORRECTION lines)
+
+Three review lenses on this stage were checked against the files, read only. No output, hash, commit or branch
+changed; o3b-r2 `541ebb420a0f28a27d2f58e04be6d204b8badc87` stands as made and dangling; sjl-15-5 = R2, never pushed.
+No build, launch, mk-tree or check ran. The corrections are appended to the stage log (CORRECTION 1-10 of 10, log
+lines 71-80, with the DEPARTURE pointer at line 70); nothing earlier is rewritten, and no hashed record
+(design-check-o3b-r2.md, mk-tree-o3b-r2.txt, message-3b.txt, the command files) is edited.
+
+### 10.1 Findings and what was done
+
+| Finding | Checked | Correction | Item |
+|---|---|---|---|
+| checks should-fix 1 (devcmp hashes swapped in log lines 40, 42 and 5.2) | holds | 1 | SI-5 |
+| checks should-fix 2 (DEPARTURE L7912-L7914 not cited by log line 40) | holds | 2 | SI-5 |
+| checks should-fix 3 (approximate stamps after 06:43:48Z; line 64 with no DEPARTURE) | holds | 3; late DEPARTURE L8125 | SI-5 |
+| checks nit 1 (two cont batches not in their own lines) | holds | 4; L8125 item (d) | SI-5 |
+| checks nit 2 (SP-R9c-7 says slips 1-6 of seven) | holds | 5 | SI-5 |
+| checks nit 3 (diag-1's snippets count counts copies, not runs) | holds | 6 | SI-4 |
+| design-fidelity nit 1 (commit-id.txt still names o3b) | holds, already recorded | 7 | SI-1 |
+| design-fidelity nit 2 (a static field initializer at eval top level still passes the plan on) | holds as a code fact; no answer changes | 8 | SI-2 |
+| code-soundness nit 1 (the spill gate also holds at fx == null roots; the comment's premise narrower) | holds; reshaping only | 9 | SI-3 |
+| code-soundness nit 2 (M7's check only where the count is above 0) | holds, as the remake text states | 10 | none |
+
+The lenses' notes were taken as read; nothing else in them is corrected. Two of the checks lens's "not verified"
+points: the '10 of 44 segments' claim (log line 26, report 5.1) was checked now by an inline python read (44 and 44
+`;`-segments, 10 differ by position: confirmed); 'nothing written by hand outside sjl-rest2' rests on the executor's
+find, as before. The design-fidelity reviewer's own process substitution is recorded by lib dep at L8128.
+
+**Correct devcmp pairing (CORRECTION 1):** `c3b-dev2-devcmp-c3b-dev1.txt` 8c81d0c0 (DEVCMP EQUAL);
+`c3b-dev2-devcmp-c3a-dev3.txt` a5b49f5a (DIFFERENT in exactly 3b-02, 3b-08, 3b-14, 3b-17). Section 5.2 reads so.
+
+**Slips added to section 6 (SP-R9c-7 reads slips 1-11; CORRECTION 5):**
+
+8. The final-state line stamped 06:59:15Z (log line 64) held an approximate stamp form, corrected by line 65 with no
+   DEPARTURE; line 59 said no DEPARTURE would be made and line 60 made one (DEPARTURE late, L8123-L8125, items a-c).
+9. Two cont batches were not logged in their own lines: 06:43:35Z (line 36) and 06:50:58Z (line 45) (L8125 item d).
+10. The two devcmp hashes were swapped in log lines 40 and 42 and in section 5.2 (CORRECTION 1).
+11. Log line 40 skipped the DEPARTURE at L7912-L7914 without citing it (CORRECTION 2).
+12. This fixer's own: its re-entry line (log line 67) cited 'log line 53' for the runs.tsv exit of c3b-modules-1;
+    corrected at once by line 68.
+
+None changed an input, output, hash or object, and no gated result depends on them.
+
+### 10.2 Session items (the session's to decide; recommendation first, the alternative not taken after it)
+
+- **RB-9c fix SI-1 (CORRECTION 7): RB-10's candidate id.**
+  - *Diagnosis.* `b1/c3b/commit-id.txt` (aa899686) names o3b 6c3c48ac; the remake text 8 step 4's 'then
+    commit-id.txt' was read by design-check-o3b-r2.md section 5 as RB-10's own commit folder filing it.
+  - *Recommended:* RB-10's brief states that the gated candidate is the id in `b1/c3b/commit-id-o3b-r2.txt`
+    (c780f42c: o3b-r2 541ebb42), that `b1/c3b/commit-id.txt` names o3b and is not read as the candidate, and that
+    RB-10's commit folder files a fresh `commit-id.txt`.
+  - *Predicted outcome:* none on any check; RB-10 archives and gates 541ebb42.
+  - *Not taken:* rewriting `b1/c3b/commit-id.txt` (a cont-listed path is listed once only).
+- **RB-9c fix SI-2 (CORRECTION 8): SI-9's gate and static field initializers.**
+  - *Diagnosis.* The identity gate excludes the implicit constructor's scope only; a static field initializer of a
+    class declared at eval code's top level compiles in a block copy of the eval root and can still pass the plan on.
+    The remake text 4.2 scopes SI-9 so; harmless, since `arguments` there is an early SyntaxError and Execute takes
+    the slot on every path [reviewers' reading; not run].
+  - *Recommended:* record it as an observation beside SP-R9c-2; no code change.
+  - *Predicted outcome:* no designed row and none of the 25 gated plan sites moves at RB-10.
+  - *Not taken:* widening the gate to every field-initializer scope (beyond remake text 4.2: a remake, mk-tree, a
+    compile check and the last development check for no answer change).
+- **RB-9c fix SI-3 (CORRECTION 9): the spill at fx == null roots.**
+  - *Diagnosis.* `scope.Top.Generator` is set in every scope built with fx == null (R2 FastFunctionScope.cs
+    L581-L582), so every pass-on call at eval code's top level takes the spill form. There the eval program is not
+    rewritten by GeneratorRewriter or FlattenBlocks, so the spill only reshapes the code; order, answers and the slot
+    are unchanged [code-soundness reviewer's trace; read, not run]; c3b-dev2 is DEVCMP EQUAL to c3b-dev1 [observed].
+  - *Recommended:* record that the spill also covers the fx == null roots as a reshaping only, and keep the ruled gate
+    ((lxii) SI-1; SP-R9c-1). Fold a narrower comment wording ('scopes whose Generator is set: state-machine bodies,
+    and the fx == null roots, where the spill only reshapes the code') into any later remake of
+    VisitCallExpression.cs; no remake for it alone.
+  - *Predicted outcome:* none at RB-10.
+  - *Not taken:* a remake now for a comment (mk-tree, a compile check and c3b-dev3, the last development check, for
+    no behaviour change); narrowing the gate (a reading after runs were seen, against the ruled test).
+- **RB-9c fix SI-4 (CORRECTION 6): the diag command form.**
+  - *Diagnosis.* diag-1-command.txt counts a snippet when its copy succeeds; its rc condition does not show the runs.
+    At c3b-diag-1 the four out files each hold '=> object' and '# exit=0', read by hand, so the result stands.
+  - *Recommended:* if the form is reused, count a snippet only once its out file holds its '# exit=' line, and make
+    the rc condition rest on that count; no retake of c3b-diag-1.
+  - *Predicted outcome:* none for c3b-diag-1; a later diag run's summary then shows its runs.
+  - *Not taken:* retaking c3b-diag-1 (budget one, spent; the cause is not outside the code and the outputs are read).
+- **RB-9c fix SI-5 (CORRECTIONS 1-5): the stage's record slips.**
+  - *Recommended:* record slips 1-12 (section 6 and 10.1) and the design-fidelity reviewer's departure (L8128) as
+    departures of RB-9c, with no retake; RB-10's readers take the devcmp pairing from CORRECTION 1; RB-10's first cont
+    batch lists this log and this report as they stand at this fixer's close (their hashes in the log's last line).
+  - *Predicted outcome:* none on any check.
+  - *Not taken:* rewriting the append-only log or the backed-up report; retaking any check (none depends on them).
+
+### 10.3 Owner questions
+
+None drafted. No finding needs a design change, a new declared path, a code change outside the compiler folder or a
+reading after runs were seen. NEXT_Q stays Q-155-86 (asked at RB-10's stop); the next new number is Q-155-94 under
+(lxiv) (records L1099; Q-155-93 was asked at RB-9c's paper stop), which supersedes the brief's 'start at Q-155-93'.
+
+### 10.4 Next for the session
+
+The candidate holds: each check ran on o3b-r2 and gave its predicted result (compile 2 of 6 used, development 2 of 3,
+diag 1 of 1, modules 1 of 1). Next is RB-10 on o3b-r2 541ebb42 (SI-1), its allow file and the seven gated steps; step d
+is predicted stop=8 under 126a, with Q-155-86 at its stop.
