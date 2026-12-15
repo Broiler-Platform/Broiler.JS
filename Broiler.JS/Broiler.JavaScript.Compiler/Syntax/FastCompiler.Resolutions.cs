@@ -15,6 +15,11 @@ partial class FastCompiler
     private readonly Dictionary<int, ReferenceFacts> referenceFacts;
     private readonly Dictionary<int, ReferenceFacts> bindingFacts;
 
+    // Rows RS1, RS2 and RS3 (milestone SJL-15.5, commit 3b; design-3b 3.1 and its amendment of 2026-12-15, A-1 and A-2): every
+    // IdentifierReference's answer, of every kind, read by the same walk inside the parse and kept by the identifier's
+    // offset, sorted once. A miss, or a name that differs from the entry's, reads "no answer" (NameReferenceOf).
+    private readonly NameReference[] nameReferences;
+
     /// <summary>
     /// One entry of a Dynamic answer (milestone SJL-15.5, commit 3a): the scope's kind, the offset of its node (the function
     /// or arrow for a <c>Function</c> or <c>Parameters</c> scope, the statement for a <c>With</c> scope) and the entry's own
@@ -68,6 +73,25 @@ partial class FastCompiler
     }
 
     /// <summary>
+    /// The kind of a reference's answer (milestone SJL-15.5, commit 3b; rows RS1 to RS3): the model's
+    /// <c>ResolutionKind</c>, copied, so that no model object is kept.
+    /// </summary>
+    internal enum NameReferenceKind
+    {
+        Static,
+        Dynamic,
+        Global,
+        Inherited,
+    }
+
+    /// <summary>
+    /// One reference's answer (milestone SJL-15.5, commit 3b; design-3b 3.1 as amended, A-2): its offset and name, its kind,
+    /// the kind of its fallback where it is Dynamic (else its own kind), and whether some entry of a Dynamic answer is a
+    /// <c>With</c> scope. A Dynamic answer's other facts are 3a's (<see cref="ReferenceFacts"/>), read where 3a reads them.
+    /// </summary>
+    internal readonly record struct NameReference(int Offset, string Name, NameReferenceKind Kind, NameReferenceKind FallbackKind, bool HasWithEntry);
+
+    /// <summary>
     /// The compact facts the parse returns beside the program and the model when they are asked for (milestone SJL-15.5,
     /// commit 3a; ParseProgram's third element): the reference and binding maps of the Dynamic answers, the holders (each
     /// function or arrow whose own <c>arguments</c> binding a block function's evaluation creates) by the offset of their
@@ -85,31 +109,135 @@ partial class FastCompiler
         internal Dictionary<int, (ArgumentsAliasKind Kind, int Holder)> ArgumentsAliases { get; } = new();
 
         internal bool EvalLevelArgumentsAlias { get; set; }
+
+        // Commit 3b (A-1, A-2): every reference's answer, appended by the walk and sorted by offset after it.
+        internal List<NameReference> NameReferenceList { get; } = new();
+
+        internal NameReference[] NameReferences { get; set; } = [];
+
+        // Commit 3b (design-3b 3.5; A-13): the name of each block function whose Annex B alias the model gives as a
+        // BlockFunctionAlias of the Script's scope (59b's walk), the Script's alias names.
+        internal List<string> ScriptAnnexBAliasNames { get; } = new();
     }
 
     /// <summary>
     /// Reads the model's answers over <paramref name="tree"/> once (milestone SJL-15.5, commit 3a; design-3a 3.2 and its
     /// amendment of 2026-12-14, A-1, A-2 and A-14): run on the parse thread, inside the parse, so that only compact facts
     /// leave it. Each Dynamic answer of an IdentifierReference or a BindingIdentifier is kept with each entry's reason, and
-    /// each block function named <c>arguments</c> with its alias kind and holder (answers 53b and 59b).
+    /// each block function named <c>arguments</c> with its alias kind and holder (answers 53b and 59b). From commit 3b (rows
+    /// RS1 to RS3; design-3b 3.1 and 3.5 as amended, A-1, A-2 and A-13) every IdentifierReference's answer is also kept
+    /// (<see cref="NameReference"/>), and the name of each block function the model gives the Script's Annex B alias.
     /// </summary>
     /// <remarks>
     /// The walk throws, refusing the compile, where the model and the lowering would disagree: two Dynamic answers at one
     /// offset; an entry whose scope is not a <c>With</c>, <c>Function</c> or <c>Parameters</c> scope; a derived
     /// <c>BlockFunction</c> entry of a name other than <c>arguments</c>; an innermost derived reason other than the
-    /// model's; and a <c>BlockFunction</c> entry of a function that is not a holder (clause 1 outside clause 2).
+    /// model's; and a <c>BlockFunction</c> entry of a function that is not a holder (clause 1 outside clause 2). From commit
+    /// 3b, two answers of any kind at one offset (answer 74a's throw on a collision, over every reference).
     /// </remarks>
     internal static ParseResolutions MapResolutions(Lib.ProgramNode tree, Sem.SemanticModel model)
     {
         var resolutions = new ParseResolutions();
         SharedTreeWalk.Visit(
             tree,
-            reference => Keep(resolutions.References, reference.Span.Offset, reference.Name, model, model.Resolve(reference)),
+            reference =>
+            {
+                var resolution = model.Resolve(reference);
+                Keep(resolutions.References, reference.Span.Offset, reference.Name, model, resolution);
+                resolutions.NameReferenceList.Add(NameReferenceFor(reference.Span.Offset, reference.Name, resolution));
+            },
             binding => Keep(resolutions.Bindings, binding.Span.Offset, binding.Name, model, model.Resolve(binding)),
-            declaration => MapArgumentsAlias(resolutions, model, declaration));
+            declaration =>
+            {
+                MapArgumentsAlias(resolutions, model, declaration);
+                MapScriptAnnexBAlias(resolutions, model, declaration);
+            });
         CheckBlockFunctionEntries(resolutions.References, resolutions.Holders);
         CheckBlockFunctionEntries(resolutions.Bindings, resolutions.Holders);
+        resolutions.NameReferences = SortNameReferences(resolutions.NameReferenceList);
         return resolutions;
+    }
+
+    // Commit 3b (A-2): one reference's answer, the model's kinds copied.
+    private static NameReference NameReferenceFor(int offset, string name, Sem.Resolution resolution)
+    {
+        var kind = KindOf(resolution.Kind);
+        var fallbackKind = kind;
+        var hasWithEntry = false;
+        if (resolution.Kind == Sem.ResolutionKind.Dynamic)
+        {
+            if (resolution.Fallback is { } fallback)
+                fallbackKind = KindOf(fallback.Kind);
+
+            var scopes = resolution.DynamicScopes;
+            for (var i = 0; i < scopes.Count && !hasWithEntry; i++)
+                hasWithEntry = scopes[i].Kind == Sem.ScopeKind.With;
+        }
+
+        return new NameReference(offset, name, kind, fallbackKind, hasWithEntry);
+    }
+
+    private static NameReferenceKind KindOf(Sem.ResolutionKind kind) => kind switch
+    {
+        Sem.ResolutionKind.Static => NameReferenceKind.Static,
+        Sem.ResolutionKind.Dynamic => NameReferenceKind.Dynamic,
+        Sem.ResolutionKind.Global => NameReferenceKind.Global,
+        Sem.ResolutionKind.Inherited => NameReferenceKind.Inherited,
+        _ => throw new InvalidOperationException("A resolution of a kind the compiler does not know: the model and the lowering must not disagree on a reference's answer."),
+    };
+
+    // Commit 3b (A-1, A-3): the answers sorted by offset once; a second answer at one offset throws, as 3a's map does for
+    // its Dynamic answers (answer 74a).
+    private static NameReference[] SortNameReferences(List<NameReference> list)
+    {
+        var sorted = list.ToArray();
+        Array.Sort(sorted, static (a, b) => a.Offset.CompareTo(b.Offset));
+        for (var i = 1; i < sorted.Length; i++)
+        {
+            if (sorted[i].Offset == sorted[i - 1].Offset)
+                throw new InvalidOperationException("Two answers at one offset of the source: the name-reference map is keyed by the offset of the identifier.");
+        }
+
+        return sorted;
+    }
+
+    /// <summary>
+    /// The answer kept for <paramref name="identifier"/> (milestone SJL-15.5, commit 3b; design-3b 3.1 as amended, A-2): a
+    /// binary search by its offset. A miss, or a name that differs from the entry's (a for-loop temporary at a real token's
+    /// offset, an identifier no model reference holds), reads "no answer", and the caller keeps the base's behaviour; unlike
+    /// 3a's lookup this never throws.
+    /// </summary>
+    private bool NameReferenceOf(AstIdentifier identifier, out NameReference reference)
+    {
+        var references = nameReferences;
+        if (references != null)
+        {
+            var offset = identifier.Start.Span.Offset;
+            int low = 0, high = references.Length - 1;
+            while (low <= high)
+            {
+                var middle = low + ((high - low) >> 1);
+                var candidate = references[middle];
+                if (candidate.Offset == offset)
+                {
+                    if (string.Equals(candidate.Name, identifier.Name.Value, StringComparison.Ordinal))
+                    {
+                        reference = candidate;
+                        return true;
+                    }
+
+                    break;
+                }
+
+                if (candidate.Offset < offset)
+                    low = middle + 1;
+                else
+                    high = middle - 1;
+            }
+        }
+
+        reference = default;
+        return false;
     }
 
     // Keeps a Dynamic answer, each entry with its derived reason; every other answer is not kept, so a miss reads "not
@@ -223,6 +351,26 @@ partial class FastCompiler
             throw new InvalidOperationException("Two block functions at one offset of the source: the alias facts are keyed by the offset of the function's node.");
     }
 
+    /// <summary>
+    /// A Script's Annex B alias (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and correction-1's 4.3): a
+    /// block function whose alias the model gives as a <c>BlockFunctionAlias</c> and whose variable scope by answer 59b's
+    /// walk is the Script's (a null variable scope counted as the Script's, as <see cref="MapArgumentsAlias"/> counts it)
+    /// gives its name. The bridge's own list is not read (answer 53b).
+    /// </summary>
+    private static void MapScriptAnnexBAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
+    {
+        if (statement.Function.Name is not { } name || model.DeclarationOf(name) is not { IsBlockFunction: true } declaration)
+            return;
+
+        if (model.AnnexBAlias(declaration) is not { Kind: Sem.BindingKind.BlockFunctionAlias })
+            return;
+
+        var varScope = ArgumentsAliasVarScopeOf(model, model.ScopeOf(statement));
+        var varScopeKind = varScope == null ? Sem.FunctionKind.Script : model.FactsOf(varScope.Node).Kind;
+        if (varScopeKind == Sem.FunctionKind.Script)
+            resolutions.ScriptAnnexBAliasNames.Add(name.Name);
+    }
+
     // Answer 59b's walk, a composition of public answers: from the block function's scope up ParentOf past Block, Catch,
     // Switch, For, With, ClassBody and FunctionName scopes to the first Function, Parameters, Script, Module or StaticBlock
     // scope (the internal DeclarationsWalk.AnnexBVarScope re-composed).
@@ -287,8 +435,9 @@ partial class FastCompiler
 
     // M2's consistency check (design-3a 3.3): the eval-shadow boundaries a walk crossed must be among the model's
     // SloppyDirectEval entries (the binding function's own left out, and for `arguments` those before the first
-    // BlockFunction entry, whose holder's own binding carries the rest, its chain compared at the holder's own references
-    // by CheckHolderChain); where the walk reached the binding itself rather than a shadow or a holder's binding already
+    // BlockFunction entry, whose holder's own binding carries the rest; that chain is compared by CheckHolderChain only at
+    // a reference whose first lowered entry is the holder's BlockFunction entry, so a holder with no such reference has its
+    // chain uncompared); where the walk reached the binding itself rather than a shadow or a holder's binding already
     // made, they must be exactly those entries.
     private static void CheckCrossedBoundaries(ReferenceFacts facts, List<FastFunctionScope> crossed, bool complete)
     {
@@ -361,10 +510,10 @@ partial class FastCompiler
     // The holder chain's consistency check (design-3a 3.5 item 2 and section 11 risk 3), at a reference whose first lowered
     // entry is a holder's BlockFunction entry: the arrow eval-shadow boundaries the holder's chain crossed (recorded by
     // CreateHolderArguments on its body scope) must be among the reference's SloppyDirectEval entries after that entry, up
-    // to the next BlockFunction entry (another holder, whose binding ends the chain and whose own references compare the
-    // rest), With entries skipped and the binding function's own left out; where the chain reached a binding rather than a
-    // shadow or a holder's binding already made, they must be exactly those entries. A chain that found no outer binding is
-    // not compared, as ArgumentsChain does not compare M2's walk there.
+    // to the next BlockFunction entry (another holder, whose binding ends the chain; the rest is compared at that holder's
+    // own BlockFunction-first references, if it has any), With entries skipped and the binding function's own left out;
+    // where the chain reached a binding rather than a shadow or a holder's binding already made, they must be exactly those
+    // entries. A chain that found no outer binding is not compared, as ArgumentsChain does not compare M2's walk there.
     private static void CheckHolderChain(ReferenceFacts facts, FastFunctionScope holderBody)
     {
         if (holderBody.CreatedArgumentsChainEnd == FastFunctionScope.ArgumentsChainEnd.None)

@@ -98,6 +98,19 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Annex B alias facts.
     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
+    // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
+    // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
+    private readonly IList<string> hostArgumentNames;
+
+    // Row RS2 (commit 3b; design-3b 3.4 item 3, correction-1 1.2 item 4): eval code's local #evalArgumentsPlan, the
+    // inherited-arguments plan its prologue takes; null for every compile not under the eval flag.
+    private readonly BExpression evalArgumentsPlan;
+
+    // Row RS2 (commit 3b; correction-1 1.2 item 6, the dated remake text of 2026-12-15 item 3): the eval program's own root
+    // scope, the only root at which a direct eval passes the program's plan on; null for every compile not under the eval
+    // flag.
+    private readonly FastFunctionScope evalArgumentsPlanScope;
+
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
     // is permitted, so a direct eval appearing here must reject `super()`.
@@ -199,10 +212,19 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
+        // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
+        // Annex B alias names, from the same walk; and the host's argument names.
+        nameReferences = resolutions.NameReferences;
+        programAnnexBAliasNames = resolutions.ScriptAnnexBAliasNames.ToArray();
+        hostArgumentNames = argsList;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22).
         jScript = ForLoopPreparation.Prepare(jScript, directEvalDepth);
+        // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
+        // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
+        // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript);
         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
@@ -258,6 +280,18 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             var evalNewTarget = fx.CreateVariable("#evalNewTarget", JSContextBuilder.DirectEvalNewTarget);
             evalNewTarget.SkipRegistration = true;
             fx.NewTargetExpression = evalNewTarget.Expression;
+
+            // Row RS2 (commit 3b; correction-1 1.2 item 4, correction-2 2.3): the inherited-arguments plan the direct eval that
+            // runs this program handed it, taken into a local at eval entry, like #evalNewTarget, so that an arrow made here
+            // and called after the eval returns, or inside another eval's run, reads its own eval run's plan. Both branches
+            // clear the slot; a program the scan finds writing or binding `arguments` takes none.
+            var evalArgumentsPlanVariable = fx.CreateVariable(
+                "#evalArgumentsPlan",
+                BExpression.Call(null, evalProgramTakesArgumentsPlan ? TakeProgramArgumentsPlanMethod : ClearProgramArgumentsPlanMethod),
+                type: typeof(DirectEvalSupport.InheritedArgumentsPlan));
+            evalArgumentsPlanVariable.SkipRegistration = true;
+            evalArgumentsPlan = evalArgumentsPlanVariable.Expression;
+            evalArgumentsPlanScope = fx;
         }
 
         var lScope = fx.Context;
@@ -949,6 +983,211 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // var binding). Clearing it lets every block update the shared var binding.
         variable.IsLexical = false;
         return variable;
+    }
+
+    // Row RS2 (commit 3b): the prologue's two members of the plan's run-time half, in DirectEvalSupport.
+    private static readonly MethodInfo TakeProgramArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.TakeProgramArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.TakeProgramArgumentsPlan not found");
+
+    private static readonly MethodInfo ClearProgramArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.ClearProgramArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.ClearProgramArgumentsPlan not found");
+
+    /// <summary>
+    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (milestone
+    /// SJL-15.5, commit 3b; row RS2; correction-2 2.3 with correction-3 1 and 2 and correction-4 1), read over the eval
+    /// program's prepared tree: such a program takes no inherited-arguments plan.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Rule (i): the program's own var scope holds <c>arguments</c>, or a function declaration statement named
+    /// <c>arguments</c> stands outside a non-arrow function. Rule (ii): outside a non-arrow function (the top level, its
+    /// blocks, arrows at any depth and their parameters), an assignment whose target names <c>arguments</c>, an increment,
+    /// a decrement or a <c>delete</c> of it, a for-in or for-of head that names it, or a binding of it: a declarator, a catch
+    /// parameter or a class named <c>arguments</c>.
+    /// </para>
+    /// <para>
+    /// The scan descends what <see cref="AstReduce"/> leaves undescended (a variable declarator, a switch case, an object
+    /// pattern's property, a try statement's catch parameter); an arrow's parameters reach the declarator hook through the
+    /// base's visit; a non-arrow function is not entered, since it binds its own <c>arguments</c>. Every override returns
+    /// its input, never null. Targets are read by <see cref="NamesArguments"/>, recursively; a for-in or for-of head is its
+    /// <c>Init</c>, never its <c>Target</c>.
+    /// </para>
+    /// </remarks>
+    private sealed class EvalArgumentsWriteScan : AstReduce
+    {
+        private bool found;
+
+        internal static bool Finds(AstProgram program)
+        {
+            if (program.HoistingScope is { } hoisted)
+            {
+                var names = hoisted.GetFastEnumerator();
+                while (names.MoveNext(out var name))
+                {
+                    if (name.Equals("arguments"))
+                        return true;
+                }
+            }
+
+            var scan = new EvalArgumentsWriteScan();
+            scan.Visit(program);
+            return scan.found;
+        }
+
+        // The target-name test: an identifier named `arguments`, or a pattern whose target, at any depth, is one. An object
+        // pattern's non-computed identifier key named `arguments` counts too (conservative); a null key, or a key that is no
+        // identifier (a rest's), is no key. A member target writes a property, not the binding.
+        private static bool NamesArguments(AstNode target)
+        {
+            switch (target)
+            {
+                case AstIdentifier identifier:
+                    return identifier.Name.Equals("arguments");
+
+                case Broiler.JavaScript.Ast.Patterns.AstArrayPattern arrayPattern:
+                {
+                    var elements = arrayPattern.Elements.GetFastEnumerator();
+                    while (elements.MoveNext(out var element))
+                    {
+                        if (element != null && NamesArguments(element))
+                            return true;
+                    }
+
+                    return false;
+                }
+
+                case Broiler.JavaScript.Ast.Patterns.AstObjectPattern objectPattern:
+                {
+                    var properties = objectPattern.Properties.GetFastEnumerator();
+                    while (properties.MoveNext(out var property))
+                    {
+                        if (property.Value != null && NamesArguments(property.Value))
+                            return true;
+
+                        if (!property.Computed && property.Key is AstIdentifier key && key.Name.Equals("arguments"))
+                            return true;
+                    }
+
+                    return false;
+                }
+
+                case AstSpreadElement spread:
+                    return spread.Argument != null && NamesArguments(spread.Argument);
+
+                case AstBinaryExpression { Operator: TokenTypes.Assign } assignment:
+                    return NamesArguments(assignment.Left);
+
+                default:
+                    return false;
+            }
+        }
+
+        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
+        {
+            if (functionExpression.IsStatement && functionExpression.Id is { } id && id.Name.Equals("arguments"))
+                found = true;
+
+            return functionExpression.IsArrowFunction ? base.VisitFunctionExpression(functionExpression) : functionExpression;
+        }
+
+        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
+        {
+            if (declarator.Identifier != null)
+            {
+                if (NamesArguments(declarator.Identifier))
+                    found = true;
+
+                Visit(declarator.Identifier);
+            }
+
+            if (declarator.Init != null)
+                Visit(declarator.Init);
+
+            return declarator;
+        }
+
+        protected override Case VisitCase(Case @case)
+        {
+            if (@case.Test != null)
+                Visit(@case.Test);
+
+            var statements = @case.Statements.GetFastEnumerator();
+            while (statements.MoveNext(out var statement))
+            {
+                if (statement != null)
+                    Visit(statement);
+            }
+
+            return @case;
+        }
+
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            if (property.Key != null)
+                Visit(property.Key);
+            if (property.Value != null)
+                Visit(property.Value);
+            if (property.Init != null)
+                Visit(property.Init);
+            return property;
+        }
+
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam != null)
+            {
+                if (NamesArguments(tryStatement.CatchParam))
+                    found = true;
+
+                Visit(tryStatement.CatchParam);
+            }
+
+            return base.VisitTryStatement(tryStatement);
+        }
+
+        protected override AstNode VisitClassStatement(AstClassExpression classStatement)
+        {
+            if (classStatement.Identifier is { } id && id.Name.Equals("arguments"))
+                found = true;
+
+            return base.VisitClassStatement(classStatement);
+        }
+
+        protected override AstNode VisitBinaryExpression(AstBinaryExpression binaryExpression)
+        {
+            if (binaryExpression.Operator.IsAssignmentOperator() && NamesArguments(binaryExpression.Left))
+                found = true;
+
+            return base.VisitBinaryExpression(binaryExpression);
+        }
+
+        protected override AstNode VisitUnaryExpression(AstUnaryExpression unaryExpression)
+        {
+            if (unaryExpression.Operator is UnaryOperator.Increment or UnaryOperator.Decrement or UnaryOperator.@delete
+                && unaryExpression.Argument != null
+                && NamesArguments(unaryExpression.Argument))
+                found = true;
+
+            return base.VisitUnaryExpression(unaryExpression);
+        }
+
+        protected override AstNode VisitForInStatement(AstForInStatement forInStatement, string label = null)
+        {
+            if (forInStatement.Init != null && NamesArguments(forInStatement.Init))
+                found = true;
+
+            return base.VisitForInStatement(forInStatement, label);
+        }
+
+        protected override AstNode VisitForOfStatement(AstForOfStatement forOfStatement, string label = null)
+        {
+            if (forOfStatement.Init != null && NamesArguments(forOfStatement.Init))
+                found = true;
+
+            return base.VisitForOfStatement(forOfStatement, label);
+        }
     }
 
     protected override BExpression VisitFunctionExpression(AstFunctionExpression functionExpression)

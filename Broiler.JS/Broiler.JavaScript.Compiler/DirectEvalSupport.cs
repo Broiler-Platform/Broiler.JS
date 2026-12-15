@@ -89,6 +89,112 @@ public static class DirectEvalSupport
         }
     }
 
+    /// <summary>
+    /// An inherited-arguments plan (milestone SJL-15.5, commit 3b; row RS2, M3 and M7; design-3b 3.4 item 3 as amended by
+    /// its amendment of 2026-12-15, A-10 to A-12, and correction-1 1.2 and 2.2): the with objects that lie inside the function
+    /// owning <c>arguments</c> at a direct eval call, innermost first, captured when the call stores the plan. Eval code's
+    /// Inherited <c>arguments</c> consults them, then the lookup without with scopes (<see cref="ResolveInheritedArguments"/>).
+    /// </summary>
+    public sealed class InheritedArgumentsPlan
+    {
+        internal InheritedArgumentsPlan(JSObject[] withObjects) => WithObjects = withObjects;
+
+        internal JSObject[] WithObjects { get; }
+    }
+
+    // The plan the last direct-eval call stored as its last argument, which Execute's first statement takes and clears on
+    // every path (correction-1 1.2 items 1 and 2), so a call that stores none finds the slot cleared.
+    [ThreadStatic]
+    private static InheritedArgumentsPlan storedInheritedArgumentsPlan;
+
+    // The plan of the eval program Execute is about to run, set just before the run and cleared after it; the program's
+    // prologue takes it into its own local, #evalArgumentsPlan (correction-1 1.2 items 3 and 4), so a compile under the
+    // eval flag that Execute did not start finds it empty.
+    [ThreadStatic]
+    private static InheritedArgumentsPlan programArgumentsPlan;
+
+    /// <summary>
+    /// Stores the plan of a direct-eval call (commit 3b; correction-1 1.2 item 1 and 2.2): the innermost
+    /// <paramref name="withCount"/> with objects of the running with chain, which are those inside the function owning
+    /// <c>arguments</c>. With fewer on the chain, no plan.
+    /// </summary>
+    public static void StoreInheritedArgumentsPlan(int withCount)
+    {
+        var scopes = (JSEngine.Current as JSContext)?.CaptureWithScopes();
+        if (scopes == null || withCount <= 0 || withCount > scopes.Length)
+        {
+            storedInheritedArgumentsPlan = null;
+            return;
+        }
+
+        var withObjects = new JSObject[withCount];
+        for (var i = 0; i < withCount; i++)
+            withObjects[i] = scopes[scopes.Length - 1 - i];
+
+        storedInheritedArgumentsPlan = new InheritedArgumentsPlan(withObjects);
+    }
+
+    /// <summary>
+    /// Stores, for a direct eval at eval code's own top level whose callee's answer has no With entry, the plan of the eval
+    /// program that makes the call, or none (commit 3b; correction-1 1.2 item 6).
+    /// </summary>
+    public static void PassOnInheritedArgumentsPlan(InheritedArgumentsPlan plan) => storedInheritedArgumentsPlan = plan;
+
+    /// <summary>The eval program's plan, taken by its prologue, the slot cleared (correction-1 1.2 item 4).</summary>
+    public static InheritedArgumentsPlan TakeProgramArgumentsPlan()
+    {
+        var plan = programArgumentsPlan;
+        programArgumentsPlan = null;
+        return plan;
+    }
+
+    /// <summary>
+    /// Clears the eval program's plan slot and gives no plan: the prologue of an eval program that writes, updates, deletes
+    /// or binds <c>arguments</c> outside its non-arrow functions, which keeps commit 3a's route whole (correction-2 2.3,
+    /// correction-3 1 and correction-4 1).
+    /// </summary>
+    public static InheritedArgumentsPlan ClearProgramArgumentsPlan()
+    {
+        programArgumentsPlan = null;
+        return null;
+    }
+
+    private static InheritedArgumentsPlan TakeStoredInheritedArgumentsPlan()
+    {
+        var plan = storedInheritedArgumentsPlan;
+        storedInheritedArgumentsPlan = null;
+        return plan;
+    }
+
+    /// <summary>
+    /// Eval code's Inherited <c>arguments</c> under <paramref name="plan"/> (commit 3b; design-3b 3.4 item 3, amendment A-11,
+    /// correction-1 2.2): the plan's with objects, innermost first, each found by HasProperty and the @@unscopables test as a
+    /// with statement's object environment's HasBinding finds it, read by <c>GetWithObjectBindingValue</c>; where none holds
+    /// the name, the lookup without with scopes, which finds what eval code finds at commit 3a.
+    /// </summary>
+    public static JSValue ResolveInheritedArguments(InheritedArgumentsPlan plan, bool strictMode)
+    {
+        var context = (JSContext)JSEngine.Current;
+        var key = KeyStrings.GetOrCreate("arguments");
+        var propertyKey = key.ToJSValue();
+        foreach (var withObject in plan.WithObjects)
+        {
+            if (!withObject.HasProperty(propertyKey).BooleanValue)
+                continue;
+
+            // %Symbol.unscopables% from the intrinsic %Symbol%, as the with lookup reads it.
+            var symbol = (JSValue)JSContext.CurrentIntrinsicConstructor(KeyStrings.Symbol) ?? context[KeyStrings.Symbol];
+            var unscopablesSymbol = symbol[KeyStrings.GetOrCreate("unscopables")];
+            var unscopables = unscopablesSymbol.IsUndefined ? JSUndefined.Value : withObject[unscopablesSymbol];
+            if (unscopables is JSObject unscopablesObject && unscopablesObject[propertyKey].BooleanValue)
+                continue;
+
+            return context.GetWithObjectBindingValue(withObject, key, strictMode);
+        }
+
+        return context.ResolveIdentifierWithoutWithScopes(key);
+    }
+
     // directEvalDepth is the direct-eval depth the eval code is validated at, and compiled at where the current
     // engine is a JSContext, the d of the for-loop pass's temporaries (Broiler.VM's JSD-0080, decision D22): one
     // more than the depth the code that calls eval was compiled at, which the compiler passes as a constant in the
@@ -126,6 +232,9 @@ public static class DirectEvalSupport
     // EvalContextEncoding's.)
     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
     {
+        // Row RS2 (commit 3b; correction-1 1.2 item 2): the plan the call stored is taken, and the slot cleared, before any
+        // early return, on every path the three overloads reach.
+        var inheritedArgumentsPlan = TakeStoredInheritedArgumentsPlan();
         ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
 
         if (!IsDirectEval(callee))
@@ -158,8 +267,9 @@ public static class DirectEvalSupport
             // was prefixed with "use strict"; and two places skipped the prefixed directive; the prefix and both go here.
             // A constant nested eval("...") flattened below (TryGetNestedDirectEvalText) is parsed again here, the library's
             // early errors with it, with the same encoded records: the inner call's records are the outer eval program's
-            // lexical names, none (its program is one expression statement), followed by the outer's records, so the same
-            // list is the model's answer.
+            // lexical names, none (its program is one expression statement), followed by the outer's records, so the list
+            // behaves as the model's answer (an empty record for the outer eval program ahead of the outer's records; for
+            // strict outer code an empty chain that does not inherit).
             program = ParseEvalCode(text, directEvalDepth, inheritStrictMode, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
 
             // Nothing to run: PerformEval owes an empty StatementList the undefined completion,
@@ -245,7 +355,19 @@ public static class DirectEvalSupport
             // The caller's records and flags are held around the compile alone too (reading (n)'s extent).
             using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode, callerScopes, inheritedContext))
                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
-            var result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
+            // Row RS2 (commit 3b; correction-1 1.2 item 3): the plan is handed to the program about to start, whose prologue
+            // takes it, and the slot is cleared after the run.
+            JSValue result;
+            programArgumentsPlan = inheritedArgumentsPlan;
+            try
+            {
+                result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
+            }
+            finally
+            {
+                programArgumentsPlan = null;
+            }
+
             if (declaredBindings?.Length > 0 && capturedBindings?.Length > 0)
             {
                 foreach (var declaredBinding in declaredBindings)
@@ -602,13 +724,6 @@ public static class DirectEvalSupport
         var globalEval = (JSEngine.CurrentContext as JSObject)?[KeyStrings.eval];
         return !globalEval.IsUndefined && callee.StrictEquals(globalEval);
     }
-
-    /// <summary>
-    /// The options eval code was parsed under by the early-error parse and its scans here, which commit 2 deletes: the
-    /// Script goal, which is how PerformEval parses it, without top-level <c>await</c>, whatever the code that called eval
-    /// may do. It has no reader since commit 2 (ParseEvalCode parses with the library's Eval goal); left for commit 3.
-    /// </summary>
-    private static FastParserOptions EvalOptions => FastParserOptions.Script;
 
     /// <summary>
     /// Runs the indirect-eval early errors over <paramref name="text"/> and reports whether

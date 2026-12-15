@@ -26,6 +26,10 @@ partial class FastCompiler
     // Compared are the SloppyDirectEval entries only, less one of the function whose Parameters scope binds the name (that
     // function's own body eval keeps the base's lowering: the walk returns false inside it). `arguments` keeps the base's
     // exclusion here: an arrow's `arguments` the model answers Dynamic is routed by TryGetArgumentsRoute, its own walk.
+    // Commit 3b (design-3b 3.3, M5 restored; amendment of 2026-12-15, A-6): `arguments` is the only name test left; `this`
+    // has no reference answer at its offset, so the gate below misses it, `super` is no identifier, and `eval` and
+    // `undefined` take the model's answer like any name. Where the model's fallback is Global, the shadow forwards to a
+    // binding outside the boundary only when this compiler holds that name's binding (M8, design-3b 3.5 site (b)).
     private bool TryResolveEvalShadow(AstIdentifier reference, out FastFunctionScope.VariableScope shadow)
     {
         shadow = null;
@@ -34,8 +38,7 @@ partial class FastCompiler
             return false;
 
         var name = reference.Name;
-        if (name.Equals("this") || name.Equals("arguments") || name.Equals("eval")
-            || name.Equals("undefined") || name.Equals("super"))
+        if (name.Equals("arguments"))
             return false;
 
         if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry)
@@ -69,6 +72,15 @@ partial class FastCompiler
 
                 if (withinBoundary)
                     return false; // an ordinary binding declared inside the boundary function
+
+                // Row RS3 (commit 3b; design-3b 3.3 M8, site (b)): a binding outside for a reference whose model fallback is
+                // Global is forwarded to only where this compiler holds the name's binding (a host's argument, a Script's
+                // Annex B alias); otherwise no shadow is made and the reference takes its route, the run-time lookup, which
+                // finds the eval's frame binding.
+                if (NameReferenceOf(reference, out var shadowReference)
+                    && shadowReference.FallbackKind == NameReferenceKind.Global
+                    && !GlobalAnswerHasStorage(reference))
+                    return false;
 
                 outer = v; // a binding in an enclosing scope: shadow it
                 // Only a `var`/function global (a global-object-backed binding) is read
@@ -259,6 +271,11 @@ partial class FastCompiler
 
     protected override BExpression VisitIdentifier(AstIdentifier identifier) => VisitIdentifier(identifier, true);
 
+    // Row RS2 (commit 3b): the plan's read, the run-time half in DirectEvalSupport.
+    private static readonly System.Reflection.MethodInfo ResolveInheritedArgumentsMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.ResolveInheritedArguments))
+        ?? throw new System.InvalidOperationException("DirectEvalSupport.ResolveInheritedArguments not found");
+
     private static bool IsScopeInsideWithBoundary(FastFunctionScope declarationScope, FastFunctionScope boundary)
     {
         if (ReferenceEquals(declarationScope, boundary))
@@ -273,7 +290,54 @@ partial class FastCompiler
         return false;
     }
 
+    // Rows RS1 to RS3 (milestone SJL-15.5, commit 3b; design-3b 3.1 as amended): the model's answer chooses the route, and
+    // the storage stays the lowering's (RS1 field 4). `arguments` keeps the base's walk at the head (amendment A-4), so commit
+    // 3a's routes for it run first and its other reads and writes stay as 3a left them; so does a reference with no answer.
+    // A Dynamic answer with a With entry takes the base's walk and with lookup (design-3b 3.4 item 1); any other Dynamic
+    // answer takes its fallback's route.
     private bool TryGetStaticIdentifierVariable(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
+    {
+        if (identifier.Name.Equals("arguments") || !NameReferenceOf(identifier, out var reference))
+            return TryGetStaticByWalk(identifier, out variable);
+
+        switch (reference.Kind)
+        {
+            case NameReferenceKind.Dynamic when reference.HasWithEntry:
+                return TryGetStaticByWalk(identifier, out variable);
+            case NameReferenceKind.Dynamic:
+                return TryGetStorageByKind(identifier, reference.FallbackKind, out variable);
+            default:
+                return TryGetStorageByKind(identifier, reference.Kind, out variable);
+        }
+    }
+
+    // Commit 3b (design-3b 3.1 and 3.5 site (a)): Static and Inherited take the walk's binding, the base's. Global takes the
+    // run-time lookup (no binding), unless this compiler holds the name's binding (GlobalAnswerHasStorage); then the walk,
+    // which finds it, and a walk that finds nothing gives no binding, the run-time lookup, never a throw.
+    private bool TryGetStorageByKind(AstIdentifier identifier, NameReferenceKind kind, out FastFunctionScope.VariableScope variable)
+    {
+        if (kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
+        {
+            variable = null;
+            return false;
+        }
+
+        return TryGetStaticByWalk(identifier, out variable);
+    }
+
+    // Row RS3 (commit 3b; design-3b 3.1): a host's argument name, a parameter of the wrapper the module loader compiles (a
+    // CommonJS module's exports, require, module, __filename, __dirname and import; an ES module's import and #module),
+    // whose binding the constructor makes from its argsList while the model, reading a Script, answers Global.
+    private bool IsHostArgumentName(AstIdentifier identifier)
+        => hostArgumentNames != null && hostArgumentNames.Contains(identifier.Name.Value);
+
+    // Row RS3 (commit 3b; design-3b 3.5): the Global answers whose binding this compiler holds: a host's argument name, and
+    // a Script's Annex B alias the model lists.
+    private bool GlobalAnswerHasStorage(AstIdentifier identifier)
+        => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier);
+
+    // The base's walk (TryGetStaticIdentifierVariable's body until commit 3b, unchanged).
+    private bool TryGetStaticByWalk(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
     {
         variable = null;
         if (withBoundaries.Count == 0)
@@ -331,10 +395,21 @@ partial class FastCompiler
             // returns its argument, and `let undefined = 1` is legal in both modes — nor can a
             // reference under a `with`, whose object may supply an `undefined` of its own.
             // Folding unconditionally made every such binding read as the undefined value.
-            if (withBoundaries.Count == 0
-                && !(TryGetStaticIdentifierVariable(identifier, out var undefinedBinding)
+            // Row RS3 (commit 3b; design-3b 3.2, M6 revised, site (c)): a Global answer is folded unless this compiler holds
+            // the name's binding; a Static or Dynamic answer, and a Global one with such a binding, are not folded and take
+            // their route; an Inherited answer (eval code) and a reference with no answer keep the base's fold by binding
+            // presence.
+            if (NameReferenceOf(identifier, out var undefinedReference) && undefinedReference.Kind != NameReferenceKind.Inherited)
+            {
+                if (undefinedReference.Kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
+                    return JSUndefinedBuilder.Value;
+            }
+            else if (withBoundaries.Count == 0
+                && !(TryGetStaticByWalk(identifier, out var undefinedBinding)
                     && undefinedBinding != null))
+            {
                 return JSUndefinedBuilder.Value;
+            }
         }
 
         if (identifier.Name.Equals("this"))
@@ -394,9 +469,29 @@ partial class FastCompiler
             // arguments via dynamic resolution (test262 sm/strict/10.6 arguments index
             // writability/configurability under eval).
             if (isDirectEvalCompilation && scope.Top.RootScope.Function == null)
-                return throwIfMissing
+            {
+                var inheritedArguments = throwIfMissing
                     ? JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name))
                     : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
+
+                // Row RS2 (commit 3b; design-3b 3.4 item 3, amendment A-11 and A-12, correction-1 1.2 item 5): where the model
+                // answers eval code's `arguments` Inherited, it reads the inherited-arguments plan its eval program took
+                // (#evalArgumentsPlan, which arrows made here close over): the with objects that lie inside the function owning
+                // `arguments`, innermost first, then the lookup without with scopes. With no plan, and for any other answer,
+                // the base's run-time lookup.
+                if (evalArgumentsPlan != null
+                    && NameReferenceOf(identifier, out var argumentsReference)
+                    && argumentsReference.Kind == NameReferenceKind.Inherited)
+                {
+                    return BExpression.Condition(
+                        BExpression.NotEqual(evalArgumentsPlan, BExpression.Constant(null, evalArgumentsPlan.Type)),
+                        BExpression.Call(null, ResolveInheritedArgumentsMethod, evalArgumentsPlan, BExpression.Constant(IsStrictMode)),
+                        inheritedArguments,
+                        typeof(JSValue));
+                }
+
+                return inheritedArguments;
+            }
 
             // Module code is not a function body: at its top level `arguments` is an ordinary
             // free reference (to a global of that name, if any), not an arguments object.

@@ -342,6 +342,30 @@ partial class FastCompiler
 
     private IReadOnlyList<string> ParameterNamesOf(AstFunctionExpression function) => FunctionFactsOf(function).ParameterNames;
 
+    // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and A-14): the Script's Annex B alias names,
+    // copied by the constructor from the parse's compact facts; read only outside the eval flag.
+    private readonly string[] programAnnexBAliasNames;
+
+    // Row RS3 (commit 3b; design-3b 3.5, the B-1c2s sketch): whether `identifier` names an Annex B alias the model gives a
+    // Script's block function (row AB1). VisitProgram makes each such alias's binding as the global object's property (the
+    // bridge admits every alias the model gives); a name the bridge admits and the model refuses is not in this list (a
+    // residual of commit 3b's design, recorded open). A Global answer for a listed name keeps that storage, as a host's
+    // argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every compile
+    // made while eval code runs) makes such a binding.
+    private bool IsScriptAnnexBAliasName(AstIdentifier identifier)
+    {
+        if (isDirectEvalCompilation || programAnnexBAliasNames == null)
+            return false;
+
+        foreach (var name in programAnnexBAliasNames)
+        {
+            if (identifier.Name.Equals(name))
+                return true;
+        }
+
+        return false;
+    }
+
     // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.
     private FunctionParameterFacts FunctionFactsOf(AstFunctionExpression function)
     {

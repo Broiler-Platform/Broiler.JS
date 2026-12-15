@@ -103,11 +103,61 @@ partial class FastCompiler
             // must run as a direct eval, evaluating its source in the caller's scope —
             // hence resolve the callee through the static binding when there is one rather
             // than skipping the direct-eval path entirely.
-            BExpression evalCallee = (TryGetStaticIdentifierVariable(identifier, out var evalVariable) && evalVariable != null)
-                ? evalVariable.Expression
-                : JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name));
+            // Row RS2 (commit 3b; design-3b 3.4 item 2 as amended): where the walk finds no binding of `eval` and the callee's
+            // answer has a With entry, the callee is probed once, before the arguments, as the with-callee branch below
+            // probes (ResolveWithObject, then the with object's binding value, else the lookup without with scopes), and the
+            // argument list's `this` is the with object that supplies the callee, else undefined (EvaluateCall's
+            // WithBaseObject). Only the `this` an ordinary call of a callee that is not %eval% receives changes; a direct
+            // eval's own `this` (thisArg below) never does.
+            var hasEvalReference = NameReferenceOf(identifier, out var evalReference);
+            FastFunctionScope.VariableScope evalWithObject = null;
+            FastFunctionScope.VariableScope evalCalleeValue = null;
+            BExpression evalCalleeProbe = null;
+            BExpression evalThis = null;
+            BExpression evalCallee;
+            if (TryGetStaticIdentifierVariable(identifier, out var evalVariable) && evalVariable != null)
+            {
+                evalCallee = evalVariable.Expression;
+            }
+            else if (hasEvalReference && evalReference.HasWithEntry)
+            {
+                var evalKey = KeyOfName(identifier.Name);
+                evalWithObject = scope.Top.GetTempVariable(typeof(JSObject));
+                evalCalleeValue = scope.Top.GetTempVariable(typeof(JSValue));
+                var hasEvalWithObject = BExpression.NotEqual(evalWithObject.Expression, BExpression.Constant(null, typeof(JSObject)));
+                evalThis = BExpression.Condition(
+                    hasEvalWithObject,
+                    BExpression.Convert(evalWithObject.Expression, typeof(JSValue)),
+                    JSUndefinedBuilder.Value,
+                    typeof(JSValue));
+                evalCalleeProbe = BExpression.Block(
+                    BExpression.Assign(evalWithObject.Expression, JSContextBuilder.ResolveWithObject(evalKey)),
+                    BExpression.Assign(
+                        evalCalleeValue.Expression,
+                        BExpression.Condition(
+                            hasEvalWithObject,
+                            JSContextBuilder.GetWithObjectBindingValue(evalWithObject.Expression, evalKey, IsStrictMode),
+                            JSContextBuilder.ResolveIdentifierWithoutWithScopes(evalKey),
+                            typeof(JSValue))));
+                evalCallee = evalCalleeValue.Expression;
+            }
+            else
+            {
+                evalCallee = JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name));
+            }
 
-            var paramArray = VisitArguments(null, arguments);
+            var paramArray = VisitArguments(evalThis, arguments);
+            // Row RS2 (commit 3b; design-3b 3.4 item 3, the plan's last step "then the function's arguments binding";
+            // the dated remake text of 2026-12-15, item 2): the plan's count is read before the call's captured
+            // bindings, and where there is a plan the function that owns arguments makes its binding now
+            // (MaterializeArgumentsBinding works on the call's root scope, which is that function's, and returns the
+            // binding where it is made already). The overlay then captures it and the plan's last step finds it, also
+            // where the function's eval detector misses the call (a catch parameter's or an arrow parameter's pattern
+            // default) and where the call stands in the function's own parameter list, which is compiled before the
+            // function makes the binding for its body.
+            var planWithCount = hasEvalReference && evalReference.HasWithEntry ? InheritedArgumentsPlanWithCount(identifier) : 0;
+            if (planWithCount > 0)
+                MaterializeArgumentsBinding();
             var lexicalBindings = CaptureDirectEvalLexicalBindings();
             var capturedBindings = CaptureDirectEvalBindings();
             var shadowedBindings = CaptureDirectEvalShadowedBindings();
@@ -217,7 +267,94 @@ partial class FastCompiler
             // call, so a function compiled here names its eval code's temporaries apart from its own
             // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
             // generator, which passes true in a tail position.
-            return BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, BExpression.Constant(directEvalEntry.InheritedContext));
+            // Row RS2 (commit 3b; design-3b 3.4 item 3 as amended, correction-1 1.2 items 1 and 6): the inherited-arguments
+            // plan this call hands to Execute is stored by the last argument, after every other argument is evaluated, so the
+            // call keeps its shape for the tail-call re-emit. A call with a plan of its own stores it; a call at eval code's
+            // own top level (no function around it, and the eval program's own root scope, not the scope in which a
+            // class's implicit constructor compiles its field initializers) passes on its eval program's plan where its
+            // callee's answer has no With entry; any other call stores none, and Execute's take finds the slot cleared
+            // by the last Execute.
+            BExpression inheritedContextArgument = BExpression.Constant(directEvalEntry.InheritedContext);
+            var handsOverPlan = false;
+            if (planWithCount > 0)
+            {
+                inheritedContextArgument = BExpression.Block(
+                    BExpression.Call(null, StoreInheritedArgumentsPlanMethod, BExpression.Constant(planWithCount)),
+                    inheritedContextArgument);
+                handsOverPlan = true;
+            }
+            else if (evalArgumentsPlan != null && scope.Top.Function == null
+                && ReferenceEquals(scope.Top.RootScope, evalArgumentsPlanScope)
+                && hasEvalReference && !evalReference.HasWithEntry)
+            {
+                inheritedContextArgument = BExpression.Block(
+                    BExpression.Call(null, PassOnInheritedArgumentsPlanMethod, evalArgumentsPlan),
+                    inheritedContextArgument);
+                handsOverPlan = true;
+            }
+
+            // Row RS2 (commit 3b; correction-1 1.2 item 1's stated order, "the store follows every argument's
+            // evaluation", as the dated remake text of 2026-12-15 item 1 reads it): in a body with a state machine
+            // (scope.Top.Generator, the test MayHoist's callers ask first) the generator rewrite's FlattenBlocks lifts
+            // the last argument's Block, the store, out ahead of the call and leaves the operands that are no Block
+            // inline, so the store would run before the argument list, and a direct eval an argument runs would take
+            // this call's plan. Where this call stores or passes on a plan there, the operands that can run code before
+            // the store (the argument list, and the callee where it is not the probe's temp) are assigned in their
+            // present order to locals of this call's own Block ahead of the Call (locals, not pooled temps, as
+            // InvokeChainBoundaryCall's are); the Call reads the locals and the store stays its last argument's Block,
+            // which FlattenBlocks then lifts after those assignments. Every other call keeps its form.
+            BParameterExpression argumentsLocal = null;
+            BParameterExpression calleeLocal = null;
+            BExpression spilledArguments = null;
+            BExpression spilledCallee = null;
+            if (handsOverPlan && scope.Top.Generator != null)
+            {
+                argumentsLocal = BExpression.Parameter(paramArray.Type, "#evalArgs");
+                spilledArguments = BExpression.Assign(argumentsLocal, paramArray);
+                paramArray = argumentsLocal;
+                if (evalCalleeProbe == null)
+                {
+                    calleeLocal = BExpression.Parameter(evalCallee.Type, "#evalCallee");
+                    spilledCallee = BExpression.Assign(calleeLocal, evalCallee);
+                    evalCallee = calleeLocal;
+                }
+            }
+
+            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument);
+            if (argumentsLocal == null)
+            {
+                if (evalCalleeProbe == null)
+                    return directEvalCall;
+
+                evalWithObject.Dispose();
+                evalCalleeValue.Dispose();
+                return BExpression.Block(
+                    new Sequence<BParameterExpression> { evalWithObject.Variable, evalCalleeValue.Variable },
+                    evalCalleeProbe,
+                    directEvalCall);
+            }
+
+            var spillLocals = new Sequence<BParameterExpression>();
+            var spillBody = new Sequence<BExpression>();
+            if (evalCalleeProbe != null)
+            {
+                evalWithObject.Dispose();
+                evalCalleeValue.Dispose();
+                spillLocals.Add(evalWithObject.Variable);
+                spillLocals.Add(evalCalleeValue.Variable);
+                spillBody.Add(evalCalleeProbe);
+            }
+
+            spillLocals.Add(argumentsLocal);
+            spillBody.Add(spilledArguments);
+            if (calleeLocal != null)
+            {
+                spillLocals.Add(calleeLocal);
+                spillBody.Add(spilledCallee);
+            }
+
+            spillBody.Add(directEvalCall);
+            return BExpression.Block(spillLocals, spillBody);
         }
 
         // A parenthesized optional chain closes the chain at the parens (per spec ECMAScript
@@ -628,6 +765,73 @@ partial class FastCompiler
         }
 
         return false;
+    }
+
+    // Rows DE3 and RS2 (commit 3b): the run-time half's members, in DirectEvalSupport.
+    private static readonly System.Reflection.MethodInfo StoreInheritedArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.StoreInheritedArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.StoreInheritedArgumentsPlan not found");
+
+    private static readonly System.Reflection.MethodInfo PassOnInheritedArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.PassOnInheritedArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.PassOnInheritedArgumentsPlan not found");
+
+    /// <summary>
+    /// The number of with objects the inherited-arguments plan of the direct eval whose callee is <paramref name="callee"/>
+    /// consults, or 0 for no plan (milestone SJL-15.5, commit 3b; row RS2, M3 and M7; design-3b 3.4 item 3 as amended:
+    /// A-10's gate on offsets, correction-1 2.1, correction-3 3 and correction-4 2.2).
+    /// </summary>
+    /// <remarks>
+    /// One walk out over the compiler's scopes, as TryGetBlockScopedArguments walks, to the root of the call's function
+    /// context: a binding of <c>arguments</c> on the way (an own binding that is no eval shadow, or a holder's own cell), or
+    /// an arrow whose body declares <c>arguments</c>, stops the plan; an arrow-boundary eval shadow is skipped, since it is
+    /// made only when an <c>arguments</c> reference is compiled. A root with no function at the walk's end (eval code's or a
+    /// Script's top level, and the arrows there) is no owner: no plan. Otherwise the owner is the nearest non-arrow
+    /// function, and the plan consults the callee answer's With entries that start inside it (3a's entry offsets, read by
+    /// TryGetReferenceFacts), whose objects are the innermost ones on the run-time with chain at the call.
+    /// </remarks>
+    private int InheritedArgumentsPlanWithCount(AstIdentifier callee)
+    {
+        if (!TryGetReferenceFacts(callee, out var facts))
+            return 0;
+
+        var s = scope.Top;
+        for (; s != null && !ReferenceEquals(s, s.RootScope); s = s.Parent)
+        {
+            if (s.TryGetOwnVariable("arguments", out var own) && own.Variable != null
+                && (!own.IsEvalShadow || ReferenceEquals(own, s.CreatedArguments)))
+                return 0;
+
+            if (s.IsFunctionScope
+                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock { HoistingScope: { } hoisted } })
+            {
+                var names = hoisted.GetFastEnumerator();
+                while (names.MoveNext(out var hoistedName))
+                {
+                    if (hoistedName.Equals("arguments"))
+                        return 0;
+                }
+            }
+        }
+
+        if (s?.Function is not { } owner)
+            return 0;
+
+        var ownerOffset = owner.Start.Span.Offset;
+        var count = 0;
+        foreach (var entry in facts.Entries)
+        {
+            if (entry.Kind == Broiler.ECMAScript.Semantics.ScopeKind.With && entry.FunctionOffset > ownerOffset)
+                count++;
+        }
+
+        // M7 restored (design-3b 3.4 item 3): where there is a plan, the owner's facts are read from the per-function
+        // map, whose miss throws, as it does for every function commit 3a compiles; one function must never build a
+        // plan from another's facts. With no plan they are not asked.
+        if (count > 0)
+            FunctionFactsOf(owner);
+
+        return count;
     }
 
     // Walks out through arrow-function scopes (which inherit new.target from
