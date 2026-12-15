@@ -1,0 +1,9 @@
+Uncaught TypeError: undefined is not a function
+at InvokeFunction in /home/user/js-sjl155-build/c3b-r-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:line 74
+at native in /home/user/js-sjl155-build/c3b-r-d/.snip-3b-17-bridge-only-alias-global-eval.js:line 7
+
+    at InvokeFunction:/home/user/js-sjl155-build/c3b-r-d/Broiler.JS/Broiler.JavaScript.Runtime/JSUndefined.cs:74,1
+    at native:/home/user/js-sjl155-build/c3b-r-d/.snip-3b-17-bridge-only-alias-global-eval.js:7,1
+
+
+# exit=1

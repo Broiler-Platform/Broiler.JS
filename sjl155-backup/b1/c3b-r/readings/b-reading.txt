@@ -1,0 +1,18 @@
+RB-11 reading of c3b-r-b, 2026-12-15T10:33:26Z (read only; pipes and cmp -s; nothing written but this file)
+hashes.txt d9bc7ece -c bad lines 0 of 62
+check-step.rc 0; SUMMARY b stop=0 note=700 rows=107196 rc=0; check-step.txt eb5978ed
+STOP 0; NOTE 700 (b|dump 698, b|unclassified 2; allow-file NOTEs 0); INFO 0; check-stops.tsv 0 bytes
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0;Broiler.JavaScript.Integration.Tests rc=0;Broiler.JavaScript.Modules.Tests rc=0;Broiler.JavaScript.Portable.Tests rc=0;; b|test rows 233, naming Failed or Skipped 0
+rows.tsv 11ca1730; cmp-equal to b1/c3a-r/b/rows.tsv: yes; to b1/c3b-g/b/rows.tsv: yes
+NOTE lines (grep pipe sha256): c3b-r-b c44646cf, c3a-r-b c44646cf, c3b-b c44646cf
+classify-ref/unclassified.tsv: 3 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+classify-ref-k/unclassified.tsv: 3 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+classify-prev/unclassified.tsv: 1 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+classify-prev-k/unclassified.tsv: 1 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+codes-K.tsv: 9716 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+codes-P.tsv: 9716 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+codes-aid.txt: 1 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+classify-ref.txt: 14 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+classify-prev.txt: 6 lines; cmp-equal to c3b-g's: yes; to c3a-r's: yes
+WARNINGS b now=0 ref=0 new=0 gone=0 rc=0; frontend freeze OK (
+RESULT: AS PREDICTED (PREDICTION c3b-r-b); no stop

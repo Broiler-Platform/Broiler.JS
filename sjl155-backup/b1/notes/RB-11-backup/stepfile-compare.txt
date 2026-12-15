@@ -1,0 +1,7 @@
+# RB-11: step-file names of this backup's list (b1/c3b-r/<step>/...) compared with commit 3a's backup list (b1/notes/RB-6e-backup/files.txt b477b475, b1/c3a-r/<step>/...), before staging ((liv) SI-3); 2026-12-15T13:14:23Z
+commit 3a's list: 199 step files; this list: 189 step files
+names in commit 3a's step files (b1/c3a-r/ read as b1/c3b-r/) absent from this list: 10: b1/c3b-r/c/STEPC.txt b1/c3b-r/c-35c/hashes.txt b1/c3b-r/c-35c/check-step.txt b1/c3b-r/c-35c/check-step.rc b1/c3b-r/c-35c/check-stops.tsv b1/c3b-r/c-35c/STEPC.txt b1/c3b-r/c-35c/timing.txt b1/c3b-r/c-35c/tests.rc b1/c3b-r/c-35c/archive.txt b1/c3b-r/c-35c/rerun-rows.tsv (c/STEPC.txt and the nine c-35c records exist only under answer 90a's fail-then-pass; step c passed at its first taking here, so b1/c3b-r has no STEPC.txt and no c-35c folder)
+names in this list's step files absent from commit 3a's (mapped): 0
+d/snippets outputs: commit 3a 82, this list 82
+readings: commit 3a 7, this list 7
+every named file exists but stepfile-compare.txt (this file) and b1/notes/RB-11-report.md, written next, before staging

@@ -1,0 +1,12 @@
+RB-11 allow file row check, 2026-12-15T10:20:20Z (read only; shell and awk over pipes, no v13 file imported, no python; this file is the one written)
+file /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/allow-prev.txt sha256 85aa484b2b1e67f0ebba3fdb5cb4932359d83b21f53eabe2ee151fb209137584
+source /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/fix9-close/allow-prev-3b-retake-draft-2.txt sha256 85aa484b2b1e67f0ebba3fdb5cb4932359d83b21f53eabe2ee151fb209137584 (cmp equal: yes)
+folders: $REF/d hashes.txt e06704cd -c bad 0, b1/c3a-r/d hashes.txt 94864cae -c bad 0, b1/c3b-g/d hashes.txt 42cb31f2 -c bad 0; rows.tsv 5f04ee36 / d64562be / a768671a; admit-v13.tsv 50e926de
+lines 4; comment lines (^#) 0; data lines 4; CR bytes 0; lines with 5 TAB fields 4; distinct (step,key,prev) 4
+row 1 d|snippet|3b-02-eval-call-under-with-this: form OK; prev EQUAL $REF/d L310: True; prev EQUAL b1/c3a-r/d L310: True; new EQUAL b1/c3b-g/d (first taking) L310: True; admitted $REF->new by admit-v13.tsv:2333 -> OK
+row 2 d|snippet|3b-08-eval-declares-undefined: form OK; prev EQUAL $REF/d L316: True; prev EQUAL b1/c3a-r/d L316: True; new EQUAL b1/c3b-g/d (first taking) L316: True; admitted $REF->new by admit-v13.tsv:2334 -> OK
+row 3 d|snippet|3b-14-arrow-eval-arguments-captured-with: form OK; prev EQUAL $REF/d L322: True; prev EQUAL b1/c3a-r/d L322: True; new EQUAL b1/c3b-g/d (first taking) L322: True; admitted $REF->new by admit-v13.tsv:2335 -> OK
+row 4 d|snippet|3b-17-bridge-only-alias-global-eval: form OK; prev EQUAL $REF/d L325: True; prev EQUAL b1/c3a-r/d L325: True; new EQUAL b1/c3b-g/d (first taking) L325: True; admitted $REF->new by admit-v13.tsv:2336 -> OK
+fields 1-4 against admit-v13.tsv L2333-2336 with 'exact:' stripped (sha256 of each pipe): allow 1b94454b, admit 1b94454b, equal: yes
+98a / (lv) R-1: the four global admit rows still need an allow row against 3a; no 3a row is needed (125a's 29 unmoved against 3a); (lxviii)(3): no row is added after a run is seen
+RESULT OK 4 of 4 data rows

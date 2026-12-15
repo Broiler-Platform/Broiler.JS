@@ -1,0 +1,21 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-11 commit 3b
+
+Commit 3b was retaken under the owner's answer 129a. The four step-d snippet moves of the
+first taking are admitted against the reference by the dated text of 2026-12-15 (v13 fix 9,
+list 91cb181a), and a new commit folder carries its own commit id and a four-row allow file,
+both byte copies of listed files, checked and listed before the first launch. All seven
+gated steps were taken on the same candidate: step a with the reference moves of commit 3a
+and none against it, step b likewise with its four test projects passing, step c equal to
+commit 3a and the reference at its first taking, step d with exactly the four admitted
+snippet moves against commit 3a (three toward the edition, one admitted known wrong answer)
+and every other output unmoved, and the three test262 subsets, seen for the first time at
+3b, equal to commit 3a and to the reference. Every move against commit 3a is an allow-file
+row admitted against the reference. The candidate was fast-forwarded onto the work branch
+as the gated object, its label map written first and the bundle remade. This backup carries
+the paper check, the commit id, the allow file and its checks, each gated step's check
+outputs and hash lists, the step-d snippet outputs, the readings, the commit-candidate log
+and label map, the previous stage's final log and backup records, the stage log and report
+and the continuation hash list. The first taking's folder stays as a record.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

@@ -1,0 +1,19 @@
+RB-11 reading of c3b-r-d, 2026-12-15T11:26:16Z (read only; pipes, diff of two files and cmp -s; nothing written but this file)
+hashes.txt 9c697907 -c bad lines 0 of 117
+check-step.rc 0; SUMMARY d stop=0 note=191 rows=111716 rc=0; check-step.txt b3478771
+STOP 0; NOTE 191 (d|probe 118, d|vec 36, d|snippet 37; citing admit-v13.tsv 187; allowed by the allow file 4: allow-prev.txt:1 allow-prev.txt:2 allow-prev.txt:3 allow-prev.txt:4 ); INFO 96 (d|b1probe 96; INFO lines sha256 59cc0984, c3b-d's 59cc0984); 'not used' lines 0; check-stops.tsv 0 bytes
+129a rows cited: admit-v13.tsv:2333 admit-v13.tsv:2334 admit-v13.tsv:2335 admit-v13.tsv:2336 
+tests.rc: vectors rc=0 (the report decides; a missing or incomplete report is a run failure);
+rows.tsv a768671a; cmp-equal to b1/c3b-g/d/rows.tsv (a768671a): yes; diff against b1/c3a-r/d/rows.tsv (d64562be): 8 lines at 310c310 316c316 322c322 325c325 
+d|snippet|3b-02-eval-call-under-with-this	sha256:afa2b6db1f4f7eb817e0321b1d241898f8e33c35c3a2b9dad86612b605da27d7 (c3b-g: afa2b6db; c3a-r: 10d7ff0d)
+d|snippet|3b-08-eval-declares-undefined	sha256:01e90b26992ad93b07f1d5233f1c13eab438f0f5ffcf747eff423731bf1271da (c3b-g: 01e90b26; c3a-r: 26bc4aa6)
+d|snippet|3b-14-arrow-eval-arguments-captured-with	sha256:0d996fd7bd37861dc65c1209e26363f9a053cecf771f383c435a629b5a26afc0 (c3b-g: 0d996fd7; c3a-r: 80ab6190)
+d|snippet|3b-17-bridge-only-alias-global-eval	sha256:a7787e43c40ca9fdd45c644aff71e1c11982bcdea9b99d662153cc494fc0aa0b (c3b-g: a7787e43; c3a-r: f976bca2)
+d|snippet|3a-24-tail-depth	sha256:6c83c99aa857522b6080ae36659ff566f56fd39ea793ebf236daa5fb70be75e3 (c3b-g: 6c83c99a; c3a-r: 6c83c99a)
+d|snippet|3a-37-arrow-tail-depth	sha256:713cad8108cb17e688aa9d0f73c27c650972026321090139ed40f8ae72075864 (c3b-g: 713cad81; c3a-r: 713cad81)
+d|snippet|3b-10-alias-update-delete-under-function-eval	sha256:0503eee84cb3f61c9ad2b89b82e89b07d8cb296104a936f4ff8c0c3389149f61 (c3b-g: 0503eee8; c3a-r: 0503eee8)
+d|snippet|c3b3-09-alias-read-in-later-eval-diag	sha256:c86a235d9702c23252f3515dc4b44866b48a4ff4c3b521c0f3e19cbabe2870c4 (c3b-g: c86a235d; c3a-r: c86a235d)
+snippets/: 82 outputs; cmp-equal to b1/c3b-g/d/snippets: 81; the one other, 3b-17-bridge-only-alias-global-eval.out.txt, equal after substituting the build label c3b-r-d -> c3b-d (its 4 differing lines name /home/user/js-sjl155-build/<label>/..., JSUndefined.cs line 74 and the snippet's line 7 col 1 unchanged): yes
+NO DRIFT of 3b-17, 3a-24 or 3a-37; 3b-10 and c3b3-09 unmoved
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0; frontend freeze OK (
+RESULT: AS PREDICTED (PREDICTION c3b-r-d); no stop

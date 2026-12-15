@@ -1,0 +1,10 @@
+RB-11 reading of c3b-r-c, 2026-12-15T10:38:00Z (read only; pipes and cmp -s; nothing written but this file)
+hashes.txt 8c689c8a -c bad lines 0 of 30
+check-step.rc 0; SUMMARY c stop=0 note=0 rows=7552 rc=0; STEPC lines 0; check-step.txt dfb64d76
+STOP 0; NOTE 0; INFO 0; check-stops.tsv 0 bytes; c/STEPC.txt present: 0; b1/c3b-r/c-35c present: 0
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0;Broiler.JavaScript.Parser.Tests rc=0;Broiler.JavaScript.Integration.Tests rc=0;
+timing.txt: timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:14.5070000 times: a pass prints no times or ratio 
+rows.tsv 94df923a; cmp-equal to b1/c3a-r/c-35c/rows.tsv (the previous by label map c9f5ff20): yes; to b1/c3b-g/c/rows.tsv: yes; to $REF/c/rows.tsv: yes
+earlier takings of the timing test: c3b-g 15.988 s (Passed); c3a-r 18.911 s Failed ratio 8.3, rerun 13.341 s; c3a 14.965 s (from RB-10 and RB-6e logs)
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0; frontend freeze OK (
+RESULT: AS PREDICTED, form 1 (clean first taking; 90a not invoked); no stop

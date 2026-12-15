@@ -1,0 +1,10 @@
+RB-11 reading of c3b-r-a, 2026-12-15T10:27:18Z (read only; pipes and cmp -s; nothing written but this file)
+hashes.txt 174c5ff2 -c bad lines 0 of 27
+check-step.rc 0; SUMMARY a stop=0 note=1374 rows=213926 rc=0; check-step.txt f01617eb
+STOP 0; NOTE 1374 (a|K 675, a|P 699; citing admit-v13.tsv 1374; allow-file NOTEs 0); INFO 0; check-stops.tsv 0 bytes
+rows.tsv f3242ad8; cmp-equal to b1/c3a-r/a/rows.tsv (f3242ad8): yes; to b1/c3b-g/a/rows.tsv (f3242ad8): yes
+NOTE lines (grep pipe sha256): c3b-r-a fa269b11, c3a-r-a fa269b11, c3b-a fa269b11
+InvalidOperationException rows: 0
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0; frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 541ebb420a0f28a27d2f58e04be6d204b8badc87 -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+env: commit id 3b from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/commit-id.txt (c780f42ceb59fabbfc60e6dfff912b4c38a6fd37d79493c091fb005de3afae14); A3_ALLOW listed by 2026-12-15T10:22:02Z (cont-recorded), the commit's first launch 2026-12-15T10:22:02Z
+RESULT: AS PREDICTED (PREDICTION c3b-r-a); no stop
