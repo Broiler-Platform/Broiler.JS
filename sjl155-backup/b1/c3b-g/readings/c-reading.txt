@@ -1,0 +1,13 @@
+RB-10 reading of c3b-c, 2026-12-15T07:55:48Z (read only; by cmp -s and pipes)
+run: runs.tsv 'rc=0 wall=203.7s maxrss=1474MB'; run-step END: 2026-12-15T07:55:32Z END rc=0; gated.txt 'none 2026-12-15T07:55:33Z'
+hashes.txt 8034dbf4 sha256sum -c: 0 bad of 30
+check-step.rc 0; SUMMARY c stop=0 note=0 rows=7552 rc=0; STOP 0; NOTE 0; INFO 0; STEPC lines 0; check-stops.tsv lines 0
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0;Broiler.JavaScript.Parser.Tests rc=0;Broiler.JavaScript.Integration.Tests rc=0;
+timing: timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:15.9880000
+c-35c folder: 1 absent (1 = absent); STEPC.txt in c: 0
+rows.tsv 94df923a; b1/c3a-r/c-35c/rows.tsv (the previous rows by the label map) 94df923a cmp -s: EQUAL; $REF/c/rows.tsv 94df923a cmp -s: EQUAL
+check-step prev folder (header): b1/c3a-r/c-35c
+warnings: WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
+freeze: frontend freeze OK (git diff --quiet 159
+watchdog: FLAG near-constant peak=1771 constant=1600
+RESULT: as predicted, form 1 (clean first taking; the timing test passed in 15.988 s; 90a not invoked); no stop.

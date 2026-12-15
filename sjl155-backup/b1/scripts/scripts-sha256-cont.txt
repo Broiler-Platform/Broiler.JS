@@ -1108,3 +1108,38 @@ afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/
 68e28b20765072c5bdb0b1033036ec87213357ad4880090ba32e3f5dd8020e76  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/read/RB-9c-running-stages-68e28b20.txt
 # batch 2026-12-15T07:11:33Z RB-9c review fixer, first batch: the S-7 copy of running-stages.txt ('none 2026-12-15T06:58:40Z', f20396e4, 0444) before its rewrite; o3b-r2 541ebb42 kept as made; no gated run running
 f20396e42235ab3a9e100604051bab5dc8d441dcb07f17723bb8120c681d4547  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/read/RB-9c-fix-running-stages-f20396e4.txt
+# batch 2026-12-15T07:16:11Z RB-9c review fixer close: the backup 205c4b3a records (message, file list, staged sums, hygiene output, push output) and the in-stage running-stages state (copy ce6080bf, 0444, before none); o3b-r2 541ebb42 kept as made; no gated run running
+7f3d936c39251204861e9297f7852c5e6cb9eee89de177c85197c3a7973c904b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-fix-backup/backup-message.txt
+85931b466bc9ffb3cfb9348f38fce7937408cc9ea760e0bef5c3bd208003a85e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-fix-backup/files.txt
+a68c5b341c7a46675d3f1c91a0bbaeb3e42ad9fffefeb2ac29808c39cc22f08e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-fix-backup/hygiene-no-push-1.txt
+cea4c4da387086c80226e663936d3507dd1470ac23b325abaec688edc79dad48  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-fix-backup/backup-push.txt
+ce6080bf924906328af9ddb313bbc09a6dbc4b567ec13ce27603548c4471955b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b/read/RB-9c-fix-running-stages-ce6080bf.txt
+# batch 2026-12-15T07:39:28Z RB-10 first batch, before c3b-a (the commit's first gated launch): RB-9c's final log and report, rb9c-wf-output.md (cont-listed, out of backups), the dated copies of b1/notes/plan.md, sjl-rest2/plan.md and the records, the S-7 copy of running-stages.txt before its rewrite, the pin-check, the paper check, and b1/c3b-g's commit-id.txt (o3b-r2 541ebb42), allow-prev.txt (0 rows) and its two checks; no gated run running
+58bb4374df3ce95557c9bd5083d924cb490a9fab3106b8913adfa6297bd425fe  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-actions.log
+3701f17e9180d964c364a5238be51ac19567f2aa53c2caeff51b2b0e28ec0852  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-9c-report.md
+e1f96b17fea3c0276b41613a85bcfd6c1de0e9d3e26311347e175e2ead8e3e93  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb9c-wf-output.md
+167ac8cc455257f1544254d9efd4cc37cbc31ed81ee9e85909101c5dbc39ef4d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-notes-plan-167ac8cc.md
+bb77e71cff1ceceeab986b47f3ff7e84fd0e7ec6f092618f56f636ca344010ee  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-plan-bb77e71c.md
+a1562367f2b7b037c2d6b807adae077699bbeccc5c08a4f2c3efecb8cfb3be69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-records-a1562367.md
+a5768c1142ee0a64049d464092825452676dceb1bdb00387d0bd891ce650297e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/read/RB-10-running-stages-a5768c11.txt
+3e0b87ae1dec0b3b00ca713d29d44da25cb03a75009a1f1da381c22b7b081da8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-10-pin-check-20261215.txt
+1e0be5a5c25983ad2b9cb2c22c76c308bcc910ad2469d9b96bfeee482b0355df  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/paper-check-rb10.md
+c780f42ceb59fabbfc60e6dfff912b4c38a6fd37d79493c091fb005de3afae14  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/commit-id.txt
+bf149aa42dc7932a7b6833443c6f9fb15c307a745515c7e32632a16de67e9802  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/allow-prev.txt
+93e6efea307ede031ad1c1e87d1da64e82b4166056fd3e88d587cafac82bb1db  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/allow-check-1.txt
+ff6939b0fd1fd1d59334cceb974205c55fe5ca1a426d0a75fa1bb3be6bb752fd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/allow-rows-check.txt
+# batch 2026-12-15T08:43:29Z RB-10 after c3b-d (the expected step-d stop, stop=8 on 3b-02, 3b-08, 3b-14, 3b-17 x ref, prev, as predicted): the four steps' hashes, readings and cleanup records of b1/c3b-g; no gated run running
+32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-before-a.txt
+4ca71839c31ed308544ad43c2caef8543b5c331b3603798a9046d3f95082af73  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/a/hashes.txt
+15458ef7e81310e6ee594ebbcddb5991bff7d8b368d9d045bf8b7651c4e54db6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/readings/a-reading.txt
+5fc66d309291ef753935fc0ac923f45ddef9f351a07130b1ed0106f643c5bb81  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-after-a.txt
+228032d28f2a92c273596b8cd9683ea082b8bdca2da94e7730b8a15755496657  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/b/hashes.txt
+ed6321723532ab57ca6c39c0f0b37749c7f01c749dda717a46b962dbac0cf818  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/readings/b-reading.txt
+a52179c50504b1c06c5b2d3966b420f24cda23278830b7acaca9674ea73cc630  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-after-b.txt
+8034dbf43f9d536bf916e1a14eb45a7578ff76a1da74df3a4bf5832098e88ff6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/c/hashes.txt
+410969c1b7c6804a9dc4b9ebbd72bd0695189b68948e427c50e312b374abb792  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/readings/c-reading.txt
+262038bac6eba94c6d3ac59bf37a97d166725c752383141cfbe228d02d66cc37  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-after-c.txt
+42cb31f257b3faef1442fdfdd9ab173e39aadeefabb9ed2cc6bf292ab5edc368  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/d/hashes.txt
+46e49a177b1b4946452fc7055e6c5ffb4d6f961641723622fa9c4a83461f78b2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/readings/d-reading.txt
+116d1b41d61aedddd247fff9b3fc16194e4690c7952f0a85db9aca894bd178d7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/cleanup-after-d.txt

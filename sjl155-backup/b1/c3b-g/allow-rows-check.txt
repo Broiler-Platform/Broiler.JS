@@ -1,0 +1,8 @@
+RB-10 allow file row check, 2026-12-15T07:38:46Z (read only; shell counts, no v13 file imported)
+file /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/allow-prev.txt sha256 bf149aa42dc7932a7b6833443c6f9fb15c307a745515c7e32632a16de67e9802
+source /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb8/allow-prev-3b.tsv sha256 bf149aa42dc7932a7b6833443c6f9fb15c307a745515c7e32632a16de67e9802 (cmp equal: yes)
+lines 25; comment lines (^#) 25; data lines 0; CR bytes 0
+commented CONDITIONAL rows (stay '#', not loaded): 3 (3b-02, 3b-08, 3b-14; 3b-17 not drafted)
+load_allow reads 0 rows (allow-check-1.txt: ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-g/allow-p...)
+98a: no 3b move is admitted against $REF (admit-v13.tsv names no 3b snippet), so no row could be used; none is filed (paper check 1e0be5a5 section 7).
+RESULT OK 0 of 0 data rows

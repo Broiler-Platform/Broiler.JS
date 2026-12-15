@@ -1,0 +1,17 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-10
+
+Commit 3b's candidate, a dangling commit over R2, ran its gated steps a to d one at a time
+through the lock and gate, in a new commit folder with a commit id file and an allow file of
+no rows, both listed before the first launch. Steps a, b and c gave rows equal to commit 3a's,
+and the timing test passed at its first taking. Step d stopped as predicted on exactly four
+snippets, each against the reference and against 3a, at the answers of the last development
+check: three move toward the edition, and one is the known wrong answer an owner answer already
+accepted. Nothing else moved. The stop closes the stage: the e steps and the commit step were
+not taken, no allow row was added, and the owner question on how to admit the four moves is
+redrafted with the observed answers in a dated correction, not asked. This backup carries the
+stage log and report, the copies and checks made before the first launch, the four steps'
+records, readings and snippet outputs, the redrafted question, the previous stage's final log
+and report, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

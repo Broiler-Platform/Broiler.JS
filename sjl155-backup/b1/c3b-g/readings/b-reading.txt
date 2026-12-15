@@ -1,0 +1,20 @@
+RB-10 reading of c3b-b, 2026-12-15T07:51:29Z (read only; by cmp -s and pipes)
+run: runs.tsv 'rc=0 wall=288.8s maxrss=791MB'; run-step END: 2026-12-15T07:51:15Z END rc=0; gated.txt 'none 2026-12-15T07:51:16Z'
+hashes.txt 228032d2 sha256sum -c: 0 bad of 62
+check-step.rc 0; SUMMARY b stop=0 note=700 rows=107196 rc=0; STOP 0; INFO 0; NOTE 700; check-stops.tsv lines 0
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0;Broiler.JavaScript.Integration.Tests rc=0;Broiler.JavaScript.Modules.Tests rc=0;Broiler.JavaScript.Portable.Tests rc=0;
+rows.tsv 11ca1730; b1/c3a-r/b/rows.tsv 11ca1730; cmp -s: EQUAL
+NOTE lines: sha256 of grep '^NOTE' c3b-b c44646cf, c3a-r-b c44646cf; b|dump 698, b|unclassified 2; allowed by the allow file 0
+b|test rows: 233, holding only Passed: 0 not-only-Passed
+./classify-prev-k/unclassified.tsv lines 1, cmp c3a-r-b: EQUAL
+./classify-prev/unclassified.tsv lines 1, cmp c3a-r-b: EQUAL
+./classify-ref-k/unclassified.tsv lines 3, cmp c3a-r-b: EQUAL
+./classify-ref/unclassified.tsv lines 3, cmp c3a-r-b: EQUAL
+codes-aid.txt cmp c3a-r-b: EQUAL
+classify-ref.txt cmp c3a-r-b: EQUAL
+classify-prev.txt cmp c3a-r-b: EQUAL
+warnings: WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
+freeze: frontend freeze OK (git diff --quiet 159
+watchdog: FLAG near-constant peak=2035 constant=1600
+2026-12-15T07:51:41Z b|test rows naming Failed or Skipped: 0
+RESULT: as predicted (stop=0 note=700 rows=107196 rc=0; rows equal to 3a's; tests.rc 0 x4); no stop.
