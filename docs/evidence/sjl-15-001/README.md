@@ -1505,5 +1505,50 @@ Each says what was seen before it was written. Between its logging and this fili
 were seen as they were taken, and nothing in the file was changed. `docs/public-api.md` gains, in this commit, the row
 the session's reading (p) owes for `DirectEvalSupport.Execute`'s overload with the caller's records (commit 1). Each of the
 three texts says it is not a revision of this bundle's rule: it changes no part, class, row, table or bound of
-`decision-rule.md` or of its revisions, and the rule commit stays `98f2590d`. Nothing here is a run of the rule; every
+`decision-rule.md` or of its revisions. The rule commit stays `98f2590d`. Nothing here is a run of the rule; every
 clause is unmet, and none of it is accepted.
+
+### SJL-15.5's commit 3a: its cut-over record (noted 2026-12-15)
+
+Filed by SJL-15.5's records commit over its commit 3a, on the work package's branch `sjl-15-5`, in the place the owner's
+answer 87a of 2026-12-11 gives it ("commit 2 with merge and R1, 3a, R2, 3b"). Commit 3a is the first of the consecutive
+commits that the session's reading (s) of 2026-12-06 lets commit 3 be made as, "one row family each". This note is its
+cut-over record.
+
+**What 3a takes.** Of the rows the correspondence table gives to commit 3: row RS2's Dynamic answers of the semantic
+model whose reason is a sloppy direct eval (in a function or an arrow) or a block function, which the compiler reads
+through its own walk of the library's typed tree, as the owner's answer 74a orders ("Read Resolve via compiler walk");
+row FF5's part for arrows (an arrow's direct eval declares into the arrow's own frame); and, of row AB1, the alias
+named `arguments` alone, which the compiler recognises by the model's answer (`BindingKind.Arguments`, answer 53b). A
+block function named `arguments` (K14 of the predeclared list) gets a binding of its own.
+
+**What 3a leaves to commit 3b:** the rest of RS2 (its `With` entries), RS1 (its `GetVariable` half) and RS3. Row AB1's
+other aliases, FF3's materialisation of `arguments` and NE1 stay for later commits of the series.
+
+**The owner's answer 59b** of 2026-12-07 (quoted whole above, with answers 59a and 59c) chose: "Keep the walk, recorded
+(Recommended)" - the walk reads only public scope facts; recorded in the cut-over record as a composition of public
+answers, as reading (t) recorded FF4's names. No library change; the library commit stays 159fd811.
+Recorded here: commit 3a finds the variable scope of a block function's alias named `arguments` by its own walk over
+the model's public scopes. It goes from the block function's scope, by each scope's parent, to the first scope of kind
+Function, Parameters, Script, Module or StaticBlock. That walk is a composition of public answers (`ScopeOf`,
+`ParentOf` and `Scope.Kind`), and it re-composes the walk the library makes internally in
+`DeclarationsWalk.AnnexBVarScope`, a private method of an internal class of the library
+(`Broiler.ECMAScript/Broiler.ECMAScript.Frontend/DeclarationsWalk.cs`, line 910, the same file at `159fd811`, at
+`18345e2b` and on this branch). No member is added to the model, and the library commit stays `159fd811`.
+
+**Its admitted moves.** At its step d, 29 of the redo's own snippets moved as 3a's reviewed design predicted: 23
+toward the specification's answer and 6 away from it. The owner's answer 125a of 2026-12-14 admitted all 29 at their
+observed outputs, which is the first admission of known wrong answers, and 3a's gated steps were then taken again.
+The answers that are known to be wrong remain for commit 3b or later engine work, as answer 77a directs.
+
+**The texts behind it.** The redo's design of commit 3a, its amendments and records of 2026-12-14 (under answers
+117a, 121a to 124a, with its development expected file) and the dated text of 2026-12-14 under answer 125a name no
+filing in this bundle. They stay on the backup branch `claude/busy-lamport-m3yprr-sjl155-backup`, as the note above
+says of the later texts of commits 1 to 2.
+
+**Corrected in place by this commit** (the records commit after commit 2 is not changed). In the note above, the
+sentence "Each of the three texts says it is not a revision of this bundle's rule: it changes no part, class, row,
+table or bound of `decision-rule.md` or of its revisions, and the rule commit stays `98f2590d`." is split, because the
+texts say its first part and not its last clause, which is this bundle's own statement. `docs/public-api.md`'s section
+of 2026-12-14 moves ahead of the section of 2026-11-19, into the file's newest-first order. Nothing here is a run of
+the rule; every clause is unmet, and none of it is accepted.

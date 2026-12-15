@@ -99,6 +99,25 @@ row's second cell read "`0.1.0-preview.1`, the first version the stream will pub
 row's second cell began "`0.1.0-preview.1` published; `0.1.0-preview.2`, with the numerics area, the
 next", and its third cell ended at "`BigIntText` and `BigIntPolicy`".*
 
+## Public API changes, 2026-12-15 (commit 3a's compiler scope members, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `FastFunctionScope.CreatedArguments` and `FastFunctionScope.CreateCreatedArguments(BParameterExpression, bool)` | `Compiler` | added | The compiler's own scope record of commit 3a: the binding `arguments` that a block function named `arguments` creates in a holder's body scope, and the method that makes it. They are public as the type's other members are (`CreateEvalShadow` among them); nothing outside the compiler calls them |
+
+## Public API changes, 2026-12-14 (direct eval's caller records, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
+
+Work package SJL-15.5's commit 1 (milestone SJL-15; [`roadmap/SharedLibraries.md`](roadmap/SharedLibraries.md)) passes
+the records of the code that calls eval, and the context that code's semantic model gives, to the eval code's request.
+The row below is the one the session's reading (p) owes for it, filed by the work package's records commit after its
+commit 2 and the merge of `main`.
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `DirectEvalSupport.Execute(...)`, a new overload whose parameters are those of the overload added at W2 (below) with `string[] callerScopes` and `int inheritedContext` after `bool inDerivedConstructor` and before `tailCall`, none optional but `tailCall` | `Compiler` | added | The compiler emits it: the caller's records, encoded, and the context the caller's semantic model gives reach the eval code's validating parse and its compile (`inheritedContext`'s bit 4 says "described", and bits 0-3 are the four inherited flags: in a function, in a method, in a derived class's constructor, in a class field's initializer; `callerScopes` null is "no caller's records"). The flags the call already passes keep their run-time uses. The existing overloads are kept and forward with "not described", for code compiled against them |
+
+*(Moved 2026-12-15, by the work package's records commit after its commit 3a, from after the section of 2026-11-19 to this place in the file's newest-first order; its row read "(above)" for "(below)".)*
+
 ## Public API changes, 2026-11-19 (window W2 of milestone SJL-14: the cut-over to the shared syntax library)
 
 Window W2 (SJL-14.3 to SJL-14.5; Broiler.VM's JSD-0083; this repository's decisions D41 to D56 in
@@ -151,17 +170,6 @@ prefix with its skip sites; the old parser's partial files, scanner and keyword 
 **The consumer check** (SJL-D-25 (c) applies to no member here, as none is removed; recorded for the marks). Broiler.JSeal's
 adapter calls `FastParser.ParseModule(string)` and reads `Ast`'s tree types, which stay, marked; Broiler.HtmlBridge names
 neither package's types. Part G of bundle `sjl-14-001`'s rule runs both suites against the base and after candidates.
-
-## Public API changes, 2026-12-14 (direct eval's caller records, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
-
-Work package SJL-15.5's commit 1 (milestone SJL-15; [`roadmap/SharedLibraries.md`](roadmap/SharedLibraries.md)) passes
-the records of the code that calls eval, and the context that code's semantic model gives, to the eval code's request.
-The row below is the one the session's reading (p) owes for it, filed by the work package's records commit after its
-commit 2 and the merge of `main`.
-
-| Member | Assembly | Disposition | What it does now |
-| --- | --- | --- | --- |
-| `DirectEvalSupport.Execute(...)`, a new overload whose parameters are those of the overload added at W2 (above) with `string[] callerScopes` and `int inheritedContext` after `bool inDerivedConstructor` and before `tailCall`, none optional but `tailCall` | `Compiler` | added | The compiler emits it: the caller's records, encoded, and the context the caller's semantic model gives reach the eval code's validating parse and its compile (`inheritedContext`'s bit 4 says "described", and bits 0-3 are the four inherited flags: in a function, in a method, in a derived class's constructor, in a class field's initializer; `callerScopes` null is "no caller's records"). The flags the call already passes keep their run-time uses. The existing overloads are kept and forward with "not described", for code compiled against them |
 
 ## Public API changes, 2026-11-17 (regular expressions move to Broiler.Regex, milestone SJL-11.5, on branch `sjl-11-5`, not merged)
 
