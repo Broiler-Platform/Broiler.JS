@@ -1,0 +1,3 @@
+Broiler.JavaScript.Compiler.Tests rc=1
+Broiler.JavaScript.Parser.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0

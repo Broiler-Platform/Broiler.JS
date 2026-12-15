@@ -1,0 +1,16 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-16 (a step-c stop)
+
+Commit 3c's candidate, a dangling commit over the docs-only records commit R3, ran its
+gated steps one at a time through the lock and gate, in a new commit folder with a commit
+id file and a two-row allow file, both listed before the first launch. Steps a and b gave
+rows equal to commit 3b's, as predicted. Step c failed the declaration timing test alone at
+its first taking (9.4x) and passed its same-binary rerun; from commit 3c there is no
+leniency for this, so the stage stopped there as predicted, before step d. The held
+question on a timing-only stop is filled from the step's files for the owner; nothing is
+decided. No commit was made: the branch stays at R3, unpushed, and the candidate stays
+dangling. This backup carries the step records, the readings, the filled question, the
+paper check, the stage log and report, the previous stage's final log and report, the
+running-stages copies, a dated copy of the backup plan and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

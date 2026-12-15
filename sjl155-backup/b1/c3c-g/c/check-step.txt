@@ -1,0 +1,9 @@
+# check-step-v13 step=c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/c
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv fec84c53424b19943461e7f4055037c621c655690cbeae49b2f9a16b90181b45
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
+# stepc-admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3c
+STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount ref=['Passed'] now=['Failed'] (not in the list)
+STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount prev=['Passed'] now=['Failed'] (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+SUMMARY c stop=2 note=0 rows=7552 rc=10
+STEPC fail-then-pass first=9.4 (2956/315) rerun=passed (00:00:11.2530000) outside 90a's scope (commit 3c): the 35c/73a stop
