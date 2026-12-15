@@ -1,0 +1,4 @@
+1c1
+< # admit-v13.tsv: written by mk-admit-v13.py from Broiler.JS 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d (docs/evidence/sjl-15-001/cutover/predeclared/a0/); each source at its logged SHA-256
+---
+> # admit-v13.tsv: written by mk-admit-v13.py from Broiler.JS 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d (docs/evidence/sjl-15-001/cutover/predeclared/a0/); each source at its logged SHA-256; and from the session's dated texts rb6a/design-3a-amendment-2026-12-14-125a.md and rb9c/design-3b-amendment-2026-12-15-129a.md, each at the SHA-256 pinned in mk-admit-v13.py (v13 fix 8, fix 9)

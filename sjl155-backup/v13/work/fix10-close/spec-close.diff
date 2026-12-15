@@ -1,0 +1,21 @@
+150a151,157
+> *Close of v13 fix 10 (2026-12-15), read with each fix 10 note (1.2 item 8, 5.8, 7 item 19, N-23): that
+> `DOCS_HOP_ONE_IDS`, held in `lib-v13.sh`, carries out ruling (lxx)'s words "DOCS_HOP_IDS gains 3c" is the fixer's
+> reading, and the session's ruling on it is pending (fix 10 report, section 12.3 item 1); if it is not taken, the config
+> route needs an owner question and a named exception for `config-v13.sh`. The allowance is by id and count, as 3a's and
+> 3b's are, not pinned to R3's id. Self-test item 19 gains 19r8 and 19r2's suffix check, and 19r no longer stops the
+> script when the real objects cannot be read (7). The list `d2705d11` is superseded (`work/list-d2705d11.txt`).*
+> 
+324c331,333
+<    still refused; self-test 19r.)*
+---
+>    still refused; self-test 19r.)* *(2026-12-15, close of v13 fix 10: by id and count, not pinned to R3's id; whether
+>    this lib-held list carries out (lxx)'s "DOCS_HOP_IDS gains 3c" awaits the session's ruling, fix 10 report 12.3 item
+>    1.)*
+1414c1423,1426
+<     merge refused.)*
+---
+>     merge refused.)* *(2026-12-15, close of v13 fix 10: every default run reads the real repository's object store, read
+>     only, through that alternates file (6m reads it only with `--read-merged-lists`); if R3, 3b, R2 or 3a cannot be read
+>     there, 19r1-19r8 each record a FAIL and the script runs on; 19r2 also checks the refusal's 130a suffix; 19r8, 3c over
+>     one commit that changes a path outside `docs/`, refused.)*

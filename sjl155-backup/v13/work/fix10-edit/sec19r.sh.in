@@ -1,0 +1,30 @@
+# 19r (v13 fix 10, answer 130a): docs_hops on the real commits, read only. A throwaway bare store in the run folder
+# borrows $REPO's object store (which holds the worktree's commits) through objects/info/alternates; nothing is written
+# to the real store, its refs or the worktree, and nothing is checked out. R3 f711a2b0 (docs only) stands on 3b 541ebb42,
+# R2 52425115 (docs only) on 3a 5f29310f. 3c may stand over at most one docs-only commit that touches no step input
+# (lib-v13.sh DOCS_HOP_ONE_IDS); 3a and 3b keep DOCS_HOPS_MAX; any other id is refused.
+REAL_GIT19R=/home/user/broiler.js/.git   # spec 0.2 $REPO, read only
+ST19=$ROOT/st19r.git; G init -q --bare "$ST19"; echo "$REAL_GIT19R/objects" > "$ST19/objects/info/alternates"
+R3R=f711a2b02da8036ccb28cb61110dc5f4b7db6e76; B3R=541ebb420a0f28a27d2f58e04be6d204b8badc87
+R2R=524251153003ded79b3bb84b2d83f20ff719e410; A3R=5f29310febd6af69c74d0ea2c8cd5879475a066f
+DH19() { rc_of bash "$L" docs_hops "$ST19" "$@"; }
+t "19r the real commits R3, 3b, R2 and 3a are read through the store's alternates" 4 "$(for c in $R3R $B3R $R2R $A3R; do git -C "$ST19" cat-file -e "$c^{commit}" && echo ok; done | grep -c ok || true)"
+t "19r1 3c over R3 (one docs-only commit) to 3b: passes (0)" 0 "$(DH19 "$R3R" "$B3R" 3c)"
+t "19r1 exactly one line, the hop R3, docs only, parent 3b" "1 yes" "$(grep -c . "$LAST") $(has "^hop $R3R docs-only \(parent $B3R\)$")"
+t "19r2 3d over R3: refused (1)" 1 "$(DH19 "$R3R" "$B3R" 3d)"
+t "19r2 its reason" yes "$(has 'docs-hops FAIL: commit 3d may not stand over docs-only commits')"
+t "19r3 3b over R2 to 3a, as before: passes (0)" 0 "$(DH19 "$R2R" "$A3R" 3b)"
+t "19r3 exactly one line, the hop R2, docs only, parent 3a" "1 yes" "$(grep -c . "$LAST") $(has "^hop $R2R docs-only \(parent $A3R\)$")"
+export GIT_INDEX_FILE=$ROOT/index19r
+G -C "$ST19" read-tree "$R3R"; G -C "$ST19" update-index --add --cacheinfo "100644,$(echo x19r | G -C "$ST19" hash-object -w --stdin),docs/x19r.md"; T19R=$(G -C "$ST19" write-tree)
+G -C "$ST19" read-tree "$R3R"; G -C "$ST19" update-index --add --cacheinfo "100644,$(echo 'echo changed' | G -C "$ST19" hash-object -w --stdin),docs/evidence/sjl-15-001/probes/run_probes.sh"; T19S=$(G -C "$ST19" write-tree)
+unset GIT_INDEX_FILE
+X19R=$(G -C "$ST19" commit-tree "$T19R" -p "$R3R" -m "x19r"); Y19R=$(G -C "$ST19" commit-tree "$T19S" -p "$B3R" -m "y19r")
+M19R=$(G -C "$ST19" commit-tree "$R3R^{tree}" -p "$B3R" -p "$R3R" -m "m19r")
+t "19r4 3c over two docs-only commits (one more over R3): refused (1)" 1 "$(DH19 "$X19R" "$B3R" 3c)"
+t "19r4 its reason: 3c reaches 3b within one first-parent step only" yes "$(has "docs-hops FAIL: $B3R not reached within 1 first-parent steps")"
+t "19r5 3b over the same two docs-only commits passes with two hop lines (3a and 3b keep DOCS_HOPS_MAX)" "0 2" "$(DH19 "$X19R" "$B3R" 3b) $(grep -c '^hop ' "$LAST")"
+t "19r6 3c over one commit that changes a step input (the probe harness): refused (1)" 1 "$(DH19 "$Y19R" "$B3R" 3c)"
+t "19r6 its reason names the step input" yes "$(has "docs-hops FAIL: $Y19R changes docs/evidence/sjl-15-001/probes, a step input")"
+t "19r7 3c over a merge of 3b and R3: refused (1)" 1 "$(DH19 "$M19R" "$B3R" 3c)"
+t "19r7 its reason" yes "$(has "docs-hops FAIL: $M19R is a merge; commit 3c may stand over one docs-only commit only")"

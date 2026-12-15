@@ -1,0 +1,66 @@
+126a127,150
+> *Fixed again on 2026-12-14 by v13 fix 8 (the owner's answer 125a to Q-155-7 at commit 3a's step d, "Admit all 29,
+> retake"); pre-fix text `work/pre-fix-8/spec-v13.md`. (Paragraph written at v13 fix 10, one of fix 8's deferred items.)
+> `mk-admit-v13.py` reads the 29 rows of 125a's dated text (`rb6a/design-3a-amendment-2026-12-14-125a.md`, pinned) and
+> appends them to the admission table, `exact:` at the reference's answer and at commit 3a's observed output, no commit id
+> (2.1, 2.6). Self-test item 26 (7); N-36 (8). A new v13 list follows (6.1); the list `424423fb` is superseded
+> (`work/list-424423fb.txt`).*
+> 
+> *Fixed again on 2026-12-15 by v13 fix 9 (the owner's answer 129a to Q-155-86 at commit 3b's step d, "Admit four,
+> retake"); pre-fix text `work/pre-fix-9/spec-v13.md`. (Paragraph written at v13 fix 10.) The same for 129a's 4 rows
+> (`rb9c/design-3b-amendment-2026-12-15-129a.md`, pinned), after 125a's; a key in both texts is refused (2.1, 2.6).
+> Self-test item 27 (7); N-37 (8). A new v13 list follows (6.1); the list `4fc1838b` is superseded
+> (`work/list-4fc1838b.txt`).*
+> 
+> *Fixed again on 2026-12-15 by v13 fix 10 (the owner's answer 130a to Q-155-94, "Add 3c, R3 now"; rulings (lxx) and
+> (lxxi)(6)), between runs, after R3 and before commit 3c's first gated step; pre-fix text `work/pre-fix-10/spec-v13.md`.
+> R3 (f711a2b0, docs only) stands on commit 3b (541ebb42), so 3c's steps reach their previous gated commit through one
+> docs-only commit, which `docs_hops` refused for every id but 3a and 3b. `lib-v13.sh` now holds `DOCS_HOP_ONE_IDS="3c"`:
+> 3c may stand over at most one docs-only commit, never a merge, touching no `STEP_INPUT_PATHS`; `DOCS_HOP_IDS`,
+> `DOCS_HOPS_MAX` and `config-v13.sh` are unchanged (1.2 item 8, 5.8, N-23). Not taken: `DOCS_HOP_IDS="3a 3b 3c"` with a
+> per-id hop count in `config-v13.sh`. With it, the deferred v13 nits of fixes 8 and 9 (ruling (lxviii)(2)): wording in
+> `mk-admit-v13.py` (rc 1) and the admission table's header line (it names the two dated texts; no row moves); self-test
+> cases in items 6, 19, 26 and 27 (7); these three paragraphs; N-36 and N-37 (8). A new v13 list follows (6.1); the list
+> `91cb181a` is superseded (`work/list-91cb181a.txt`).*
+> 
+295a320,324
+>    *(2026-12-15, v13 fix 10, answer 130a ("Add 3c, R3 now"): a commit whose id is in `DOCS_HOP_ONE_IDS` (`3c`, held in
+>    `lib-v13.sh` beside `docs_hops`, not in `config-v13.sh`) may also stand over docs-only commits, at most one (R3
+>    f711a2b0 over commit 3b 541ebb42), never a merge, under the same two checks (nothing outside `docs/`, none of
+>    `STEP_INPUT_PATHS`); `DOCS_HOP_IDS` (`3a 3b`) and `DOCS_HOPS_MAX` are unchanged, and any other id (3d and later) is
+>    still refused; self-test 19r.)*
+1108a1138,1140
+> *(2026-12-15, v13 fix 10, answer 130a: and, in `lib-v13.sh` beside `docs_hops`, not among these constants,
+> `DOCS_HOP_ONE_IDS="3c"`: 3c may stand over at most one docs-only commit, never a merge (1.2 item 8). Not taken:
+> `DOCS_HOP_IDS="3a 3b 3c"` with a per-id hop count here, which would edit `config-v13.sh`.)*
+1377c1409,1414
+<     refused (2: hops are 3a's and 3b's only, 19q).
+---
+>     refused (2: hops are 3a's and 3b's only, 19q). *(2026-12-15, v13 fix 10, answer 130a, 19r: `docs_hops` on the real
+>     commits, read through a throwaway bare store in the run folder whose alternates file names `$REPO`'s object store
+>     (nothing written there or to the worktree): 3c over R3 f711a2b0 to 3b 541ebb42 passes with exactly one hop line; 3d
+>     over R3 refused; 3b over R2 52425115 to 3a passes with one hop; 3c over two docs-only commits refused (one first-parent
+>     step only) while 3b over the same two passes; 3c over one commit that changes the probe harness refused; 3c over a
+>     merge refused.)*
+1452c1489,1493
+<     since 129a's 4 rows now follow them; "last 29" reads "the last 29 before 129a's rows".)*
+---
+>     since 129a's 4 rows now follow them; "last 29" reads "the last 29 before 129a's rows".)* *(2026-12-15, v13 fix 10,
+>     fix 8's deferred nits: the real list less both dated texts' rows is fix 8's pre-fix list 95a4e21b from line 2 on (its
+>     sum); the 6 away keys by name; `dated_125a()` read under `python3 -I -B`; a reference-side miss (the reference folder's
+>     3a-24 answer replaced, 3a's kept) stops on both sides. Item 6's 6m, run only with `--read-merged-lists`, compares the
+>     written list with the listed `admit-v13.tsv` byte for byte.)*
+1460c1501,1504
+<     refuses a text one byte off by its sum.
+---
+>     refuses a text one byte off by its sum. *(2026-12-15, v13 fix 10, fix 9's deferred nits: the allow-check's rc; the
+>     control's one changed output; the refusal returns nothing; with no allow file the 4 are NOTEs against the reference
+>     and STOPs naming the missing allow row; `main()` refuses a key in both dated texts (its readers stubbed), writing
+>     nothing.)*
+1541c1585
+< | N-23 | Docs-only commits between a step's commit and its previous gated commit (97a's merge and R1) | `docs_hops`: for 3a and 3b only (`DOCS_HOP_IDS`, 87a's order), first parents, each docs-only and touching no step input (`STEP_INPUT_PATHS`), a merge only the recorded one, at most 3, each logged (1.2 item 8) [narrowed by RB-1b's fixer] | requiring every commit (the merge, R1) to be gated before 3a can be compared (the merge takes no gated step by 97a's question); a docs-only commit anywhere in the chain (wider than 87a's merge, R1, R2); a docs-only commit that moves what a step reads from its tree |
+---
+> | N-23 | Docs-only commits between a step's commit and its previous gated commit (97a's merge and R1) | `docs_hops`: for 3a and 3b only (`DOCS_HOP_IDS`, 87a's order), first parents, each docs-only and touching no step input (`STEP_INPUT_PATHS`), a merge only the recorded one, at most 3, each logged (1.2 item 8) [narrowed by RB-1b's fixer] *(2026-12-15, v13 fix 10, answer 130a: and for 3c over at most one docs-only commit, never a merge (R3 over 3b), `DOCS_HOP_ONE_IDS` in `lib-v13.sh`; self-test 19r)* | requiring every commit (the merge, R1) to be gated before 3a can be compared (the merge takes no gated step by 97a's question); a docs-only commit anywhere in the chain (wider than 87a's merge, R1, R2); a docs-only commit that moves what a step reads from its tree; *(130a)* `DOCS_HOP_IDS="3a 3b 3c"` with a per-id hop count in `config-v13.sh` (an edit of the configuration file; a table for one id); 3c under `DOCS_HOPS_MAX` (three hops, wider than 130a's one) |
+1552a1597,1598
+> | N-36 | Commit 3a's 29 snippet moves [v13 fix 8, answer 125a; row written at v13 fix 10] | 29 `d\|snippet` rows in the admission table from 125a's dated text (pinned in `mk-admit-v13.py`), `exact:` at the reference's answer and at 3a's observed output, no commit id; the commit's allow file stays its scope (98a) (2.1, 2.6) | the 93a/105a dated-list reader (a check-step option, run-step and config changes); a glob or a second output (an answer nobody has seen) |
+> | N-37 | Commit 3b's 4 snippet moves [v13 fix 9, answer 129a; row written at v13 fix 10] | 4 rows the same way from 129a's dated text, after 125a's; a key in both texts refused (2.1, 2.6) | the dated-list reader; one shared reader replacing `dated_125a()`; a line-number-free form of 3b-17's answer |

@@ -1,0 +1,91 @@
+2c2
+< # selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-18; answer 87a)
+---
+> # selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-27; answer 87a)
+62a63,69
+> # v13 fix 10 (answer 130a), 19r: docs_hops on the real commits (R3 f711a2b0 over 3b 541ebb42, R2 52425115 over 3a),
+> # read through a throwaway bare store in the run folder whose alternates file names the real $REPO's object store (read
+> # only; nothing is written there or to the worktree): 3c over R3 passes with one hop; 3c over two docs-only commits, over
+> # one that changes a step input or over a merge is refused; 3d is refused; 3b keeps its hops. The deferred v13 nits: 6m
+> # compares the written list with the real one; 26b ties the pre-fix list to 95a4e21b; 26c names the 6 away keys; 26h runs
+> # with -B; 26i a reference-side miss; 27a's allow-check rc; 27f's one changed output; 27g's refusal returns nothing; 27h
+> # the 4 with no allow file; 27i mk-admit's refusal of a key in both dated texts.
+1069a1077
+>   t "6m the written list equals the listed admit-v13.tsv byte for byte (README step 1; v13 fix 10)" same "$(cmp -s "$ROOT/admit-merged.tsv" "$HERE/admit-v13.tsv" && echo same || echo differ)"
+2242a2251
+> t "26b ... less 129a's 4 rows too, it is fix 8's pre-fix list 95a4e21b from line 2 on (its sum; v13 fix 10)" 6a5420832f26fa1339c457904cf890712e89a555f8daeba3f4d5641d117bd291 "$(grep -vP '\((125a|129a); (toward|away)\)$' "$HERE/admit-v13.tsv" | tail -n +2 | sha256sum | cut -d' ' -f1)"
+2250a2260
+> t "26c the 6 away are 3a-15, 3a-18, 3a-24, 3a-25, 3a-27 and 3a-37 (v13 fix 10)" "d|snippet|3a-15-escape-closure d|snippet|3a-18-arrow-eval-closure d|snippet|3a-24-tail-depth d|snippet|3a-25-program-walk d|snippet|3a-27-program-walk-tail d|snippet|3a-37-arrow-tail-depth" "$(grep -P '^d\td\|snippet\|.*\(125a; away\)$' "$HERE/admit-v13.tsv" | cut -f2 | LC_ALL=C sort | paste -sd' ')"
+2278a2289,2297
+> # 26i: a reference-side miss (v13 fix 10): the reference folder holds another answer for one of the 29 (3a-24), commit
+> # 3a's answer kept; the row's exact reference cell no longer matches, so it stops on both sides
+> mkdir -p "$F26/ref-i/d"; awk -F'\t' -v OFS='\t' '$1 == "d|snippet|3a-24-tail-depth" { $2 = "sha256:" sprintf("%064d", 0) } { print }' "$F26/ref/d/rows.tsv" > "$F26/ref-i/d/rows.tsv"; hashf "$F26/ref-i/d"
+> t "26i one reference answer changed in the fixture" 1 "$(diff "$F26/ref/d/rows.tsv" "$F26/ref-i/d/rows.tsv" | grep -c '^>' || true)"
+> mk26 "$F26/now-i" "$F26/snip26.tsv"
+> t "26i under the real list it stops (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F26/now-i" --ref "$F26/ref-i/d" --prev "$F26/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F26/allow26.txt")"
+> t "26i against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|3a-24-tail-depth ref=sha256:0{64} now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F26/now-i/check-step.txt")"
+> t "26i against the previous commit: not admitted against the reference" yes "$(has '^STOP d d\|snippet\|3a-24-tail-depth prev=sha256:cf0e9e8a[0-9a-f]{56} now=sha256:[0-9a-f]{64} \(against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference\)$' "$F26/now-i/check-step.txt")"
+> t "26i exactly those two stop; the other 28 are NOTEs on both sides" yes "$(has '^SUMMARY d stop=2 note=56 ' "$F26/now-i/check-step.txt")"
+2287c2306
+< t "26h dated_125a() reads the real text's 29 rows (rc 0)" 0 "$(rc_of python3 -I -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+---
+> t "26h dated_125a() reads the real text's 29 rows (rc 0)" 0 "$(rc_of python3 -I -B -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+2290c2309
+< t "26h a text one byte longer is refused by its sum (rc 1, nothing returned)" 1 "$(rc_of python3 -I -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+---
+> t "26h a text one byte longer is refused by its sum (rc 1, nothing returned)" 1 "$(rc_of python3 -I -B -c "$R125" "$M26/v13/scripts/mk-admit-v13.py")"
+2365a2385
+> t "27a ... its allow-check rc (v13 fix 10)" 0 "$(cat "$F27/allow27.rc")"
+2395a2416
+> t "27f one output changed in the fixture (v13 fix 10)" 1 "$(diff "$F27/snip27.tsv" "$F27/snip27-f.tsv" | grep -c '^>' || true)"
+2414a2436,2454
+> t "27g ... and nothing returned: the refusal is the only line, no row (v13 fix 10)" "1 0" "$(grep -c . "$LAST") $(grep -c '^d' "$LAST" || true)"
+> # 27h (v13 fix 10): with no allow file the 4 are admitted against the reference and stop against the previous commit,
+> # each naming the missing allow row (26g's form)
+> mk26 "$F27/now-h" "$F27/snip27.tsv"
+> t "27h under the real list with no allow file the 4 stop against the previous commit (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F27/now-h" --ref "$F27/ref/d" --prev "$F27/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --norm "$N27")"
+> t "27h ... 4 NOTEs against the reference, 4 STOPs naming the missing allow row" yes "$([ "$(grep -c 'no allow-file row names it with both answers)$' "$F27/now-h/check-step.txt")" = 4 ] && [ "$(has '^SUMMARY d stop=4 note=4 ' "$F27/now-h/check-step.txt")" = yes ] && echo yes || echo no)"
+> # 27i (v13 fix 10): main()'s refusal of a key in both dated texts, on the copy under $M27, with the merged files' reader
+> # and both dated readers stubbed to share one key; --out is the copy's own admit-v13.tsv (confine's exact path)
+> RBOTH='import importlib.util, sys
+> sp = importlib.util.spec_from_file_location("mka", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+> row = (1, "d|snippet|x27i", "sha256:" + "0" * 64, "sha256:" + "1" * 64, "toward")
+> m.show = lambda *a: ""
+> m.dated_125a = lambda: [row]
+> m.dated_129a = lambda: [row]
+> sys.argv = ["mk-admit-v13.py", "--repo", "x", "--commit", "0" * 40, "--out", sys.argv[2]]
+> m.main()'
+> t "27i a key in both dated texts is refused (rc 1)" 1 "$(rc_of python3 -I -B -c "$RBOTH" "$M27/v13/scripts/mk-admit-v13.py" "$M27/v13/scripts/admit-v13.tsv")"
+> t "27i ... the refusal names both texts" yes "$(has "^mk-admit-v13\.py: a key is in both 125a's and 129a's dated texts; nothing written$")"
+> t "27i ... and nothing written" no "$([ -e "$M27/v13/scripts/admit-v13.tsv" ] && echo yes || echo no)"
+2535a2576,2605
+> # 19r (v13 fix 10, answer 130a): docs_hops on the real commits, read only. A throwaway bare store in the run folder
+> # borrows $REPO's object store (which holds the worktree's commits) through objects/info/alternates; nothing is written
+> # to the real store, its refs or the worktree, and nothing is checked out. R3 f711a2b0 (docs only) stands on 3b 541ebb42,
+> # R2 52425115 (docs only) on 3a 5f29310f. 3c may stand over at most one docs-only commit that touches no step input
+> # (lib-v13.sh DOCS_HOP_ONE_IDS); 3a and 3b keep DOCS_HOPS_MAX; any other id is refused.
+> REAL_GIT19R=/home/user/broiler.js/.git   # spec 0.2 $REPO, read only
+> ST19=$ROOT/st19r.git; G init -q --bare "$ST19"; echo "$REAL_GIT19R/objects" > "$ST19/objects/info/alternates"
+> R3R=f711a2b02da8036ccb28cb61110dc5f4b7db6e76; B3R=541ebb420a0f28a27d2f58e04be6d204b8badc87
+> R2R=524251153003ded79b3bb84b2d83f20ff719e410; A3R=5f29310febd6af69c74d0ea2c8cd5879475a066f
+> DH19() { rc_of bash "$L" docs_hops "$ST19" "$@"; }
+> t "19r the real commits R3, 3b, R2 and 3a are read through the store's alternates" 4 "$(for c in $R3R $B3R $R2R $A3R; do git -C "$ST19" cat-file -e "$c^{commit}" && echo ok; done | grep -c ok || true)"
+> t "19r1 3c over R3 (one docs-only commit) to 3b: passes (0)" 0 "$(DH19 "$R3R" "$B3R" 3c)"
+> t "19r1 exactly one line, the hop R3, docs only, parent 3b" "1 yes" "$(grep -c . "$LAST") $(has "^hop $R3R docs-only \(parent $B3R\)$")"
+> t "19r2 3d over R3: refused (1)" 1 "$(DH19 "$R3R" "$B3R" 3d)"
+> t "19r2 its reason" yes "$(has 'docs-hops FAIL: commit 3d may not stand over docs-only commits')"
+> t "19r3 3b over R2 to 3a, as before: passes (0)" 0 "$(DH19 "$R2R" "$A3R" 3b)"
+> t "19r3 exactly one line, the hop R2, docs only, parent 3a" "1 yes" "$(grep -c . "$LAST") $(has "^hop $R2R docs-only \(parent $A3R\)$")"
+> export GIT_INDEX_FILE=$ROOT/index19r
+> G -C "$ST19" read-tree "$R3R"; G -C "$ST19" update-index --add --cacheinfo "100644,$(echo x19r | G -C "$ST19" hash-object -w --stdin),docs/x19r.md"; T19R=$(G -C "$ST19" write-tree)
+> G -C "$ST19" read-tree "$R3R"; G -C "$ST19" update-index --add --cacheinfo "100644,$(echo 'echo changed' | G -C "$ST19" hash-object -w --stdin),docs/evidence/sjl-15-001/probes/run_probes.sh"; T19S=$(G -C "$ST19" write-tree)
+> unset GIT_INDEX_FILE
+> X19R=$(G -C "$ST19" commit-tree "$T19R" -p "$R3R" -m "x19r"); Y19R=$(G -C "$ST19" commit-tree "$T19S" -p "$B3R" -m "y19r")
+> M19R=$(G -C "$ST19" commit-tree "$R3R^{tree}" -p "$B3R" -p "$R3R" -m "m19r")
+> t "19r4 3c over two docs-only commits (one more over R3): refused (1)" 1 "$(DH19 "$X19R" "$B3R" 3c)"
+> t "19r4 its reason: 3c reaches 3b within one first-parent step only" yes "$(has "docs-hops FAIL: $B3R not reached within 1 first-parent steps")"
+> t "19r5 3b over the same two docs-only commits passes with two hop lines (3a and 3b keep DOCS_HOPS_MAX)" "0 2" "$(DH19 "$X19R" "$B3R" 3b) $(grep -c '^hop ' "$LAST")"
+> t "19r6 3c over one commit that changes a step input (the probe harness): refused (1)" 1 "$(DH19 "$Y19R" "$B3R" 3c)"
+> t "19r6 its reason names the step input" yes "$(has "docs-hops FAIL: $Y19R changes docs/evidence/sjl-15-001/probes, a step input")"
+> t "19r7 3c over a merge of 3b and R3: refused (1)" 1 "$(DH19 "$M19R" "$B3R" 3c)"
+> t "19r7 its reason" yes "$(has "docs-hops FAIL: $M19R is a merge; commit 3c may stand over one docs-only commit only")"

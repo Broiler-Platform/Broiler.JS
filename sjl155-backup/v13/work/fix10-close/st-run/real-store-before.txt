@@ -1,0 +1,7 @@
+== real store before 2026-12-15T15:10:11Z
+count: 2440 size: 16244 in-pack: 47361 packs: 3 size-pack: 521322 prune-packable: 0 garbage: 0 size-garbage: 0 
+for-each-ref 7 baac4f8b2507beb23b46a0f94b1059521a684580f767e59cc7a42ff090432c0e
+b540ab7ee54bf5a4b323cd90264e39411d783f2c absent
+a9e5c882f43669510db9d2740a7a591b9c2c0269 absent
+32b76cb03fae3acb4de7db3d75cc80f26b4f8623 absent
+objects newer than 14:31: 0; refs/logs newer: 0
