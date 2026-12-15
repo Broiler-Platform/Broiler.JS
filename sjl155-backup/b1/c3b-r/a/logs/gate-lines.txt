@@ -1,3 +1,0 @@
-2026-12-15T10:22:02Z lock c3b-r-a WAIT
-2026-12-15T10:22:02Z lock c3b-r-a HELD
-2026-12-15T10:22:02Z gate c3b-r-a PASS load1=0.09 procs=none checks=0

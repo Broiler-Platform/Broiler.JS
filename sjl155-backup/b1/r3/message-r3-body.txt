@@ -1,0 +1,13 @@
+SJL-15: SJL-15.5's records after commit 3b: its cut-over record, three corrections in place
+
+Records only. Bundle sjl-15-001's README records SJL-15.5's commit 3b: the rows it takes
+(row RS1's GetVariable half, the rest of row RS2 and row RS3) and those it leaves to later
+commits; the four step-d moves the owner's answers 126a and 129a admitted at their
+observed outputs, three toward the specification's answer and one away from it, a known
+wrong answer; and the parameter-bindings gap the session's reading (t) carried to the
+records, read again at 3b. docs/public-api.md gains a row for the public members commit
+3b adds to the compiler's DirectEvalSupport. The records commit after commit 3a is
+corrected in place, that commit itself unchanged: its note names the texts behind 3a in
+full, says that the first admission of known wrong answers is that of 125a's 6 away
+answers, and names that commit's own public-api row.
+

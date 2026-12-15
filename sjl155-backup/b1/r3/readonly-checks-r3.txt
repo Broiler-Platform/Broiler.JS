@@ -1,0 +1,25 @@
+readonly checks of R3 f711a2b02da8036ccb28cb61110dc5f4b7db6e76 over commit 3b 541ebb420a0f28a27d2f58e04be6d204b8badc87 at 2026-12-15T13:55:42Z (rewritten whole; see the RB-12 log)
+diff 3b..R3 outside docs: rc 0
+step input unchanged: docs/evidence/sjl-12-001/tools/parse-corpus
+step input unchanged: docs/evidence/sjl-15-001/probes
+step input unchanged: docs/evidence/sjl-15-001/corrections
+step input unchanged: docs/evidence/sjl-15-001/inputs/closure-suites.txt
+M	docs/evidence/sjl-15-001/README.md
+M	docs/public-api.md
+blob sha256 OK docs/evidence/sjl-15-001/README.md d3b316e3d378715b06983de39364a93408facd7567d98e8c42ffda5165845f2a
+blob sha256 OK docs/public-api.md d1dde4275cff1e73c103c46386b2b77cae5f11ffc57e9394e1b798d13ccd6fe1
+README at R3 cmp-equal to the listed source
+public-api at R3 cmp-equal to the listed source
+README lines 1-1522 at R3 equal 541ebb42's (sha256 of head -n 1522, by pipes: fbcedd2eb5cee8a1431909968a57828bdfd3951fbc309163dc7a58e1154b5f47)
+README lines at R3 1640, at 3b 1554; max line length L1511-L1640 at R3: 120
+git diff -U0 README hunks:  -1523 +1523,3   -1541,2 +1543,3   -1544,4 +1547,5   -1554,0 +1559,82  
+git diff -U0 public-api hunks:  -101,0 +102,6  ; removed lines 0
+public-api headings at R3: 102:## Public API changes, 2026-12-15 (commit 3b's direct- 108:## Public API changes, 2026-12-15 (commit 3a's compile 114:## Public API changes, 2026-12-14 (direct eval's calle 127:## Public API changes, 2026-11-19 (window W2 of milest 
+public-api: 3a's row, R3 L112 = 3b L106, byte-equal (SI-3)
+records L1094 quote (230 chars) in R3's note L1560-L1640 joined: 1
+records L1106 quote (304 chars) in R3's note L1560-L1640 joined: 1
+R2 section L1511-L1558 joined holds once: 1 <- (under the session's ruling of 2026-12-14 and answers 117a t
+R2 section L1511-L1558 joined holds once: 1 <- the dated text of 2026-12-14 under answer 125a, with its cor
+R2 section L1511-L1558 joined holds once: 1 <- admitted all 29 at their observed outputs; its admission of 
+R2 section L1511-L1558 joined holds once: 1 <- (`CreatedArguments` and `CreateCreatedArguments`).
+parents: f711a2b02da8036ccb28cb61110dc5f4b7db6e76 541ebb420a0f28a27d2f58e04be6d204b8badc87

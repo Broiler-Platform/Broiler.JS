@@ -182,3 +182,81 @@ checkout's working files untouched (commit-candidate's own `merge --ff-only` was
 
 Owner questions: none pending; none drafted. Q-155-94 stays the next new number; Q-155-78, -81 and -84
 remain drafted and unasked.
+
+## 8. Backup (log L48-L56)
+
+- Close order ((liv) SI-2): pair lib+lib, HASHCHECK `trailers.txt` OK 46abfaae (actions-v13.log
+  L9330-L9332, 13:13:54Z), then the message `b1/notes/RB-11-backup/backup-message.txt` f5e7f4cc (13:14:00Z;
+  its last two lines equal trailers.txt).
+- Step-file names were compared with commit 3a's backup list before staging ((liv) SI-3):
+  `b1/notes/RB-11-backup/stepfile-compare.txt` 9d09cdbb. Commit 3a had 199 step files, this list 189. The 10
+  absent are exactly `c/STEPC.txt` and the nine `c-35c` records of 90a's rerun, which this stage did not
+  need. 0 names are here that 3a lacks; snippets 82/82; readings 7/7.
+- File list `b1/notes/RB-11-backup/files.txt` e16c72ff (231 paths). Staged into `s155/sjl155-backup`, each
+  file cmp-equal to its source; staged sums `staged-sha256.txt` d238b4c4 (231). The first staging call
+  copied nothing (the folder was not made), and its closing comparison held a fourth read-only process
+  substitution; that is DEPARTURE L9333-L9335 (2026-12-15T13:16:01Z) and log L50. Log L50 first gave that
+  DEPARTURE's stamp as a typed '13:16:15Z'; log L51 corrects it to 13:16:01Z (read by sed), and the staged
+  log was retaken with L51. The staging folder was removed after the push.
+- `backup-v13.sh --no-push`: hygiene OK (`hygiene-no-push-1.txt` afdf42a9). ls-remote before the push:
+  33847220 (as expected).
+- `backup-v13.sh` push, rc 0 (`backup-push.txt` a541837e): backup commit
+  **70a532a48cede385ec3e4ee31c70fd3e0d3cdb76**, tree 1bec9c25, parents 338472207847 (the previous tip) and
+  541ebb42 (sjl-15-5). It was a fast-forward 33847220..70a532a4, and ls-remote afterwards was equal.
+- The tree holds 231 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob is equal to
+  staged-sha256.txt, and the message is cmp-equal.
+- The backed-up log is lines 1-51 of the stage log (e59f49b8; log L54 corrects L52's "1-52"). The
+  backed-up report is this file's sections 0-7, lines 1-184 (dd0a5283, the staged sum).
+- Close cont batch 2026-12-15T13:17:25Z: the six backup records and the in-stage S-7 copy (b8bc27de); cont
+  list **05c090a1694b344d98edcb2d8a01fd63558f361e932b348d234e01a75bc35cd5** (1143 entries); HASHCHECK 7 of 7.
+- running-stages.txt reads `none 2026-12-15T13:17:33Z`.
+- Not listed, for the next stage's first batch: this report and the stage log as they finally stand, and a
+  dated copy of `b1/notes/plan.md` (0e4f5bc8; backup-v13.sh appended its 13:16:47Z line).
+
+## 9. Final state and for the session (log L57)
+
+- sjl-15-5 = **541ebb420a0f28a27d2f58e04be6d204b8badc87** (commit 3b) in `/home/user/js-sjl155`. The
+  worktree is clean and the branch has never been pushed. The main checkout is at 18345e2b, porcelain 0.
+- Backup branch `claude/busy-lamport-m3yprr-sjl155-backup` = 70a532a4. Bundle
+  `b1/bundle/sjl-15-5.bundle` d5511774, head 541ebb42.
+- gated.txt `none 2026-12-15T13:11:49Z`. Nothing is live: no build tree, suite, staging or stray file.
+- actions-v13.log L8867-L9374 for this stage (run-internal lines included): 406 V13CHECK, 98 HASHCHECK,
+  4 DEPARTURE (L8879, L8940, L9107, L9335), 0 FAIL/REFUSED.
+- The commit folder `b1/c3b-r` is the commit's record. `b1/c3b-g` (the first taking) was not written. The
+  label map ec12c563 is listed, ready for the next commit's A3_PREV `b1/c3b-r`.
+- Session points (none owner-reserved):
+  - SP-1: the four departures and the slips of section 7 are recorded with their DEPARTURE or CORRECTION
+    lines. No retake is proposed, because no gated result depends on them.
+  - SP-2: the next stage's first batch should list this report and log as they stand, and a dated copy of
+    `b1/notes/plan.md`.
+  - SP-3: commit-candidate's own bundle step was taken as RB-7's form (paper check executor point 1), so
+    no separate by-hand bundle was made. If the session reads the brief's "then the bundle in RB-7's form" as
+    a separate step, it is recorded here as not taken.
+- Owner questions: none pending, none drafted. The next new number is Q-155-94. Q-155-78, -81 and -84 remain
+  drafted and unasked.
+
+## 10. Review fixer addendum (CORRECTION, 2026-12-15T13:24:36Z)
+
+Appended after the review of RB-11; sections 0-9 above are unchanged (lines 1-236 = c4a7d51e).
+
+- CORRECTION to sections 7 and 9 (gate-procedure lens, finding 1, should-fix: HOLDS). The stage held
+  **6 departures, not 4**. Two read-only implementer calls held a stray `2>/dev/null` that no DEPARTURE line
+  named (found by a read-only scan of the implementer transcript):
+  1. tool call #24, transcript stamp 2026-12-15T10:18:11Z, before the start line (10:18:24Z):
+     `cat $R/running-stages.txt 2>/dev/null || find $R -maxdepth 3 -name running-stages.txt`.
+  2. tool call #51, the c3b-r-a reading call (its own date -u 2026-12-15T10:27:04Z):
+     `tail -1 $S/b1/logs-v13/runs.tsv 2>/dev/null | cut -c1-200`.
+  Both wrote nothing. No gated figure depends on them (a's figures equal check-step.txt, hashes.txt -c 0 bad,
+  rows f3242ad8). No retake. Recorded late by `lib dep` (pair lib+lib first): actions-v13.log L9375-L9377,
+  DEPARTURE 2026-12-15T13:24:04Z. Stage log line 60 (with line 61 correcting its line reference) records it.
+  Section 9's count "4 DEPARTURE" stays true as a count of actions-v13.log L8867-L9374; the late line lies
+  after that range. SP-1's "four departures" reads "six departures".
+- The fixer's own departure: its first transcript-scan call began with a stray `cat > /dev/null </dev/null`
+  (a no-op; nothing read or written). Recorded by `lib dep` at actions-v13.log L9378-L9380 (DEPARTURE
+  2026-12-15T13:24:09Z, pair lib+lib first).
+- Finding 2 (nit: the e-annexb-neg prediction's "16 existing-block-fn-update rows" against the 80 read):
+  HOLDS as wording only. It was already recorded in stage log line 37 and in section 7. The SUMMARY matched
+  exactly, and the rows are cmp-equal to 3a's and the reference's. No record change.
+- Not changed: no gated output, hash, commit, branch, bundle or backup. No push. The backup 70a532a4 carries
+  the log's lines 1-51 and this report's lines 1-184. This addendum, log lines 52-61 and actions-v13.log
+  L9375-L9380 are for the next stage's first cont batch and backup.

@@ -1263,3 +1263,49 @@ f14061f22ef3312b941dc1fa58c420d8cbd37a09bf1a015d9dae7c4bb08e1200  /tmp/claude-0/
 c5b15e158f5ed83c27f5ab7cd2963616062aeecc2617dd7c5bdba6ee3dbba025  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/cleanup-after-e-eval-neg.txt
 c0fa76ea13a8302c53831fcea7e629edace6b19022dd3a64f92822114bc213d7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/cleanup-after-e-annexb-neg.txt
 a75c8b1f6dfa694a55a2a5e0158e1362260d55b29d5a7acf86a8e1036d4df519  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/cleanup-after-e-class-neg.txt
+# batch 2026-12-15T13:17:25Z RB-11 close: the closing backup 70a532a4's records (message, file list, step-file compare, staged sums, hygiene output, push output) and the in-stage running-stages state (S-7, before none); no gated run running
+f5e7f4ccee4a880812076a7c8896add00b884a6f5af3e33cc7ddf4ed6999d77b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/backup-message.txt
+e16c72ff8670114ce52943a6ff400d6e4579cb20f5e3cefb3b9697e94a4b31cd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/files.txt
+9d09cdbb2f1dcbb543678d7c4cf752274127606bdd59e4e36440c4a30ee0f26d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/stepfile-compare.txt
+d238b4c49535cabb45f775983ae746794cf90889ea94f81edfcced8aff6167b8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/hygiene-no-push-1.txt
+a541837e7c3fa50c19b94bdcfdd13566a235b119671b5beaf5491ddda6ac031b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-backup/backup-push.txt
+b8bc27de53ffb86b1bd6ff1a2086554e525c027a8a68a805620e090488dd0d27  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3b-r/read/RB-11-running-stages-b8bc27de.txt
+# batch 2026-12-15T13:49:28Z RB-12 first batch ((lxix)(2)): RB-11's final log and report, dated copies of b1/notes/plan.md, sjl-rest2/plan.md, the records file and actions-v13.log's first 9380 lines (a097f915), the S-7 copy of running-stages.txt before the rewrite, rb11-wf-output.md and rb12-wf-output-paper.md (cont-listed, kept out of backups) and the paper check; no gated run running
+7ffaeb557c892300c55cd383c797f76fa0fff32d4ce3fae00f7995af6f3408ea  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-actions.log
+51c222e296a1c0a41c92dcdbf96240d2815b6f7393480073736302410961b5a7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-11-report.md
+0e4f5bc88be0a33a46930cea99163b89923b8a65780664246761cd11a57e4a5d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-notes-plan-0e4f5bc8.md
+5988584f430f44d007a2a78597b84ddc075c6992971740b475408898663d2491  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-plan-5988584f.md
+1b0a39528c72db157745f8dac53b13b6d61da0daa545f092fb3a863a2c78ce77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-records-1b0a3952.md
+a097f915614b160a8ab1230cf44c7264de18a05df38cf8784c11db14bf8ab91b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-actions-v13-a097f915.log
+7469613c1dda87be550f02b5a2eadf71800e7febf6513c037b06827beffc2d4f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/read/RB-12-running-stages-7469613c.txt
+8c0abface265cd19b4c677e328d103e4649a31f407efd75447335e53e1463bf9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb11-wf-output.md
+bba692b10cbefc9cb334663ea023863cdeaa6a0b7e4c56175ec96dbffabe264d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb12-wf-output-paper.md
+e4efb7ccd2509dd1c4402eb0c68bca1d4d6029996920a1a844a64b48076b0c03  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/paper-check-rb12.md
+# batch 2026-12-15T13:54:02Z RB-12 R3's sources before mk-tree: the two 0444 read copies at 541ebb42, the two source files, src-sums, paths, deleted, the message body and message, the source checks; no gated run running
+2d7c352b381d3bf240cab42ff1d6168f43ddd1d9bd06f881f306bcab4f0d50f4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/read/README-sjl-15-001-541ebb42.md
+1f2e6ec3ed9d73ee2b493650d618f4c8a082bbd98030e5fadc7bdc441d5018fb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/read/public-api-541ebb42.md
+d3b316e3d378715b06983de39364a93408facd7567d98e8c42ffda5165845f2a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/src/docs/evidence/sjl-15-001/README.md
+d1dde4275cff1e73c103c46386b2b77cae5f11ffc57e9394e1b798d13ccd6fe1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/src/docs/public-api.md
+164f22018745963fc39cec1484d93989d7a219276259a89f658f13552fc88594  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/src-sums.txt
+a4a331effdc7c074f8a62abe3a670b5badb771fe4db520181239318a6e22abeb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/deleted.txt
+1e590e7f7dcdc23866c12a0eddcd2eac7092f19e8847fea1b0738d6669975831  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/message-r3-body.txt
+82e026c788c67cff734540a4e8423c03aab2b38b69925d8ec3953a2e3d0069dc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/message-r3.txt
+33f4c4913131541d35c69fd5d46bcc7ba1fefea060d14048a7c6429635cf6a96  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/source-checks-r3.txt
+# batch 2026-12-15T13:56:17Z RB-12 R3's records: mk-tree output, the four guard outputs, the read-only checks, the docs_hops evidence (rc 1 under 130a) and r3-id.txt; no gated run running
+93e1174cf20cb806652d6f10845baa20bbf9e3b7c4cb7b1217c25037f826904e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/mk-tree-r3.txt
+c50a0bf5697e433fe419b866169c7ea5685392a191011dec281ffecfb3aff48f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/pathguard-r3.txt
+62b9508b2cf9483940534a952c1225ccc0aebeba8d9e2094ff4642cd51089b47  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/msgcheck-r3.txt
+15eb4bd2af5bdfc0d4850101593b2d2e2aec2c5c21b5675147c66c3f883c0738  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/greps-r3.txt
+3dad71b1689188fbdb048e35aac221871c73ac69b0e72bbbdf9bad8bf668cff6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/freeze-r3.txt
+75d0b95732bf753dcbb662d85871284809c7d8045c32188856b8ec1cef040ef2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/readonly-checks-r3.txt
+977f6837a067b943576fd9ed3c4503721c451f0690bcdea4ba200703f476492c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/docs-hops-r3.txt
+3317cded5d71f799c2b367fb30b3edb355dd0f79886a45113ad70c522f6b656c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/r3-id.txt
+# batch 2026-12-15T13:57:59Z RB-12 the first backup staging's records (message, file list, staged sums, hygiene output) and the fast-forward and bundle records of R3; no gated run running
+7559a9055df98ed279c6bd7713af63fec52b544f95be6078f9b68930c549c41d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-backup/backup-message.txt
+d0d69429dd74cd56fdfad5afddaa5187988121025ed3304ddf04c331ee82a379  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-backup/files.txt
+9d3142b201c17812fafd871d7045ad86489a8734ae6407bc82ca46475ce9ed05  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-backup/staged-sha256-1.txt
+56fdd50ea0de25005a785aeceaadc9c0e93bcd9ac80bfee3bb59fd67ca358da5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-12-backup/hygiene-no-push-1.txt
+a9aee5794a2177db95344bf1832e7fbe12538cda95fd66bbeada7a4077a9479e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/ff-bundle-r3.txt
+898d9ba909ad511ae37e74b281d4f69597226f17f19c11d6cd59d226602e48bc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/r3/ff-bundle-r3-stderr.txt

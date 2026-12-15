@@ -1,0 +1,18 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-12 R3
+
+R3, the docs-only records commit over commit 3b, was made index-free over commit 3b and the
+work branch was fast-forwarded onto it by hand, with the bundle remade beside the old one
+and moved over it. R3 changes two documentation files: the evidence bundle's README gains
+commit 3b's cut-over record and three corrections in place to the record of commit 3a, and
+the public API record gains a row for the public members commit 3b adds to the compiler's
+direct-eval support. Its path guard, message check, label and identifier greps and freeze
+re-read passed. The docs-only hop check for the next gated commit refuses under the
+current script list, as predicted, and is kept as evidence: the owner's answer 130a puts
+the script change that allows it in a later stage, before that commit's first gated step.
+This backup carries the previous stage's final log and report, the dated copies and the
+paper check of this stage, R3's read copies, sources, sums, path lists, message and source
+checks, the outputs of the commit and of each guard, the read-only checks and the hop
+check, and this stage's backup records, log, report and continuation hash list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
