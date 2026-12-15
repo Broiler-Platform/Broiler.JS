@@ -1,0 +1,36 @@
+# RB-6e allow file row check (read only; python3 -I -B on stdin, re-typed, no v13 file imported); b1/c3a-r/allow-prev.txt
+allow sha256 71e259131593d00ce28fe68e68c3393536b778c37d4b920de9ba5cad8143e850; admit-v13.tsv sha256 d38bb7a8e622d22fa868295679ad64067f6592930d093eaab28af107053cf8ab; b1/c2r/d/rows.tsv 8132854a; $REF/d/rows.tsv 5f04ee36; b1/c3a/d/rows.tsv d64562be (each folder -c OK against its hashes.txt first)
+row 1 d|probe|V015-FF5: form OK; prev EQUAL b1/c2r/d L218: True; EQUAL $REF/d L218: True; new EQUAL b1/c3a/d (first taking) L218: True; admitted $REF->new by admit-v13.tsv:2259 -> OK
+row 2 d|vec|semantics/scopes/ff5/0004: form OK; prev EQUAL b1/c2r/d L38178: True; EQUAL $REF/d L38178: True; new EQUAL b1/c3a/d (first taking) L38178: True; admitted $REF->new by admit-v13.tsv:2149 -> OK
+row 3 d|snippet|3a-01-y04: form OK; prev EQUAL b1/c2r/d L258: True; EQUAL $REF/d L258: True; new EQUAL b1/c3a/d (first taking) L258: True; admitted $REF->new by admit-v13.tsv:2304 -> OK
+row 4 d|snippet|3a-02-y04-indirect: form OK; prev EQUAL b1/c2r/d L259: True; EQUAL $REF/d L259: True; new EQUAL b1/c3a/d (first taking) L259: True; admitted $REF->new by admit-v13.tsv:2305 -> OK
+row 5 d|snippet|3a-03-y04-direct-top: form OK; prev EQUAL b1/c2r/d L260: True; EQUAL $REF/d L260: True; new EQUAL b1/c3a/d (first taking) L260: True; admitted $REF->new by admit-v13.tsv:2306 -> OK
+row 6 d|snippet|3a-04-y04-args: form OK; prev EQUAL b1/c2r/d L261: True; EQUAL $REF/d L261: True; new EQUAL b1/c3a/d (first taking) L261: True; admitted $REF->new by admit-v13.tsv:2307 -> OK
+row 7 d|snippet|3a-05-y04-outer-reads: form OK; prev EQUAL b1/c2r/d L262: True; EQUAL $REF/d L262: True; new EQUAL b1/c3a/d (first taking) L262: True; admitted $REF->new by admit-v13.tsv:2308 -> OK
+row 8 d|snippet|3a-07-y04-eval-in-h: form OK; prev EQUAL b1/c2r/d L264: True; EQUAL $REF/d L264: True; new EQUAL b1/c3a/d (first taking) L264: True; admitted $REF->new by admit-v13.tsv:2309 -> OK
+row 9 d|snippet|3a-08-y04-g-no-eval: form OK; prev EQUAL b1/c2r/d L265: True; EQUAL $REF/d L265: True; new EQUAL b1/c3a/d (first taking) L265: True; admitted $REF->new by admit-v13.tsv:2310 -> OK
+row 10 d|snippet|3a-11-arrow-write-before: form OK; prev EQUAL b1/c2r/d L268: True; EQUAL $REF/d L268: True; new EQUAL b1/c3a/d (first taking) L268: True; admitted $REF->new by admit-v13.tsv:2311 -> OK
+row 11 d|snippet|3a-12-nonsimple-param-closure: form OK; prev EQUAL b1/c2r/d L269: True; EQUAL $REF/d L269: True; new EQUAL b1/c3a/d (first taking) L269: True; admitted $REF->new by admit-v13.tsv:2312 -> OK
+row 12 d|snippet|3a-13-arrow-before-after: form OK; prev EQUAL b1/c2r/d L270: True; EQUAL $REF/d L270: True; new EQUAL b1/c3a/d (first taking) L270: True; admitted $REF->new by admit-v13.tsv:2313 -> OK
+row 13 d|snippet|3a-15-escape-closure: form OK; prev EQUAL b1/c2r/d L272: True; EQUAL $REF/d L272: True; new EQUAL b1/c3a/d (first taking) L272: True; admitted $REF->new by admit-v13.tsv:2314 -> OK
+row 14 d|snippet|3a-16-arrow-eval-var-local: form OK; prev EQUAL b1/c2r/d L273: True; EQUAL $REF/d L273: True; new EQUAL b1/c3a/d (first taking) L273: True; admitted $REF->new by admit-v13.tsv:2315 -> OK
+row 15 d|snippet|3a-17-arrow-eval-arguments: form OK; prev EQUAL b1/c2r/d L274: True; EQUAL $REF/d L274: True; new EQUAL b1/c3a/d (first taking) L274: True; admitted $REF->new by admit-v13.tsv:2316 -> OK
+row 16 d|snippet|3a-18-arrow-eval-closure: form OK; prev EQUAL b1/c2r/d L275: True; EQUAL $REF/d L275: True; new EQUAL b1/c3a/d (first taking) L275: True; admitted $REF->new by admit-v13.tsv:2317 -> OK
+row 17 d|snippet|3a-24-tail-depth: form OK; prev EQUAL b1/c2r/d L281: True; EQUAL $REF/d L281: True; new EQUAL b1/c3a/d (first taking) L281: True; admitted $REF->new by admit-v13.tsv:2318 -> OK
+row 18 d|snippet|3a-25-program-walk: form OK; prev EQUAL b1/c2r/d L282: True; EQUAL $REF/d L282: True; new EQUAL b1/c3a/d (first taking) L282: True; admitted $REF->new by admit-v13.tsv:2319 -> OK
+row 19 d|snippet|3a-27-program-walk-tail: form OK; prev EQUAL b1/c2r/d L284: True; EQUAL $REF/d L284: True; new EQUAL b1/c3a/d (first taking) L284: True; admitted $REF->new by admit-v13.tsv:2320 -> OK
+row 20 d|snippet|3a-32-arrow-eval-shadowed: form OK; prev EQUAL b1/c2r/d L289: True; EQUAL $REF/d L289: True; new EQUAL b1/c3a/d (first taking) L289: True; admitted $REF->new by admit-v13.tsv:2321 -> OK
+row 21 d|snippet|3a-33-holder-own-eval: form OK; prev EQUAL b1/c2r/d L290: True; EQUAL $REF/d L290: True; new EQUAL b1/c3a/d (first taking) L290: True; admitted $REF->new by admit-v13.tsv:2322 -> OK
+row 22 d|snippet|3a-34-arrow-param-closure: form OK; prev EQUAL b1/c2r/d L291: True; EQUAL $REF/d L291: True; new EQUAL b1/c3a/d (first taking) L291: True; admitted $REF->new by admit-v13.tsv:2323 -> OK
+row 23 d|snippet|3a-37-arrow-tail-depth: form OK; prev EQUAL b1/c2r/d L294: True; EQUAL $REF/d L294: True; new EQUAL b1/c3a/d (first taking) L294: True; admitted $REF->new by admit-v13.tsv:2324 -> OK
+row 24 d|snippet|3a-42-holder-under-arrow-eval: form OK; prev EQUAL b1/c2r/d L299: True; EQUAL $REF/d L299: True; new EQUAL b1/c3a/d (first taking) L299: True; admitted $REF->new by admit-v13.tsv:2325 -> OK
+row 25 d|snippet|3a-43-arrow-eval-reads-past-holder: form OK; prev EQUAL b1/c2r/d L300: True; EQUAL $REF/d L300: True; new EQUAL b1/c3a/d (first taking) L300: True; admitted $REF->new by admit-v13.tsv:2326 -> OK
+row 26 d|snippet|3a-44-holder-param-eval: form OK; prev EQUAL b1/c2r/d L301: True; EQUAL $REF/d L301: True; new EQUAL b1/c3a/d (first taking) L301: True; admitted $REF->new by admit-v13.tsv:2327 -> OK
+row 27 d|snippet|3a-45-arrow-eval-arguments-with: form OK; prev EQUAL b1/c2r/d L302: True; EQUAL $REF/d L302: True; new EQUAL b1/c3a/d (first taking) L302: True; admitted $REF->new by admit-v13.tsv:2328 -> OK
+row 28 d|snippet|3a-46-holder-with-read: form OK; prev EQUAL b1/c2r/d L303: True; EQUAL $REF/d L303: True; new EQUAL b1/c3a/d (first taking) L303: True; admitted $REF->new by admit-v13.tsv:2329 -> OK
+row 29 d|snippet|3a-47-arrow-eval-var-with: form OK; prev EQUAL b1/c2r/d L304: True; EQUAL $REF/d L304: True; new EQUAL b1/c3a/d (first taking) L304: True; admitted $REF->new by admit-v13.tsv:2330 -> OK
+row 30 d|snippet|3a-51-eval-arrow-in-holder: form OK; prev EQUAL b1/c2r/d L308: True; EQUAL $REF/d L308: True; new EQUAL b1/c3a/d (first taking) L308: True; admitted $REF->new by admit-v13.tsv:2331 -> OK
+row 31 d|snippet|s12-blockargs: form OK; prev EQUAL b1/c2r/d L336: True; EQUAL $REF/d L336: True; new EQUAL b1/c3a/d (first taking) L336: True; admitted $REF->new by admit-v13.tsv:2332 -> OK
+d|snippet|3a-24-tail-depth at b1/c3a/d: sha256:6c83c99aa857522b6080ae36659ff566f56fd39ea793ebf236daa5fb70be75e3
+d|snippet|3a-37-arrow-tail-depth at b1/c3a/d: sha256:713cad8108cb17e688aa9d0f73c27c650972026321090139ed40f8ae72075864
+RESULT OK (31 rows)

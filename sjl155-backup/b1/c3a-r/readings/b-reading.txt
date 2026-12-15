@@ -1,0 +1,40 @@
+# reading of c3a-r-b (RB-6e; read only; 2026-12-14T22:03:23Z); against the prediction, b1/c2r/b and b1/c3a/b
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a-r/b dcc2f3a0 62
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/b aa836e25 62
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/b 635e8040 62
+rows.tsv: c3a-r 11ca1730 c2r 11ca1730 c3a 11ca1730
+rows.tsv cmp-equal to b1/c2r/b/rows.tsv
+rows.tsv cmp-equal to b1/c3a/b/rows.tsv
+check-step.rc 0; SUMMARY b stop=0 note=700 rows=107196 rc=0; c3a: SUMMARY b stop=0 note=700 rows=107196 rc=0; c2r: SUMMARY b stop=0 note=702 rows=107196 rc=0
+NOTE 700; STOP 0; INFO 0; check-stops.tsv bytes 0; allowed-by-allow-file NOTEs 0
+NOTE lines vs c3a-b's: 0 differing
+tests.rc: Broiler.JavaScript.Compiler.Tests rc=0 Broiler.JavaScript.Integration.Tests rc=0 Broiler.JavaScript.Modules.Tests rc=0 Broiler.JavaScript.Portable.Tests rc=0 
+c3a tests.rc: Broiler.JavaScript.Compiler.Tests rc=0 Broiler.JavaScript.Integration.Tests rc=0 Broiler.JavaScript.Modules.Tests rc=0 Broiler.JavaScript.Portable.Tests rc=0 
+classify-prev (no c3a-b file)
+classify-prev-k (no c3a-b file)
+classify-prev-k.txt cmp-equal to c3a-b's
+classify-prev.txt cmp-equal to c3a-b's
+classify-ref (no c3a-b file)
+classify-ref-k (no c3a-b file)
+classify-ref-k.txt cmp-equal to c3a-b's
+classify-ref.txt cmp-equal to c3a-b's
+codes-K.tsv cmp-equal to c3a-b's
+codes-P.tsv cmp-equal to c3a-b's
+codes-aid.txt cmp-equal to c3a-b's
+codes-ids.tsv cmp-equal to c3a-b's
+WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 5f29310febd6af69c74d0ea2c8cd5879475a066f -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+FLAG near-constant peak=2035 constant=1600
+2026-12-14T21:57:45Z gate c3a-r-b PASS load1=0.70 procs=none checks=0
+verdict: (see below)
+classify-prev/ (folder) vs c3a-b's: equal (5 files)
+classify-prev-k/ (folder) vs c3a-b's: equal (5 files)
+classify-ref/ (folder) vs c3a-b's: equal (5 files)
+classify-ref-k/ (folder) vs c3a-b's: equal (5 files)
+Compiler: Passed! - Failed: 0, Passed: 143, Skipped: 0, Total: 143, Duration: 2 s - Broiler.JavaScript.Compiler.Tests.dll (net10.0)
+Integration: Passed! - Failed: 0, Passed: 91, Skipped: 0, Total: 91, Duration: 1 s - Broiler.JavaScript.Integration.Tests.dll (net10.0)
+Modules: Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5, Duration: 783 ms - Broiler.JavaScript.Modules.Tests.dll (net10.0)
+Portable: Passed! - Failed: 0, Passed: 1, Skipped: 0, Total: 1, Duration: 31 ms - Broiler.JavaScript.Portable.Tests.dll (net10.0)
+b|test rows not ['Passed']-only: 4 of 233
+verdict: AS PREDICTED (stop=0 note=700; rows equal to commit 2 and to the first taking; part C as c3a-b; tests.rc all 0)
+correction (2026-12-14T22:03:39Z) to the 'not [Passed]-only: 4 of 233' line: the 4 are multisets of Passed only (one each of 4x, 3x and two of 2x 'Passed'; theory cases under one key); all 233 b|test rows hold only 'Passed' (229 ['Passed'], 4 multisets), 0 other outcome

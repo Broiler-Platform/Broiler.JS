@@ -1,0 +1,5 @@
+# RB-6e: step-file names of this backup's list (b1/c3a-r/<step>/...) compared with commit 2's backup list (b1/notes/RB-5-2c-backup/files.txt 1c5962f4, b1/c2r/<step>/...), before staging ((liv) SI-3); 2026-12-15T00:54:39Z
+commit 2's list: 107 step files; this list: 199 step files
+names in commit 2's step files (b1/c2r/ read as b1/c3a-r/) absent from this list: 0
+names in this list's step files absent from commit 2's (mapped): 92: c/STEPC.txt, nine c-35c records (hashes.txt, check-step.txt, check-step.rc, check-stops.tsv, STEPC.txt, timing.txt, tests.rc, archive.txt, rerun-rows.tsv) (answer 90a's rerun) and the 82 d/snippets outputs (carried as RB-6c carried c3a-d's)
+readings: 7 (as commit 2's 7); every named file exists but backup-message.txt, written next, after the trailers HASHCHECK

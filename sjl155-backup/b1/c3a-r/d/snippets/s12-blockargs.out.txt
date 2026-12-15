@@ -1,0 +1,11 @@
+ba-function => object|function
+ba-function-non-simple => object|function
+ba-function-call-after => copied
+ba-arrow-non-simple-after => function|fn
+ba-arrow-simple-after => function|fn
+ba-parameter-named-arguments => number
+ba-default-parameter-named-arguments => number
+ba-let-blocks-copy-out => number
+ba-method => object|function
+ba-generator => object|function
+# exit=0

@@ -1,0 +1,16 @@
+# reading of c3a-r-e-class-neg (RB-6e; read only; 2026-12-15T00:53:56Z); against the prediction, b1/c2r/e-class-neg and $REF/e-class-neg (no first taking at 3a)
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a-r/e-class-neg 6f40b4b1 26
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c2r/e-class-neg 926fe5f5 26
+hashes OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-class-neg f327935c 25
+rows.tsv: c3a-r da520194 c2r da520194 ref da520194
+rows.tsv cmp-equal to b1/c2r/e-class-neg/rows.tsv
+rows.tsv cmp-equal to $REF/e-class-neg/rows.tsv
+statuses:  33 failed; 5144 passed; 747 skipped;
+check-step.rc 0; SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0; c2r: SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+STOP 0; NOTE 0; INFO 0; check-stops.tsv bytes 0
+run_test262.rc: run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure)
+WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 5f29310febd6af69c74d0ea2c8cd5879475a066f -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+FLAG near-constant peak=1619 constant=1600
+2026-12-14T23:41:40Z gate c3a-r-e-class-neg PASS load1=0.67 procs=none checks=0
+verdict: AS PREDICTED (stop=0 note=0 rows=5924; status rows equal to commit 2 and $REF: no move at 3a)
