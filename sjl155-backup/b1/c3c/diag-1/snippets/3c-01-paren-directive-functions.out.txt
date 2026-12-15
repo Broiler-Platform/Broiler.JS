@@ -1,2 +1,0 @@
-3c-01-paren-directive-functions => false:false
-# exit=0

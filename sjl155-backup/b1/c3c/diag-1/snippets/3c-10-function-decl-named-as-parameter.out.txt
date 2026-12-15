@@ -1,2 +1,0 @@
-3c-10-function-decl-named-as-parameter => function,number
-# exit=0

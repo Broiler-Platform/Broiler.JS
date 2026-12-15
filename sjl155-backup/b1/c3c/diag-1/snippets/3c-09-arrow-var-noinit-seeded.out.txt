@@ -1,2 +1,0 @@
-3c-09-arrow-var-noinit-seeded => 1,2,1
-# exit=0

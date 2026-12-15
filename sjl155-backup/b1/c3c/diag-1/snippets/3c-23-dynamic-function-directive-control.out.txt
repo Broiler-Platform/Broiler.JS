@@ -1,2 +1,0 @@
-3c-23-dynamic-function-directive-control => true,false,SyntaxError
-# exit=0

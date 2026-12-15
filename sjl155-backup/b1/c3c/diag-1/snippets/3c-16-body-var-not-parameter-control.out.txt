@@ -1,2 +1,0 @@
-3c-16-body-var-not-parameter-control => outer,inner
-# exit=0

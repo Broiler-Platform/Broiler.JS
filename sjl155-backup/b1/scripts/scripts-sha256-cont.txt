@@ -1765,3 +1765,13 @@ e7e29024373903d2280de07cd6df272d29ff4295b43d32749f3e374c7d99f693  /tmp/claude-0/
 b130684c26afac7991e57517fe01492a8f2fe72d7433b67ccda4a86d2f3728bc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/diag-1/hashes.txt
 42ce70042ddf0f46f5dd073ef0b0f9d19a64152d1cd52d66aeaeb3089b6e0082  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/diag-1-reading.md
 e7e29024373903d2280de07cd6df272d29ff4295b43d32749f3e374c7d99f693  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/cleanup-after-diag-1.txt
+# batch 2026-12-15T18:54:55Z RB-15 close: the five RB-15-backup records (message, files, staged sums, hygiene, push) and the in-stage running-stages copy f13827fa (S-7, before 'none'); this stage's log and report are left to the next stage's first batch; no gated run running
+e62cb5441bf0c9a5988042b739b129053d1b802e37f3cc23059dc04b84dfea56  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-15-backup/backup-message.txt
+ef56b33d24a50f952d61eb1d7a8afb5b12bb3de6865de97f08ea711d65cde718  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-15-backup/files.txt
+0f69af592867f3271e64de75955cac7446d0607f93641cfe153c9218b902023d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-15-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-15-backup/hygiene-no-push-1.txt
+d57d9ce9bd394ef93997700c998f7be493ba76263ada087b6605ce231c7a7290  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-15-backup/backup-push.txt
+f13827fa4620ff5b257511a3eef75ab0187d2c52435243d095a972be29a5d12f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/read/RB-15-close-running-stages-f13827fa.txt
+# batch 2026-12-15T19:06:22Z RB-15 fixer first: S-7 copy of running-stages.txt none 4c5389bd (before the rewrite) and a dated copy of b1/notes/plan.md 0f728e19; no gated run running
+4c5389bdcd7133a78de8e10f68a8f83e7809234b20cd7a46396c63e6b6c07a5f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/read/RB-15-fix-running-stages-4c5389bd.txt
+0f728e19575c100d2bac45f6df0e66897ac5d0a5956584ea0061bdd62cea3d08  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c/read/RB-15-fix-notes-plan-0f728e19.md

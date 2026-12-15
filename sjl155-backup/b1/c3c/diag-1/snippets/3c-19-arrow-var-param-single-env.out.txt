@@ -1,2 +1,0 @@
-3c-19-arrow-var-param-single-env => undefined:undefined
-# exit=0

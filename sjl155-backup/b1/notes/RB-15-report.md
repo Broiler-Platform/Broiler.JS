@@ -225,3 +225,66 @@ and (lxxiv)(4) did.
 
 Section 10 is written before the backup. The backup, the close batch, running-stages `none` and the final state are
 recorded in the log after it, and section 11 below is appended after the push.
+
+## 11. Backup and close (appended after the push)
+
+- **Backup push** (log lines 61-64; the report's sections 0-10 are in it as they were):
+  - Made by `backup-v13.sh`; the hygiene check passed with `--no-push` and again at the push.
+  - Backup commit `6ce7428910cfbceeef76f9133f9175eef5c93ffb`, tree `c107cdbf`.
+  - Parents: `03bb0abf` (the previous tip) and R3 `f711a2b0`.
+  - Pushed `03bb0abf..6ce74289`, a fast-forward. ls-remote after the push gives `6ce74289`.
+  - 200 files, all under `sjl155-backup/`, with 0 wf-output paths.
+  - Records: `b1/notes/RB-15-backup/` (message `e62cb544`, files `ef56b33d`, staged sums `0f69af59`, hygiene
+    `afdf42a9`, push `d57d9ce9`).
+- **Close batch** 2026-12-15T18:54:55Z (log line 65): the five backup records and the in-stage running-stages copy
+  `b1/c3c/read/RB-15-close-running-stages-f13827fa.txt`. Cont list `32819964`, 1624 entries.
+- **running-stages.txt:** `none 2026-12-15T18:55:02Z` (log line 67).
+- **A fourth late DEPARTURE** (AL L11515-L11517; log line 68) covers three `sleep 1` calls that were not logged with
+  their call. Like section 7's, it is proposed for acceptance with no retake.
+- **Final state** (log line 68):
+  - Worktree = R3, clean. o3c is dangling.
+  - Live empty, gated none.
+  - No build tree, staging folder or stray file.
+- **Next stage's first batch** (RB-15 SI-3) lists:
+  - this log and this report as they stand at the close;
+  - a dated copy of `b1/notes/plan.md` (backup-v13.sh appended its push line to it at 2026-12-15T18:54:24Z);
+  - the S-7 copy of running-stages `none`.
+
+## 12. Review fixer (appended after the review; log lines 71 on)
+
+The three review lenses found no defect of o3c's behaviour and nothing that stops. o3c `d34e5279` stands as made
+(dangling, one parent R3). No output, hash, object, commit or branch was changed, and no check was run.
+
+- **Findings, each checked** (log lines 77 and 85):
+  - `ParameterNamesOf` unread (design-fidelity nit, code-soundness nit 1): holds; already in section 2. Carried item.
+  - `sloppyFacts` repeats the facts lookup, CreateFunction.cs L354 against L94 (code-soundness nit 2): holds. Carried.
+  - R-3c-2 traced (code-soundness nit 3): holds as a code reading (the initial yield at L477-L478 comes before the
+    body at L480). Its node and R3 answers are the reviewer's reading, not run. Nothing moves at 3c.
+  - Section 8's SI-3 is out of date (should-fix 1): holds. CORRECTION 2; replaced by fix SI-2.
+  - The mk-tree PREDICTION's figure and stop clause (should-fix 2): holds. CORRECTION 1; late DEPARTURE AL L11543.
+  - The command files' write stamps and the shared batch line (nit): holds. CORRECTION 3; late DEPARTURE AL L11546.
+    compile-1-command.txt was written at 2026-12-15T18:37:31Z, diag-1-command.txt at 2026-12-15T18:47:37Z (stat).
+  - The admit file to cite (design-fidelity note 5): `v13/scripts/admit-v13.tsv` `fec84c53`. CORRECTION 6.
+  - The RB-9c/RB-10/RB-11 wait form with /dev/null: the form their briefs allowed (AL L9377). No DEPARTURE; fix SI-5.
+- **Corrections to this report** (the log's CORRECTION lines govern):
+  - Section 7 item 5: the miscount is the source writer's, but the PREDICTION's unread repetition of it and the stop
+    not taken are this step's own (CORRECTION 1).
+  - Section 8 SI-3 and section 11's last item: replaced by fix SI-2 (CORRECTION 2).
+  - Section 9: "admit-v13.tsv" is `v13/scripts/admit-v13.tsv` `fec84c53` (CORRECTION 6).
+- **Late DEPARTUREs** (AL L11541-L11552, each after its pair lib+lib): L11543 and L11546 (the implementer's, found at
+  review); L11549 (the reviewers' `.rv-a` file and one read-only process substitution); L11552 (the fixer's own
+  approximate stamp in L11546's text).
+- **Session items drafted** (log lines 86-93; none decided here):
+  - fix SI-1: accept the PREDICTION and stamp slips as late departures, no retake. A retake would remake the same tree
+    and answers and needs a diag budget beyond 135a's one.
+  - fix SI-2: RB-16's first batch lists this log and this report as they stand at the fixer's close, a dated copy of
+    `b1/notes/plan.md`, RB-16's own S-7 copy of running-stages and any RB-15 wf-output file. Everything else of RB-15
+    is listed already and only HASHCHECKed.
+  - fix SI-3: three carried items for 3d or the cleanup (delete `ParameterNamesOf`; reuse `facts` at L354; add the
+    traced input to R-3c-2's record). No change to o3c.
+  - fix SI-4: RB-16 cites `admit-v13.tsv` `fec84c53`.
+  - fix SI-5: a records reading on the old wait form, no DEPARTURE.
+  - fix SI-6: accept the reviewers' and the fixer's own slips as late departures.
+- **NEXT_Q:** no owner question. Q-155-101 is held; the next new number is Q-155-102.
+- **Close:** the fixer's closing backup, its close batch, running-stages `none` and the final state are in the log
+  after this section.

@@ -1,2 +1,0 @@
-3c-22-arrow-v010-control => 2,1
-# exit=0

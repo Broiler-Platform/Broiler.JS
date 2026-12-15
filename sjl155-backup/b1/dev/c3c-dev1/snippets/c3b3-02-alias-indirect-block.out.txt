@@ -1,2 +1,0 @@
-c3b3-02-alias-indirect-block => function:2:2
-# exit=0

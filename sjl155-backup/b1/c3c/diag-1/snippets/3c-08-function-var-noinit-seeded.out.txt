@@ -1,2 +1,0 @@
-3c-08-function-var-noinit-seeded => 1,2,1
-# exit=0

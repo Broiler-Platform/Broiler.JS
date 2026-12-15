@@ -1,2 +1,0 @@
-3c-15-strict-outer-v010 => 2,1
-# exit=0

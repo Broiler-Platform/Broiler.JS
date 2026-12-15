@@ -1,2 +1,0 @@
-3c-05-static-field-function => true
-# exit=0
