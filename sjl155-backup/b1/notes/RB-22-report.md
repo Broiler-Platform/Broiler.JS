@@ -211,3 +211,96 @@ No gated result, input, hash or object depends on any of these, and no retake is
 - **SP-3:** the next stage's first cont batch lists this report and this log as they finally stand, and a dated copy
   of `b1/notes/plan.md` (backup-v13.sh appends to it).
 - **NEXT_Q:** Q-155-110 filled, to be asked; Q-155-106 reserved; the next new number is Q-155-115.
+
+## 8. Backup and close (log L52-L57)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L24923-L24925,
+  2026-12-16T17:52:31Z), then the message `b1/notes/RB-22-B-backup/backup-message.txt` 67c7a72d. It has 16 lines,
+  its last two cmp-equal to trailers.txt, and 0 body lines matching msgcheck (4)'s paths, `@` or a label.
+- **Step-file names compared with commit 3d's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-22-B-backup/stepfile-compare.txt` 3936a95e.
+  - 3d had 211 step-folder files; this list has 72; 58 are in both.
+  - 153 are absent here: all of d and the three e steps, their cleanup records and readings, commit-candidate.txt, the
+    label map and its sum, and 3d's three read/ copies. No step d or e ran and no commit was made.
+  - 14 are here and not in 3d's list: allow-prev.txt, c/STEPC.txt, c-35c's nine records (in 3c's selection),
+    q-155-110-filled.md and this stage's two read/ copies.
+- **File list:** `files.txt` cd5212bd, 85 paths, 0 wf-output paths. Staged sums: `staged-sha256.txt` de4d3f0b (85).
+  Every staged file was cmp-equal to its source, and the staged set equals files.txt.
+- **Hygiene and remote check:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+  ls-remote before the push gave 4bf1f8bf, part A's tip (`lsremote-before-push.txt` c3b0e03d).
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt` 4811c382; stderr `backup-push-stderr.txt` fd2b92fa, 295 bytes:
+  the remote's moved-repository notice and the push line `4bf1f8bf..dc5222fc`).
+  - Backup commit **dc5222fc7ef6003754a22bc27251be206e3c73c9**, tree 87de72f8. Its parents are 4bf1f8bf and o3d
+    34e40da4 (sjl-15-5's head).
+  - A fast-forward 4bf1f8bf..dc5222fc (merge-base --is-ancestor OK); ls-remote afterwards was equal.
+  - The tree holds 85 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals
+    staged-sha256.txt, and the message is cmp-equal.
+  - The staging folder was removed after the checks.
+  - backup-v13.sh appended its line (17:53:44Z) to `b1/notes/plan.md`, which now reads afb309e2 (57 lines).
+- **What the backup carries:** the stage log's lines 1-53 (staged 65330381); this report's sections 0-7 (staged
+  f34e5231); `b1/notes/plan.md` as 0c2df1c9, before backup-v13.sh's append; the commit folder's records; the paper
+  check; part A's four post-push backup records; the cont list 25108942.
+- **Two more slips at the close,** each recorded by lib dep at the time, between runs:
+  - AL L24934: the push call printed `rc 0` with a `printf rc %s "$?"` status print;
+  - AL L24937: the post-push check call ended with a stray `| cmp - <(true) 2>&1 | head -0`. It printed and wrote
+    nothing, and the blob compare was redone through one pipe (0 lines).
+  These add to section 6. No result depends on either.
+- **Close cont batch** at 2026-12-16T17:54:26Z: the eight RB-22-B-backup records.
+  - Cont list **d737a95194d764f715177b03d3206bae58f3efde94a2d5664fe06fb84eedd9d6** (5224 entries).
+  - HASHCHECK OK 8 of 8 (AL L24947-L24968).
+- **running-stages.txt** reads `none 2026-12-16T17:54:37Z` (b12e797b). The in-stage state 81c3a020 was cmp-equal to
+  its listed S-7 copy (cont L5408) just before.
+- **Left for the next stage's first batch:** this report and the stage log as they finally stand, and a dated copy of
+  `b1/notes/plan.md` (afb309e2).
+
+## 9. Final state (log L58)
+
+- **sjl-15-5 = 34e40da4a6091e5935650fb0a2aa585e0d5e4225 (commit 3d)** in `/home/user/js-sjl155`. The worktree is
+  clean, and the branch has never been pushed. o3e 9c7a5dda is dangling, as made.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = dc5222fc. Bundle `b1/bundle/sjl-15-5.bundle`
+  7b40d73a, head 34e40da4.
+- **Machine:** gated.txt `none 2026-12-16T17:48:17Z`; launch-events.log 338 lines. Nothing is live: no build tree,
+  suite, staging folder or stray file.
+- **actions-v13.log for part B:** L24708-L24973 hold 213 V13CHECK, 48 HASHCHECK and 5 DEPARTURE (L24790, L24833,
+  L24877, L24934, L24937), with 0 FAIL or REFUSED.
+- **Commit folder `b1/c3e-g`** holds a, b, c, c-35c, commit-id.txt, allow-prev.txt, four cleanup records,
+  q-155-110-filled.md, two read/ copies and three readings. It is the carry for 3e's later steps if the owner's answer
+  continues 3e.
+- **Owner questions:** Q-155-110 filled, to be asked by the session; it blocks 3e's step d. Q-155-106 reserved. The
+  next new number is Q-155-115.
+- **Session points** (section 7) widened: SP-1 also takes AL L24934 and L24937 as departures with no retake.
+
+## 10. Review fixer (stage log lines 59-79 and on)
+
+Three review lenses read part B: moves (1 nit), gate-procedure (3 should-fix, 3 nits) and commit-and-hygiene (no
+finding). Each finding was checked against the files, actions-v13.log, the journal and the agent transcripts. Every
+finding holds. None changes a step result, a prediction, an allow row, the stop at step c or Q-155-110. Nothing was
+built, run, launched or committed; o3e 9c7a5dda stays dangling and sjl-15-5 = o3d 34e40da4.
+
+- **Late DEPARTUREs** (lib dep, each after its pair lib+lib, stamped 2026-12-16T18:04:16Z; log line 64):
+  - AL L24994: the part-A verifier's six read-only slips (its V-3), which part B was to record before its first cont
+    batch and did not (CORRECTION 1, log line 66).
+  - AL L24997: the paper checker's `wc -l ... v13/scripts/*.sh` at 17:17:34Z, which printed config-v13.sh's line
+    count (CORRECTION 2).
+  - AL L25000: the gate-procedure lens's own write of a 683-line transcript extract outside sjl-rest2, at
+    `/root/.claude/projects/-home-user/0a6f6b61-1da7-5ce6-9020-88003835d4eb/tool-results/ignore-not-written.txt`
+    (07dbd836; CORRECTION 3).
+  - AL L25003: the moves lens's slips (process substitution, `; echo`, `| head -0`, plain cmp; CORRECTION 4).
+  - AL L25006: the implementer's plain `cmp` of `b1/c3d-g/a/rows.tsv` with itself at 17:27:25Z (CORRECTION 5).
+- **Section 6 and SP-1 widen** to these five. Sections 6, 8 and 9's counts over AL L24708-L24973 stand for that range.
+- **Hygiene 3-4 forms in part B** (CORRECTION 6): about 20 stamp-print calls and 13 `--- ` heading lines in
+  `b1/c3e-g/readings/c-reading.txt`; left to the session's ruling, not recorded as departures.
+- **Q-155-110's history** (moves nit): '3 of 10' is correct as a count of earlier first takings; with this taking it
+  is 4 of 11, which the filled file states in its notes only. The filled file is not edited.
+
+Session items (none decided here; log lines 72-79):
+
+- **fix SI-1:** accept AL L24994, L24997, L25003 and L25006 as late departures with no retake, with SP-1's five.
+- **fix SI-2:** readers that list or count `v13/scripts` name files explicitly, never a `*.sh` glob.
+- **fix SI-3:** accept AL L25000; the session decides whether the harness-side extract file is removed.
+- **fix SI-4:** the ruling on hygiene 3-4 names part B's instances and this fixer's one stamp print (log line 63).
+- **fix SI-5:** ask Q-155-110 in the filled words; the session may add '(4 of 11 with this taking)' in its own note.
+- **fix SI-6** (replaces SP-3): the next stage's first cont batch lists this report and the stage log as they stand at
+  this fixer's close, a dated copy of `b1/notes/plan.md`, and its own S-7 copy of running-stages.txt.
+- **NEXT_Q:** Q-155-110 filled, to be asked (SP-2; it blocks 3e's step d); Q-155-106 reserved; next new Q-155-115.

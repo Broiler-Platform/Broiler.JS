@@ -5422,3 +5422,15 @@ a3d70154a83d435dfb886a4005a9156d3365b260c4a14ec8c5ed24a47a455f9e  /tmp/claude-0/
 c12c0309bcd95f10f4044c37279ac00a9f4f316cb784ce68e5534473f3841ac6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/readings/c-reading.txt
 f416a37809128eeb25a02b9b749673156e052550c47c1696715f8be5754a4ddc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/cleanup-after-c.txt
 ec7ccda5e9e850e1657908f321400a8870fe97be0731871e61fe878cd3803a9d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/q-155-110-filled.md
+# batch 2026-12-16T17:54:26Z RB-22 part-B implementer, the close after the step-c stop: the backup records of dc5222fc (message, file list, step-file compare, staged sums, hygiene, ls-remote before the push, the push output and its stderr)
+67c7a72dff8f0fe900692b58c4f1c33d97b88e5cda86b37b7236b180ea5608fd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/backup-message.txt
+cd5212bd5ee76106a9e3acd730d8318f3ee3197145221d9059fe83e165bf9c4d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/files.txt
+3936a95e659633a8b2207ebacb90a86ba8bc2ce3f9fb7eb29472af57abaaf42b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/stepfile-compare.txt
+de4d3f0b0c443e3682fa50d49d35df9183887e40e2f1691c501fb965d54712b0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/hygiene-no-push-1.txt
+c3b0e03d4f632303a75b3af8b28aaed3e9ca229965be78c74b0a316b234b7246  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/lsremote-before-push.txt
+4811c382011faa4fc3d4abeb54eeca137631e15f902ca3eb7c7d132c96178336  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/backup-push.txt
+fd2b92faee9c1854980af8125d5c49663a7e2a3f90745a5dc231e71b468c2af3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-backup/backup-push-stderr.txt
+# batch 2026-12-16T18:03:12Z RB-22 review fixer, its first: S-7 copy of running-stages.txt as found (none 2026-12-16T17:54:37Z) before its rewrite to the RB-22 row, and a dated copy of b1/notes/plan.md (its last line backup-v13.sh's part-B push of dc5222fc)
+b12e797b07ebf11f1c13deec96700e64f2d7012fad101a1f1cae6286553024f7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/read/RB-22-fix-running-stages-b12e797b.txt
+afb309e2862624d5bf5d6334a2e4cd7773d78a07d34cae07834f11ac64f4bab8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/read/RB-22-fix-notes-plan-afb309e2.md

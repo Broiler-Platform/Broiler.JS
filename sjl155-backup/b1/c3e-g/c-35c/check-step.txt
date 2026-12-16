@@ -1,6 +1,0 @@
-# check-step-v13 step=c-35c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/c-35c
-# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d rerun-keys=1 overlay=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/c
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
-# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
-# stepc-admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3e
-SUMMARY c-35c stop=0 note=0 rows=7552 rc=0

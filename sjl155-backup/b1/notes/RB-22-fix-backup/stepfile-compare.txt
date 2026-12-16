@@ -1,0 +1,6 @@
+RB-22 review-fixer step-file compare, 2026-12-16T18:06:22Z: commit 3d's backup list b1/notes/RB-19-backup/files.txt (b5e5b8d5), its b1/c3d-g/ paths, against this backup's list b1/notes/RB-22-fix-backup/files.txt, its b1/c3e-g/ paths, each with its commit-folder prefix removed (pipes only: sort -u, then sort | uniq -d/-u)
+3d step-folder files: 211; this list: 3; in both: 0
+This backup carries no step file of a, b, c, d or e: it is the review fixer's record backup (no step ran); its only commit-folder files are three dated read/ copies, all new names. Part B's backup dc5222fc carries the step records (its own compare, b1/notes/RB-22-B-backup/stepfile-compare.txt).
+here, not in 3d list: read/RB-22-fix-running-stages-b12e797b.txt
+here, not in 3d list: read/RB-22-fix-notes-plan-afb309e2.md
+here, not in 3d list: read/RB-22-fix-close-running-stages-175a2d3a.txt
