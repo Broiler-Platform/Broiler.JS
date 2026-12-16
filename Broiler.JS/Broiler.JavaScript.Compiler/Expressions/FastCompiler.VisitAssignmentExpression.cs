@@ -210,7 +210,7 @@ partial class FastCompiler
             // function-local binding. Materialize it first so the assignment
             // resolves to the static variable instead of the dynamic context name.
             if (identifier.Name.Equals("arguments")
-                && scope.Top.Function?.IsArrowFunction != true
+                && !IsArrowOf(scope.Top.Function)
                 && scope.Top.RootScope.Function != null)
             {
                 VisitIdentifier(identifier, false);

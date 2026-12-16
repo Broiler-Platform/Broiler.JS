@@ -236,11 +236,14 @@ partial class FastCompiler
     /// block function named <c>arguments</c>, its Annex B alias's kind and holder (<see cref="ArgumentsAliasKind"/>). From
     /// commit 3c (rows FF1, FF4 and FF6) it also holds its strictness, whether its variable environment is separate and
     /// whether it is async or a generator, and (reading (t), answer 134a) the body declarations named like a parameter
-    /// that get a binding of their own (<c>SeparateVariableName</c>).
+    /// that get a binding of their own (<c>SeparateVariableName</c>). From commit 3e (rows FF3 and FF6; answers 140a and
+    /// 141a) it also holds whether it has an arguments binding, whether its arguments object is needed and mapped, whether
+    /// its <c>Function</c> scope declares a <c>var</c> named <c>arguments</c>, and whether it is an arrow.
     /// </summary>
     internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames, bool directEvalInParameters, bool directEvalInBody,
         bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder,
-        bool isStrict, bool hasSeparateVariableEnvironment, bool isAsync, bool isGenerator, SeparateVariableName[] separateVariableNames)
+        bool isStrict, bool hasSeparateVariableEnvironment, bool isAsync, bool isGenerator, SeparateVariableName[] separateVariableNames,
+        bool hasArgumentsBinding, bool argumentsNeeded, bool argumentsMapped, bool declaresVarArguments, bool isArrow)
     {
         internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
 
@@ -276,6 +279,26 @@ partial class FastCompiler
         // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where HasSeparateVariableEnvironment holds, the body
         // var and top-level function declarations named like a parameter, each to get a binding of its own; empty otherwise.
         internal SeparateVariableName[] SeparateVariableNames { get; } = separateVariableNames;
+
+        // Row FF3 (commit 3e; answer 141a): EnvironmentFacts.Arguments is not null (the function has the arguments binding
+        // FunctionDeclarationInstantiation creates; an arrow never has one), ArgumentsNeeded and ArgumentsMapped, copied once.
+        internal bool HasArgumentsBinding { get; } = hasArgumentsBinding;
+
+        internal bool ArgumentsNeeded { get; } = argumentsNeeded;
+
+        internal bool ArgumentsMapped { get; } = argumentsMapped;
+
+        // Row FF3 (commit 3e): whether the function's Function scope declares a `var` named `arguments` (BindingKind.Var,
+        // not lexical), read from the model's declarations as SeparateVariableNamesOf reads that scope.
+        internal bool DeclaresVarArguments { get; } = declaresVarArguments;
+
+        // Row FF3 (commit 3e; answer 141a): a `var arguments` of a sloppy function with a simple parameter list and an
+        // arguments binding is that binding, which the body's hoisting initialises to the arguments object, so its
+        // parameters keep their cells as for a mapped object (the scalar-parameter refusal).
+        internal bool ArgumentsVarInCells => HasArgumentsBinding && !IsStrict && HasSimpleParameterList && DeclaresVarArguments;
+
+        // Row FF6 (commit 3e): FunctionFacts.Kind is Arrow, copied once; the lowering's function-kind tests read it.
+        internal bool IsArrow { get; } = isArrow;
     }
 
     /// <summary>
@@ -289,7 +312,8 @@ partial class FastCompiler
 
     /// <summary>
     /// The model's Annex B alias answer for a block function named <c>arguments</c> (milestone SJL-15.5, commit 3a;
-    /// amendment A-14; answer 53b): the binding its evaluation sets.
+    /// amendment A-14; answer 53b): the binding its evaluation sets. From commit 3e (row AB1) also the kind of every block
+    /// function's alias, of any name, which answers <c>Arguments</c> only for <c>arguments</c>.
     /// </summary>
     internal enum ArgumentsAliasKind
     {
@@ -367,9 +391,13 @@ partial class FastCompiler
             if (facts.HasSeparateVariableEnvironment && facts.Node is Lib.FunctionNode)
                 separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
 
+            // Rows FF3 and FF6 (commit 3e; answer 141a): the arguments binding's existence, need and mapping, the Function
+            // scope's `var arguments`, and the arrow kind.
             var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
                 environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder,
-                facts.IsStrict, facts.HasSeparateVariableEnvironment, facts.IsAsync, facts.IsGenerator, separateVariableNames);
+                facts.IsStrict, facts.HasSeparateVariableEnvironment, facts.IsAsync, facts.IsGenerator, separateVariableNames,
+                environment.Arguments != null, environment.ArgumentsNeeded, environment.ArgumentsMapped,
+                DeclaresVarArgumentsOf(functionScopes, offset), facts.Kind == Sem.FunctionKind.Arrow);
             if (!map.TryAdd(offset, functionFacts))
                 throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
         }
@@ -417,6 +445,24 @@ partial class FastCompiler
         return names == null ? Array.Empty<SeparateVariableName>() : names.ToArray();
     }
 
+    // Row FF3 (commit 3e; answer 141a): whether a function's Function scope, as the one pass over the model's scopes kept
+    // it, declares a `var` named `arguments` (BindingKind.Var, not lexical); a function whose scope declares no name has none.
+    private static bool DeclaresVarArgumentsOf(Dictionary<int, Sem.Scope> functionScopes, int offset)
+    {
+        if (!functionScopes.TryGetValue(offset, out var bodyScope))
+            return false;
+
+        foreach (var declaration in bodyScope.Declarations)
+        {
+            if (!declaration.IsLexical
+                && declaration.Kind == Sem.BindingKind.Var
+                && string.Equals(declaration.Name, "arguments", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// The declared names of one compile's scopes, as the lowering hoists them (milestone SJL-15.5, commit 3d; rows DE1, DE2
     /// and SC1): for each function body and class static block, each block (an <c>if</c> clause's implicit block among
@@ -446,7 +492,8 @@ partial class FastCompiler
     /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, made as the bridge makes its
     /// list from the same scope, so that the two are equal: an import binding and a module's <c>*default*</c> are left out;
     /// in a non-arrow function's <c>Function</c> scope a <c>var</c> or a top-level function named like a parameter, which
-    /// is that parameter's binding, is left out; each name is kept once, at its first declaration; and a name is the
+    /// is that parameter's binding, is left out, and from commit 3e (answer 140a) in any function's whose variable
+    /// environment is not separate, an arrow's included; each name is kept once, at its first declaration; and a name is the
     /// source's span where the source spells it so there, the cooked name where it is escaped.
     /// </para>
     /// <para>
@@ -489,9 +536,11 @@ partial class FastCompiler
                     if (scope.Declarations.Count == 0)
                         break;
 
-                    // A non-arrow function's var or top-level function named like a parameter is that parameter's binding.
+                    // A var or top-level function named like a parameter is that parameter's binding where the function's
+                    // variable environment is not separate, an arrow's included (rows DE2 and FF4, commit 3e; answer 140a).
+                    var bodyFacts = model.FactsOf(function);
                     AddDeclarations(declarations.Bodies, function.Span.Offset,
-                        DeclaredNamesOf(scope, function.IsArrow ? null : model.FactsOf(function).ParameterNames, source));
+                        DeclaredNamesOf(scope, bodyFacts.HasSeparateVariableEnvironment ? null : bodyFacts.ParameterNames, source));
                     functionScopes[function.Span.Offset] = scope;
                     break;
 
@@ -528,8 +577,9 @@ partial class FastCompiler
     }
 
     // Rows DE1 and DE2 (commit 3d): one scope's list. Its declarations in source order, an import binding and a module's
-    // *default* left out, a var or top-level function named like one of parameterNames (a non-arrow function's, else null)
-    // left out, each name once, at its first declaration; a name is the source's span where the source spells it so there,
+    // *default* left out, a var or top-level function named like one of parameterNames (from commit 3e a function's whose
+    // variable environment is not separate, else null) left out, each name once, at its first declaration; a name is the
+    // source's span where the source spells it so there,
     // the cooked name where it is escaped. The empty list where none is left.
     private static IFastEnumerable<StringSpan> DeclaredNamesOf(Sem.Scope scope, IReadOnlyList<string> parameterNames, string source)
     {
@@ -627,12 +677,11 @@ partial class FastCompiler
     // copied by the constructor from the parse's compact facts; read only outside the eval flag.
     private readonly string[] programAnnexBAliasNames;
 
-    // Row RS3 (commit 3b; design-3b 3.5, the B-1c2s sketch): whether `identifier` names an Annex B alias the model gives a
-    // Script's block function (row AB1). VisitProgram makes each such alias's binding as the global object's property (the
-    // bridge admits every alias the model gives); a name the bridge admits and the model refuses is not in this list (a
-    // residual of commit 3b's design, recorded open). A Global answer for a listed name keeps that storage, as a host's
-    // argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every compile
-    // made while eval code runs) makes such a binding.
+    // Row RS3 (commit 3b; design-3b 3.5): whether `identifier` names an Annex B alias the model gives a Script's block
+    // function (row AB1). From commit 3e (answer 141a) VisitProgram makes each such alias's binding, as the global object's
+    // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
+    // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
+    // compile made while eval code runs) makes such a binding.
     private bool IsScriptAnnexBAliasName(AstIdentifier identifier)
     {
         if (isDirectEvalCompilation || programAnnexBAliasNames == null)
@@ -645,6 +694,38 @@ partial class FastCompiler
         }
 
         return false;
+    }
+
+    // Row AB1 (commit 3e; answers 140a and 141a): each function's or arrow's Annex B entry names, by its node's offset
+    // (MapAnnexBEntryNames), and the offsets of the functions that are the whole of an if clause, copied by the constructor
+    // from the parse's compact facts.
+    private readonly Dictionary<int, IFastEnumerable<StringSpan>> annexBEntryNames;
+
+    private readonly HashSet<int> ifClauseFunctionOffsets;
+
+    // Row FF6 (commit 3e): whether a function is an arrow, read from its facts (FunctionFacts.Kind); false for none.
+    private bool IsArrowOf(AstFunctionExpression function) => function != null && FunctionFactsOf(function).IsArrow;
+
+    // Row AB1 (commit 3e; answers 140a and 141a): the names whose var binding a function's body makes at entry for its
+    // block functions, from the model's aliases: each BlockFunctionAlias of its variable scope, and in an arrow `arguments`
+    // where its alias is an existing var or function of the arrow; null where it has none.
+    private IFastEnumerable<StringSpan> AnnexBEntryNamesOf(AstFunctionExpression function)
+        => annexBEntryNames != null && annexBEntryNames.TryGetValue(function.Start.Span.Offset, out var names) ? names : null;
+
+    // Row AB1 (commit 3e): the entry names as the lowering enumerates them, made once per compile.
+    private static Dictionary<int, IFastEnumerable<StringSpan>> MapAnnexBEntryNames(ParseResolutions resolutions)
+    {
+        var map = new Dictionary<int, IFastEnumerable<StringSpan>>(resolutions.FunctionAnnexBAliasNames.Count);
+        foreach (var (offset, names) in resolutions.FunctionAnnexBAliasNames)
+        {
+            var list = new Sequence<StringSpan>(names.Count);
+            foreach (var name in names)
+                list.Add(new StringSpan(name));
+
+            map.Add(offset, list);
+        }
+
+        return map;
     }
 
     // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.

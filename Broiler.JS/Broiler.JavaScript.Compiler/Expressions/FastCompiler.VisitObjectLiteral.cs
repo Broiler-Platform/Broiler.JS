@@ -448,14 +448,16 @@ partial class FastCompiler
     // Detects whether any of the object literal's own methods/accessors reference
     // super (crossing arrow functions, which inherit the home object, but not
     // nested non-arrow functions / object / class literals, which have their own).
-    private static bool ObjectLiteralUsesSuper(AstObjectLiteral objectExpression)
+    // Row FF6 (commit 3e): the function kinds are the model's (IsArrowOf), here and in the detector.
+    private bool ObjectLiteralUsesSuper(AstObjectLiteral objectExpression)
     {
-        var detector = new SuperUsageDetector();
+        var detector = new SuperUsageDetector(this);
         var en = objectExpression.Properties.GetFastEnumerator();
         while (en.MoveNext(out var pn))
         {
             if (pn is not AstClassProperty p
-                || p.Init is not AstFunctionExpression { IsArrowFunction: false } function
+                || p.Init is not AstFunctionExpression function
+                || IsArrowOf(function)
                 || p.Kind is not (AstPropertyKind.Method or AstPropertyKind.Get or AstPropertyKind.Set or AstPropertyKind.Constructor))
             {
                 continue;
@@ -474,7 +476,7 @@ partial class FastCompiler
         return false;
     }
 
-    private sealed class SuperUsageDetector : AstReduce
+    private sealed class SuperUsageDetector(FastCompiler compiler) : AstReduce
     {
         public bool Found;
 
@@ -532,7 +534,7 @@ partial class FastCompiler
         {
             // Only arrow functions inherit the enclosing home object's super; a
             // nested non-arrow function introduces its own (absent) super binding.
-            if (functionExpression.IsArrowFunction)
+            if (compiler.IsArrowOf(functionExpression))
             {
                 VisitParams(functionExpression.Params);
                 Visit(functionExpression.Body);

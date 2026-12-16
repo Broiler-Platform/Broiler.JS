@@ -108,7 +108,8 @@ partial class FastCompiler
                 if (!isLexical
                     && v.Equals("arguments")
                     && !blockFunctionNames.Contains(v.Value)
-                    && scope.RootScope.Function is { IsArrowFunction: false } rootFunction)
+                    && scope.RootScope.Function is { } rootFunction
+                    && !IsArrowOf(rootFunction))
                 {
                     // With a non-simple parameter list the function has a separate parameter
                     // environment (FunctionDeclarationInstantiation §10.2.11): the parameter-env

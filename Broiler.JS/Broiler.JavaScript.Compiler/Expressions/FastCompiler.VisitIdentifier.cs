@@ -155,120 +155,6 @@ partial class FastCompiler
         return true;
     }
 
-    // Whether <paramref name="functionDeclaration"/> has a direct `eval(...)` call
-    // somewhere in a parameter initializer (not nested inside another function).
-    // Such a call can introduce parameter-environment vars that must shadow outer
-    // bindings for the body and the closures created in the parameter list/body.
-    private static bool ParametersContainDirectEval(AstFunctionExpression functionDeclaration)
-    {
-        var detector = new ParameterDirectEvalDetector();
-        var parameters = functionDeclaration.Params.GetFastEnumerator();
-        while (parameters.MoveNext(out var parameter))
-        {
-            if (parameter.Identifier != null)
-                detector.Visit(parameter.Identifier);
-            if (parameter.Init != null)
-                detector.Visit(parameter.Init);
-
-            if (detector.Found)
-                return true;
-        }
-
-        return false;
-    }
-
-    // Whether <paramref name="functionDeclaration"/> has a direct `eval(...)` call in
-    // its body (not nested inside another function/class, which have their own var
-    // environments). A sloppy direct eval can introduce a `var`/`function` into THIS
-    // function's variable environment that must be observed by closures created in the
-    // body (test262 staging sm/regress-554955, sm/eval/exhaustive-*) — so free names
-    // that resolve to an enclosing scope are routed through EvalShadowVariable bindings
-    // that the eval reuses as its var storage.
-    private static bool BodyContainsDirectEval(AstFunctionExpression functionDeclaration)
-    {
-        if (functionDeclaration.Body == null)
-            return false;
-
-        var detector = new ParameterDirectEvalDetector();
-        detector.Visit(functionDeclaration.Body);
-        return detector.Found;
-    }
-
-    // Finds a direct `eval(...)` call in an expression, without descending into
-    // nested functions or classes (which establish their own scopes).
-    private sealed class ParameterDirectEvalDetector : Broiler.JavaScript.Ast.AstReduce
-    {
-        public bool Found { get; private set; }
-
-        // AstReduce leaves these compact containers to specialized rewriters.
-        // Direct-eval analysis must inspect them so `var x = eval(...)`, pattern
-        // defaults, and switch-clause evals establish the correct dynamic boundary.
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-
-        protected override AstNode VisitCallExpression(AstCallExpression callExpression)
-        {
-            if (callExpression.Callee is AstIdentifier callee && callee.Name.Equals("eval"))
-            {
-                Found = true;
-                return callExpression;
-            }
-
-            return base.VisitCallExpression(callExpression);
-        }
-
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            // Arrow functions inherit the enclosing function's `arguments` binding (they
-            // have none of their own), so a direct eval inside an arrow needs the outer
-            // function's arguments materialised. Ordinary nested functions have their own
-            // arguments and so do not bubble the "contains eval" signal up.
-            if (!functionExpression.IsArrowFunction)
-                return functionExpression;
-
-            // Visit the arrow's body and parameter initializers to keep searching for a
-            // direct eval. (Visiting the arrow's own AstFunctionExpression node via base
-            // would recreate it; we just need the side-effect on `Found`.)
-            if (functionExpression.Body != null)
-                Visit(functionExpression.Body);
-            var pe = functionExpression.Params.GetFastEnumerator();
-            while (pe.MoveNext(out var p) && !Found)
-            {
-                if (p.Init != null) Visit(p.Init);
-            }
-            return functionExpression;
-        }
-
-        protected override AstNode VisitClassStatement(AstClassExpression classStatement)
-            => classStatement;
-    }
-
     protected override BExpression VisitIdentifier(AstIdentifier identifier) => VisitIdentifier(identifier, true);
 
     // Row RS2 (commit 3b): the plan's read, the run-time half in DirectEvalSupport.
@@ -367,7 +253,7 @@ partial class FastCompiler
     private BExpression VisitIdentifierReference(AstIdentifier identifier)
     {
         if (identifier.Name.Equals("arguments")
-            && scope.Top.Function?.IsArrowFunction == true)
+            && IsArrowOf(scope.Top.Function))
         {
             if (parameterInitializerDepth > 0)
                 return JSContextBuilder.Index(KeyOfName(identifier.Name));
@@ -500,8 +386,16 @@ partial class FastCompiler
                     ? JSContextBuilder.ResolveIdentifierStrict(KeyOfName(identifier.Name))
                     : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
 
-            if (scope.Top.Function?.IsArrowFunction == true
-            )
+            // Row FF3 (commit 3e; answer 141a): a Script has no arguments binding (EnvironmentFacts.Arguments is null for a
+            // Script, and an arrow has none of its own), so at a Script's program root, an arrow's at its top level among
+            // them, a reference, read or written, leaves this branch and resolves as any other name: a Script's var or Annex
+            // B binding of the name, a with object's property, the global object's, or none. A root the compiler was given
+            // host argument names for (a module wrapper compiled as a Script, whose root binds its call's arguments) keeps
+            // the object below.
+            if (scope.Top.RootScope.Function == null && hostArgumentNames == null)
+                return VisitIdentifierByResolution(identifier, throwIfMissing);
+
+            if (IsArrowOf(scope.Top.Function))
             {
                 // An arrow in a parameter initializer (`function g(h = () => arguments)`)
                 // refers to the enclosing function's `arguments` exactly like an arrow in
@@ -548,6 +442,14 @@ partial class FastCompiler
             return MaterializeArgumentsBinding().Expression;
         }
 
+        return VisitIdentifierByResolution(identifier, throwIfMissing);
+    }
+
+    // The resolution of a name the branches above leave (every name but `this`, a folded `undefined` and an `arguments`
+    // the branch keeps; from commit 3e a Script's top-level `arguments` too): an eval shadow, the static binding, else the
+    // run-time lookup.
+    private BExpression VisitIdentifierByResolution(AstIdentifier identifier, bool throwIfMissing)
+    {
         if (TryResolveEvalShadow(identifier, out var shadow))
             // Same split as the static path below: a throwing read takes the dedicated read
             // expression, which raises ReferenceError once the forwarded-to global var has been
@@ -623,9 +525,11 @@ partial class FastCompiler
             return existing;
 
         var argumentsObject = JSArgumentsBuilder.New(functionScope.ArgumentsExpression);
-        if (!IsStrictMode
-            && functionScope.Function != null
-            && HasSimpleParameterList(functionScope.Function))
+        // Row FF3 (commit 3e; answer 141a): mapped where the model says the function's object is (ArgumentsMapped: needed,
+        // and the function's own code sloppy with a simple parameter list), not by the strictness of the code where the
+        // first reference is compiled.
+        if (functionScope.Function != null
+            && FunctionFactsOf(functionScope.Function).ArgumentsMapped)
         {
             var parameters = new List<VariableDeclarator>();
             var parameterEnumerator = functionScope.Function.Params.GetFastEnumerator();

@@ -65,7 +65,8 @@ partial class FastCompiler
                             return JSBooleanBuilder.True;
 
                         if (id.Name == "arguments"
-                            && scope.Top.RootScope.Function is { IsArrowFunction: false })
+                            && scope.Top.RootScope.Function is { } argumentsRootFunction
+                            && !IsArrowOf(argumentsRootFunction))
                         {
                             // Inside a `with`, an unqualified `arguments` first resolves
                             // against the with-object — whose own `arguments` property

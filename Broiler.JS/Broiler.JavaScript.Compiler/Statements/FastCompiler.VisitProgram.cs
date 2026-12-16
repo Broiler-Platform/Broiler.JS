@@ -282,12 +282,14 @@ partial class FastCompiler
         // site copies the function value out via AppendAnnexBOuterBindingAssignments.
         // Direct/strict eval program scopes handle their own var environment, so
         // skip them here.
-        if (!IsStrictMode && !isDirectEvalCompilation && program.AnnexBFunctionNames != null)
+        // Row AB1 (commit 3e; answer 141a): the names are the model's Script aliases (programAnnexBAliasNames, each
+        // BlockFunctionAlias of the Script in source order), in place of the parser bridge's list on the program.
+        if (!IsStrictMode && !isDirectEvalCompilation && programAnnexBAliasNames != null)
         {
             var top = this.scope.Top;
-            var annexBEn = program.AnnexBFunctionNames.GetFastEnumerator();
-            while (annexBEn.MoveNext(out var v))
+            foreach (var annexBName in programAnnexBAliasNames)
             {
+                var v = new StringSpan(annexBName);
                 if (lexicalBindings.Contains(v.Value) || scope.TryGetOwnVariable(v, out _))
                     continue;
 

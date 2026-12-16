@@ -118,6 +118,21 @@ partial class FastCompiler
         // Commit 3b (design-3b 3.5; A-13): the name of each block function whose Annex B alias the model gives as a
         // BlockFunctionAlias of the Script's scope (59b's walk), the Script's alias names.
         internal List<string> ScriptAnnexBAliasNames { get; } = new();
+
+        // Commit 3e (row AB1; answer 141a): every block function's alias kind, by the offset of its function's node.
+        internal Dictionary<int, ArgumentsAliasKind> AnnexBAliasKinds { get; } = new();
+
+        // Commit 3e (row AB1; answers 140a and 141a): each function's or arrow's Annex B entry names, by the offset of its
+        // node: the name of each block function whose alias the model gives as a BlockFunctionAlias of that function's
+        // variable scope (59b's walk), and `arguments` in an arrow also where its alias is an existing var or function of the
+        // arrow; never `arguments` in a function that is not an arrow; each name once, in source order.
+        internal Dictionary<int, List<string>> FunctionAnnexBAliasNames { get; } = new();
+
+        internal HashSet<(int Function, string Name)> FunctionAnnexBAliasNameSet { get; } = new();
+
+        // Commit 3e (row AB1; answer 141a): the offset of the function of each if clause that is a function declaration
+        // (Declaration.IsIfClauseFunction).
+        internal HashSet<int> IfClauseFunctions { get; } = new();
     }
 
     /// <summary>
@@ -126,7 +141,9 @@ partial class FastCompiler
     /// leave it. Each Dynamic answer of an IdentifierReference or a BindingIdentifier is kept with each entry's reason, and
     /// each block function named <c>arguments</c> with its alias kind and holder (answers 53b and 59b). From commit 3b (rows
     /// RS1 to RS3; design-3b 3.1 and 3.5 as amended, A-1, A-2 and A-13) every IdentifierReference's answer is also kept
-    /// (<see cref="NameReference"/>), and the name of each block function the model gives the Script's Annex B alias.
+    /// (<see cref="NameReference"/>), and the name of each block function the model gives the Script's Annex B alias. From
+    /// commit 3e (row AB1) every block function's alias kind, each function's and arrow's Annex B entry names and the if
+    /// clauses' functions are kept too (<see cref="MapAnnexBAlias"/>).
     /// </summary>
     /// <remarks>
     /// The walk throws, refusing the compile, where the model and the lowering would disagree: two Dynamic answers at one
@@ -147,11 +164,7 @@ partial class FastCompiler
                 resolutions.NameReferenceList.Add(NameReferenceFor(reference.Span.Offset, reference.Name, resolution));
             },
             binding => Keep(resolutions.Bindings, binding.Span.Offset, binding.Name, model, model.Resolve(binding)),
-            declaration =>
-            {
-                MapArgumentsAlias(resolutions, model, declaration);
-                MapScriptAnnexBAlias(resolutions, model, declaration);
-            });
+            declaration => MapAnnexBAlias(resolutions, model, declaration));
         CheckBlockFunctionEntries(resolutions.References, resolutions.Holders);
         CheckBlockFunctionEntries(resolutions.Bindings, resolutions.Holders);
         resolutions.NameReferences = SortNameReferences(resolutions.NameReferenceList);
@@ -300,41 +313,38 @@ partial class FastCompiler
     }
 
     /// <summary>
-    /// A block function named <c>arguments</c>'s alias facts (amendment A-14; answers 53b and 59b): its alias kind, read
-    /// from the model's <c>AnnexBAlias</c>, and, for a <c>BlockFunctionAlias</c> whose variable scope (59b's walk) is a
-    /// function's or an arrow's, that function's node offset, which makes it a holder (design-3a 3.2's clause 2).
+    /// A block function's Annex B alias (milestone SJL-15.5, commits 3a, 3b and 3e; rows AB1 and RS2; amendment A-14, answers
+    /// 53b, 59b, 140a and 141a): read once per FunctionDeclaration whose declaration the model calls a block function, from
+    /// the model's <c>AnnexBAlias</c>, with its variable scope by answer 59b's walk. It keeps the alias's kind
+    /// (<see cref="ParseResolutions.AnnexBAliasKinds"/>); for a block function named <c>arguments</c> its alias facts, as
+    /// since commit 3a: a <c>BlockFunctionAlias</c> whose variable scope is a function's or an arrow's makes that function a
+    /// holder (design-3a 3.2's clause 2), and one of eval code's top level is recorded; each <c>BlockFunctionAlias</c>'s
+    /// name in its variable scope's entry list, the Script's (since commit 3b; a null variable scope counted as the
+    /// Script's) or a function's or an arrow's, but <c>arguments</c> in a function that is not an arrow, whose alias is its
+    /// arguments binding or its own holder binding; <c>arguments</c> in an arrow's list also where its alias is an existing
+    /// var or function of the arrow; and an if clause's function by its offset (<c>Declaration.IsIfClauseFunction</c>).
+    /// The bridge's own lists are not read (answer 53b).
     /// </summary>
-    private static void MapArgumentsAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
+    private static void MapAnnexBAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
     {
         var function = statement.Function;
-        if (function.Name is not { Name: "arguments" } name || model.DeclarationOf(name) is not { IsBlockFunction: true } declaration)
+        if (function.Name is not { } name || model.DeclarationOf(name) is not { IsBlockFunction: true } declaration)
             return;
+
+        var offset = function.Span.Offset;
+        var isArguments = name.Name == "arguments";
+        if (declaration.IsIfClauseFunction)
+            resolutions.IfClauseFunctions.Add(offset);
 
         var alias = model.AnnexBAlias(declaration);
         var kind = ArgumentsAliasKind.None;
-        var holder = -1;
         if (alias != null)
         {
             switch (alias.Kind)
             {
                 case Sem.BindingKind.BlockFunctionAlias:
-                {
                     kind = ArgumentsAliasKind.BlockFunctionAlias;
-                    var varScope = ArgumentsAliasVarScopeOf(model, model.ScopeOf(statement));
-                    var varScopeKind = varScope == null ? Sem.FunctionKind.Script : model.FactsOf(varScope.Node).Kind;
-                    if (varScope != null && varScopeKind != Sem.FunctionKind.Script && varScopeKind != Sem.FunctionKind.EvalCode)
-                    {
-                        holder = varScope.Node.Span.Offset;
-                        resolutions.Holders.Add(holder);
-                    }
-                    else if (varScopeKind == Sem.FunctionKind.EvalCode)
-                    {
-                        resolutions.EvalLevelArgumentsAlias = true;
-                    }
-
                     break;
-                }
-
                 case Sem.BindingKind.Arguments:
                     kind = ArgumentsAliasKind.Arguments;
                     break;
@@ -343,32 +353,66 @@ partial class FastCompiler
                     kind = ArgumentsAliasKind.VarOrFunction;
                     break;
                 default:
-                    throw new InvalidOperationException("A block function named 'arguments' has an Annex B alias that is neither its own, the arguments binding nor an existing var or function declaration.");
+                    if (isArguments)
+                        throw new InvalidOperationException("A block function named 'arguments' has an Annex B alias that is neither its own, the arguments binding nor an existing var or function declaration.");
+                    break;
             }
         }
 
-        if (!resolutions.ArgumentsAliases.TryAdd(function.Span.Offset, (kind, holder)))
+        if (!resolutions.AnnexBAliasKinds.TryAdd(offset, kind))
+            throw new InvalidOperationException("Two block functions at one offset of the source: the alias kinds are keyed by the offset of the function's node.");
+
+        var holder = -1;
+        if (kind == ArgumentsAliasKind.BlockFunctionAlias || (isArguments && kind == ArgumentsAliasKind.VarOrFunction))
+        {
+            var varScope = ArgumentsAliasVarScopeOf(model, model.ScopeOf(statement));
+            var varScopeKind = varScope == null ? Sem.FunctionKind.Script : model.FactsOf(varScope.Node).Kind;
+            if (kind == ArgumentsAliasKind.VarOrFunction)
+            {
+                // Row AB1 (commit 3e; answer 140a): `arguments` whose alias is an existing var or function of an arrow is in
+                // the arrow's list, so that the arrow's body makes its own binding of the name, as the bridge's list did.
+                if (varScopeKind == Sem.FunctionKind.Arrow)
+                    AddAnnexBEntryName(resolutions, varScope.Node.Span.Offset, name.Name);
+            }
+            else if (varScopeKind == Sem.FunctionKind.Script)
+            {
+                resolutions.ScriptAnnexBAliasNames.Add(name.Name);
+            }
+            else if (varScopeKind == Sem.FunctionKind.EvalCode)
+            {
+                if (isArguments)
+                    resolutions.EvalLevelArgumentsAlias = true;
+            }
+            else
+            {
+                if (isArguments)
+                {
+                    holder = varScope.Node.Span.Offset;
+                    resolutions.Holders.Add(holder);
+                }
+
+                if (!isArguments || varScopeKind == Sem.FunctionKind.Arrow)
+                    AddAnnexBEntryName(resolutions, varScope.Node.Span.Offset, name.Name);
+            }
+        }
+
+        if (isArguments && !resolutions.ArgumentsAliases.TryAdd(offset, (kind, holder)))
             throw new InvalidOperationException("Two block functions at one offset of the source: the alias facts are keyed by the offset of the function's node.");
     }
 
-    /// <summary>
-    /// A Script's Annex B alias (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and correction-1's 4.3): a
-    /// block function whose alias the model gives as a <c>BlockFunctionAlias</c> and whose variable scope by answer 59b's
-    /// walk is the Script's (a null variable scope counted as the Script's, as <see cref="MapArgumentsAlias"/> counts it)
-    /// gives its name. The bridge's own list is not read (answer 53b).
-    /// </summary>
-    private static void MapScriptAnnexBAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
+    // Row AB1 (commit 3e): a name in a function's or an arrow's entry list, once, in source order.
+    private static void AddAnnexBEntryName(ParseResolutions resolutions, int functionOffset, string name)
     {
-        if (statement.Function.Name is not { } name || model.DeclarationOf(name) is not { IsBlockFunction: true } declaration)
+        if (!resolutions.FunctionAnnexBAliasNameSet.Add((functionOffset, name)))
             return;
 
-        if (model.AnnexBAlias(declaration) is not { Kind: Sem.BindingKind.BlockFunctionAlias })
-            return;
+        if (!resolutions.FunctionAnnexBAliasNames.TryGetValue(functionOffset, out var names))
+        {
+            names = new List<string>();
+            resolutions.FunctionAnnexBAliasNames.Add(functionOffset, names);
+        }
 
-        var varScope = ArgumentsAliasVarScopeOf(model, model.ScopeOf(statement));
-        var varScopeKind = varScope == null ? Sem.FunctionKind.Script : model.FactsOf(varScope.Node).Kind;
-        if (varScopeKind == Sem.FunctionKind.Script)
-            resolutions.ScriptAnnexBAliasNames.Add(name.Name);
+        names.Add(name);
     }
 
     // Answer 59b's walk, a composition of public answers: from the block function's scope up ParentOf past Block, Catch,
@@ -572,8 +616,10 @@ partial class FastCompiler
     /// 3.5 item 2, as amended by the second amendment's 4.3): an eval shadow or a holder's own binding met on the way; an
     /// ordinary binding of <c>arguments</c> (a program-level or eval-level declaration, case (iii), forwarded by the base's
     /// rule for a global-object-backed binding); at the first non-arrow function, its materialised binding; at a Script's
-    /// program root nothing, its materialised arguments object included (cases (i) and (ii)), and at eval code's top level
-    /// nothing but an eval-level binding. Each arrow eval-shadow boundary crossed on the way gets its shadow of
+    /// program root the binding it holds of the name, which from commit 3e (row FF3, answer 141a) is never an arguments
+    /// object, a Script having none (a root given host argument names keeps its object, which the chain never takes),
+    /// and at eval code's top level nothing but an eval-level binding. Each arrow eval-shadow boundary crossed on the
+    /// way gets its shadow of
     /// <c>arguments</c>, chained outermost first. Where nothing lies outward, null; nothing here calls
     /// <c>MaterializeArgumentsBinding</c> where the root scope has no function.
     /// </summary>
@@ -602,11 +648,15 @@ partial class FastCompiler
                     break;
                 }
 
-                // A Script's program root holds no binding the model names: only the arguments object a top-level reference
-                // materialised (the base's own deviation), which the chain never takes (case (ii)).
-                if (current.Function == null && current.Parent == null && !isDirectEvalCompilation)
+                // Row FF3 (commit 3e; answer 141a): a root the compiler was given host argument names for (a module
+                // wrapper compiled as a Script) keeps its arguments object, which is no binding the model names: the
+                // chain never takes it, and an arrow reads it by its own static lookup, as before this commit.
+                if (current.Function == null && current.Parent == null && !isDirectEvalCompilation && hostArgumentNames != null)
                     break;
 
+                // Row FF3 (commit 3e; answer 141a): any other Script's program root makes no arguments object, so a
+                // binding of the name there is one the model names (a var or an Annex B alias), which the chain
+                // forwards to.
                 outer = own;
                 outerIsGlobal = current.Function == null
                     && !own.IsLexical
@@ -614,7 +664,7 @@ partial class FastCompiler
                 break;
             }
 
-            if (current.IsEvalShadowBoundary && current.Function is { IsArrowFunction: true })
+            if (current.IsEvalShadowBoundary && IsArrowOf(current.Function))
                 crossed.Add(current);
 
             if (ReferenceEquals(current, current.RootScope))
@@ -657,7 +707,7 @@ partial class FastCompiler
     private FastFunctionScope.VariableScope CreateHolderArguments(FastFunctionScope bodyScope, FastFunctionScope holderScope)
     {
         var holder = holderScope.Function;
-        var start = holder.IsArrowFunction && !FunctionFactsOf(holder).DirectEvalInParameters ? holderScope.Parent : holderScope;
+        var start = IsArrowOf(holder) && !FunctionFactsOf(holder).DirectEvalInParameters ? holderScope.Parent : holderScope;
         var outer = ArgumentsChain(start, null, out var outerIsGlobal, out var crossed, out var chainEnd);
         var crossedOffsets = new int[crossed.Count];
         for (var i = 0; i < crossedOffsets.Length; i++)
@@ -671,11 +721,11 @@ partial class FastCompiler
     // Commit 3a (77a; design-3a 3.6): whether a function's frame-pop try holds its tail calls, so that the bindings its frame
     // carries stay visible to eval code nested in it while a callee runs: sloppy code whose model says a direct eval or a
     // `with` stands within it, and that is a holder, or an arrow whose own body's direct eval now declares into its frame
-    // (rule (b)). Generator and async bodies have no frame-pop try. Row FF6 (commit 3c): the kind is the model's.
-    private static bool HoldsFrameBindings(AstFunctionExpression function, FunctionParameterFacts facts)
+    // (rule (b)). Generator and async bodies have no frame-pop try. Row FF6 (commits 3c and 3e): the kinds are the model's.
+    private static bool HoldsFrameBindings(FunctionParameterFacts facts)
         => facts != null
             && !facts.IsGenerator
             && !facts.IsAsync
             && facts.DirectEvalOrWithWithin
-            && (facts.CreatesArguments || (function.IsArrowFunction && facts.DirectEvalInBody));
+            && (facts.CreatesArguments || (facts.IsArrow && facts.DirectEvalInBody));
 }

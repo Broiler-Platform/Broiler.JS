@@ -100,12 +100,12 @@ partial class FastCompiler
         // if this is an arrowFunction then override previous thisExperssion
 
         var previousThis = scope.Top.ThisExpression;
-        if (!functionDeclaration.IsArrowFunction)
+        if (!facts.IsArrow)
             previousThis = null;
 
         // An arrow function has no new.target of its own; it inherits the enclosing
         // function's captured cell. Ordinary functions capture their own (below).
-        var previousNewTarget = functionDeclaration.IsArrowFunction ? scope.Top.NewTargetExpression : null;
+        var previousNewTarget = facts.IsArrow ? scope.Top.NewTargetExpression : null;
 
         var functionName = functionDeclaration.Id?.Name.Value;
 
@@ -126,7 +126,7 @@ partial class FastCompiler
             previousThis,
             super,
             memberInits: memberInits,
-            previous: functionDeclaration.IsArrowFunction ? current : null,
+            previous: facts.IsArrow ? current : null,
             directEvalPrivateNames: directEvalPrivateNames ?? previousScope.DirectEvalPrivateNames,
         computedMemberNames: computedMemberNames,
         thisIsUninitialized: thisIsUninitialized,
@@ -142,11 +142,12 @@ partial class FastCompiler
             // concurrent compilation can interleave into the range, and the emitted guard's key
             // compare is what makes that cost a poisoned speculation instead of an answer.
             var firstReadSite = PropertyInlineCacheSite.NextReadSite;
-            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(functionDeclaration, facts.IsAsync || facts.IsGenerator, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction, out var mentionsArguments);
+            // Row FF5 (commit 3e; answer 141a): a direct eval or a `with` within the function is the model's
+            // DirectEvalOrWithWithin, in place of the compiler's own scans for a direct eval call.
+            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(functionDeclaration, facts.IsAsync || facts.IsGenerator, facts.DirectEvalOrWithWithin, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction);
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
-            cs.MentionsArguments = mentionsArguments;
             // Only worth asking when the locals are scalar-replaceable at all: the analysis
             // assumes no closure can capture the binding and no eval/with can rename it.
             if (cs.CanScalarReplaceLocals)
@@ -199,7 +200,7 @@ partial class FastCompiler
                         }).Count);
             // super() in a derived constructor (or an arrow nested in it) targets the
             // superclass constructor, which differs from the home-object prototype.
-            cs.SuperConstructor = superConstructor ?? (functionDeclaration.IsArrowFunction ? previousScope.SuperConstructor : null);
+            cs.SuperConstructor = superConstructor ?? (facts.IsArrow ? previousScope.SuperConstructor : null);
             cs.PrivateInstanceElements = privateInstanceElements;
             cs.AutoAccessorBackingKeys = autoAccessorBackingKeys;
             cs.InParameterInitializer = previousScope.InParameterInitializer;
@@ -273,7 +274,7 @@ partial class FastCompiler
             // initializer establishes its own `arguments`/super bindings, so the
             // field-initializer early-error rules must not apply within it.
             var previousInMemberInitializer = inMemberInitializer;
-            if (!functionDeclaration.IsArrowFunction)
+            if (!facts.IsArrow)
                 inMemberInitializer = false;
 
             // Row FF2 (commit 2): the parameter names are the model's (FunctionFacts.ParameterNames, through the per-function
@@ -410,9 +411,11 @@ partial class FastCompiler
             // resolve, and the declaration site assigns them via
             // AppendAnnexBOuterBindingAssignments. Set right before visiting the body
             // so parameter initializers cannot consume it first.
-            pendingAnnexBFunctionNames = isStrictFunction
+            // Row AB1 (commit 3e; answers 140a and 141a): the names are the model's (AnnexBEntryNamesOf), in place of the
+            // parser bridge's list on the body.
+            pendingAnnexBFunctionNames = isStrictFunction || functionDeclaration.Body is not AstBlock
                 ? null
-                : (functionDeclaration.Body as AstBlock)?.AnnexBFunctionNames;
+                : AnnexBEntryNamesOf(functionDeclaration);
 
             // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where the model says the function's variable
             // environment is separate, its body block makes a binding of its own for each body var or top-level function
@@ -427,16 +430,15 @@ partial class FastCompiler
             // parameter initialisers have run.
             pendingCreatedArgumentsHolder = sloppyFacts != null && sloppyFacts.CreatesArguments ? cs : null;
 
-            // A function whose body (or parameter list) contains a direct eval must
-            // materialize its `arguments` binding eagerly — the eval body resolves an
-            // unqualified `arguments` through the runtime scope chain to this function's
-            // activation, and if the function never directly referenced `arguments` itself
-            // there would be no binding for the eval to find. (Arrow functions inherit
-            // `arguments` from the enclosing function and have none of their own, so they
-            // are excluded.)
-            var containsEval = !functionDeclaration.IsArrowFunction
-                && (ParametersContainDirectEval(functionDeclaration) || BodyContainsDirectEval(functionDeclaration));
-            if (containsEval)
+            // A function that eval code may run in must materialize its `arguments` binding
+            // eagerly — the eval body resolves an unqualified `arguments` through the runtime
+            // scope chain to this function's activation, and if the function never directly
+            // referenced `arguments` itself there would be no binding for the eval to find.
+            // Row FF3 (commit 3e; answer 141a): where the model says the object is needed (ArgumentsNeeded, which every
+            // direct eval of the function's code, of its arrows and of a nested class's heritage or keys sets, and which an
+            // arrow, having no binding, never has) and a direct eval or a `with` can reach the function's bindings by name
+            // (DirectEvalOrWithWithin), in place of the compiler's own scans for a direct eval call.
+            if (facts.ArgumentsNeeded && facts.DirectEvalOrWithWithin)
                 MaterializeArgumentsBinding();
 
             BExpression lambdaBody;
@@ -491,7 +493,7 @@ partial class FastCompiler
             // VariableParameters before InitMembers would omit those temps, leaving the
             // IL generator unable to resolve them (KeyNotFoundException at emit time).
             // 77a (commit 3a; design-3a 3.6 as amended under answer 124a): whether the frame-pop try holds the body's tail calls.
-            var holdsFrame = HoldsFrameBindings(functionDeclaration, sloppyFacts);
+            var holdsFrame = HoldsFrameBindings(sloppyFacts);
             vList.AddRange(s.VariableParameters);
 
             sList.Add(BExpression.Label(r, JSUndefinedBuilder.Value));
@@ -596,7 +598,7 @@ partial class FastCompiler
                             lambda,
                             PredictCaptures(functionDeclaration, previousScope, cs));
                 }
-                jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !functionDeclaration.IsArrowFunction);
+                jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
                     jsf = JSFunctionBuilder.EnableNonStrictThis(jsf);
                 else
@@ -606,7 +608,7 @@ partial class FastCompiler
                 // the legacy `caller`/`arguments` own data properties (Annex B). Concise
                 // methods, getters and setters do not — they are compiled with
                 // createPrototype:false, which distinguishes them here from real functions.
-                if (!isStrictFunction && !functionDeclaration.IsArrowFunction && createPrototype)
+                if (!isStrictFunction && !facts.IsArrow && createPrototype)
                     jsf = JSFunctionBuilder.EnableLegacyCallerAndArguments(jsf);
 
                 // A function created inside a `with` block must capture the current
@@ -632,15 +634,17 @@ partial class FastCompiler
                 // source text into a SECOND function object, so a body that can observe its own
                 // function object observes the copy. Asked here, at the decision point, rather
                 // than left to the conjunction below — see TieringRecompileContract.
+                // Row FF3 (commit 3e; answer 141a): whether the function's arguments object is needed is the model's
+                // ArgumentsNeeded.
                 if (createPrototype
                     && !createClass
-                    && !functionDeclaration.IsArrowFunction
+                    && !facts.IsArrow
                     && !isDirectEvalCompilation
                     && cs.CanScalarReplaceLocals
                     && !cs.HasNestedFunctions
                     && !cs.HasOuterFunctionCaptures
                     && withBoundaries.Count == 0
-                    && TieringRecompileContract.Admits(functionDeclaration, mentionsArguments))
+                    && TieringRecompileContract.Admits(functionDeclaration, facts.ArgumentsNeeded))
                 {
                     jsf = JSFunctionBuilder.EnableTiering(
                         jsf,
@@ -991,7 +995,7 @@ partial class FastCompiler
             return [.. bindings];
 
         // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
-        if (!functionDeclaration.IsArrowFunction && DeclarationsOf(body, functionDeclaration) is { } hoisted)
+        if (!IsArrowOf(functionDeclaration) && DeclarationsOf(body, functionDeclaration) is { } hoisted)
         {
             var hoistedNames = hoisted.GetFastEnumerator();
             while (hoistedNames.MoveNext(out var hoistedName))
@@ -1001,7 +1005,7 @@ partial class FastCompiler
             }
         }
 
-        if (!functionDeclaration.IsArrowFunction)
+        if (!IsArrowOf(functionDeclaration))
         {
             foreach (var lexicalBinding in CollectTopLevelLexicalBindings(body.Statements))
             {
@@ -1089,10 +1093,12 @@ partial class FastCompiler
 
         // A sloppy function with a simple parameter list gets a MAPPED arguments object, and
         // the mapping is built out of the parameters' JSVariable cells
-        // (MaterializeArgumentsBinding). Any mention at all is refused rather than only the
-        // mapped case, because `arguments` is materialized lazily on first reference — long
-        // after the parameters have been created here.
-        if (cs.MentionsArguments)
+        // (MaterializeArgumentsBinding).
+        // Row FF3 (commit 3e; answer 141a): the model's facts, known before the parameters are created here, in place of
+        // the hazard detector's mention of the name: a mapped object (ArgumentsMapped), or a `var arguments` that shares
+        // the function's binding of the object (ArgumentsVarInCells), keeps the parameters' cells.
+        var facts = FunctionFactsOf(functionDeclaration);
+        if (facts.ArgumentsMapped || facts.ArgumentsVarInCells)
             return NoCapturedNames;
 
         if (!HasSimpleParameterList(functionDeclaration))
@@ -1139,23 +1145,19 @@ partial class FastCompiler
     /// </para>
     /// </remarks>
     private static bool TryPlanScalarReplacement(AstFunctionExpression functionDeclaration, bool isAsyncOrGenerator,
-        out IReadOnlySet<string> capturedNames, out IReadOnlySet<string> hoistedCapturedNames,
-        out bool hasNestedFunction, out bool mentionsArguments)
+        bool directEvalOrWithWithin, out IReadOnlySet<string> capturedNames, out IReadOnlySet<string> hoistedCapturedNames,
+        out bool hasNestedFunction)
     {
         capturedNames = NoCapturedNames;
         hoistedCapturedNames = NoCapturedNames;
         hasNestedFunction = false;
-        // Conservative default: the paths below that return without running the detector have
-        // not looked, and "did not look" must read as "may mention it".
-        mentionsArguments = true;
 
         // Row FF6 (commit 3c): the caller passes the model's FunctionFacts.IsAsync || IsGenerator.
-        if (isAsyncOrGenerator
-            || ParametersContainDirectEval(functionDeclaration)
-            || BodyContainsDirectEval(functionDeclaration))
-        {
+        // Row FF5 (commit 3e; answer 141a): and EnvironmentFacts.DirectEvalOrWithWithin, a direct eval of any strictness, or
+        // a `with`, in the function's own code or in any function, arrow, class heritage, key or field initialiser nested in
+        // it, any of which may read the function's locals by name.
+        if (isAsyncOrGenerator || directEvalOrWithWithin)
             return false;
-        }
 
         var detector = new ScalarReplacementHazardDetector();
         detector.Visit(functionDeclaration.Body);
@@ -1165,9 +1167,6 @@ partial class FastCompiler
 
         capturedNames = detector.Captured;
         hoistedCapturedNames = CollectHoistedFunctionCaptures(functionDeclaration.Body);
-        // A nested function's mention lands in Captured rather than here, because the detector
-        // scans nested functions instead of descending into them.
-        mentionsArguments = detector.MentionsArguments || detector.Captured.Contains("arguments");
         return true;
     }
 
@@ -1235,21 +1234,7 @@ partial class FastCompiler
 
         public bool HasNestedFunction { get; private set; }
 
-        /// <summary>
-        /// Whether this function's own body names <c>arguments</c>. A parameter that an
-        /// <c>arguments</c> object may map has to keep its cell — see
-        /// <see cref="CollectScalarParameterNames"/>.
-        /// </summary>
-        public bool MentionsArguments { get; private set; }
-
         public readonly HashSet<string> Captured = new(StringComparer.Ordinal);
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            if (identifier.Name.Equals("arguments"))
-                MentionsArguments = true;
-            return identifier;
-        }
 
         // AstReduce deliberately treats these compact structs as leaves because most
         // rewriting visitors handle them explicitly. Scalar eligibility must inspect

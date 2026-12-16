@@ -169,7 +169,7 @@ partial class FastCompiler
             var directEvalEntry = DirectEvalEntryFor(identifier);
             var privateNames = ConstantStrings(directEvalEntry.PrivateNames);
             var callerScopes = ConstantStrings(directEvalEntry.CallerScopes);
-            var disallowArgumentsDeclaration = scope.Top.Function != null && !scope.Top.Function.IsArrowFunction;
+            var disallowArgumentsDeclaration = scope.Top.Function != null && !IsArrowOf(scope.Top.Function);
             var allowSuperProperty = scope.Top.Super != null;
             // A SuperCall is only permitted in a direct eval inside the derived
             // constructor body, not inside a class field initializer (which is
@@ -207,7 +207,7 @@ partial class FastCompiler
             // parameterInitializerDepth, which an arrow nested in another function's parameter initialiser inherits;
             // strict code is tested first, so the per-function map's eval facts are not read for it. Rule (b) changes the
             // activation, not the caller's records, so no early error moves through it.
-            var evalArrow = scope.Top.Function is { IsArrowFunction: true } enclosingArrow ? enclosingArrow : null;
+            var evalArrow = IsArrowOf(scope.Top.Function) ? scope.Top.Function : null;
             var useActivationBinding = evalArrow != null && !IsStrictMode
                 && FunctionFactsOf(evalArrow) is var evalArrowFacts
                 && (evalArrowFacts.DirectEvalInParameters || evalArrowFacts.DirectEvalInBody);
@@ -804,7 +804,8 @@ partial class FastCompiler
 
             // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's (DeclarationsOf, for that arrow).
             if (s.IsFunctionScope
-                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock arrowBody }
+                && IsArrowOf(s.Function)
+                && s.Function.Body is Broiler.JavaScript.Ast.AstBlock arrowBody
                 && DeclarationsOf(arrowBody, s.Function) is { } hoisted)
             {
                 var names = hoisted.GetFastEnumerator();
@@ -839,13 +840,13 @@ partial class FastCompiler
     // Walks out through arrow-function scopes (which inherit new.target from
     // their enclosing environment) to determine whether the position is inside
     // ordinary function code, where new.target is permitted.
-    private static bool EnclosedByOrdinaryFunction(FastFunctionScope scope)
+    private bool EnclosedByOrdinaryFunction(FastFunctionScope scope)
     {
         for (var s = scope; s != null; s = s.Parent)
         {
             if (s.Function == null)
                 return false;
-            if (!s.Function.IsArrowFunction)
+            if (!IsArrowOf(s.Function))
                 return true;
         }
 

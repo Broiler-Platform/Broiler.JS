@@ -71,7 +71,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Annex B 3.3: names handed from CreateFunction to the next VisitBlock (the
     // function body) to create function-scope var bindings for block-nested
     // function declarations. Consumed and cleared by the first VisitBlock so
-    // inner blocks do not pick them up.
+    // inner blocks do not pick them up. From commit 3e (row AB1) the names are the model's.
     private IFastEnumerable<StringSpan> pendingAnnexBFunctionNames;
 
     // Rows FF4, DE2 and FF2 (milestone SJL-15.5, commit 3c; reading (t), answer 134a): the separate bindings handed from
@@ -239,6 +239,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         nameReferences = resolutions.NameReferences;
         programAnnexBAliasNames = resolutions.ScriptAnnexBAliasNames.ToArray();
         hostArgumentNames = argsList;
+        // Row AB1 (commit 3e; answers 140a and 141a): each function's Annex B entry names and the if clauses' functions,
+        // from the same walk.
+        annexBEntryNames = MapAnnexBEntryNames(resolutions);
+        ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
@@ -730,7 +734,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         var rootFunction = scope.Top.RootScope.Function;
         FastFunctionScope.VariableScope currentBinding;
-        if (rootFunction?.IsArrowFunction == true
+        if (IsArrowOf(rootFunction)
             && !HasSimpleParameterList(rootFunction)
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
             && !scope.Top.TryGetOwnVariable(functionName, out currentBinding))
@@ -821,8 +825,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Commit 3a (AB1's `arguments` alias by answer 53b; K14 / RS2 BlockFunction; design-3a 3.5 items 3 and 4, amendment
         // A-14): where a function is being compiled, a block function named `arguments` reads the model's alias answer, kept
         // per declaration. A BlockFunctionAlias whose variable scope is a function's or an arrow's (a holder) sets that
-        // holder's own binding and nothing else (B.3.2.1: fenv.SetMutableBinding creates it), before the non-simple arrow's
-        // skip below; a plain declaration the model admits no alias for (a parameter binds the name, a lexical conflict)
+        // holder's own binding and nothing else (B.3.2.1: fenv.SetMutableBinding creates it); a plain declaration the
+        // model admits no alias for (a parameter binds the name, a lexical conflict)
         // makes no copy-out, in place of the parameter-name test. Every other answer keeps the base's whole path: the
         // arguments binding and an existing var or function declaration the copy-out below, and a generator's or an async
         // function's (which reaches here only from a switch case) the parameter-name test with it.
@@ -838,14 +842,25 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
             if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.None && !declarationFacts.IsGenerator && !declarationFacts.IsAsync)
                 return;
+
+            // Row AB1 (commit 3e; answer 141a): in a function whose variable environment is separate from its parameters'
+            // (FunctionFacts.HasSeparateVariableEnvironment), an alias the model gives as an existing var of the body
+            // (VarOrFunction) is the body's own binding of the name, which the body's hoisting made from the parameters'
+            // object; the declaration sets it, not that object. A function with one environment keeps the path below.
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.VarOrFunction
+                && FunctionFactsOf(currentFunction) is { IsArrow: false, HasSeparateVariableEnvironment: true })
+            {
+                var bodyBinding = GetAnnexBOuterBinding(name, currentBinding);
+                if (bodyBinding != null && bodyBinding != currentBinding)
+                    statements.Add(BExpression.Assign(bodyBinding.Expression, value));
+
+                return;
+            }
         }
 
-        if (currentFunction?.IsArrowFunction == true
-            && !HasSimpleParameterList(currentFunction)
-            && (name.Equals("arguments") || name.Equals("eval")))
-        {
-            return;
-        }
+        // Rows AB1 and FF4 (commit 3e; answer 140a): a block function named `arguments` or `eval` in an arrow with
+        // parameter expressions takes the path below as in any function: an `eval` alias is the arrow's own
+        // BlockFunctionAlias binding, and `arguments` is decided above or by the arrow's entry list.
 
         // `arguments` is NOT one of the function's parameter names. 10.2.11 appends it to
         // paramBindings — the list the var-initialisation steps consult — while the Annex B
@@ -861,7 +876,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // pre-2021 wording ("Append "arguments" to parameterNames") and now contradicts the
         // spec it cites; SpiderMonkey and V8 both answer the way this does, and the two
         // staging/sm tests that assert it are the ones that agree with current 10.2.11.
-        if (name.Equals("arguments") && currentFunction is { IsArrowFunction: false })
+        if (name.Equals("arguments") && currentFunction != null && !IsArrowOf(currentFunction))
         {
             if (ParameterNamesContain(currentFunction, name))
                 return;
@@ -1199,7 +1214,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     protected override BExpression VisitFunctionExpression(AstFunctionExpression functionExpression)
         // Arrow functions have no super binding of their own; they inherit the
         // lexical [[HomeObject]] super of the enclosing method/initializer.
-        => CreateFunction(functionExpression, functionExpression.IsArrowFunction ? scope.Top.Super : null);
+        => CreateFunction(functionExpression, IsArrowOf(functionExpression) ? scope.Top.Super : null);
 
     protected override BExpression VisitSuper(AstSuper super) => scope.Top.ThisExpression;
 
