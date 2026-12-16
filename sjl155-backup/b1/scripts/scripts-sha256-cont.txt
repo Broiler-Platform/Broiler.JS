@@ -4778,3 +4778,16 @@ b2c79eadcdc7985d5e4eed28f1a95eb499caaef1710c57ff73734c823526fdad  /tmp/claude-0/
 58ca01be071647ae3610b672048d34e4222edd1f52547d7180c82d4060d3bed8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-candidate.txt
 ec12c563a8006414c6edfe3b4a4da6bca8e2a87efd0280f57df9098596cbba77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/label-map.txt
 5af3ce7cec7503e0e3dbe5e28212858110e6f69b29025bd39e76953509d33dbb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/label-map.sha256
+# batch 2026-12-16T11:04:10Z RB-19 implementer, the close after the push: the eight RB-19-backup records and the S-7 copy of running-stages.txt 75a07060 (the in-stage state, before none); no gated run running
+c687311681f2f577e984f640e16cfc8ec58e774bf1ca9072990e539357c4a159  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/backup-message.txt
+b5e5b8d5e0b6ed761d49ae52c3d3fa360bccd7c510e357d94042c757a16ea522  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/files.txt
+02723a5543d123bb6d14631127da3d809cb9b20a27d3b43d53665696024f62d8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/stepfile-compare.txt
+99bc988d2419acbc3db8d7dc473cb3d57cff9f1fe3bc58cd45e5ca92480ee73a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/hygiene-no-push-1.txt
+47999206fa989459655e75f86ce594bde5b36ddd7a42a2861a0a239c87f78766  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/lsremote-before-push.txt
+69a641d1667bbf8dc2d56e991bd57e33f4f31fc71d0e8622ca790fe1d2c5e422  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/backup-push.txt
+653bd843d113072a230a4d1171bd593eec56da1e26ccce4da9e74940ea4ae86a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-backup/backup-push-stderr.txt
+75a07060d65fe77b42d3e0f6d22d1ac3e28281aaad9c2e534bc6ee5508ff47db  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/read/RB-19-running-stages-75a07060.txt
+# batch 2026-12-16T11:12:19Z RB-19 fixer, first: the S-7 copy of running-stages.txt ba68ac22 ('none 2026-12-16T11:04:19Z', before the rewrite) and a dated copy of b1/notes/plan.md 0c06a4a3; no gated run running
+ba68ac22138a57aecaae100ba72ef2c0f12d4e0dbe88ce5cd945723b408b7dd9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/read/RB-19-fix-running-stages-ba68ac22.txt
+0c06a4a3e934636d23519b88088813ac3f876b71b31275cf0fb86c097aabe6a4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/read/RB-19-fix-notes-plan-0c06a4a3.md

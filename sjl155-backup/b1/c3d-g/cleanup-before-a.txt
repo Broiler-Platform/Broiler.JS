@@ -1,2 +1,0 @@
-absent /home/user/js-sjl155-build
-absent /dev/shm/js-sjl155-suite

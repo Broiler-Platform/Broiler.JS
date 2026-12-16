@@ -1,2 +1,0 @@
-3b-01-script-alias-no-eval => function:1
-# exit=0

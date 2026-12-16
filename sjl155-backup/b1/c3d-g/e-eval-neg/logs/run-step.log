@@ -1,7 +1,0 @@
-2026-12-16T08:39:17Z start c3d-e-eval-neg e-eval-neg 34e40da4a6091e5935650fb0a2aa585e0d5e4225
-2026-12-16T08:39:22Z archsize 1393 14593 1459845120; free 47217; projected low 43924
-2026-12-16T08:39:31Z build
-2026-12-16T08:41:04Z run e-eval-neg
-SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
-WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
-2026-12-16T08:51:16Z END rc=0

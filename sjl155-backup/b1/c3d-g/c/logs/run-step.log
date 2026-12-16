@@ -1,8 +1,0 @@
-2026-12-16T07:33:52Z start c3d-c c 34e40da4a6091e5935650fb0a2aa585e0d5e4225
-2026-12-16T07:33:57Z archsize 1393 14593 1459845120; free 47249; projected low 43956
-2026-12-16T07:34:05Z build
-STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
-2026-12-16T07:36:01Z run c
-SUMMARY c stop=0 note=0 rows=7552 rc=0
-WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
-2026-12-16T07:38:06Z END rc=0

@@ -194,3 +194,103 @@ No gated result, input, hash or object depends on any item above, and no retake 
   for planning only.
 - **Next:** commit 3e's design and gated steps take `A3_PREV=b1/c3d-g`. Its label map ec12c563 is the identity map;
   c/rows.tsv (94df923a) is the whole 7552-row population, cmp-equal to `$REF/c`.
+
+## 8. Backup and close (log L52-L58)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L21972-L21974,
+  11:00:01Z), then the message `b1/notes/RB-19-backup/backup-message.txt` c6873116 (14 lines; its last two lines are
+  cmp-equal to trailers.txt; 0 body lines matching msgcheck (4)'s paths, the label pattern or @).
+- **Step-file names compared with commit 3c's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-19-backup/stepfile-compare.txt` 02723a55 (written 11:00:53Z, after the DEPARTURE AL L21980).
+  - 3c had 230 step-folder files; this list has 211.
+  - 22 are absent here: 3c's allow file and its two checks, c/STEPC.txt and the nine c-35c records,
+    q-155-101-filled.md, stepc-owner.txt and 3c's seven read/ copies (none exists for 3d).
+  - 3 are here and not in 3c's list: this stage's read/ copies.
+  - Per step the counts equal 3c's (a 14, b 21, d 97, each e step 14), except c (15 = 16 less STEPC.txt). Snippets are
+    82/82 and readings 7/7.
+- **File list:** `files.txt` b5e5b8d5, 222 paths, 0 wf-output paths. Staged sums: `staged-sha256.txt` 99bc988d (222).
+  Every staged file was cmp-equal to its source, and the staged path list equals files.txt (set difference 0 through
+  one pipe).
+- **Hygiene and remote check:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+  ls-remote before the push gave c4af79b1, as expected (`lsremote-before-push.txt` 47999206).
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt` 69a641d1; stderr `backup-push-stderr.txt` 653bd843, the remote's
+  moved-repository notice and the push line `c4af79b1..f312794e`).
+  - Backup commit **f312794e416ee995f2cf5d64df19d2ad0c5601d7**, tree b9c1fac4. Its parents are c4af79b1 and o3d
+    34e40da4 (sjl-15-5's head).
+  - A fast-forward c4af79b1..f312794e (merge-base --is-ancestor OK); ls-remote afterwards was equal.
+  - The tree holds 222 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals
+    staged-sha256.txt, and the message is cmp-equal.
+  - The staging folder was removed after the checks.
+  - backup-v13.sh appended its line (11:03:32Z) to `b1/notes/plan.md`, which now reads 0c06a4a3 (50 lines).
+- **What the backup carries:** the stage log's lines 1-54 (staged 30b1b8f7); this report's sections 0-7 with section 6
+  item 4 (staged 0a02cbf2, 196 lines); `b1/notes/plan.md` as 7cbdfe14, before backup-v13.sh's append; the commit folder's records in 3c's
+  selection; RB-18's final log and report; the paper check; the cont list.
+- **Close cont batch** at 2026-12-16T11:04:10Z: the eight RB-19-backup records and the in-stage S-7 copy 75a07060.
+  - Cont list **cadf25834f26917dfd1d984696570b49a8c5253ec6c22263adacb0d25f91e942** (4607 entries).
+  - HASHCHECK OK 9 of 9 (AL L21990-L22023).
+- **running-stages.txt** reads `none 2026-12-16T11:04:19Z` (ba68ac22).
+- **Left for the next stage's first batch:** this report and the stage log as they finally stand, and a dated copy of
+  `b1/notes/plan.md` (0c06a4a3).
+
+## 9. Final state (log L58)
+
+- **sjl-15-5 = 34e40da4a6091e5935650fb0a2aa585e0d5e4225 (commit 3d)** in `/home/user/js-sjl155`. The worktree is
+  clean, and the branch has never been pushed.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = f312794e. Bundle `b1/bundle/sjl-15-5.bundle`
+  7b40d73a, head 34e40da4.
+- **Machine:** gated.txt `none 2026-12-16T10:57:51Z`. Nothing is live: no build tree, suite, staging folder or stray
+  file.
+- **actions-v13.log for this stage:** L21546-L22028 hold 397 V13CHECK, 79 HASHCHECK and 7 DEPARTURE (L21553, L21556,
+  L21559 late; L21636, L21977, L21980, L21983 own), with 0 FAIL or REFUSED.
+- **Commit folder `b1/c3d-g`** is the commit's record: all seven steps, commit-id.txt, commit-candidate.txt, the label
+  map ec12c563 (listed), seven readings, eight cleanup records and three read/ copies. It is ready to be commit 3e's
+  A3_PREV.
+- **Owner questions:** none pending, none drafted. Q-155-104 not needed; Q-155-106 reserved; the next new number is
+  Q-155-107.
+
+## 10. Correction (after the close)
+
+- **CORRECTION to section 5, third bullet:** "no by-hand read of config-v13.sh" should read "one by-hand read of
+  config-v13.sh's content, a count only (section 6 item 4, AL L21983)". Sections 0-7 are not edited, because they are
+  the backed-up text (0a02cbf2).
+
+## 11. Review fixer (appended after the review; log lines 61 on)
+
+The fixer checked every finding of the three lenses (moves, gate-procedure, commit-and-hygiene) against the files, git
+(read only) and the workflow's agent transcripts, including a pattern scan of every Bash call for the forbidden forms.
+Every finding holds. None touches a gated result: the seven steps, commit 3d (sjl-15-5 = o3d 34e40da4, never pushed),
+the label map, the bundle and the backup f312794e stand as recorded. No re-run, code change or owner question is needed.
+
+- **Findings and where each went** (log line 75):
+  - moves: no findings; its own slip is recorded late (L22058).
+  - gate-procedure should-fix 1, the minute-precision read times in five PREDICTION lines: CORRECTION 1; L22049.
+  - gate-procedure should-fix 2, the '2>&1' into a command substitution in the c3d-c reading call: CORRECTION 3 (a);
+    L22052.
+  - gate-procedure should-fix 3, the reviewers' slips: L22058, L22061, L22064. The scan found one more, the
+    commit-and-hygiene lens's call 15 ending '| head -0'.
+  - gate-procedure nit 1, log line 43's count and placing of the reads during c3d-e-class-neg: CORRECTION 2.
+  - gate-procedure nit 2, call 125's 'echo dummy' filler and 'comm' header claim: CORRECTION 3 (b); L22055.
+  - commit-and-hygiene should-fix 1, the by-hand count read of config-v13.sh: already recorded (L21983, section 10);
+    the session decides (fix SI-2).
+  - commit-and-hygiene nit 2, the backup lagging the disk records: CORRECTION 4; fix SI-3.
+- **Corrections to this report** (the log's CORRECTION lines govern):
+  - Section 3: the PREDICTION lines' prior-folder read times are bounds from named stamps, not the typed minutes
+    (CORRECTION 1): a after 07:18:47Z; b between 07:26:14Z and 07:26:25Z; c after 07:33:23Z; d 07:38:44Z; e-eval-neg
+    after 08:38:53Z, by 08:38:56Z. Each came before its PREDICTION stamp and launch pair.
+  - Section 3 (log line 43): during c3d-e-class-neg's live run there were three read-only calls, not two: the sed of
+    commit-candidate-v13.sh between the first and second waits, and two reads of RB-16b-backup between the second and
+    third (CORRECTION 2). None was a v13 call.
+  - Section 6: the stage had three more own slips than the four listed: the '2>&1' into a command substitution
+    (L22052), the 'echo dummy' filler and 'comm' claim (L22055), and the typed read times (L22049) (CORRECTION 3).
+  - Section 8 and SP-2: this fixer's backup carries this report and the log as they stand at its staging, the dated
+    plan copy 0c06a4a3 and RB-19-backup's five post-push records; SP-2 is replaced by fix SI-3 (CORRECTION 4).
+- **Late DEPARTUREs** (actions-v13.log L22047-L22067, each after its pair lib+lib; 0 FAIL or REFUSED): L22049,
+  L22052, L22055 (the implementer); L22058 (moves); L22061 (commit-and-hygiene); L22064 (gate-procedure); L22067 (the
+  fixer's own two records slips, log lines 61 and 65, corrected by lines 62 and 67).
+- **Session items (drafted; full text in log lines 77-79; none decided here):**
+  - **fix SI-1.** Accept the seven late departures with no retake; later briefs name the read-time and filler forms.
+  - **fix SI-2.** Accept L21983 (the config-v13.sh count read) with section 10's correction, no retake.
+  - **fix SI-3.** The next stage's first cont batch (replaces SP-2).
+- **NEXT_Q.** No owner question is drafted. Q-155-104 was not needed for 3d. Q-155-106 is reserved. The next new
+  number is Q-155-107.
