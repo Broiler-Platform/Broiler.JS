@@ -382,3 +382,17 @@ question is needed.
   plus a dated plan.md copy and its own S-7 copy.
 
 SP-3 and SP-4 stand. NEXT_Q: none pending; the next new number is Q-155-102.
+
+### 11a. Fixer close (after the push)
+
+- **Backup:** `3c508bfe91d6f345401fd78405b428dafa235131`, a fast-forward from d8503767. Its parents are d8503767 and o3c
+  d34e5279, and it holds 14 files, all under sjl155-backup/. It carries section 11 as above (4c257f91) and the stage
+  log's lines 1-69.
+- **Two own slips of the fixer,** each recorded by lib dep at the time. Both were stray trailing process substitutions
+  in read-only calls, after the push and after the close batch (AL L12607, L12638). Neither wrote anything, and fix SI-1
+  covers them.
+- **Close cont batch:** at 2026-12-16T00:02:14Z, for the six RB-16b-fix-backup records and the S-7 copy 6a871e92. The
+  cont list is now 7ea768f7 (1769 entries).
+- **running-stages.txt:** reads `none 2026-12-16T00:02:34Z` (76eda853).
+- **Left for the next stage's first batch (fix SI-4):** this report and the stage log as they now stand, and a dated
+  copy of `b1/notes/plan.md` (96ca1f19).

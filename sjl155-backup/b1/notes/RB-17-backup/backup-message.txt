@@ -1,0 +1,16 @@
+SJL-15: records backup at the close of RB-17 (commit 3d paper design), SJL-15.5 B-1 redo
+
+The fixer and closer of RB-17 read the four reviews of commit 3d's paper design
+(declarations and scopes) and checked each finding against the files, read only. The
+blocking finding held: the for-loop pass's copy of a body's list into its prepared tree
+stays past 3d, which the owner's answer on every hoisting-list read leaves to the owner,
+so a question is drafted. The design now keeps nodes the loop head's rename rebuilds
+listless as before, places the eval scope's kind with binding resolution, states the
+real v13 cost of the alternatives, and declares 13 files. Two draft snippets were added
+(31, all at node's answer). Five owner questions are drafted, none asked. Nothing was
+built, run or committed. This backup carries the design, the session response, the
+allow draft, the drafts, the manifest, the stage log and report, the copies, the last
+stage's final log and report, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
