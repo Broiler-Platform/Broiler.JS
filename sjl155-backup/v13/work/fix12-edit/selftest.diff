@@ -1,0 +1,262 @@
+2c2
+< # selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-27; answer 87a)
+---
+> # selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-28; answer 87a)
+85a86,95
+> # v13 fix 12 (answers 140a and 141a), section 28: commit 3e's six step-d snippet rows (s12-function-kinds and 3a-38 under
+> # 140a; 3a-10, 3a-21, 3a-41 and s12-offset-key under 141a) from node's outputs and the real rows of $REF/d and b1/c3d-g/d:
+> # under the list without them the 6 stop on both sides, under the real admit-v13.tsv with an allow file (commit 3e) 13
+> # NOTEs, with no allow file (as commit 3d ran) 7 STOPs; one at another output still stops; mk-admit's dated_140a(); answer
+> # 140a's B-1 reference list (lib-v13.sh B1REF_EXT_*, pinned): b1ref-list-for gives it from 3e and config's B1REF_LIST
+> # before; check-step reads ff2-arrow-destructured against its manifest at 3e and later and against the reference at 3d
+> # and before; lib's b1ref_ext_check and run-step's 3e step d refuse an id outside the order or before 3e, a missing,
+> # edited, unlisted or malformed list and one not recorded by the first launch of a commit after B1REF_EXT_BASE, each by
+> # its own branch, and pass once they hold; a 3d step d reads config's list alone. 26b, 26c, 27c and 27g read 125a's and
+> # 129a's rows by their sources (the admission table's last lines are now fix 12's).
+2436c2446
+< t "26b ... less 129a's 4 rows too, it is fix 8's pre-fix list 95a4e21b from line 2 on (its sum; v13 fix 10)" 6a5420832f26fa1339c457904cf890712e89a555f8daeba3f4d5641d117bd291 "$(grep -vP '\((125a|129a); (toward|away)\)$' "$HERE/admit-v13.tsv" | tail -n +2 | sha256sum | cut -d' ' -f1)"
+---
+> t "26b ... less 129a's 4 rows too, it is fix 8's pre-fix list 95a4e21b from line 2 on (its sum; v13 fix 10)" 6a5420832f26fa1339c457904cf890712e89a555f8daeba3f4d5641d117bd291 "$(grep -vP '\((125a|129a); (toward|away)\)$|\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" | tail -n +2 | sha256sum | cut -d' ' -f1)"
+2440c2450
+< tail -30 "$F26/rows26.tsv" > "$F26/rows26-3a.tsv"; LC_ALL=C sort "$F26/pairs26.tsv" > "$F26/pairs26-sorted.tsv"; grep -vP '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv" | tail -29 > "$F26/admit-125a-last29.tsv"
+---
+> tail -30 "$F26/rows26.tsv" > "$F26/rows26-3a.tsv"; LC_ALL=C sort "$F26/pairs26.tsv" > "$F26/pairs26-sorted.tsv"; grep -vP '\(129a; (toward|away)\)$|\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" | tail -29 > "$F26/admit-125a-last29.tsv"
+2578c2588
+< t "27c the real list: 4 rows by 129a's text, exact on both sides, its last 4 lines" "4 4 4" "$(grep -cP '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|[A-Za-z0-9._-]+\texact:sha256:[0-9a-f]{64}\texact:sha256:[0-9a-f]{64}\tdesign-3b-amendment-2026-12-15-129a\.md:[0-9]+ \(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(tail -4 "$HERE/admit-v13.tsv" | grep -cP '\(129a; (toward|away)\)$' || true)"
+---
+> t "27c the real list: 4 rows by 129a's text, exact on both sides, its last 4 lines" "4 4 4" "$(grep -cP '\(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|[A-Za-z0-9._-]+\texact:sha256:[0-9a-f]{64}\texact:sha256:[0-9a-f]{64}\tdesign-3b-amendment-2026-12-15-129a\.md:[0-9]+ \(129a; (toward|away)\)$' "$HERE/admit-v13.tsv") $(grep -vP '\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" | tail -4 | grep -cP '\(129a; (toward|away)\)$' || true)"
+2616c2626
+< tail -4 "$HERE/admit-v13.tsv" > "$F27/admit-tail4.tsv"
+---
+> grep -vP '\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" | tail -4 > "$F27/admit-tail4.tsv"
+2639a2650,2879
+> 
+> echo "== 28. v13 fix 12 (answers 140a, 141a): commit 3e's six step-d snippet rows admitted against the reference; answer 140a's B-1 reference list from 3e (lib-v13.sh)"
+> # The fixtures, copied on 2026-12-16 (v13 fix 12), each held to its recorded sum below:
+> # - SNIP28: 8 snippet outputs, one line each (the name, a TAB, the output with each line end written as the two
+> #   characters \n): node v22's outputs of the 6 keys answers 140a and 141a admit (rb20/work/design/predicted-outputs,
+> #   design-3e 7.3), 3b-17-bridge-only-alias-global-eval at $REF/d's output (function:2, the reference's own answer), and
+> #   the unmoved control 3a-39-arrow-var-arguments at b1/c3d-g/d's output;
+> # - ROWS28: the 8 keys' rows.tsv lines, verbatim: 8 of $REF/d/rows.tsv, then 8 of b1/c3d-g/d/rows.tsv (commit 3d).
+> # 28a: the fixtures and the allow fixture (98a; the 7 moved keys, previous = 3d's, new = the SHA-256 form of SNIP28's
+> # output), whose 6 admitted rows are the dated text's block; 28b: the list without fix 12's rows stops the 6 on both
+> # sides (3b-17 allowed: its new answer is the reference's); 28c: the real list holds exactly fix 12's 6 rows, exact on
+> # both sides, its last 6 lines, by the dated text; 28d: under it, with the allow file (commit 3e), rc 0 and 13 NOTEs;
+> # 28e: the same moves with no allow file (as commit 3d ran, A3_ALLOW unset) stop against the previous commit, so the
+> # rows, which carry no commit id (rulings (lv) R-1, (lxviii)(4)), admit nothing at 3d; 28f: one of the 6 at another
+> # output still stops; 28g: mk-admit's dated_140a() on a copy of the real dated text gives the real list's last 6 lines,
+> # a text one byte off is refused by its sum, and a key in 140a's text and an earlier one is refused.
+> # 28h-28n: answer 140a's list (v13/docs/b1probe-ref-2026-12-16-140a.tsv, pinned in lib as B1REF_EXT_SHA256): lib's
+> # b1ref-list-for gives it from 3e and config's B1REF_LIST before; check-step reads ff2-arrow-destructured against its
+> # manifest at 3e and later and against the reference at 3d and before; lib's b1ref_ext_check refuses an id outside the
+> # order, an id before 3e, a missing list, an edited list (not at its pin), an unlisted list, a list not of 105a's form and
+> # a list not recorded by the first launch of a commit after B1REF_EXT_BASE, each by its own branch; run-step refuses a 3e
+> # step d on the same branches and passes the list once they hold, and reads config's list alone at 3d. Section 28
+> # compares through files and pipes only (no process substitution, no null-device redirect); it sets the fixture's
+> # launch-events.log aside while it runs (section 23 leaves a start line 30 minutes back) and puts it back.
+> F28=$ROOT/f28; mkdir -p "$F28"; T28=$'\t'
+> EXT28=$V13DIR/docs/b1probe-ref-2026-12-16-140a.tsv; DT28=$V13DIR/docs/admit-3e-140a-141a-2026-12-16.md
+> RL28=$(dirname "$V13DIR")/b1/notes/dated/b1probe-ref-2026-12-12.tsv
+> cat > "$F28/snip28.tsv" <<'SNIP28'
+> s12-function-kinds	fk-declaration-simple => 9,number\nfk-declaration-non-simple => 1,number\nfk-expression-named-simple => 9,number\nfk-expression-destructured => 1,number\nfk-arrow-simple => 1,number\nfk-arrow-non-simple => 1,number\nfk-object-method-simple => 9,number\nfk-object-method-rest => 1,number\nfk-object-computed-method => 9\nfk-object-getter => object,0\nfk-object-setter-simple => 9\nfk-object-setter-destructured => 1\nfk-object-generator-method => 1\nfk-object-async-method => 9\nfk-generator-declaration => 9\nfk-generator-expression-default => 1\nfk-async-declaration => 1\nfk-async-arrow => 1,number\nfk-class-constructor => 1\nfk-derived-constructor => 1\nfk-class-method => 1,number\nfk-class-static-method => 1,2,3\nfk-class-accessors => 0,4\nfk-class-generator-method => 1\nfk-class-field-arrow => 3\nfk-default-constructor-with-field => 1,2\nfk-nested-same-shape => 9,1\n# exit=0\n
+> 3a-38-param-named-arguments	3a-38-param-named-arguments => number\n# exit=0\n
+> 3a-10-arrow-at-program	3a-10-arrow-at-program => function|undefined\n# exit=0\n
+> 3a-21-arrow-param-eval	3a-21-arrow-param-eval => param|undefined\n# exit=0\n
+> 3a-41-nonsimple-var-arguments	3a-41-nonsimple-var-arguments => object|function\n# exit=0\n
+> s12-offset-key	key-plain => local\nkey-paren => local\nkey-paren-twice => local\nkey-two-on-one-line => 3\nkey-in-eval-code => outerinner\nkey-in-eval-code-paren => innerouter\nkey-template-source => 6\nkey-in-arrow => arrow\nkey-in-method => method\nkey-in-field => field\nkey-in-static-block => static\nkey-in-computed-key => key\nkey-in-default-parameter => 7\nkey-in-catch => caught\nkey-in-strict-function => strict\nkey-in-generator => gen\nkey-comma-is-indirect => undefined\nkey-member-is-indirect => undefined\nkey-optional-is-indirect => undefined\nkey-in-heritage => heritage\n# exit=0\n
+> 3b-17-bridge-only-alias-global-eval	3b-17-bridge-only-alias-global-eval => function:2\n# exit=0\n
+> 3a-39-arrow-var-arguments	3a-39-arrow-var-arguments => undefined|function\n# exit=0\n
+> SNIP28
+> cat > "$F28/rows28.tsv" <<'ROWS28'
+> d|snippet|s12-function-kinds	sha256:9a59c7844bde3dcd71d3300d71233a0a6cb278ba1e784d345a5b29caa4412563	
+> d|snippet|3a-38-param-named-arguments	sha256:770d06a5fa38893100c8ffef1ff6760bb99d2a5679906a320068fadab80b85cd	
+> d|snippet|3a-10-arrow-at-program	sha256:73044121e1cd1c159f6009f2c3f592e38668142fc969a7440e6d922dae0b9b0f	
+> d|snippet|3a-21-arrow-param-eval	sha256:139f8e3959ee54d337988367c6bcffa0d89f25e3299c28c10a17064b0442405c	
+> d|snippet|3a-41-nonsimple-var-arguments	sha256:62e6d259f5621c6754eaad0625792505979414620bf42e71b72f52f2e02dac32	
+> d|snippet|s12-offset-key	sha256:5f5ba20ac450a966473f2a0554579d15579b0a7b37b55e4c56636479f7d502dd	
+> d|snippet|3b-17-bridge-only-alias-global-eval	sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f	
+> d|snippet|3a-39-arrow-var-arguments	sha256:a065c8a28992177bbc6c7bfa451907e60057197663b80b07f4a2736ea4eb845a	
+> d|snippet|s12-function-kinds	sha256:9a59c7844bde3dcd71d3300d71233a0a6cb278ba1e784d345a5b29caa4412563	
+> d|snippet|3a-38-param-named-arguments	sha256:770d06a5fa38893100c8ffef1ff6760bb99d2a5679906a320068fadab80b85cd	
+> d|snippet|3a-10-arrow-at-program	sha256:73044121e1cd1c159f6009f2c3f592e38668142fc969a7440e6d922dae0b9b0f	
+> d|snippet|3a-21-arrow-param-eval	sha256:139f8e3959ee54d337988367c6bcffa0d89f25e3299c28c10a17064b0442405c	
+> d|snippet|3a-41-nonsimple-var-arguments	sha256:62e6d259f5621c6754eaad0625792505979414620bf42e71b72f52f2e02dac32	
+> d|snippet|s12-offset-key	sha256:5f5ba20ac450a966473f2a0554579d15579b0a7b37b55e4c56636479f7d502dd	
+> d|snippet|3b-17-bridge-only-alias-global-eval	sha256:a7787e43c40ca9fdd45c644aff71e1c11982bcdea9b99d662153cc494fc0aa0b	
+> d|snippet|3a-39-arrow-var-arguments	sha256:a065c8a28992177bbc6c7bfa451907e60057197663b80b07f4a2736ea4eb845a	
+> ROWS28
+> t "28a SNIP28: node's 6 outputs, the reference's 3b-17 and 3d's 3a-39 (sum)" df3bc46c9e0a1fc04292f4aa93ed17b77f5d39d970d807b28ed88a2439247fa6 "$(sha256sum "$F28/snip28.tsv" | cut -d' ' -f1)"
+> t "28a ROWS28: the 8 keys' lines of \$REF/d/rows.tsv, then of b1/c3d-g/d/rows.tsv, verbatim (sum)" 810012fde53dbce9a646720491846cb5db3556241c681928fd6d9abb0a58a6af "$(sha256sum "$F28/rows28.tsv" | cut -d' ' -f1)"
+> head -8 "$F28/rows28.tsv" > "$F28/rows28-ref.tsv"; tail -8 "$F28/rows28.tsv" > "$F28/rows28-3d.tsv"
+> mkdir -p "$F28/ref/d" "$F28/prev/d"; cp "$F28/rows28-ref.tsv" "$F28/ref/d/rows.tsv"; cp "$F28/rows28-3d.tsv" "$F28/prev/d/rows.tsv"; hashf "$F28/ref/d"; hashf "$F28/prev/d"
+> # the allow fixture: each key whose SNIP28 output's SHA-256 form differs from 3d's answer, previous = 3d's, new = that form;
+> # and the 6 (key, previous, new) whose previous answer is the reference's, beside the dated text's block (key, reference, new)
+> python3 -I -B -c 'import hashlib, sys
+> snip = [l.rstrip("\n").split("\t", 1) for l in open(sys.argv[1], encoding="utf-8")]
+> rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[2], encoding="utf-8")]
+> ref, d3 = dict((r[0], r[1]) for r in rows[:8]), dict((r[0], r[1]) for r in rows[8:])
+> out, pairs = [], []
+> for n, x in snip:
+>     k = "d|snippet|" + n
+>     now = "sha256:" + hashlib.sha256(x.replace("\\n", "\n").encode("utf-8")).hexdigest()
+>     if now != d3[k]:
+>         out.append("d\t%s\t%s\t%s\tfixture: v13 fix 12 allow row\n" % (k, d3[k], now))
+>         if d3[k] == ref[k]:
+>             pairs.append("%s\t%s\t%s\n" % (k, ref[k], now))
+> open(sys.argv[3], "w").write("".join(out)); open(sys.argv[4], "w").write("".join(sorted(pairs)))
+> blk, on = [], False
+> for l in open(sys.argv[5], encoding="utf-8"):
+>     l = l.rstrip("\n")
+>     if l == "```admit-140a-141a": on = True; continue
+>     if on and l == "```": break
+>     if on: f = l.split("\t"); blk.append("%s\t%s\t%s\n" % (f[0], f[1], f[2]))
+> open(sys.argv[6], "w").write("".join(sorted(blk)))' "$F28/snip28.tsv" "$F28/rows28.tsv" "$F28/allow28.txt" "$F28/pairs28.tsv" "$DT28" "$F28/block28.tsv"
+> t "28a the allow fixture's 7 rows are of check-step's form" yes "$(rc_of $CS allow-check --allow "$F28/allow28.txt" > "$F28/allow28.rc"; has '^ALLOW OK .* rows=7 ')"
+> t "28a ... its allow-check rc" 0 "$(cat "$F28/allow28.rc")"
+> t "28a its 6 rows from the reference's answer are the dated text's block (key, reference, new), and 3b-17 the seventh" "same 6 yes" "$(cmp -s "$F28/pairs28.tsv" "$F28/block28.tsv" && echo same || echo differ) $(grep -c . "$F28/block28.tsv") $(has "^d${T28}d\|snippet\|3b-17-bridge-only-alias-global-eval${T28}sha256:a7787e43[0-9a-f]{56}${T28}sha256:f976bca2[0-9a-f]{56}${T28}" "$F28/allow28.txt")"
+> t "28a the allow fixture's fields 1-4 are the rows of the design's allow draft (rb20/allow-prev-3e.draft.tsv)" same "$(python3 -I -B -c 'import sys
+> a = sorted("\t".join(l.rstrip("\n").split("\t")[:4]) for l in open(sys.argv[1], encoding="utf-8") if l.strip())
+> b = sorted("\t".join(l.rstrip("\n").split("\t")[:4]) for l in open(sys.argv[2], encoding="utf-8") if l.strip() and not l.startswith("#"))
+> print("same" if a == b and len(a) == 7 else "differ")' "$F28/allow28.txt" "$(dirname "$V13DIR")/rb20/allow-prev-3e.draft.tsv")"
+> # 28b: the list without fix 12's rows: the real list less its 6 "(140a; toward)" and "(141a; toward)" lines
+> grep -vP '\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" > "$F28/admit-old.tsv" || true
+> t "28b the list without fix 12's rows is the real list less 6 lines" 6 "$(( $(wc -l < "$HERE/admit-v13.tsv") - $(wc -l < "$F28/admit-old.tsv") ))"
+> mk26 "$F28/now-old" "$F28/snip28.tsv"
+> t "28b under it, with the allow file, the 6 stop (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F28/now-old" --ref "$F28/ref/d" --prev "$F28/prev/d" --prev-rule admitted-and-predicted --admit "$F28/admit-old.tsv" --allow "$F28/allow28.txt")"
+> t "28b ... 12 STOPs (6 not in the list, 6 not admitted against the reference) and 3b-17 allowed" "yes 6 6" "$(has '^SUMMARY d stop=12 note=1 ' "$F28/now-old/check-step.txt") $(grep -c ' (not in the list)$' "$F28/now-old/check-step.txt" || true) $(grep -c 'the new answer is not admitted against the reference)$' "$F28/now-old/check-step.txt" || true)"
+> t "28b the fixture's 8 rows are the dated text's new answers, the reference's 3b-17 and 3d's 3a-39" yes "$(grep '^d|snippet|' "$F28/now-old/rows.tsv" | cut -f1,2 | LC_ALL=C sort > "$F28/now-rows.tsv"; { cut -f1,3 "$F28/block28.tsv"; grep -P '^d\|snippet\|(3b-17|3a-39)' "$F28/rows28-ref.tsv" | cut -f1,2; } | LC_ALL=C sort | cmp -s - "$F28/now-rows.tsv" && echo yes || echo no)"
+> # 28c: the real list
+> grep -P '\((140a|141a); toward\)$' "$HERE/admit-v13.tsv" | awk -F'\t' '{print $2 "\t" substr($3, 7) "\t" substr($4, 7)}' | LC_ALL=C sort > "$F28/admit-pairs.tsv" || true
+> t "28c the real list: 6 rows by fix 12's text, exact on both sides, its last 6 lines" "6 6 6" "$(grep -cP '\((140a|141a); toward\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|[A-Za-z0-9._-]+\texact:sha256:[0-9a-f]{64}\texact:sha256:[0-9a-f]{64}\tadmit-3e-140a-141a-2026-12-16\.md:[0-9]+ \((140a|141a); toward\)$' "$HERE/admit-v13.tsv") $(tail -6 "$HERE/admit-v13.tsv" | grep -cP '\((140a|141a); toward\)$' || true)"
+> t "28c the rows name exactly the dated text's 6 keys at its reference and new answers" same "$(cmp -s "$F28/admit-pairs.tsv" "$F28/block28.tsv" && echo same || echo differ)"
+> t "28c 2 rows by 140a (s12-function-kinds, 3a-38) and 4 by 141a" "2 4 2" "$(grep -cP '\(140a; toward\)$' "$HERE/admit-v13.tsv") $(grep -cP '\(141a; toward\)$' "$HERE/admit-v13.tsv") $(grep -cP '^d\td\|snippet\|(s12-function-kinds|3a-38-param-named-arguments)\t.*\(140a; toward\)$' "$HERE/admit-v13.tsv")"
+> t "28c no admission row for 3b-17's return to the reference's answer (check-step's ref_ok)" 0 "$(grep -cP '^d\td\|snippet\|3b-17-bridge-only-alias-global-eval\texact:sha256:a7787e43' "$HERE/admit-v13.tsv" || true)"
+> # 28d: commit 3e, under the real list with the allow file
+> mk26 "$F28/now-new" "$F28/snip28.tsv"
+> t "28d under the real list, with the allow file, nothing stops (rc 0)" 0 "$(rc_of $CS check --step d --dir "$F28/now-new" --ref "$F28/ref/d" --prev "$F28/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F28/allow28.txt")"
+> t "28d SUMMARY: no STOP, 13 NOTEs" yes "$(has '^SUMMARY d stop=0 note=13 ' "$F28/now-new/check-step.txt")"
+> t "28d each of the 6 is a NOTE against the reference by its fix 12 row" 6 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ ref=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(admit-v13\.tsv:[0-9]+: admit-3e-140a-141a-2026-12-16\.md:[0-9]+ \((140a|141a); toward\)\)$' "$F28/now-new/check-step.txt" || true)"
+> t "28d ... and the 7 are allowed against the previous commit by their allow rows" 7 "$(grep -cE '^NOTE d d\|snippet\|[^ ]+ prev=sha256:[0-9a-f]{64} now=sha256:[0-9a-f]{64} \(against the previous commit, allowed \(.*/allow28\.txt:[0-9]+\)\)$' "$F28/now-new/check-step.txt" || true)"
+> t "28d 3b-17 gives no line against the reference, the control none at all" "no no" "$(has '^[A-Z]+ d d\|snippet\|3b-17-bridge-only-alias-global-eval ref=' "$F28/now-new/check-step.txt") $(has 'd\|snippet\|3a-39-arrow-var-arguments' "$F28/now-new/check-step.txt")"
+> # 28e: the same moves with no allow file, as commit 3d ran (A3_ALLOW unset): each stops against the previous commit
+> mk26 "$F28/now-3d" "$F28/snip28.tsv"
+> t "28e the same moves with no allow file stop against the previous commit (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F28/now-3d" --ref "$F28/ref/d" --prev "$F28/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv")"
+> t "28e ... 6 NOTEs against the reference, 7 STOPs naming the missing allow row" "yes 7" "$(has '^SUMMARY d stop=7 note=6 ' "$F28/now-3d/check-step.txt") $(grep -c 'no allow-file row names it with both answers)$' "$F28/now-3d/check-step.txt" || true)"
+> # 28f: s12-function-kinds at another output (fk-async-arrow left at 3d's undefined,undefined)
+> python3 -I -B -c 'import sys
+> for l in open(sys.argv[1], encoding="utf-8"):
+>     n, _, x = l.rstrip("\n").partition("\t")
+>     if n == "s12-function-kinds":
+>         assert "fk-async-arrow => 1,number" in x
+>         x = x.replace("fk-async-arrow => 1,number", "fk-async-arrow => undefined,undefined")
+>     sys.stdout.write("%s\t%s\n" % (n, x))' "$F28/snip28.tsv" > "$F28/snip28-f.tsv"
+> t "28f one output changed in the fixture" 1 "$(diff "$F28/snip28.tsv" "$F28/snip28-f.tsv" | grep -c '^>' || true)"
+> mk26 "$F28/now-f" "$F28/snip28-f.tsv"
+> t "28f under the real list, with the allow file, it stops (rc 10)" 10 "$(rc_of $CS check --step d --dir "$F28/now-f" --ref "$F28/ref/d" --prev "$F28/prev/d" --prev-rule admitted-and-predicted --admit "$HERE/admit-v13.tsv" --allow "$F28/allow28.txt")"
+> t "28f against the reference: not in the list" yes "$(has '^STOP d d\|snippet\|s12-function-kinds ref=sha256:9a59c7844bde3dcd71d3300d71233a0a6cb278ba1e784d345a5b29caa4412563 now=sha256:[0-9a-f]{64} \(not in the list\)$' "$F28/now-f/check-step.txt")"
+> t "28f ... and against the previous commit; the other 6 as in 28d" yes "$([ "$(has '^STOP d d\|snippet\|s12-function-kinds prev=sha256:9a59c784' "$F28/now-f/check-step.txt")" = yes ] && [ "$(has '^SUMMARY d stop=2 note=11 ' "$F28/now-f/check-step.txt")" = yes ] && echo yes || echo no)"
+> # 28g: mk-admit's reader of the dated text, on a copy of the real text beside a copy of the script
+> M28=$ROOT/m28; mkdir -p "$M28/v13/scripts" "$M28/v13/docs"
+> cp "$HERE/mk-admit-v13.py" "$M28/v13/scripts/"; cp "$DT28" "$M28/v13/docs/"
+> D140=$M28/v13/docs/admit-3e-140a-141a-2026-12-16.md
+> R140='import importlib.util, sys
+> sp = importlib.util.spec_from_file_location("mka", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+> for n, k, a, b, d, ans in m.dated_140a():
+>     print("d\t%s\texact:%s\texact:%s\tadmit-3e-140a-141a-2026-12-16.md:%d (%s; %s)" % (k, a, b, n, ans, d))'
+> t "28g dated_140a() reads the real text's 6 rows (rc 0)" 0 "$(rc_of python3 -I -B -c "$R140" "$M28/v13/scripts/mk-admit-v13.py")"
+> tail -6 "$HERE/admit-v13.tsv" > "$F28/admit-tail6.tsv"
+> t "28g ... equal to the real list's last 6 lines" same "$(cmp -s "$F28/admit-tail6.tsv" "$LAST" && echo same || echo differ)"
+> printf 'x' >> "$D140"
+> t "28g a text one byte longer is refused by its sum (rc 1, nothing returned)" "1 0" "$(rc_of python3 -I -B -c "$R140" "$M28/v13/scripts/mk-admit-v13.py") $(grep -c '^d' "$LAST" || true)"
+> t "28g ... the refusal names the pinned sum" yes "$(has 'admit-3e-140a-141a-2026-12-16\.md has sha256 [0-9a-f]{64}, not [0-9a-f]{64}; nothing written$')"
+> RB140='import importlib.util, sys
+> sp = importlib.util.spec_from_file_location("mka", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+> row = (1, "d|snippet|x28g", "sha256:" + "0" * 64, "sha256:" + "1" * 64, "toward")
+> m.show = lambda *a: ""
+> m.dated_125a = lambda: [row]
+> m.dated_129a = lambda: []
+> m.dated_140a = lambda: [row + ("140a",)]
+> sys.argv = ["mk-admit-v13.py", "--repo", "x", "--commit", "0" * 40, "--out", sys.argv[2]]
+> m.main()'
+> t "28g a key in 140a's text and in an earlier one is refused (rc 1), nothing written" "1 no" "$(rc_of python3 -I -B -c "$RB140" "$M28/v13/scripts/mk-admit-v13.py" "$M28/v13/scripts/admit-v13.tsv") $([ -e "$M28/v13/scripts/admit-v13.tsv" ] && echo yes || echo no)"
+> t "28g ... the refusal names the texts" yes "$(has "^mk-admit-v13\.py: a key is in 140a/141a's dated text and in 125a's or 129a's; nothing written$")"
+> # 28h: lib's b1ref-list-for: answer 140a's list from 3e on, config's B1REF_LIST before; an id outside the order refused
+> BLC=$(. "$HERE/config-v13.sh"; echo "$B1REF_LIST"); BRO28=$(. "$HERE/config-v13.sh"; echo "$B1REF_COMMIT_ORDER"); BRP28=$(. "$HERE/config-v13.sh"; echo "$B1REF_PROBES")
+> t "28h b1ref-list-for 3e, 3f, 3g: answer 140a's list" "$EXT28 $EXT28 $EXT28" "$(bash "$L" b1ref-list-for 3e) $(bash "$L" b1ref-list-for 3f) $(bash "$L" b1ref-list-for 3g)"
+> t "28h b1ref-list-for 1, 3a, 3d: config's B1REF_LIST (105a's)" "$BLC $BLC $BLC" "$(bash "$L" b1ref-list-for 1) $(bash "$L" b1ref-list-for 3a) $(bash "$L" b1ref-list-for 3d)"
+> t "28h b1ref-list-for 4z is refused (2)" 2 "$(rc_of bash "$L" b1ref-list-for 4z)"
+> t "28h the real list is at lib's pin B1REF_EXT_SHA256, from 3e, over commit 3d's o3d" "$(sha256sum "$EXT28" | cut -d' ' -f1) 3e 34e40da4a6091e5935650fb0a2aa585e0d5e4225" "$(bash -c '. "$1"; echo "$B1REF_EXT_SHA256 $B1REF_EXT_FROM $B1REF_EXT_BASE"' _ "$L")"
+> t "28h b1ref-check: the real list with config's order and probes (rc 0)" 0 "$(rc_of $CS b1ref-check --b1ref-list "$EXT28" --b1ref-order "$BRO28" --b1ref-probes "$BRP28")"
+> t "28h its B1REF OK line: the four rows (check-step prints them in the order of their 'file:line' text, so line 9 last)" yes "$(has '^B1REF OK .*b1probe-ref-2026-12-16-140a\.tsv [0-9a-f]{64} rows=4 ff2-arrow-destructured:manifest blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest ff2-arrow-destructured:reference$')"
+> t "28h its rows are 105a's list's but ff2-arrow-destructured's" same "$([ "$(grep -v '^#' "$EXT28" | grep -v '^ff2-arrow-destructured' | sha256sum)" = "$(grep -v '^#' "$RL28" | grep -v '^ff2-arrow-destructured' | sha256sum)" ] && echo same || echo differ)"
+> # 28i-28k: check-step at a commit's step d with the real list (fixtures like 23's: 105a's two probes and b01)
+> pb28() { # pb28 <folder> <ff2 answer> <blockargs answer>: a step-d folder like ref-d with the three B-1 probes
+>   local d=$F6/$1 r
+>   mkfold "$1"
+>   printf 'id\tanswer\nff2-arrow-destructured\t%s\nblockargs-arrow-non-simple-after\t%s\nb01\t1\n' "$2" "$3" > "$d/probes-b1/answers.tsv"
+>   { printf '# folder x\nid\tanswer\texpected\tread\n'
+>     r=DIFF; [ "$2" = 5 ] && r=MATCH; printf 'ff2-arrow-destructured\t%s\t5\t%s\n' "$2" "$r"
+>     r=DIFF; [ "$3" = '"function|fn"' ] && r=MATCH; printf 'blockargs-arrow-non-simple-after\t%s\t"function|fn"\t%s\n' "$3" "$r"
+>     printf 'b01\t1\t1\tMATCH\n'; } > "$d/probes-b1.txt"
+> }
+> pb28 r28-ref undefined 'THROWS TypeError: undefined is not a function'; $CS check --step d --dir "$F6/r28-ref" --reference > "$F28/r28-ref.out"; hashf "$F6/r28-ref"
+> CK28=(check --step d --ref "$F6/r28-ref" --prev-is-ref --admit "$F6/admit.tsv" --b1probe-rule manifest)
+> BX28=(--b1ref-list "$EXT28" --b1ref-order "$BRO28" --b1ref-probes "$BRP28")
+> pb28 r28-mv 5 '"function|fn"'
+> t "28i commit 3e, ff2-arrow-destructured at its manifest's 5: read against the manifest, a MATCH (rc 0)" 0 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-mv" "${BX28[@]}" --commit-id 3e)"
+> t "28i its INFO MATCH line names the list's 3e manifest row" yes "$(has "^INFO d d\|b1probe\|ff2-arrow-destructured MATCH \(read 5, manifest 5; answer 105a's list reads it against the manifest at commit 3e \(b1probe-ref-2026-12-16-140a\.tsv:10\)\)$" "$F6/r28-mv/check-step.txt")"
+> t "28i commit 3g likewise (rc 0)" 0 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-mv" "${BX28[@]}" --commit-id 3g)"
+> t "28j commit 3d, the same answers: read against the reference to 3d, the move stops (10)" 10 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-mv" "${BX28[@]}" --commit-id 3d)"
+> t "28j its STOP line names 105a and the list's row 9" yes "$(has "^STOP d d\|b1probe\|ff2-arrow-destructured ref=undefined now=5 \(a move from the reference: answer 105a reads it against the reference at commit 3d \(b1probe-ref-2026-12-16-140a\.tsv:9\); manifest 5 reads MATCH\)$" "$F6/r28-mv/check-step.txt")"
+> t "28j commit 3c likewise (10)" 10 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-mv" "${BX28[@]}" --commit-id 3c)"
+> t "28j control: 105a's list at 3e still reads it against the reference: the move stops (10)" 10 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-mv" --b1ref-list "$RL28" --b1ref-order "$BRO28" --b1ref-probes "$BRP28" --commit-id 3e)"
+> pb28 r28-eq undefined '"function|fn"'
+> t "28k commit 3e, ff2-arrow-destructured still at the reference's undefined: a DIFF against its manifest stops (10)" 10 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-eq" "${BX28[@]}" --commit-id 3e)"
+> t "28k its STOP line (99a's, the list's 3e manifest row named)" yes "$(has "^STOP d d\|b1probe\|ff2-arrow-destructured now=undefined expected=5 \(a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest; answer 105a's list reads it against the manifest at commit 3e \(b1probe-ref-2026-12-16-140a\.tsv:10\)\)$" "$F6/r28-eq/check-step.txt")"
+> t "28k commit 3d with the same answers: no STOP (rc 0)" 0 "$(rc_of $CS "${CK28[@]}" --dir "$F6/r28-eq" "${BX28[@]}" --commit-id 3d)"
+> # 28l-28n: lib's b1ref_ext_check by branch, and run-step at a 3e and a 3d step d (fake mode; the fixture repository)
+> export SELFTEST_STEPS_ALL_ENV="a b c d" SELFTEST_STOP_AFTER_HEAD_ENV=0
+> [ ! -f "$LG/launch-events.log" ] || mv "$LG/launch-events.log" "$F28/launch-events-before-28.log"
+> BL28=$S/b1/notes/dated/b1probe-ref-28.tsv; mkdir -p "$(dirname "$BL28")"; cp "$RL28" "$BL28"
+> { echo "# batch $(utcnow) selftest 28: 105a's list as config's"; sha256sum "$BL28"; } >> "$CONT"; bash "$L" cont-record
+> export SELFTEST_B1REF_LIST_ENV=$BL28
+> idf28() { mkdir -p "$S/b1/$1"; printf '%s\t%s\n' "$2" "$3" > "$S/b1/$1/commit-id.txt"; { echo "# batch $(utcnow) selftest $1"; sha256sum "$S/b1/$1/commit-id.txt"; } >> "$CONT"; }
+> X3E=$(git -C "$WT" commit-tree "$C1^{tree}" -p "$C1" -m "x28e"); idf28 x28e 3e "$X3E"
+> X3D=$(git -C "$WT" commit-tree "$C1^{tree}" -p "$C1" -m "x28d"); idf28 x28d 3d "$X3D"
+> x28() { # x28 '<assignments>' <args>: lib's b1ref_ext_check in a shell that sourced lib, after the assignments
+>   local pre=$1; shift
+>   rc_of bash -c '. "$1"; eval "$2"; shift 2; b1ref_ext_check "$@"' _ "$L" "$pre" "$@"
+> }
+> RS28() { A3_PREV=ref rc_of bash "$HERE/run-step-v13.sh" "$1" d "$2" "$3"; }
+> t "28l b1ref_ext_check: an id outside the order (1)" "1 yes" "$(x28 '' 4z) $(has '^b1ref-ext REFUSED: commit 4z is not in B1REF_COMMIT_ORDER')"
+> t "28l b1ref_ext_check: an id before 3e (1)" "1 yes" "$(x28 '' 3d) $(has "^b1ref-ext REFUSED: commit 3d comes before 3e: config's B1REF_LIST")"
+> t "28l b1ref_ext_check: the list missing (1)" "1 yes" "$(x28 "B1REF_EXT_LIST=$F28/absent.tsv" 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .*/absent\.tsv is missing")"
+> cp "$EXT28" "$F28/ext-edited.tsv"; printf '# one more line\n' >> "$F28/ext-edited.tsv"
+> { echo "# batch $(utcnow) selftest 28: an edited copy"; sha256sum "$F28/ext-edited.tsv"; } >> "$CONT"
+> t "28l b1ref_ext_check: an edited list, listed, not at the pin (1)" "1 yes" "$(x28 "B1REF_EXT_LIST=$F28/ext-edited.tsv" 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .*/ext-edited\.tsv is not at its pinned sum [0-9a-f]{64} \(found [0-9a-f]{64}\): an edited list")"
+> t "28l b1ref_ext_check: the real list, not in the cont list (1)" "1 yes" "$(x28 '' 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .*b1probe-ref-2026-12-16-140a\.tsv: HASHCHECK FAIL")"
+> t "28m run-step: a 3e step d with the list unlisted is refused (91)" 91 "$(RS28 x28e-d "$X3E" "$S/b1/x28e/d1")"
+> t "28m ... by the same branch" yes "$(has "b1ref-ext REFUSED: answer 140a's list .*: HASHCHECK FAIL" "$S/b1/x28e/d1/logs/run-step.log")"
+> printf '%s\n%s\t1\t*\treference\nb01\t1\t*\treference\n' "probe${T28}from-commit${T28}to-commit${T28}read-against" ff2-arrow-destructured > "$F28/ext-bad.tsv"
+> { echo "# batch $(utcnow) selftest 28: a malformed list"; sha256sum "$F28/ext-bad.tsv"; } >> "$CONT"
+> t "28l b1ref_ext_check: a listed list at its pin but not of 105a's form (1)" "1 yes" "$(x28 "B1REF_EXT_LIST=$F28/ext-bad.tsv; B1REF_EXT_SHA256=$(sha256sum "$F28/ext-bad.tsv" | cut -d' ' -f1)" 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .*/ext-bad\.tsv is not of answer 105a's list's form: B1REF-REFUSED .*probe 'b01' may not be read against the reference")"
+> { echo "# batch $(utcnow) selftest 28: answer 140a's list"; sha256sum "$EXT28"; } >> "$CONT"
+> t "28l b1ref_ext_check: listed, but in no recorded cont list yet (1)" "1 yes" "$(x28 '' 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .* was not in a recorded cont list by [0-9TZ:-]+ \(now: no launch of a commit after 34e40da4a6091e5935650fb0a2aa585e0d5e4225; 140a: written before commit 3e\)")"
+> t "28m run-step: listed, not recorded: refused (91)" "91 yes" "$(RS28 x28e-d "$X3E" "$S/b1/x28e/d2") $(has 'b1ref-ext REFUSED: .* was not in a recorded cont list by' "$S/b1/x28e/d2/logs/run-step.log")"
+> bash "$L" cont-record
+> t "28l b1ref_ext_check: listed and recorded (0)" "0 yes" "$(x28 '' 3e) $(has "^b1ref-ext OK commit 3e: answer 140a's list .*b1probe-ref-2026-12-16-140a\.tsv $(sha256sum "$EXT28" | cut -d' ' -f1) \(pinned\) in place of config's B1REF_LIST .*b1probe-ref-28\.tsv from commit 3e; in the cont list recorded at [0-9TZ:-]+, by [0-9TZ:-]+ \(now: no launch of a commit after 34e40da4a6091e5935650fb0a2aa585e0d5e4225\)$")"
+> t "28l ... and for 3g (0)" 0 "$(x28 '' 3g)"
+> r28=$(RS28 x28e-d "$X3E" "$S/b1/x28e/d3")
+> t "28m run-step: a 3e step d passes both lists' checks and goes on (here the fixture's missing reference step d, rc 2)" "2 no" "$r28 $(has 'b1ref-ext REFUSED' "$S/b1/x28e/d3/logs/run-step.log")"
+> t "28m ... its env.txt names 105a's list and then answer 140a's, in that order" "yes yes" "$(has '^B1REF .*b1probe-ref-28\.tsv [0-9a-f]{64} in the cont list recorded at ' "$S/b1/x28e/d3/env.txt") $(grep -n '^B1REF' "$S/b1/x28e/d3/env.txt" | cut -d: -f2 | cut -d' ' -f1 | tr '\n' ' ' | grep -qx 'B1REF B1REF-140A ' && echo yes || echo no)"
+> t "28m ... its B1REF-140A line is b1ref_ext_check's OK line" yes "$(has "^B1REF-140A b1ref-ext OK commit 3e: answer 140a's list " "$S/b1/x28e/d3/env.txt")"
+> r28=$(RS28 x28d-d "$X3D" "$S/b1/x28d/d1")
+> t "28n run-step: a 3d step d reads config's list alone (rc 2 at the same next check; no B1REF-140A line)" "2 yes no" "$r28 $(has '^B1REF .*b1probe-ref-28\.tsv ' "$S/b1/x28d/d1/env.txt") $(has '^B1REF-140A' "$S/b1/x28d/d1/env.txt")"
+> # 28o: the proof's limit, the first launch of a commit after B1REF_EXT_BASE (here the fixture's C1 in its place)
+> X28C=$(git -C "$WT" commit-tree "$C1^{tree}" -p "$C1" -m "x28c")
+> echo "$(date -u -d '-30 min' +%Y-%m-%dT%H:%M:%SZ) start c28-b launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$C1 out=$S/b1/x28b/a" >> "$LG/launch-events.log"
+> t "28o a launch of B1REF_EXT_BASE itself does not count: the limit stays now (0)" "0 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "\(now: no launch of a commit after $C1\)$")"
+> echo "$(date -u -d '-20 min' +%Y-%m-%dT%H:%M:%SZ) start c28-c launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$X28C out=$S/b1/x28c/a" >> "$LG/launch-events.log"
+> t "28o a commit after it launched before the list was recorded: refused (1)" "1 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .* was not in a recorded cont list by [0-9TZ:-]+ \(the first launch of a commit after $C1; 140a: written before commit 3e\)")"
+> rm -f "$LG/launch-events.log"; [ ! -f "$F28/launch-events-before-28.log" ] || mv "$F28/launch-events-before-28.log" "$LG/launch-events.log"
+> unset SELFTEST_STEPS_ALL_ENV SELFTEST_STOP_AFTER_HEAD_ENV SELFTEST_B1REF_LIST_ENV

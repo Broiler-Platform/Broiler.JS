@@ -1,0 +1,24 @@
+17c17,18
+< # check-step (v13 fix 5; spec 2.6 item 3, N-33). This script reads nothing of its own commit folder's step c, so steps d
+---
+> # check-step (v13 fix 5; spec 2.6 item 3, N-33); from 3e on answer 140a's list (lib-v13.sh) is passed in its place under
+> # its own proof (v13 fix 12). This script reads nothing of its own commit folder's step c, so steps d
+100c101,103
+< # reference's (launch-events.log; this run's own time if none: 105a, "a dated text written before commit 1").
+---
+> # reference's (launch-events.log; this run's own time if none: 105a, "a dated text written before commit 1"). The proof
+> # is per list (answer 140a, v13 fix 12): from commit 3e on, answer 140a's list (lib-v13.sh B1REF_EXT_LIST) is passed in
+> # place of config's, under its own proof (b1ref_ext_check: written before the first launch of a commit after 3d).
+112c115,124
+<   B1REF_ARGS=(--b1ref-list "$B1REF_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES" --commit-id "$CID")
+---
+>   BLIST=$B1REF_LIST
+>   # Answer 140a (v13 fix 12): from B1REF_EXT_FROM (3e) on, lib's pinned list is read in place of config's, which keeps the
+>   # checks above; its own proof is lib-v13.sh b1ref_ext_check's (pin, HASHCHECK, form, in a recorded cont list by the first
+>   # launch of a commit after B1REF_EXT_BASE, commit 3d), each branch a refusal (91).
+>   if b1ref_ext_governs "$CID"; then
+>     bext=$(b1ref_ext_check "$CID") || stopx 91 "$bext"
+>     echo "B1REF-140A $bext" >> "$OUT/env.txt"
+>     BLIST=$B1REF_EXT_LIST
+>   fi
+>   B1REF_ARGS=(--b1ref-list "$BLIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES" --commit-id "$CID")

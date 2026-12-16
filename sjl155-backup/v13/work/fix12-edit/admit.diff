@@ -1,0 +1,11 @@
+1c1
+< # admit-v13.tsv: written by mk-admit-v13.py from Broiler.JS 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d (docs/evidence/sjl-15-001/cutover/predeclared/a0/); each source at its logged SHA-256; and from the session's dated texts rb6a/design-3a-amendment-2026-12-14-125a.md and rb9c/design-3b-amendment-2026-12-15-129a.md, each at the SHA-256 pinned in mk-admit-v13.py (v13 fix 8, fix 9)
+---
+> # admit-v13.tsv: written by mk-admit-v13.py from Broiler.JS 18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d (docs/evidence/sjl-15-001/cutover/predeclared/a0/); each source at its logged SHA-256; and from the session's dated texts rb6a/design-3a-amendment-2026-12-14-125a.md, rb9c/design-3b-amendment-2026-12-15-129a.md and v13/docs/admit-3e-140a-141a-2026-12-16.md, each at the SHA-256 pinned in mk-admit-v13.py (v13 fix 8, fix 9, fix 12)
+2336a2337,2342
+> d	d|snippet|s12-function-kinds	exact:sha256:9a59c7844bde3dcd71d3300d71233a0a6cb278ba1e784d345a5b29caa4412563	exact:sha256:42ca4934995075a42b7d1e97404ffcfe36a1944a01b83361a3bf3d8643bfb10e	admit-3e-140a-141a-2026-12-16.md:42 (140a; toward)
+> d	d|snippet|3a-38-param-named-arguments	exact:sha256:770d06a5fa38893100c8ffef1ff6760bb99d2a5679906a320068fadab80b85cd	exact:sha256:a4c247b05f8b8b6d47a79b177cfb33d4517f0e149f3eace9397c05e164ba34db	admit-3e-140a-141a-2026-12-16.md:43 (140a; toward)
+> d	d|snippet|3a-10-arrow-at-program	exact:sha256:73044121e1cd1c159f6009f2c3f592e38668142fc969a7440e6d922dae0b9b0f	exact:sha256:459260f6da37df5ae63e61ebdb197be1f1afabddc52302f9834d490e04836bf2	admit-3e-140a-141a-2026-12-16.md:44 (141a; toward)
+> d	d|snippet|3a-21-arrow-param-eval	exact:sha256:139f8e3959ee54d337988367c6bcffa0d89f25e3299c28c10a17064b0442405c	exact:sha256:8cecb1e0dc3aee2ebc556f1a031f9fec93df3f78f03601fd80fd6ce8618108c4	admit-3e-140a-141a-2026-12-16.md:45 (141a; toward)
+> d	d|snippet|3a-41-nonsimple-var-arguments	exact:sha256:62e6d259f5621c6754eaad0625792505979414620bf42e71b72f52f2e02dac32	exact:sha256:88af83a2bbd8f6c823bfed6a016b1941dcd6197a5b2f85c3370120b7db733dff	admit-3e-140a-141a-2026-12-16.md:46 (141a; toward)
+> d	d|snippet|s12-offset-key	exact:sha256:5f5ba20ac450a966473f2a0554579d15579b0a7b37b55e4c56636479f7d502dd	exact:sha256:1a08351afa1c98bd55b8f6da5b1d2cbeb9ddb733597c11da462a8edc9ed4937f	admit-3e-140a-141a-2026-12-16.md:47 (141a; toward)

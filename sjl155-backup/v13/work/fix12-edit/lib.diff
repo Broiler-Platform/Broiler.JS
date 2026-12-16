@@ -1,0 +1,78 @@
+7a8
+> #                              | b1ref-list-for <commit id> | b1ref-ext-check <commit id> [<UTC>]
+389a391,458
+> # --- answer 140a's B-1 reference list from commit 3e (v13 fix 12; answers 140a and 105a; spec 2.6 item 3, N-33, N-34) --
+> # config-v13.sh's B1REF_LIST (105a's companion list of 2026-12-12) stays as it is and is the list of every commit before
+> # B1REF_EXT_FROM. From that id on (3e and every later id of B1REF_COMMIT_ORDER) a commit's step d, and its development
+> # checks (devcheck-v13.py --b1ref-list "$(lib-v13.sh b1ref-list-for <id>)"), read the list below in its place: 105a's
+> # rows but ff2-arrow-destructured's, which reads it against the reference to 3d and against its manifest from 3e (140a,
+> # "the new reference list"). Its proof of having been written in time is its own (140a, "the change to the 'written before
+> # commit 1' proof"): at its pinned sum, at HASHCHECK OK, of 105a's form, and in a recorded cont list by the first launch
+> # of a commit after B1REF_EXT_BASE (commit 3d, o3d, on which 3e sits; launch-events.log's first start line whose commit=
+> # descends from it, else now); config's list keeps 105a's "before commit 1", checked by run-step as before. Held here
+> # beside DOCS_HOP_ONE_IDS and STEPC_OWNER_IDS, not in config-v13.sh (ruling (lxxxiv): config not edited). A change is a
+> # new list at a new path, a new pin and a new v13 list.
+> B1REF_EXT_FROM=3e
+> B1REF_EXT_ANSWER=140a
+> B1REF_EXT_LIST=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)/docs/b1probe-ref-2026-12-16-140a.tsv
+> B1REF_EXT_SHA256=d4a690f47914466414df25538bcc20b401e69045b836a85abad5c78bf76e9a28
+> B1REF_EXT_BASE=34e40da4a6091e5935650fb0a2aa585e0d5e4225
+> b1ref_ext_governs() { # b1ref_ext_governs <commit id>: rc 0 when the id is B1REF_EXT_FROM or a later id of
+>   # B1REF_COMMIT_ORDER, 1 when an earlier one, 2 when the order does not hold it
+>   local id=${1:-} i=0 n=-1 f=-1 x
+>   for x in $B1REF_COMMIT_ORDER; do [ "$x" != "$id" ] || n=$i; [ "$x" != "$B1REF_EXT_FROM" ] || f=$i; i=$((i + 1)); done
+>   [ "$n" -ge 0 ] && [ "$f" -ge 0 ] || return 2
+>   [ "$n" -ge "$f" ]
+> }
+> b1ref_list_for() { # b1ref_list_for <commit id>: prints the list that commit's step d and development checks read; rc 2
+>   # (and nothing on stdout) for an id outside B1REF_COMMIT_ORDER
+>   local r=0
+>   b1ref_ext_governs "${1:-}" || r=$?
+>   case $r in
+>     0) echo "$B1REF_EXT_LIST" ;;
+>     1) echo "$B1REF_LIST" ;;
+>     *) echo "b1ref-list-for: commit ${1:-} is not in B1REF_COMMIT_ORDER ($B1REF_COMMIT_ORDER)" >&2; return 2 ;;
+>   esac
+> }
+> b1ref_ext_first() { # prints the time of launch-events.log's first start line whose commit= descends from B1REF_EXT_BASE
+>   # in $REPO and is not it; nothing when there is none (or the base is not in $REPO)
+>   local lf=$LOGS/launch-events.log
+>   [ -f "$lf" ] || return 0
+>   [ -n "$(git -C "$REPO" rev-parse -q --verify "$B1REF_EXT_BASE^{commit}" || true)" ] || return 0
+>   awk '$2=="start" { for (i=3;i<=NF;i++) if (index($i, "commit=") == 1) { print $1, substr($i, 8); break } }' "$lf" \
+>     | while read -r t c; do
+>         [ "$c" != "$B1REF_EXT_BASE" ] && [ -n "$(git -C "$REPO" rev-parse -q --verify "$c^{commit}" || true)" ] || continue
+>         if git -C "$REPO" merge-base --is-ancestor "$B1REF_EXT_BASE" "$c"; then echo "$t"; break; fi
+>       done
+> }
+> b1ref_ext_check() { # b1ref_ext_check <commit id> [<UTC>]: one "b1ref-ext OK" line and rc 0 when answer 140a's list may
+>   # be read at that commit's step d in place of config's, else one "b1ref-ext REFUSED: <reason>" line and rc 1.
+>   # Branches, in order: the id in B1REF_COMMIT_ORDER; the id at or after B1REF_EXT_FROM; the list present; at its pinned
+>   # sum; at HASHCHECK OK; of 105a's list's form (check-step-v13.py b1ref-check, config's order and probes); in a recorded
+>   # cont list (listed_by) by <UTC>, default the first launch of a commit after B1REF_EXT_BASE (b1ref_ext_first), else now.
+>   local id=${1:-} lim=${2:-} r=0 got br when which
+>   b1ref_ext_governs "$id" || r=$?
+>   [ "$r" != 2 ] || { echo "b1ref-ext REFUSED: commit $id is not in B1REF_COMMIT_ORDER ($B1REF_COMMIT_ORDER)"; return 1; }
+>   [ "$r" = 0 ] || { echo "b1ref-ext REFUSED: commit $id comes before $B1REF_EXT_FROM: config's B1REF_LIST (answer 105a's list) is its list, not answer $B1REF_EXT_ANSWER's"; return 1; }
+>   [ -f "$B1REF_EXT_LIST" ] || { echo "b1ref-ext REFUSED: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST is missing"; return 1; }
+>   got=$(sha "$B1REF_EXT_LIST")
+>   [ "$got" = "$B1REF_EXT_SHA256" ] || { echo "b1ref-ext REFUSED: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST is not at its pinned sum $B1REF_EXT_SHA256 (found $got): an edited list"; return 1; }
+>   hc "$B1REF_EXT_LIST" || { echo "b1ref-ext REFUSED: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST: HASHCHECK FAIL (not in the cont list at its sum)"; return 1; }
+>   br=$(clean_env - python3 -I "$V13_SCRIPTS/check-step-v13.py" b1ref-check --b1ref-list "$B1REF_EXT_LIST" --b1ref-order "$B1REF_COMMIT_ORDER" --b1ref-probes "$B1REF_PROBES") \
+>     || { echo "b1ref-ext REFUSED: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST is not of answer 105a's list's form: $br"; return 1; }
+>   if [ -n "$lim" ]; then which="given"
+>   else
+>     lim=$(b1ref_ext_first || true)
+>     if [ -n "$lim" ]; then which="the first launch of a commit after $B1REF_EXT_BASE"; else lim=$(utc); which="now: no launch of a commit after $B1REF_EXT_BASE"; fi
+>   fi
+>   when=$(listed_by "$B1REF_EXT_LIST" "$lim") || { echo "b1ref-ext REFUSED: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST was not in a recorded cont list by $lim ($which; $B1REF_EXT_ANSWER: written before commit $B1REF_EXT_FROM)"; return 1; }
+>   echo "b1ref-ext OK commit $id: answer $B1REF_EXT_ANSWER's list $B1REF_EXT_LIST $got (pinned) in place of config's B1REF_LIST $B1REF_LIST from commit $B1REF_EXT_FROM; in the cont list recorded at $when, by $lim ($which)"
+> }
+> 
+403a473,474
+>     b1ref-list-for) b1ref_list_for "$@" ;;
+>     b1ref-ext-check) b1ref_ext_check "$@" ;;
+409c480
+<     *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops|stepc-owner|stepc-owner-expect|dotnet-env|clean-env ..." >&2; exit 2 ;;
+---
+>     *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops|stepc-owner|stepc-owner-expect|b1ref-list-for|b1ref-ext-check|dotnet-env|clean-env ..." >&2; exit 2 ;;

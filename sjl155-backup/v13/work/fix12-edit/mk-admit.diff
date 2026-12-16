@@ -1,0 +1,63 @@
+41a42,45
+>   140a/141a's text       d snippet|<name> exact:<reference answer> -> exact:<node's answer, commit 3e's predicted>: the 6
+>                          rows of the block "admit-140a-141a" of $S/v13/docs/admit-3e-140a-141a-2026-12-16.md (key,
+>                          reference answer, new answer, toward, the answer 140a or 141a), read as 125a's are, at the
+>                          SHA-256 DATED_140A pins, appended after 129a's rows (v13 fix 12)
+43c47
+< passes at both commits), no window-1 key (89a), no K row marked "no row" (7), no snippet but 125a's 29 and 129a's 4 (94a). Answer
+---
+> passes at both commits), no window-1 key (89a), no K row marked "no row" (7), no snippet but 125a's 29, 129a's 4 and 140a/141a's 6 (94a). Answer
+91a96,102
+> # v13 fix 12 (answers 140a and 141a): commit 3e's 6 step-d snippet moves, each at node's answer (design-3e 7.3), read from
+> # a third dated text, this one in v13's own docs folder, exactly as 125a's are (block "admit-140a-141a", exact on both
+> # sides, a fifth field naming the answer, 140a or 141a, and every row toward), held to the SHA-256 pinned here; any other
+> # sum, a malformed row, a count other than 6 or a key also in 125a's or 129a's text stops the script (rc 1, with the
+> # reason) before anything is written.
+> DATED_140A = ("v13/docs/admit-3e-140a-141a-2026-12-16.md", "7a6378fd4e97b839504ccc636c8de725f0be7b3e4db1f50b28407bbc0fa1564c")
+> DATED_140A_ROWS = 6
+210a222,253
+> def dated_140a():
+>     """The rows of answers 140a/141a's dated text (v13 fix 12): [(line, key, reference answer, new answer, direction, answer)]."""
+>     s = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+>     path = os.path.join(s, DATED_140A[0])
+>     try:
+>         data = open(path, "rb").read()
+>     except OSError as e:
+>         sys.exit("mk-admit-v13.py: %s cannot be read: %s; nothing written" % (path, e))
+>     got = hashlib.sha256(data).hexdigest()
+>     if got != DATED_140A[1]:
+>         sys.exit("mk-admit-v13.py: %s has sha256 %s, not %s; nothing written" % (path, got, DATED_140A[1]))
+>     rows, opened, seen = [], False, set()
+>     for n, line in enumerate(data.decode("utf-8").split("\n"), start=1):
+>         if not opened:
+>             opened = line == "```admit-140a-141a"
+>             continue
+>         if line == "```":
+>             break
+>         f = line.split("\t")
+>         if (len(f) != 5 or not SNIPPET_KEY.fullmatch(f[0]) or not SHA_ANSWER.fullmatch(f[1]) or not SHA_ANSWER.fullmatch(f[2])
+>                 or f[1] == f[2] or f[3] != "toward" or f[4] not in ("140a", "141a") or f[0] in seen):
+>             sys.exit("mk-admit-v13.py: %s line %d: not a 140a/141a row (key, sha256 reference answer, another sha256 answer, "
+>                      "toward, 140a|141a; each key once); nothing written" % (DATED_140A[0], n))
+>         seen.add(f[0])
+>         rows.append((n, f[0], f[1], f[2], f[3], f[4]))
+>     else:
+>         sys.exit("mk-admit-v13.py: %s: no closed admit-140a-141a block; nothing written" % DATED_140A[0])
+>     if len(rows) != DATED_140A_ROWS:
+>         sys.exit("mk-admit-v13.py: %s: %d rows, %d expected; nothing written" % (DATED_140A[0], len(rows), DATED_140A_ROWS))
+>     return rows
+> 
+> 
+231a275,277
+>     d140a = dated_140a()  # v13 fix 12 (read after the 125a/129a check, which keeps its own refusal)
+>     if {r[1] for r in d140a} & ({r[1] for r in d125a} | {r[1] for r in d129a}):
+>         sys.exit("mk-admit-v13.py: a key is in 140a/141a's dated text and in 125a's or 129a's; nothing written")
+233,234c279,280
+<            " and from the session's dated texts %s and %s, each at the SHA-256 pinned in mk-admit-v13.py (v13 fix 8, fix 9)"
+<            % (commit, BASE, DATED_125A[0], DATED_129A[0]),
+---
+>            " and from the session's dated texts %s, %s and %s, each at the SHA-256 pinned in mk-admit-v13.py (v13 fix 8, fix 9,"
+>            " fix 12)" % (commit, BASE, DATED_125A[0], DATED_129A[0], DATED_140A[0]),
+311a358,359
+>     for n, key, rp, np, direction, ans in d140a:  # v13 fix 12: after 129a's rows, so no earlier line moves
+>         add("d", key, "exact:" + rp, "exact:" + np, "%s:%d (%s; %s)" % (os.path.basename(DATED_140A[0]), n, ans, direction))

@@ -1,0 +1,17 @@
+SJL-15: records backup at the close of v13 fix 12 (answers 140a, 141a), SJL-15.5 B-1 redo
+
+The closer of v13 fix 12 read the three reviews of commit 3e's admission stage and checked
+each finding against the files, read only. No finding was blocking. The spec now carries
+the six admission rows' notes in its sections 2.1 and 2.6 and says how the unchanged
+check-step names the list it reads; the MANIFEST changed for the spec alone. The v13
+list did not change, and the full self-test passed under it with no failure. The
+records findings are closed by late departure records and log lines. Nothing gated
+ran, nothing was built, committed or fetched, and the worktree was not written. This
+backup carries the stage log and report, the reviews, the dated copies, the changed v13
+files but the self-test script, the dated text of answers 140a and 141a, answer 140a's
+B-1 reference list, the 3e development expected file, the staged allow file, the fix 12
+work and close files, the self-test transcript, the last stage's final log and backup
+records, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

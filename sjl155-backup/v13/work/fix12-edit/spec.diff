@@ -1,0 +1,57 @@
+177a178,189
+> *Fixed again on 2026-12-16 by v13 fix 12 (the owner's answers 140a to Q-155-107, "Correct all at 3e", and 141a to
+> Q-155-108, "List all"; rulings (lxxxiii) and (lxxxiv)), between runs, after design-3e was accepted and before commit 3e's
+> candidate; pre-fix text `work/pre-fix-12/spec-v13.md`. The dated text `docs/admit-3e-140a-141a-2026-12-16.md` (pinned)
+> admits six step-d snippet rows, each at the reference's answer and node's, all toward (s12-function-kinds and 3a-38
+> under 140a; 3a-10, 3a-21, 3a-41 and s12-offset-key under 141a); `mk-admit-v13.py` reads them with `dated_140a()` after
+> 129a's (2.1, 2.6, N-39). Answer 140a's B-1 reference list `docs/b1probe-ref-2026-12-16-140a.tsv` (pinned in
+> `lib-v13.sh`) is read in place of config's `B1REF_LIST` from commit 3e on, at step d and in the development checks; the
+> 'written before commit 1' proof is made per list (2.6 item 3, 5.1, N-33, N-34). `config-v13.sh`, `check-step-v13.py`,
+> `devcheck-v13.py`, `prestart-v13.sh` and the reference are unchanged; run-step's step-d block gains the per-list check.
+> Self-test item 28 (7); N-39 (8). Not taken: a config edit of `B1REF_LIST` (owner-reserved); a two-list reader. A new
+> v13 list follows (6.1); the list `512ac15c` is superseded (`work/list-512ac15c.txt`).*
+> 
+747c759,770
+<      records (3; `B1REF_RECORDED`) (N-34).
+---
+>      records (3; `B1REF_RECORDED`) (N-34). **From commit 3e** [v13 fix 12, answer 140a: "the new reference list and the change to
+>      the 'written before commit 1' proof"]: the step d of a commit whose id is 3e or a later id of `B1REF_COMMIT_ORDER`
+>      reads answer 140a's list `docs/b1probe-ref-2026-12-16-140a.tsv` in place of `B1REF_LIST`: 105a's rows but
+>      `ff2-arrow-destructured`'s, split into `ff2-arrow-destructured 1 3d reference` and `ff2-arrow-destructured 3e *
+>      manifest`, so from 3e that probe is read against its manifest (99a) and its move from the reference is an INFO line.
+>      `lib-v13.sh` holds its path, its pinned SHA-256, `B1REF_EXT_FROM=3e` and `B1REF_EXT_BASE` (commit 3d, o3d); config's
+>      list is unchanged and stays the list of every commit before 3e. The proof is per list: run-step checks config's list
+>      at every commit's step d exactly as above, and for an id from 3e also answer 140a's list (`b1ref_ext_check`): present,
+>      at its pin (an edited copy refused), at HASHCHECK OK, of the form above, and in a recorded cont list by the first
+>      launch of a commit after commit 3d (`launch-events.log`'s first `start` line whose `commit=` descends from o3d and is
+>      not it; this run's own time if none) (91 otherwise); it then passes answer 140a's list to check-step, whose reading is
+>      unchanged. The development checks of a commit from 3e read the list `lib-v13.sh b1ref-list-for <id>` names.
+1059c1082,1083
+<   commit 1 (scripts/README.md). Usage errors and a bad `expected.tsv` row are rc 2, as the docstring always said.
+---
+>   commit 1 (scripts/README.md). From commit 3e the list passed is answer 140a's (`--b1ref-list "$(lib-v13.sh b1ref-list-for
+>   <id>)"`, after `lib-v13.sh b1ref-ext-check <id>` gives its OK line; v13 fix 12, 2.6 item 3). Usage errors and a bad `expected.tsv` row are rc 2, as the docstring always said.
+1569a1594,1608
+> 28. **Answers 140a and 141a: commit 3e's admission** [v13 fix 12]: fixtures of 8 snippet outputs (node's for the six
+>     admitted keys, the reference's for 3b-17, 3d's for the control 3a-39) and their 16 `rows.tsv` lines from `$REF/d` and
+>     `b1/c3d-g/d`, each held to its sum, with an allow file of the 7 moved keys whose 6 admitted rows are the dated text's
+>     block: under the list without fix 12's rows the 6 stop on both sides; the real list holds exactly the 6 rows, `exact:`
+>     on both sides, last in the file, 2 by 140a and 4 by 141a; with it and the allow file (commit 3e) rc 0 and 13 NOTEs;
+>     with no allow file (as 3d ran) 7 STOPs; one at another output still stops; `dated_140a()` reads a copy of the real text
+>     as the list's last 6 lines, refuses a text one byte off by its sum, and `main()` refuses a key in 140a's text and an
+>     earlier one. Answer 140a's list: `b1ref-list-for` names it from 3e and `B1REF_LIST` before (4z refused); its pin,
+>     `b1ref-check` and rows; check-step reads ff2-arrow-destructured against its manifest at 3e and 3g and against the
+>     reference at 3c and 3d; `b1ref_ext_check` refuses an id outside the order, an id before 3e, a missing list, an edited
+>     list, an unlisted list, a malformed list and a list not recorded by the limit, each by its own branch, and passes once
+>     recorded; run-step refuses a 3e step d on the unlisted and unrecorded branches (91), and passes both lists' checks
+>     once they hold (its `env.txt` naming config's list, then answer 140a's), while a 3d step d reads config's list alone;
+>     a launch of the base itself does not set the limit, a launch of a commit after it does. 26b, 26c, 27c and 27g read
+>     125a's and 129a's rows by their sources (fix 12's rows are now last).
+1659,1660c1698,1699
+< | N-33 | Answer 105a's per-probe reading [v13 fix 5] | a dated list (`B1REF_LIST`) of probe, commit range and `reference`/`manifest`, read at a commit's step d by commit id in `B1REF_COMMIT_ORDER`; a listed probe in a `reference` range compared with the reference folder's `rows.tsv` answer, a move a STOP; outside it 99a; the reference run as N-28; prestart refusing a commit's launch and run-step a commit's step d while the list is missing, unlisted, not of its form, or (step d) not recorded by the first launch of a commit; only `B1REF_PROBES` (105a's two) may take a `reference` row (2.6 item 3, 4.4) | comparing with the first taking's answers as written in the dated text (the reference is retaken whole, reading (xxii)); a row per commit id (a later id would need a new list); editing the manifest's expected answers (89a: hashed before any run); reading the list at the reference |
+< | N-34 | Answer 105a beyond step d [v13 fix 6] | the development checks read `B1REF_LIST` as step d does (devcheck `--b1ref-list ... --commit-id --ref "$REF/d"`, check-step's two functions copied text for text); `check-ref-v13.py facts` compares the retaken `$REF/d`'s two answers with `B1REF_RECORDED` (`REF105A-DIFF`, rc 10: to the session, then the owner, before commit 1); `facts`/`retake` refuse any `--ref`/`--verify` but the real `$S/ref`/`$S/ref-verify` or a self-test folder; the dated text corrected at a new path, the list unmoved (5.1, 3, 2.6 item 3) | devcheck requiring every probe MATCH (a certain DEVSTOP at commit 1, contradicting 105a's "at every commit"); a session reading in place of a script; devcheck importing check-step at run time (a second script outside its V13CHECK); comparing the retaken answers by hand only (README R-31's paper guard); a new companion list with a `recorded` column (check-step's reader and the listed list would change) |
+---
+> | N-33 | Answer 105a's per-probe reading [v13 fix 5] | a dated list (`B1REF_LIST`) of probe, commit range and `reference`/`manifest`, read at a commit's step d by commit id in `B1REF_COMMIT_ORDER`; a listed probe in a `reference` range compared with the reference folder's `rows.tsv` answer, a move a STOP; outside it 99a; the reference run as N-28; prestart refusing a commit's launch and run-step a commit's step d while the list is missing, unlisted, not of its form, or (step d) not recorded by the first launch of a commit; only `B1REF_PROBES` (105a's two) may take a `reference` row (2.6 item 3, 4.4); from commit 3e [v13 fix 12, answer 140a] answer 140a's list (`lib-v13.sh`, pinned) in place of `B1REF_LIST`, ff2-arrow-destructured read against its manifest from 3e, its own proof in a recorded cont list by the first launch of a commit after 3d (`b1ref_ext_check`), config's list and its proof unchanged | comparing with the first taking's answers as written in the dated text (the reference is retaken whole, reading (xxii)); a row per commit id (a later id would need a new list); editing the manifest's expected answers (89a: hashed before any run); reading the list at the reference |
+> | N-34 | Answer 105a beyond step d [v13 fix 6] | the development checks read `B1REF_LIST` as step d does (devcheck `--b1ref-list ... --commit-id --ref "$REF/d"`, check-step's two functions copied text for text); `check-ref-v13.py facts` compares the retaken `$REF/d`'s two answers with `B1REF_RECORDED` (`REF105A-DIFF`, rc 10: to the session, then the owner, before commit 1); `facts`/`retake` refuse any `--ref`/`--verify` but the real `$S/ref`/`$S/ref-verify` or a self-test folder; the dated text corrected at a new path, the list unmoved (5.1, 3, 2.6 item 3); from commit 3e [v13 fix 12] devcheck given the list `lib-v13.sh b1ref-list-for <id>` names (answer 140a's) | devcheck requiring every probe MATCH (a certain DEVSTOP at commit 1, contradicting 105a's "at every commit"); a session reading in place of a script; devcheck importing check-step at run time (a second script outside its V13CHECK); comparing the retaken answers by hand only (README R-31's paper guard); a new companion list with a `recorded` column (check-step's reader and the listed list would change) |
+1664a1704
+> | N-39 | Commit 3e's admission [v13 fix 12, answers 140a and 141a; 2026-12-16] | six `d\|snippet` rows in the admission table from the dated text `docs/admit-3e-140a-141a-2026-12-16.md` (pinned in `mk-admit-v13.py`, `dated_140a()`), `exact:` at the reference's answer and node's, no commit id (3e's allow file is their scope, 98a); 3b-17's return to the reference needs no row (`ref_ok`); answer 140a's list held in `lib-v13.sh` (`B1REF_EXT_*`), read in place of config's `B1REF_LIST` from 3e under its own proof, run-step's step-d block checking both (2.1, 2.6 item 3, 5.1) | editing `config-v13.sh`'s `B1REF_LIST` (a config edit; owner-reserved); a list of the two ff2 rows alone (a reader of two lists in check-step and devcheck); commit-scoped admission rows (rulings (lv) R-1, (lxviii)(4)); prestart also checking the new list |

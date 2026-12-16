@@ -1,0 +1,1 @@
+b1ref-ext REFUSED: answer 140a's list /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/b1probe-ref-2026-12-16-140a.tsv was not in a recorded cont list by 2026-12-16T13:50:14Z (now: no launch of a commit after 34e40da4a6091e5935650fb0a2aa585e0d5e4225; 140a: written before commit 3e)
