@@ -1,0 +1,2 @@
+3a-10-arrow-at-program => function|object
+# exit=0

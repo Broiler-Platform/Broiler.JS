@@ -1,0 +1,45 @@
+reading of c3d-b (written 2026-12-16T07:33:02Z by date -u; read only)
+c3d-b	rc=0	wall=368.9s	maxrss=791MB	started=2026-12-16T07:26:39Z	ended=2026-12-16T07:32:48Z
+2026-12-16T07:26:39Z start c3d-b launcher=15328 run=15343 B1
+2026-12-16T07:26:39Z gate passed c3d-b (gate.log: gate c3d-b
+2026-12-16T07:32:49Z exit c3d-b rc=0
+hashes.txt 723d3152 lines 62 bad 0
+archive: commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+check-step.rc 0
+SUMMARY b stop=0 note=700 rows=107196 rc=0
+check-step.txt 92be35df
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/b prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/b prev-rule=admitted-and-predicted b1probe-rule=manifest snippet
+STOP 0 NOTE 700 INFO 0
+NOTE b|dump 698 b|unclassified 2 against-prev 0
+NOTE lines c44646cf (c3c-g/b: c44646cf)
+check-stops.tsv bytes 0
+rows.tsv 11ca1730 lines 107196 b|test rows 233
+rows.tsv cmp-equal to b1/c3c-g/b/rows.tsv
+differing lines vs $REF/b: 698
+classify-ref.txt 05a958f6 equal to c3c-g
+classify-ref-k.txt 05a958f6 equal to c3c-g
+classify-prev.txt d9d1ae81 equal to c3c-g
+classify-prev-k.txt d9d1ae81 equal to c3c-g
+codes-K.tsv 4fdc1c51 equal to c3c-g
+codes-P.tsv ba1161e7 equal to c3c-g
+codes-aid.txt d9278f76 equal to c3c-g
+codes-ids.tsv 809f9e24 equal to c3c-g
+Broiler.JavaScript.Compiler.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0
+Broiler.JavaScript.Modules.Tests rc=0
+Broiler.JavaScript.Portable.Tests rc=0
+6
+0
+label=c3d-b step=b commit=34e40da4a6091e5935650fb0a2aa585e0d5e4225 out=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/b tree=/home/user/js-sjl155-build/c3d-b reference-mode=0
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g
+A3_ALLOW=unset
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3d from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-id.txt (6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e)
+parent d34e52793775c712051de3f35d6d5c58d8543108; previous folders taken at d34e52793775c712051de3f35d6d5c58d8543108
+codes aid /home/user/js-sjl155-build/.aid-c3d-b/codes-aid (outside the archived tree; none of Directory.Build.props Directory.Build.targets Directory.Build.rsp Directory.Packages.props global.json NuG
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g
+A3_ALLOW=unset
+gated.txt: none 2026-12-16T07:32:49Z
+warnings-check.txt (appended 2026-12-16T07:33:12Z): WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
+freeze.txt: 6 OK lines (5 frozen, frontend), 0 FAIL
+RESULT (appended 2026-12-16T07:33:12Z): AS PREDICTED (SUMMARY, rows.tsv equal to b1/c3c-g/b 11ca1730, NOTE lines equal c44646cf, 0 against 3c, classify and codes files equal to c3c-g's, tests.rc 0 x4, INFO 0, check-stops empty); no stop.

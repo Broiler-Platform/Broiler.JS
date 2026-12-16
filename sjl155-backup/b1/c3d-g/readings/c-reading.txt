@@ -1,0 +1,32 @@
+reading of c3d-c (written 2026-12-16T07:38:17Z by date -u; read only)
+c3d-c	rc=0	wall=254.9s	maxrss=1459MB	started=2026-12-16T07:33:51Z	ended=2026-12-16T07:38:06Z
+2026-12-16T07:33:51Z start c3d-c launcher=19479 run=19494 B1
+2026-12-16T07:33:51Z gate passed c3d-c (gate.log: gate c3d-c
+2026-12-16T07:38:06Z exit c3d-c rc=0
+hashes.txt 99fb29de lines 30 bad 0
+archive: commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+check-step.rc 0
+SUMMARY c stop=0 note=0 rows=7552 rc=0
+check-step.txt 09b3cc50
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/c-35c prev-rule=admitted-and-predicted b1probe-rule=manifest sni
+STOP 0 NOTE 0 INFO 0
+check-stops.tsv bytes 0
+rows.tsv 94df923a lines 7552
+rows.tsv cmp-equal to b1/c3c-g/c-35c/rows.tsv
+rows.tsv cmp-equal to $REF/c/rows.tsv
+Broiler.JavaScript.Compiler.Tests rc=0
+Broiler.JavaScript.Parser.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0
+timing.txt: timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:18.5560000 times: a pass prints no times or ratio 
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
+freeze OK lines 6 FAIL 0
+absent /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/c-35c
+absent /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/c/STEPC.txt
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g
+A3_ALLOW=unset
+B1_COMMIT_ID=3d
+commit id 3d from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-id.txt (6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e)
+parent d34e52793775c712051de3f35d6d5c58d8543108; previous folders taken at d34e52793775c712051de3f35d6d5c58d8543108
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.
+gated.txt: none 2026-12-16T07:38:06Z
+RESULT (appended 2026-12-16T07:38:25Z): AS PREDICTED, form 1 (the timing test passed its first taking in 00:00:18.5560000; rows.tsv 94df923a equal to b1/c3c-g/c-35c and $REF/c; no c-35c, no STEPC.txt; the label map will read c -> c); no stop; Q-155-104 not needed.

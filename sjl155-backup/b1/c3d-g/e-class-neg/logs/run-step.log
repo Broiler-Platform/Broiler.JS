@@ -1,0 +1,7 @@
+2026-12-16T09:29:27Z start c3d-e-class-neg e-class-neg 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+2026-12-16T09:29:33Z archsize 1393 14593 1459845120; free 47215; projected low 43922
+2026-12-16T09:29:42Z build
+2026-12-16T09:31:01Z run e-class-neg
+SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-16T10:57:51Z END rc=0

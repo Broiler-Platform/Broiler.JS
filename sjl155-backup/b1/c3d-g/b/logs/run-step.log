@@ -1,0 +1,7 @@
+2026-12-16T07:26:40Z start c3d-b b 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+2026-12-16T07:26:46Z archsize 1393 14593 1459845120; free 47272; projected low 43979
+2026-12-16T07:26:54Z build
+2026-12-16T07:30:36Z run b
+SUMMARY b stop=0 note=700 rows=107196 rc=0
+WARNINGS b now=0 ref=0 new=0 gone=0 rc=0
+2026-12-16T07:32:48Z END rc=0

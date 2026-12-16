@@ -4735,3 +4735,46 @@ cd750a3b03db853be5194b9c47acae36e112495da38080c8dd0749637340a2f2  /tmp/claude-0/
 # batch 2026-12-16T06:54:05Z RB-18 fixer, first: the S-7 copy of running-stages.txt 3ae864f4 ('none 2026-12-16T06:38:26Z', before the rewrite) and a dated copy of b1/notes/plan.md f344c48c; no gated run running
 3ae864f4d751597f0a796dfff7176c11ab7eb7bb8cb87f148965d81131461fd5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-fix-running-stages-3ae864f4.txt
 f344c48cb8e790c86e41377cbbd3328d7a5f82466856c9e4889baf0c31b12b24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-fix-notes-plan-f344c48c.md
+# batch 2026-12-16T07:01:00Z RB-18 fixer, the close after the push: the six RB-18-fix-backup records and the S-7 copy of running-stages.txt bdb5e9dd (the in-stage state, before none); no gated run running
+05eda28534a6b02910f410e891193243fa7e4e8c7d3077be46aabaa94bc58130  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/backup-message.txt
+8c743686b5724778c0dd2ed7c0d749412adcebfb3956a27eefda4dc90b55e76c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/files.txt
+1dc29778b93fba402cb3564a58edc250a2eb90d1057ba6f082ba49141e83e624  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/hygiene-no-push-1.txt
+134d247e5ec0a524930941d551bb9116c1e1d8d2be92999cd6500f84029b4ba7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/lsremote-before-push.txt
+7c92bcba37245e984759eb6ffe45d36e31bcbba5d5deb24baaf92b5758893b2b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-fix-backup/backup-push.txt
+bdb5e9dd688ab144617bc56da17084ecf35385d100f0a9335eff44ba50e84cea  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-fix-close-running-stages-bdb5e9dd.txt
+# batch 2026-12-16T07:18:12Z RB-19 implementer, first (ruling (lxxxi) fix SI-6), before the first gated launch: RB-18-actions.log a1b720a0 and RB-18-report.md ad701e22 as they stand, a dated copy of b1/notes/plan.md 7cbdfe14, the S-7 copy of running-stages.txt 421200c4, s155/rb18-wf-output.md 5f813f63 (kept out of backups), the paper check rb19, the re-entry ls-remote output and b1/c3d-g/commit-id.txt; no gated run running
+a1b720a033213cfad84a64ec8b9e154fc439f429c7582b2da85ba055ac8b86eb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-actions.log
+ad701e22f5ca50382834ad8a197d39c167366b93967177e14257a39d0366ac5b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-report.md
+7cbdfe145254f76cba4056907bc2ae41fa5a1d449862e9a36216ac2ea7cf5baf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/read/RB-19-notes-plan-7cbdfe14.md
+421200c42210edb5e80dd73b3bde7e2ee00bb2d8bb1f5665deb92cc33e6265be  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/read/RB-19-running-stages-421200c4.txt
+5f813f63b43fd806f228109ea5539373bcff89d7420471e89c9887a804fb9ae8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb18-wf-output.md
+fa48127fdcb47c44a9c3957867aedb373b2917cc54350355bc039bff72c38bff  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-paper/paper-check-rb19.md
+3d0164dcbd3a068a44466675d79345c96fb43a4ebe99e0ef6bbe5ce65951feaa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-19-lsremote-reentry.txt
+6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-id.txt
+# batch 2026-12-16T10:59:30Z RB-19 implementer, after the commit (3d made): the cleanup record before a; each of the seven steps' hashes.txt, reading and cleanup record; commit-candidate.txt, label-map.txt and label-map.sha256; no gated run running
+32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-before-a.txt
+f5478e3bdd55a892ca00a243d051e556ec7d5a066e72555e73e9f70359988f67  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/a/hashes.txt
+8708be03d220cf235feb2cebbe2137b862d091efdf5ae133c02bccc4c50cbcb0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/a-reading.txt
+e3980e319ef3c83a5121ded0065b5936ff3c1259a8b1dd6c4df6f9617cfba4db  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-a.txt
+723d3152748027c77d1efe9827081ad33515128eecf28d2d4b00db3bcd06afd8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/b/hashes.txt
+f4460c43da7a1d9bd614ae85c8b2a0f51837dd094bef2bf49527fef0cbdf51de  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/b-reading.txt
+4d87fa9293b0f9cfb5fe214685ea35a56707d8f3dd73d629ec1aaaef2b1300d8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-b.txt
+99fb29dea1e53cb945e26d7425c6780df2605dcba98c1f4339ef429ba545522f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/c/hashes.txt
+aab0177ea3bb7b6ed0af14c36a35d903e8b4bec95ce309ec76cf5a22640c332d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/c-reading.txt
+3440b889ba47eac65fb894b78fe989b637a887dcae95180d943df1055e40875d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-c.txt
+8ea9857ac7cd5efde68148947fa600abe8f180bc4ce866f97064b1ccc01a17c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/d/hashes.txt
+07a320730f13d20feeafa584e50a80865814a253b4c52309b761ae0fe7f31d22  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/d-reading.txt
+df93d0f762a0e973f979a972a5243ca236d15d1a1ddb9e7c7773d344e6d66a33  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-d.txt
+54bf69844d2619c4a7d466b43f967da6572ad4e7e3748120e5e4da22b067cf15  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/e-eval-neg/hashes.txt
+0947af3cd3dcf4bcb4634b9ca27df4e557fdb68b1c43be34937dc91fd2e3cc92  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/e-eval-neg-reading.txt
+a809f8d243ee24f4718729b27bf92cfedccc464b36e8e6c197add40c5a4d9d72  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-e-eval-neg.txt
+ab5326996bea2c462755eb017a39994f9a9ca43abe42d9e794cfa92cdf6628de  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/e-annexb-neg/hashes.txt
+8909280cf571f4f1225d53ffad55680aa23d1f0277c8dfa356ad08220db3aac9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/e-annexb-neg-reading.txt
+8a0ebaf65f7bf90477d847a1bad34c35cd5288f06e645fdae7880b74eb4080e3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-e-annexb-neg.txt
+b2c79eadcdc7985d5e4eed28f1a95eb499caaef1710c57ff73734c823526fdad  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/e-class-neg/hashes.txt
+235d2f589356689d619f86d32c54a8c3a4e58abb7b5cfbe9399d6b43961c4f7a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/readings/e-class-neg-reading.txt
+6433fd216243a2f532aaedbb0e9884eca0f2302e63170eda2a6c0fd985b4c353  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/cleanup-after-e-class-neg.txt
+58ca01be071647ae3610b672048d34e4222edd1f52547d7180c82d4060d3bed8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-candidate.txt
+ec12c563a8006414c6edfe3b4a4da6bca8e2a87efd0280f57df9098596cbba77  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/label-map.txt
+5af3ce7cec7503e0e3dbe5e28212858110e6f69b29025bd39e76953509d33dbb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/label-map.sha256

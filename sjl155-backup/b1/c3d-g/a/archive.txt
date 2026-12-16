@@ -1,0 +1,9 @@
+commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+tree c88c150bb11c6c28c4760e966231369f84d4684d
+mode full (git archive of the whole commit, docs/ included)
+made 2026-12-16T07:19:39Z
+command git -C /home/user/broiler.js archive --format=tar 34e40da4a6091e5935650fb0a2aa585e0d5e4225 | tar -xf - -C /home/user/js-sjl155-build/c3d-a
+archsize 1393 14593 1459845120 (MiB files bytes)
+du-mib 1427
+free-before 47283 free-after-archive 45857
+manifest conformance/parse/corpus.manifest sha256 1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc (pinned 1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc)

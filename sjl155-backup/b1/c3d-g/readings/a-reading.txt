@@ -1,0 +1,42 @@
+reading of c3d-a (written 2026-12-16T07:25:43Z by date -u; read only)
+c3d-a	rc=0	wall=365.6s	maxrss=1559MB	started=2026-12-16T07:19:22Z	ended=2026-12-16T07:25:28Z
+2026-12-16T07:19:22Z start c3d-a launcher=12845 run=12860 B1
+2026-12-16T07:19:22Z gate passed c3d-a (gate.log: gate c3d-a
+2026-12-16T07:25:28Z exit c3d-a rc=0
+hashes.txt f5478e3b lines 27 bad 0
+archive: commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+check-step.rc 0
+SUMMARY a stop=0 note=1374 rows=213926 rc=0
+check-step.txt 2f447a74
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/a prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/a prev-rule=admitted-and-predicted b1probe-rule=manifest snippet
+STOP 0 NOTE 1374 INFO 0
+NOTE a|K 675 a|P 699 against-prev 0
+NOTE lines fa269b11 (c3c-g/a: fa269b11)
+check-stops.tsv bytes 0
+rows.tsv f3242ad8 lines 213926
+rows.tsv cmp-equal to b1/c3c-g/a/rows.tsv
+differing lines vs $REF/a: 1374
+WARNINGS a now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
+frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
+frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md ba2023f7a36f4332da509cc95c083519bd850ae7
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 34e40da4a6091e5935650fb0a2aa585e0d5e4225 -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+label=c3d-a step=a commit=34e40da4a6091e5935650fb0a2aa585e0d5e4225 out=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/a tree=/home/user/js-sjl155-build/c3d-a reference-mode=0
+B1_LIST_SHA256=512ac15c11c51de3851fc58411e5f4a4af03ed4ca09e617908823f8f335c8111
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=unset
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82
+B1_PROBES=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86
+B1_COMMIT_ID=3d
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3d from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-id.txt (6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e)
+parent d34e52793775c712051de3f35d6d5c58d8543108; previous folders taken at d34e52793775c712051de3f35d6d5c58d8543108
+InvalidOperationException rows 0
+gated.txt: none 2026-12-16T07:25:28Z
+RESULT (appended 2026-12-16T07:26:02Z): AS PREDICTED (SUMMARY, rows.tsv equal to b1/c3c-g/a f3242ad8, NOTE lines equal fa269b11, 0 against 3c, INFO 0, check-stops empty, WARNINGS new=0, freeze OK, env as predicted); no stop.

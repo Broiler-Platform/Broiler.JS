@@ -1,0 +1,30 @@
+reading of c3d-e-annexb-neg (written 2026-12-16T09:28:49Z by date -u; read only)
+c3d-e-annexb-neg	rc=0	wall=2194.4s	maxrss=791MB	started=2026-12-16T08:52:03Z	ended=2026-12-16T09:28:38Z
+2026-12-16T08:52:03Z start c3d-e-annexb-neg launcher=13405 run=13420 B
+2026-12-16T08:52:03Z gate passed c3d-e-annexb-neg (gate.log: gate c3d-
+2026-12-16T09:28:38Z exit c3d-e-annexb-neg rc=0
+hashes.txt ab532699 lines 26 bad 0
+archive: commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+check-step.rc 0
+SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0
+check-step.txt b26d2c32
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-annexb-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/e-annexb-neg prev-rule=admitted-and-predicted b1probe
+STOP 0 NOTE 0 INFO 0
+check-stops.tsv bytes 0
+rows.tsv b4c9c12e lines 2102:  4 failed  1999 passed  99 skipped 
+failed keys 8fc076d8
+e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|original
+e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|terser
+e|test/annexB/language/global-code/script-decl-lex-collision.js|original
+e|test/annexB/language/global-code/script-decl-lex-collision.js|terser
+rows.tsv cmp-equal to b1/c3c-g/e-annexb-neg/rows.tsv
+rows.tsv cmp-equal to $REF/e-annexb-neg/rows.tsv
+run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure)
+WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0
+freeze OK lines 6 FAIL 0
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g
+A3_ALLOW=unset
+commit id 3d from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/commit-id.txt (6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e)
+parent d34e52793775c712051de3f35d6d5c58d8543108; previous folders taken at d34e52793775c712051de3f35d6d5c58d8543108
+gated.txt: none 2026-12-16T09:28:38Z
+RESULT (appended 2026-12-16T09:29:01Z): AS PREDICTED (SUMMARY e-annexb-neg stop=0 note=0 rows=2102; 1999 passed, 4 failed (keys 8fc076d8, as at 3c and $REF), 99 skipped; rows.tsv b4c9c12e equal to b1/c3c-g and $REF; run_test262 rc=1 as at c3c-g); no stop.
