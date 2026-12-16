@@ -1,3 +1,0 @@
-RB-19 review fixer step-file compare ((liv) SI-3), written 2026-12-16T11:15:32Z: names under b1/c3d-g in b1/notes/RB-19-fix-backup/files.txt against commit 3c's backup list b1/notes/RB-16b-backup/files.txt (names under b1/c3c-g)
-commit 3c: 230 step-folder files; this list: 0 step-folder files outside read/ (3 under b1/c3d-g, all read/ copies: RB-19-fix-running-stages-ba68ac22.txt RB-19-fix-notes-plan-0c06a4a3.md RB-19-fix-close-running-stages-f995d284.txt)
-reason: a review fixer makes no step record; commit 3d's step records are carried by the stage's close backup f312794e416ee995f2cf5d64df19d2ad0c5601d7 (RB-19-backup/stepfile-compare.txt 02723a55)
