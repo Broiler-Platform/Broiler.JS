@@ -1,2 +1,0 @@
-3a-12-nonsimple-param-closure => object|function
-# exit=0

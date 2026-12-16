@@ -1,2 +1,0 @@
-3e-23-if-clause-parenthesised-function => function
-# exit=0

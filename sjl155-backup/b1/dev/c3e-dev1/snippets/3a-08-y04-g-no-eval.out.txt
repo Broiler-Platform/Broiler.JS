@@ -1,2 +1,0 @@
-3a-08-y04-g-no-eval => function:function
-# exit=0

@@ -1,2 +1,0 @@
-3e-02-script-arguments => undefined|undefined|ReferenceError
-# exit=0

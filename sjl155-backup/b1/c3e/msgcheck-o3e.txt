@@ -1,7 +1,0 @@
-OK   (1) subject starts 'SJL-15: '
-OK   (2) the two trailers, last, once each, after a blank line
-OK   (3) no model identifier outside the trailers
-OK   (4) no .cs:N or scratch path
-INFO labels: none
-OK   (5) no quoted records line given
-msgcheck rc=0

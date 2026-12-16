@@ -1,2 +1,0 @@
-3e-08-nonsimple-arrow-eval-named => function|fe:object|function
-# exit=0

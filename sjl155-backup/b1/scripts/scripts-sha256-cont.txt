@@ -5362,3 +5362,14 @@ ff56b070722ec596ea5d8a0e8934b4c6a23fde4ac1f461f3499ff6288481cb19  /tmp/claude-0/
 424dbbb58d45c9861708bf295b427f9cea5d8207332f42d7e448ce4b8b9651ea  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/work/make_diag2_reading.py
 6b2fd41886be09039316a33fdd5e6109bc289514c298a181a6735734b28e837e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/work/make_diag2_reading.out
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/c3e-diag-2.launcher.txt
+# batch 2026-12-16T16:01:19Z RB-21 implementer, the close: the six RB-21-backup records and the close S-7 copy of running-stages.txt (the in-stage state, before none)
+fc6c192e3b1ebfcf7b79c4a705de09ff3ddcb2e4cffdf40a5936b2361f4bbbee  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/backup-message.txt
+709701b4dd6193ed3e14621bce2c5a2d6fd6b7af309f378d71a0c84f1ace0a2a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/files.txt
+7cb82892c588f1ba94c81b6ff1844b5f63eac6d522f1c4e1383be505e49546cc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/hygiene-no-push-1.txt
+33001bbd58695bed1d5670fb568f604d3a905668ddfc4a03fc16bd6beff45dff  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/lsremote-before-push.txt
+57ef2bab63861f73a88ed8b66101571f067b42a690ce24bb6964643654a2de6d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-backup/backup-push.txt
+66ad443befeefa89333bf5f6aeda619317e84db3240b78a01ec9f1fc4d245b62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-close-running-stages-66ad443b.txt
+# batch 2026-12-16T16:17:22Z RB-21 fixer, the first: the S-7 copy of running-stages.txt (none 2026-12-16T16:01:29Z, before the rewrite) and a dated copy of b1/notes/plan.md 43816482
+e8d7d0d0e77316b3ebe2dacc1a97487a49421cfe351811c3061546f561edc4cc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-fix-running-stages-e8d7d0d0.txt
+43816482302da9bca2437a4303250d212cd370139ede56aa40bf3be3711e5993  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-fix-notes-plan-43816482.md

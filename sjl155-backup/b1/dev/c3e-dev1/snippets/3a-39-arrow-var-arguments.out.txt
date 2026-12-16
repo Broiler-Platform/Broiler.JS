@@ -1,2 +1,0 @@
-3a-39-arrow-var-arguments => undefined|function
-# exit=0

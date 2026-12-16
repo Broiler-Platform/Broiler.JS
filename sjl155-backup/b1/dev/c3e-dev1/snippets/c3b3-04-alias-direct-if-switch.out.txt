@@ -1,2 +1,0 @@
-c3b3-04-alias-direct-if-switch => 2:2
-# exit=0

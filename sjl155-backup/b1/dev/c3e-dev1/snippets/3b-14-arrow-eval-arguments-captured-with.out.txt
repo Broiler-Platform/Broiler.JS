@@ -1,2 +1,0 @@
-3b-14-arrow-eval-arguments-captured-with => number
-# exit=0

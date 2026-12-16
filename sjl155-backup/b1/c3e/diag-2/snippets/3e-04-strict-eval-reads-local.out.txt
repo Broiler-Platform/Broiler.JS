@@ -1,2 +1,0 @@
-3e-04-strict-eval-reads-local => 3
-# exit=0

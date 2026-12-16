@@ -266,3 +266,109 @@ line number), line 69 (a log line number).
   `s155/rb21-wf-output*.md` if it exists (out of backups).
 - **NEXT_Q.** No owner question is drafted. Q-155-110 is held (on-stop). Q-155-106 is reserved. The next new number is
   Q-155-113.
+
+## 11. Backup and close (appended after the push; log lines 71-78)
+
+- **Backup:** `backup-v13.sh`, a fast-forward from 1bdda7eb to
+  **93d51619cbf181a8ab2b7a691de96b4990efd5c7** (tree 5c5d2445; parents 1bdda7eb and o3d 34e40da4).
+  - Message: `b1/notes/RB-21-backup/backup-message.txt` fc6c192e.
+  - Contents: 300 files under `sjl155-backup/` only (list `files.txt` 709701b4; staged sums `staged-sha256.txt`
+    7cb82892), with 0 wf-output files. Every blob equals its staged sum.
+  - Hygiene: OK with --no-push first (`hygiene-no-push-1.txt` afdf42a9), then the push (`backup-push.txt` 57ef2bab).
+  - ls-remote before the push: 1bdda7eb (`lsremote-before-push.txt` 33001bbd). ls-remote after: equal to 93d51619.
+  - backup-v13.sh appended its line to `b1/notes/plan.md` (now 43816482).
+  - The staging folder was removed.
+  - The staged log is this log's lines 1-71, and the staged report is sections 0-10 (522e29a2).
+- **Close batch** 2026-12-16T16:01:19Z: the six RB-21-backup records and the close S-7 copy
+  `b1/c3e/read/RB-21-close-running-stages-66ad443b.txt`. Cont list after:
+  **fb663c03bdb1c37a0511c0e116741ad98a6bfae21b518c09511f35c704979bd8, 5172 entries**. HASHCHECK OK 7 of 7.
+- **running-stages.txt** is 'none 2026-12-16T16:01:29Z' (e8d7d0d0).
+- **Final state** (log line 77):
+  - sjl-15-5 = o3d, clean, never pushed; o3e dangling;
+  - broiler.js and Broiler.VM clean; no process left; no transient file.
+- **actions-v13.log L23775-L24447:** 546 V13CHECK, 125 HASHCHECK, 2 DEPARTURE, 0 FAIL or REFUSED.
+- **Not cont-listed:** this report and RB-21-actions.log as they finally stand, and plan.md 43816482. RB-22's first
+  batch lists them (SI-5).
+
+## 12. Review fixer (appended; log lines 80-110)
+
+The three review lenses were checked against the files, git (read only) and the agent transcripts. No output, hash,
+object, commit or branch changed: o3e `9c7a5dda` stands as made (dangling), sjl-15-5 = o3d (never pushed). The text
+above stays as written; where it no longer holds, the CORRECTION lines in the log govern. The log's line 98 lists every
+finding with its outcome.
+
+**Corrections** (log lines 88-96, and line 97 for the fixer's own slip):
+
+- **1. The stage's close is a stop in effect.** c3e-diag-1 missed the design's predicted o3d answer on four rows:
+  3e-02 (field 1), 3e-08, 3e-09 and 3e-22. c3e-diag-2 missed the design's 3e answer on two rows:
+  - 3e-08's outer2 field reads `object` (the design and node read `undefined`);
+  - 3e-09's g field reads `number` (node reads `undefined`).
+
+  Design 7.2's relations also fail on 3e-22: it was predicted to move toward node, but 3d was already at node's
+  `ReferenceError`. By line 34's own rule, 3e-08 and 3e-09 were design revisions, and line 63's predictions were fixed
+  after diag-1 was read. Under 144a and (lxxxiv), the stage's close is therefore a stop (sections 0, 2 and 6 and SI-2
+  above). Q-155-113 is drafted for the owner. The runs stand as made, and no row moved away from node.
+- **2. Headline.** Every check came out as predicted except four rows of c3e-diag-1 and two rows of c3e-diag-2 measured
+  against the design's 3e column. c3e-diag-2 matched the predictions revised after diag-1 on 29 of 29 rows, and the
+  design's expected.tsv on 27 of 29.
+- **3. Unlisted answer change (131a), by inference, not run.** An arrow's own `var arguments` with no block function
+  still builds the enclosing function's object, and at 3e that object is unmapped. Two shapes change answer, with node
+  throwing a TypeError on both:
+  - the F2 shape: o3d 2, o3e 1;
+  - the code-soundness shape: o3d 9, o3e 1.
+
+  Design 3.1 item 3 calls such an object 'unobservable', and design 5 keeps R-3e-9 'kept at 3e'; neither covers this.
+  The reach is 0 in every gated population (RB-20's ARGARV scan, a superset; the only hit is 3a-39, which has the block
+  function and is EQUAL at c3e-dev1). Q-155-114 is drafted for the owner.
+- **4.** The ArgumentsChain guard reading (correction-1 F1) is now an item: fix SI-3.
+- **5.** The cleanup nits are widened: fix SI-4.
+- **6.** Section 7 and SI-1 missed many slips. They are now recorded late by lib dep at actions-v13.log L24465-L24495
+  (fix SI-5).
+- **7.** Lines 33 and 44 should say the command files were written in the READING line's own call, after one sleep 1.
+  Line 62 omits its sleep. Line 75's 'in the next call' should read 'the same call'.
+- **8.** Line 5's '14:27Z' is replaced by bounds: after 2026-12-16T14:26:55Z and before 2026-12-16T14:27:30Z.
+- **9.** RB-22's step a waits for the owner's answers. NEXT_Q now has two drafted questions.
+
+**Late DEPARTUREs** (actions-v13.log, 10 lines). All of them were read-only or record slips; nothing was written
+except the records that report them.
+
+| Line | Who | What |
+|---|---|---|
+| L24465 | source writer | echo separators |
+| L24468 | correction-1 | echo separators, a `head -0` filler |
+| L24471 | implementer | echo separators, a `head -0` filler |
+| L24474 | implementer | three unlogged sleeps; wording |
+| L24477 | pre-build review 1 | echo forms |
+| L24480 | pre-build review 2 | echo forms |
+| L24483 | checks-and-procedure lens | self-report: the denied IGNORE redirect never ran |
+| L24486 | code-soundness and design-fidelity lenses | self-reports |
+| L24489, L24492 | the fixer | own slips |
+
+L24495 records the fixer's two partial times, which line 97 corrects.
+
+**Session items** (log lines 100-106; none decided here):
+
+- **fix SI-1** (replaces SI-2): treat the diag misses as 144a's stop and send Q-155-113. Recommended option: "Dated
+  addendum, keep 3e": no code change and no run.
+- **fix SI-2:** send Q-155-114. Recommended option: "List it, place at 3g". No new scan is needed: ARGARV is a superset
+  with 0 gated hits.
+- **fix SI-3:** ratify the guard reading. It is kept only where the root keeps its object (risk 16, design L1029).
+- **fix SI-4** (widens SI-4): the nits go to the cleanup and to R4's performance list. o3e is not changed.
+- **fix SI-5** (widens SI-1): accept the late departures, with no retake.
+- **fix SI-6** (replaces SI-5): what the next stage's first cont batch lists.
+- **fix SI-7:** RB-22's step a waits for the owner's answers and any addendum they call for. Budgets left: compile 5,
+  development 2, diag 0, modules 0.
+
+**Owner questions drafted, not asked** (log lines 107-108):
+
+- **Q-155-113** (144a's compare). Options:
+  1. "Dated addendum, keep 3e (Recommended)"
+  2. "Trace first, then addendum"
+  3. "Fix 3e-09 at 3e"
+- **Q-155-114** (131a's unlisted change). Options:
+  1. "List it, place at 3g (Recommended)"
+  2. "Keep 3d's answer at 3e"
+  3. "Give the arrow its own binding at 3e"
+
+**NEXT_Q:** Q-155-113 and Q-155-114 are drafted. Q-155-110 is held, Q-155-106 is reserved, and the next new number is
+Q-155-115.
