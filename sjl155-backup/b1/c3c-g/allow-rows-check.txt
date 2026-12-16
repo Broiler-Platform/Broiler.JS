@@ -1,8 +1,0 @@
-RB-16 allow-file row check (shell and awk over pipes, read only), 2026-12-15T19:29:33Z
-file /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
-lines 2; comment lines 0; lines with 5 TAB fields 2; CR 0; distinct (step,key,prev) 2
-data rows equal to the draft's non-comment lines: yes
-row 1 step d; key == c3b-r/d L213 f1: EQUAL; prev == c3b-r/d L213 f2: EQUAL; prev == REF/d L213 f2: EQUAL; new == admit L2258 exact: stripped: EQUAL; new == c3c-dev1 probes-bundle/answers.tsv L128 answer: EQUAL; admit L2258 key: d|probe|V010-FF4
-row 2 step d; key == c3b-r/d L38172 f1: EQUAL; prev == c3b-r/d L38172 f2: EQUAL; prev == REF/d L38172 f2: EQUAL; new == 'match (divergence no longer holds)|' + c3b-r/d/engine-vectors.tsv L37833 expected column: EQUAL; prev matches admit L2148 'classified-divergence|*': yes; new matches admit L2148 'match (divergence no longer holds)|*': yes; admit L2148 key: d|vec|semantics/scopes/ff4/0002
-no backslash in any field: yes
-RESULT OK 2 of 2 if every line above reads EQUAL/yes

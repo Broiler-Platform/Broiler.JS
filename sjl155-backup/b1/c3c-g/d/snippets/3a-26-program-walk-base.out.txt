@@ -1,2 +1,0 @@
-3a-26-program-walk-base => number
-# exit=0

@@ -269,3 +269,116 @@ No gated result depends on any item above, and no retake is proposed.
 - **Next:** commit 3d's design and gated steps take `A3_PREV=b1/c3c-g`. That folder's label map c9f5ff20 maps
   c -> c-35c, and c-35c/rows.tsv (94df923a) is the whole 7552-row population.
 - **NEXT_Q:** no question is pending. The next new number is Q-155-102.
+
+## 8. Backup and close (log L37-L43)
+
+- **Close order ((liv) SI-2):**
+  1. The pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L12515-L12517, 23:45:43Z).
+  2. Then the message `b1/notes/RB-16b-backup/backup-message.txt` 4f61bcf7 (13 lines; its last two lines are
+     cmp-equal to trailers.txt). Its first text, 9470eaf9, named a `b1/` path. It was rewritten whole before any
+     check, because msgcheck (4) refuses such a path.
+- **Step-file names compared with commit 3b's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-16b-backup/stepfile-compare.txt` 0979afb8.
+  - 3b had 213 step-folder files; this list has 230.
+  - 2 are absent here: 3b's two RB-11-named read/ copies.
+  - 19 are here and not in 3b's list: c/STEPC.txt, the nine c-35c records, q-155-101-filled.md, stepc-owner.txt and
+    the seven read/ copies.
+  - Per step, the counts equal 3b's (a 14, b 21, d 97, each e step 14), except c (16 = 15 + STEPC.txt). Snippets are
+    82/82 and readings 7/7.
+- **File list:** `files.txt` 1e74a828, 246 paths, 0 wf-output paths. Staged sums: `staged-sha256.txt` a38ef31e (246).
+  Every staged file was cmp-equal to its source, and the staged path list equals files.txt.
+- **Hygiene and remote check:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+  ls-remote before the push gave 7e9486af, as expected (`lsremote-before-push.txt` f1876cbb).
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt` d6d21b31; stderr `backup-push-stderr.txt` 234c2daf, the remote's
+  moved-repository notice and the push line).
+  - Backup commit **d8503767fa2dd868d91c79cb9bf1aa37d1727449**, tree 1d966f4c. Its parents are 7e9486af and o3c
+    d34e5279 (sjl-15-5's head).
+  - A fast-forward 7e9486af..d8503767; ls-remote afterwards was equal.
+  - The tree holds 246 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals staged-sha256.txt,
+    and the message is cmp-equal.
+  - The staging folder was removed after the push.
+  - backup-v13.sh appended its line to `b1/notes/plan.md`, which now reads 990ec5a1.
+- **What the backup carries:**
+  - the stage log's lines 1-40;
+  - this report's sections 0-7, as retaken with section 6 item 3;
+  - `b1/notes/plan.md` as 427b07ac, before backup-v13.sh's append.
+- **Close cont batch** at 2026-12-15T23:49:50Z: the eight RB-16b-backup records and the in-stage S-7 copy efd8421e.
+  - Cont list **98d4542172451346c6521b1cfbe2902b7c97113ec0c12e8ddb497f2661589eba** (1760 entries).
+  - HASHCHECK OK 9 of 9 (AL L12527-L12560).
+- **running-stages.txt** reads `none 2026-12-15T23:50:00Z` (23c64fba).
+- **Left for the next stage's first batch:** this report and the stage log as they finally stand, and a dated copy of
+  `b1/notes/plan.md` (990ec5a1).
+
+## 9. Final state (log L44)
+
+- **sjl-15-5 = d34e52793775c712051de3f35d6d5c58d8543108 (commit 3c)** in `/home/user/js-sjl155`. The worktree is
+  clean, and the branch has never been pushed.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = d8503767. Bundle `b1/bundle/sjl-15-5.bundle`
+  86aa19d3, head d34e5279.
+- **Machine:** gated.txt `none 2026-12-15T23:43:26Z`. Nothing is live: no build tree, suite, staging folder or stray
+  file.
+- **actions-v13.log for this stage:** L12202-L12565 hold 289 V13CHECK, 72 HASHCHECK and 3 DEPARTURE (L12312, L12435,
+  L12520), with 0 FAIL or REFUSED.
+- **Commit folder `b1/c3c-g`** is the commit's record:
+  - all seven steps and c-35c;
+  - stepc-owner.txt, commit-candidate.txt, and the label map c9f5ff20 (listed);
+  - seven readings and the cleanup records.
+
+  It is ready to be commit 3d's A3_PREV.
+- **Owner questions:** none pending, none drafted. The next new number is Q-155-102.
+
+## 10. Correction (after the close)
+
+- **CORRECTION to section 0, second bullet:** "listed in batch 21:28:59Z" should read "listed in batch
+  2026-12-15T21:28:54Z". 21:28:59Z is the by-hand cont-record time (section 2 items 5 and 6 and log L6 are right).
+  Sections 0-7 are not edited, because they are the backed-up text (c42e0107).
+
+## 11. Review fixer (log L47 onwards)
+
+Three lenses reviewed RB-16b: moves-and-record (2 nits), gate-procedure (3 nits) and commit-and-hygiene (2 nits). All
+seven findings hold. None changes a gated output, hash, object, commit or branch, and none needs a retake. No owner
+question is needed.
+
+**Late departures** (lib dep, actions-v13.log L12584-L12595, each event stamped at the fixer's call):
+- **L12586:** the implementer's own recording call for L12435 (pair L12433-L12434 and the dep, 22:53:13Z) ran by hand
+  while c3c-e-class-neg held the gate (22:43:01Z to 23:43:26Z). This breaks the machine rule (gate-procedure nit 1).
+- **L12589:** the reviewers' self-reported strays. This covers the moves-and-record reviewer's `c3bref.x`, written and
+  removed under sjl-rest2 (sum 21f5a58e), which explains sjl-rest2's directory mtime of 23:51:45Z. It also covers the
+  commit-and-hygiene reviewer's harness spill and its cat of a missing path.
+- **L12592:** the v13 fix 11 verifier's slips (a)-(c). Its output said they were "to be recorded late", but RB-16b did
+  not record them.
+- **L12595:** the fixer's own harness spill of one read.
+
+**Corrections** (log lines appended; sections 0-10 of this report unchanged):
+1. **Section 6 item 2 and log line 31.** The waits' DEPARTURE was itself recorded by a by-hand call inside the live run
+   (L12586). Read section 6 as four items, not three.
+2. **Times copied from earlier tool output.** Some times inside log lines 15, 16, 21, 26, 31, 32 and 34, and inside AL
+   L12312, L12435 and L12520, were copied by hand from earlier tool output. Some are approximate or truncated, and the
+   same applies to section 6 items 1-2. Read them as carried, not exact. Each line's own stamp, the ordering stamps and
+   the times read from files are not affected.
+3. **The run_test262 rc predictions.** The predictions for e-annexb-neg and e-class-neg did not fix this figure. c3b-r's
+   values, read by the fixer, are 1 and 1 (e-eval-neg 0), and c3c-g's are equal. Every gate figure was predicted
+   exactly.
+4. **sjl-rest2's mtime of 23:51:45Z** comes from the reviewer's c3bref.x, not from an act of the stage.
+5. **The running-stages.txt path.** In sections 8 and 9, running-stages.txt is
+   `/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/running-stages.txt`, not a file under b1/notes.
+6. **plan.md and the unlisted log and report.** `b1/notes/plan.md` is now listed by a dated copy,
+   RB-16b-fix-notes-plan-990ec5a1.md (batch 2026-12-15T23:57:56Z). This report and the stage log are left to the next
+   stage's first batch.
+
+**Fixer records:**
+- the S-7 copy RB-16b-fix-running-stages-23c64fba.txt, listed in the same batch;
+- running-stages.txt rewritten with the fixer row (6a871e92), and set back to `none` at the fixer close;
+- a closing backup-v13.sh fast-forward carrying this report and the stage log as they stand.
+
+**Session items** (drafted, none decided; full text in log L62-L66):
+- **fix SI-1:** accept L12586, L12589, L12592 and L12595 as late departures with SP-1's three. No retake.
+- **fix SI-2:** the ruling gate-procedure nit 1 asks for. Recommended: the machine rule prevails during a live run.
+  A departure seen mid-run is recorded by lib dep right after the exit line and before cleanup.
+- **fix SI-3:** a time inside a log line comes from the writing call or a named file. A PREDICTION states every
+  prior-folder figure it names as a fixed value, read first.
+- **fix SI-4:** the next stage's first batch lists this report and the stage log as they stand at the fixer close,
+  plus a dated plan.md copy and its own S-7 copy.
+
+SP-3 and SP-4 stand. NEXT_Q: none pending; the next new number is Q-155-102.

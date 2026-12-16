@@ -1912,3 +1912,16 @@ fe59a8b5be61510bf3ac4cd99a8b0be82dffef0fbdc55758cc8df854b7cfb566  /tmp/claude-0/
 dcf561abfeeaf031dd058c7f77c62cbf3f5c4390a645059004469e60263dc4bb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/commit-candidate.txt
 c9f5ff20959dccb24934adbc8c12c8a54284a0b16133aa482210c06e018bdcff  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/label-map.txt
 4fa94d1a6a77aba8209c3f08d3ef6103e10e71a736e2ef09bed4e2acaa21019b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/label-map.sha256
+# batch 2026-12-15T23:49:50Z RB-16b implementer close: the eight RB-16b-backup records (message, file list, step-file compare, staged sums, hygiene, ls-remote before the push, push output and stderr) and the in-stage running-stages copy efd8421e (S-7, before 'none'); this stage's log and report are left to the next stage's first batch; no gated run running
+4f61bcf7ad70af04d8c629d35b17765d4d4fea5ceec71c82a1a82ba1d7010cd5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/backup-message.txt
+1e74a828777df00d7d3cce85d6e402917da46b4a17d7618bf1ffa0d9e3851bfa  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/files.txt
+0979afb875d7aeb643514cfb189bfac502238bce7220e959f4d7c24e0b03f765  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/stepfile-compare.txt
+a38ef31e86497091c29f1ce44ac25b2c23c2e33d7863ab096638f1291d0f374e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/hygiene-no-push-1.txt
+f1876cbb7fb45b7e0ca6226c80ceae7d49346c579084084f0d399ce0831954ef  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/lsremote-before-push.txt
+d6d21b310b56aefa084f5e254875131704a7a90b6a384f9c98bb716538d0a12b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/backup-push.txt
+234c2daf793ec9586ffa283d273888518bfcae8c651b5d4d3ac377cbdd141b9f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-backup/backup-push-stderr.txt
+efd8421ef530f12672e06654ab2c5afe20cbc38fe11b468d8ccaf37cb44b1a18  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-running-stages-efd8421e.txt
+# batch 2026-12-15T23:57:56Z RB-16b review fixer, its first: the S-7 copy of running-stages.txt (23c64fba, none 2026-12-15T23:50:00Z) before the fixer rewrite, and a dated copy of b1/notes/plan.md (990ec5a1, backup-v13.sh RB-16b push line its last); no gated run running
+23c64fba13537a71d72810a37f1377cf082139fd91542d9b43794c10fbdd8f39  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-fix-running-stages-23c64fba.txt
+990ec5a18f85b6774466611680466f027f74b5c8a9cccb372360fb82d0091369  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-16b-fix-notes-plan-990ec5a1.md

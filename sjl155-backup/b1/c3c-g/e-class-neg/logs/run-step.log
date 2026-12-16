@@ -1,8 +1,0 @@
-2026-12-15T22:43:01Z start c3c-e-class-neg e-class-neg d34e52793775c712051de3f35d6d5c58d8543108
-ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3c-g/allow-prev.txt rows=2 sha256=fc2d22403befc40b7d74441ebe4a16cd3b459551ffd7a05f725c5b5f4d5594dc
-2026-12-15T22:43:06Z archsize 1393 14593 1459824640; free 47702; projected low 44409
-2026-12-15T22:43:11Z build
-2026-12-15T22:44:11Z run e-class-neg
-SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
-WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
-2026-12-15T23:43:26Z END rc=0
