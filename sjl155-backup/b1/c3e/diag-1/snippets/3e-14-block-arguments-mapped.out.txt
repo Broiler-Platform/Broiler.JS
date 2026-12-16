@@ -1,0 +1,2 @@
+3e-14-block-arguments-mapped => function|7:6|function
+# exit=0

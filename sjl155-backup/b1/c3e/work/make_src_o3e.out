@@ -1,0 +1,15 @@
+19 Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+1 Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs
+5 Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+5 Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs
+4 Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs
+1 Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitUnaryExpression.cs
+7 Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+1 Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs
+1 Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs
+5 Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs
+1 Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs
+10 Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+9 Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
+1 scripts/performance/tests/test_phase3_architecture.py
+total 70

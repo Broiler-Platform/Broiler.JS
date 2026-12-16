@@ -1,0 +1,2 @@
+3e-26-class-field-eval-reads-local => fi
+# exit=0

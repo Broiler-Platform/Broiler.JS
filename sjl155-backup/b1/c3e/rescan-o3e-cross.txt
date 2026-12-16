@@ -1,0 +1,18 @@
+A. design-3e 5.4 definition (scan3e.js and scan-fix.js classes): CI shapes crossed with the classes 3e moves
+snippets-d-82 [out-snip82-hits.tsv 6be60352 snip82-dx-hits.tsv 90ad343b snip82-fix-hits.tsv 5ab4ee72]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 9; CI inputs 9; CI and a moving class 1
+  overlap 3a-38-param-named-arguments.js: CI14 with BFXA
+b1probes-86 [out-b1p86-hits.tsv f65d1013 b1p86-dx-hits.tsv 21404615 b1p86-fix-hits.tsv c6ad877d]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0; CI inputs 0; CI and a moving class 0
+bundle [out-bundle-hits.tsv d8c343ab bundle-dx-hits.tsv e5957dc8 bundle-fix-hits.tsv e3b0c442]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0; CI inputs 0; CI and a moving class 0
+vectors [out-vec-hits.tsv f910f8bd vec-dx-hits.tsv a013ab3a vec-fix-hits.tsv e3b0c442]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0; CI inputs 0; CI and a moving class 0
+e (three populations) [out-e-hits.tsv 53578030 e-dx-hits.tsv ff842e91 e-fix-hits.tsv e3b0c442]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0; CI inputs 0; CI and a moving class 0
+corpus (steps a, b) [out-corpus-hits.tsv b4c5c902 corpus-dx-hits.tsv 73922c52 corpus-fix-hits.tsv eb89b458]: CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0; CI inputs 0; CI and a moving class 0
+snippets-3e drafts [snippets3e-r2-hits.tsv c38bf970 snippets3e-r2-fix-hits.tsv 5c9bc843]: CI11 1, CI12 1, CI13 0, CI13A 0, CI14 2; CI inputs 4; CI and a moving class 2
+  overlap 3e-10-delete-arguments-holder.js: CI11 with ARGAT
+  overlap 3e-20-script-block-function-arguments.js: CI12 with ARGAT ARGS
+B. design-3d 5.4 definition (scan3c-design.js revision 3 and scan3d.js classes): CI shapes crossed with ASV (the R-3d-1 screen's reach)
+snippets-d-82 [snippets82-hits.tsv dc4b6c77 snip82-hits.tsv 4a171918]: CI inputs 20 (CI11 0, CI12 2, CI13 1, CI13A 2, CI14 16); ASV inputs 0 (); CI and ASV 0
+b1probes-86 [b1probes86-hits.tsv 5c177b1c b1p86-hits.tsv 471b11ac]: CI inputs 0 (CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0); ASV inputs 1 (ff2-arrow-destructured); CI and ASV 0
+bundle [bundle-probes-hits.tsv 9130363d bundle-hits.tsv 50d8b2a0]: CI inputs 0 (CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0); ASV inputs 0 (); CI and ASV 0
+vectors [vectors-hits.tsv 122abca1 vec-hits.tsv fd77458b]: CI inputs 0 (CI11 0, CI12 0, CI13 0, CI13A 0, CI14 0); ASV inputs 0 (); CI and ASV 0
+e (three populations) [t262-e-hits.tsv ab890588 e-hits.tsv 187da35e]: CI inputs 2 (CI11 0, CI12 2, CI13 0, CI13A 0, CI14 0); ASV inputs 0 (); CI and ASV 0
+snippets-3d drafts [snippets3d-r2-hits.tsv 8975bb0a]: CI inputs 1 (CI11 0, CI12 0, CI13 0, CI13A 0, CI14 1); ASV inputs 1 (3d-01-arrow-var-param-single-env.js); CI and ASV 0

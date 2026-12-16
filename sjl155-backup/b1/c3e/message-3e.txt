@@ -1,0 +1,37 @@
+SJL-15: read the arguments object and the Annex B aliases from the model (SJL-15.5 commit 3e)
+
+The lowering reads the model's facts in place of its own scans and the parser bridge's
+Annex B lists (rows FF3, FF5 and AB1):
+
+- The arguments object: a function makes its binding at entry where the model says
+  the object is needed and a direct eval or with can reach it, maps it where the model
+  says it is mapped (the function's own strictness and parameter list), and keeps its
+  parameters out of raw locals and itself out of tier-up only where the object is
+  mapped or needed, or a var named arguments shares it. A Script has no arguments
+  object: a top-level reference resolves as any other name (a module wrapper given
+  argument names keeps its own).
+- Direct eval: the compiler's own scans for a direct eval call are deleted; a function
+  whose code, nested arrows and classes included, holds a direct eval or a with of any
+  strictness keeps its locals out of raw locals.
+- Annex B: the var bindings a block function's evaluation sets are the model's aliases,
+  per function and for the Script, so that a block function named like an arrow's
+  parameter, or withheld by a later lexical declaration, makes none; an if clause is a
+  function declaration where the model says so; a block function named arguments in a
+  function with parameter expressions sets the body's var of that name, and in an arrow
+  whose body declares that var, the arrow's own.
+- Arrows: a body var or function named like a parameter of an arrow without parameter
+  expressions is that parameter's binding; a block function named eval in an arrow with
+  parameter expressions is copied out as the model says. Function-kind tests read the
+  model.
+
+Listed answer changes, each toward the specification: a block function named like an
+arrow's parameter (s12-function-kinds, 3a-38), a Script's arguments (3a-10, 3a-21), a
+block function named arguments with parameter expressions (3a-41), a direct eval in a
+class heritage (s12-offset-key), a global eval's function withheld by a later let
+(3b-17), and a destructured arrow's body var (the ff2-arrow-destructured probe).
+Left as they are: the for-loop pass's copy of the bridge list in its output tree (until
+the bridge goes); the copy-out's own blocking test for names other than arguments; the
+eval code's own Annex B path (for the resolution commit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

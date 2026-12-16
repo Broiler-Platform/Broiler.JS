@@ -1,0 +1,2 @@
+3e-18-write-only-and-copy-out-arguments => 1:undefined|1number
+# exit=0

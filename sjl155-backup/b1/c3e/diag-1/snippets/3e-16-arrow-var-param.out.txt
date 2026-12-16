@@ -1,0 +1,2 @@
+3e-16-arrow-var-param => undefined:undefined:function:NaN
+# exit=0

@@ -1,0 +1,2 @@
+3e-24-arrow-var-arguments-block-fn => undefined|function|object|1
+# exit=0

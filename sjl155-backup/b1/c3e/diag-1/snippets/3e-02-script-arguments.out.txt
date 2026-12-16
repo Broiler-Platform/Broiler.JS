@@ -1,0 +1,2 @@
+3e-02-script-arguments => object|object|[object Arguments]
+# exit=0

@@ -1,0 +1,17 @@
+SJL-15: records backup at the close of RB-21 (commit 3e candidate), SJL-15.5 B-1 redo
+
+RB-21 made commit 3e's candidate o3e over the committed 3d (the arguments object, the
+compiler's own direct-eval scans and the remaining Annex B aliases read from the model; 13
+compiler files and the architecture test) and took its checks; no gated step ran. The 29
+draft snippets ran on 3d's build first and on the candidate last, as the owner's answer
+asked: the 12 rows predicted to move moved toward the specification, and the other 17
+are byte-equal. Four base rows gave answers other than the design inferred; each is
+recorded and none changed what the candidate had to show. The candidate compiled with
+no warning, its development check was clean and differed from 3d's only in the admitted
+moves, and the architecture test passed. Nothing was committed and no branch moved.
+This backup carries the stage log and report, the candidate's source, records and
+command files, the three run folders, the development check's readings and outputs, the
+admission stage's final log and backup records, and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

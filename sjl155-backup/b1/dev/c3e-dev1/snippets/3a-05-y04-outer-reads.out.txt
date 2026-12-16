@@ -1,0 +1,2 @@
+3a-05-y04-outer-reads => object|function:function
+# exit=0

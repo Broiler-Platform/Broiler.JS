@@ -1,0 +1,73 @@
+# inputs: allow 26912362, A3_PREV d/rows.tsv 52e1205b, $REF d/rows.tsv 5f04ee36, admit 57368f73
+row 1 fields==5: OK
+row 1 step d: OK
+row 1 key starts d|: OK
+row 1 prev != now: OK
+row 1 design reference present: OK
+row 1 (step,key,prev) once: OK
+row 1 key in A3_PREV d/rows.tsv: OK
+row 1 prev == A3_PREV rows.tsv field 2 (L338): OK
+row 1 admit row reference -> now (L2337): OK
+row 1 key=d|snippet|s12-function-kinds prev=sha256:9a59c784 now=sha256:42ca4934
+row 2 fields==5: OK
+row 2 step d: OK
+row 2 key starts d|: OK
+row 2 prev != now: OK
+row 2 design reference present: OK
+row 2 (step,key,prev) once: OK
+row 2 key in A3_PREV d/rows.tsv: OK
+row 2 prev == A3_PREV rows.tsv field 2 (L295): OK
+row 2 admit row reference -> now (L2338): OK
+row 2 key=d|snippet|3a-38-param-named-arguments prev=sha256:770d06a5 now=sha256:a4c247b0
+row 3 fields==5: OK
+row 3 step d: OK
+row 3 key starts d|: OK
+row 3 prev != now: OK
+row 3 design reference present: OK
+row 3 (step,key,prev) once: OK
+row 3 key in A3_PREV d/rows.tsv: OK
+row 3 prev == A3_PREV rows.tsv field 2 (L267): OK
+row 3 admit row reference -> now (L2339): OK
+row 3 key=d|snippet|3a-10-arrow-at-program prev=sha256:73044121 now=sha256:459260f6
+row 4 fields==5: OK
+row 4 step d: OK
+row 4 key starts d|: OK
+row 4 prev != now: OK
+row 4 design reference present: OK
+row 4 (step,key,prev) once: OK
+row 4 key in A3_PREV d/rows.tsv: OK
+row 4 prev == A3_PREV rows.tsv field 2 (L278): OK
+row 4 admit row reference -> now (L2340): OK
+row 4 key=d|snippet|3a-21-arrow-param-eval prev=sha256:139f8e39 now=sha256:8cecb1e0
+row 5 fields==5: OK
+row 5 step d: OK
+row 5 key starts d|: OK
+row 5 prev != now: OK
+row 5 design reference present: OK
+row 5 (step,key,prev) once: OK
+row 5 key in A3_PREV d/rows.tsv: OK
+row 5 prev == A3_PREV rows.tsv field 2 (L298): OK
+row 5 admit row reference -> now (L2341): OK
+row 5 key=d|snippet|3a-41-nonsimple-var-arguments prev=sha256:62e6d259 now=sha256:88af83a2
+row 6 fields==5: OK
+row 6 step d: OK
+row 6 key starts d|: OK
+row 6 prev != now: OK
+row 6 design reference present: OK
+row 6 (step,key,prev) once: OK
+row 6 key in A3_PREV d/rows.tsv: OK
+row 6 prev == A3_PREV rows.tsv field 2 (L339): OK
+row 6 admit row reference -> now (L2342): OK
+row 6 key=d|snippet|s12-offset-key prev=sha256:5f5ba20a now=sha256:1a08351a
+row 7 fields==5: OK
+row 7 step d: OK
+row 7 key starts d|: OK
+row 7 prev != now: OK
+row 7 design reference present: OK
+row 7 (step,key,prev) once: OK
+row 7 key in A3_PREV d/rows.tsv: OK
+row 7 prev == A3_PREV rows.tsv field 2 (L325): OK
+row 7 now == $REF field 2 (L325): ref_ok by equality, no admit row needed: OK
+row 7 key=d|snippet|3b-17-bridge-only-alias-global-eval prev=sha256:a7787e43 now=sha256:f976bca2
+data rows 7
+RESULT OK

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/work/make_src_o3e_c1.py", line 44, in <module>
+    assert len(line) <= 120, "edit %d: line over 120 columns: %r" % (i, line)
+           ^^^^^^^^^^^^^^^^
+AssertionError: edit 1: line over 120 columns: "    /// and at eval code's top level nothing but an eval-level binding. Each arrow eval-shadow boundary crossed on the way"
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/work/make_src_o3e_c1.py", line 45, in <module>
+    assert len(line) <= 120, "edit %d: comment line over 120 columns: %r" % (i, line)
+           ^^^^^^^^^^^^^^^^
+AssertionError: edit 2: comment line over 120 columns: '                // binding of the name there is one the model names (a var or an Annex B alias), which the chain forwards to.'
+edits 2 written src/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs 6aed776be7bf9e1f6e30573d88f169d077e4ea5d62a42e6af0db3bfc9c024716

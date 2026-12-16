@@ -1,0 +1,2 @@
+3e-25-nonsimple-arrow-var-arguments-block-fn => function|object
+# exit=0

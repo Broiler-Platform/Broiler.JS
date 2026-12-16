@@ -1,0 +1,2 @@
+3e-20-script-block-function-arguments => function|function|fa
+# exit=0

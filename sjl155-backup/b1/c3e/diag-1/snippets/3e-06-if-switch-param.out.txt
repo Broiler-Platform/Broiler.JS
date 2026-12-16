@@ -1,0 +1,2 @@
+3e-06-if-switch-param => number:number:function
+# exit=0

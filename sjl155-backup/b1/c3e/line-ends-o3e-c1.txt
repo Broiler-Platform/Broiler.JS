@@ -1,0 +1,15 @@
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs CRLF 1 1 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs CRLF 11 11 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs CRLF 98 98 BOM False False loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitIdentifier.cs CRLF 0 0 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs CRLF 0 0 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitUnaryExpression.cs CRLF 0 0 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs CRLF 31 31 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs CRLF 0 0 BOM False False loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs CRLF 0 0 BOM False False loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs CRLF 0 0 BOM True True loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs CRLF 41 41 BOM False False loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs CRLF 0 0 BOM False False loneCR 0 finalLF True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs CRLF 0 0 BOM False False loneCR 0 finalLF True OK
+scripts/performance/tests/test_phase3_architecture.py CRLF 0 0 BOM False False loneCR 0 finalLF True OK
+RESULT OK

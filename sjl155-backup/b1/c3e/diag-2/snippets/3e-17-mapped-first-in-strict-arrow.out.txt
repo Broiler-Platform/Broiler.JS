@@ -1,0 +1,2 @@
+3e-17-mapped-first-in-strict-arrow => 9
+# exit=0

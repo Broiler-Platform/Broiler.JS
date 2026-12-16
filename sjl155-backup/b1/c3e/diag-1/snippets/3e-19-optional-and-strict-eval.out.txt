@@ -1,0 +1,2 @@
+3e-19-optional-and-strict-eval => undefined|s
+# exit=0
