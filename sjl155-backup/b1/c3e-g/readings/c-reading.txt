@@ -1,0 +1,82 @@
+reading of c3e-c and its in-run rerun c-35c (written 2026-12-16T17:49:04Z by date -u; read only)
+c3e-c	rc=10	wall=320.1s	maxrss=1380MB	started=2026-12-16T17:42:56Z	ended=2026-12-16T17:48:17Z
+2026-12-16T17:42:56Z start c3e-c launcher=16940 run=16956 B1_LIST_SHA256=ce7bddb
+2026-12-16T17:42:56Z gate passed c3e-c (gate.log: gate c3e-c PASS load1=0.67 pro
+2026-12-16T17:48:17Z exit c3e-c rc=10
+b1/c3e-g/c: hashes.txt 4e268852 lines 31 bad 0; archive: commit 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a; check-step.rc 10; STEPC.txt a11c3d91
+b1/c3e-g/c-35c: hashes.txt a3d70154 lines 11 bad 0; archive: commit 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a; check-step.rc 0; STEPC.txt f64bd67c
+--- c/check-step.txt 1e1d95a9 (all lines but NOTE and INFO; NOTE 0 INFO 0)
+# check-step-v13 step=c dir=b1/c3e-g/c
+# ref=ref/c prev=b1/c3d-g/c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+# stepc-admit=b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3e
+STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount ref=['Passed'] now=['Failed'] (not in the list)
+STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount prev=['Passed'] now=['Failed'] (against the previous commit, not allowed; PREV_RULE admitted-and-predicted; the new answer is not admitted against the reference)
+SUMMARY c stop=2 note=0 rows=7552 rc=10
+STEPC fail-then-pass first=9.2 (5068/554) rerun=passed (00:00:17.5100000) outside 90a's scope (commit 3e): the 35c/73a stop
+--- c/STEPC.txt
+stop
+--- c/timing.txt 2afa8512
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Failed duration=00:00:24.0340000
+times wide=2000 wideMs=5068 baselineMs=554 baseline=500 ratio=9.2
+--- c/tests.rc
+Broiler.JavaScript.Compiler.Tests rc=1
+Broiler.JavaScript.Parser.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0
+--- c/check-stops.tsv 363 bytes
+c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	ref	['Passed']	['Failed']
+c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	prev	['Passed']	['Failed']
+--- c/rows.tsv a44c6413 lines 7552; b1/c3d-g/c/rows.tsv 94df923a; ref/c/rows.tsv 94df923a; diff against prev:
+412c412
+< c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Passed']	
+---
+> c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Failed']	2000 top-level declarations took 5068 ms against 554 ms for 500 (9.2x for 4x the declarations); the closure pipeline exceeded the scaling bound; inspect compilation costs and host contention.
+--- c-35c/check-step.txt 32afa293 (NOTE 0 INFO 0)
+# check-step-v13 step=c-35c dir=b1/c3e-g/c-35c
+# ref=ref/c prev=b1/c3d-g/c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d rerun-keys=1 overlay=b1/c3e-g/c
+# admit=v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+# stepc-admit=b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3e
+SUMMARY c-35c stop=0 note=0 rows=7552 rc=0
+--- c-35c/STEPC.txt
+STEPC fail-then-pass first=9.2 (5068/554) rerun=passed (00:00:17.5100000) outside 90a's scope (commit 3e): the 35c/73a stop
+--- c-35c/timing.txt 8346759d
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:17.5100000
+times: a pass prints no times or ratio
+--- c-35c/tests.rc
+Broiler.JavaScript.Compiler.Tests rc=0
+--- c-35c/check-stops.tsv 0 bytes; rerun-rows.tsv:
+c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Passed']	
+--- c-35c/rows.tsv 94df923a lines 7552 (prev and ref 94df923a); lines differing from ref/c: 0
+--- run-step.log STEPC lines
+STEPC-ADMIT OK b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+2026-12-16T17:47:55Z step c: timing-only
+2026-12-16T17:47:55Z rerun on the same binaries into b1/c3e-g/c-35c (FullyQualifiedName=Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount)
+2026-12-16T17:48:16Z STEPC fail-then-pass first=9.2 (5068/554) rerun=passed (00:00:17.5100000) outside 90a's scope (commit 3e): the 35c/73a stop
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
+frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
+frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md ba2023f7a36f4332da509cc95c083519bd850ae7
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+label=c3e-c step=c commit=9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a out=b1/c3e-g/c tree=/home/user/js-sjl155-build/c3e-c reference-mode=0
+B1_LIST_SHA256=ce7bddb5eb0c72d02c10631b6e7e4325b0c71aea6d160720e925df9c9f81f1bc
+A3_PREV=b1/c3d-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=b1/c3e-g/allow-prev.txt
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=b1/inputs/snippets-d-82
+B1_PROBES=b1/inputs/b1probes-86
+B1_COMMIT_ID=3e
+A3_ALLOW sha256 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3e from b1/c3e-g/commit-id.txt (92910c1cb0c220fa37dc4f988849a4481f2a89017a3175340ad25dcd5df7b186)
+parent 34e40da4a6091e5935650fb0a2aa585e0d5e4225; previous folders taken at 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+A3_ALLOW listed by 2026-12-16T17:28:04Z (cont-recorded), the commit's first launch 2026-12-16T17:28:04Z
+STEPC_ADMIT b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d in the cont list recorded at 2026-12-11T16:17:15Z, by RB-4's first HELD 2026-12-11T21:15:15Z; commit 3e
+gated.txt: none 2026-12-16T17:48:17Z
+RESULT (appended 2026-12-16T17:49:28Z by date -u): FORM 2 OF THE PREDICTION, A STOP. The timing test ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount failed its first taking (outcome=Failed duration=00:00:24.0340000, ratio 9.2 = 5068 ms for 2000 vs 554 ms for 500, bound 8.0x) and its same-binary 35c rerun inside this run passed (00:00:17.5100000; c-35c SUMMARY stop=0 note=0 rows=7552 rc=0, rows 94df923a = b1/c3d-g/c = $REF/c). STEPC fail-then-pass outside 90a scope (commit 3e): c/STEPC.txt stop, run-step rc 10. Every other step-c row equal to 3d (diff against b1/c3d-g/c: line 412 only, the timing key); Parser.Tests rc=0, Integration.Tests rc=0; NOTE 0, INFO 0; WARNINGS new=0; freeze OK; env as at c3e-a. By the brief and design-3e 6 the stage stops after c either way (no leniency for 3e; STEPC_OWNER_IDS=3c): Q-155-110 on-stop form, fail-then-pass, to be filled into b1/c3e-g/q-155-110-filled.md. No step d.

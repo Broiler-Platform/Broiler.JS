@@ -1,0 +1,34 @@
+RB-23 step-file compare, 2026-12-16T22:36:58Z: commit 3d's backup list b1/notes/RB-19-backup/files.txt (b5e5b8d5), its b1/c3d-g/ paths, against this backup's list b1/notes/RB-23-backup/files.txt (5534249f), its b1/c3e-g/ paths; names compared with the commit folder prefix stripped (one awk over the two lists, read only)
+3d step-folder files: 211; this list: 226
+absent here (in 3d's list): read/RB-19-notes-plan-7cbdfe14.md
+absent here (in 3d's list): read/RB-19-running-stages-421200c4.txt
+absent here (in 3d's list): read/RB-19-running-stages-75a07060.txt
+here, not in 3d's list: allow-prev.txt
+here, not in 3d's list: c-35c/STEPC.txt
+here, not in 3d's list: c-35c/archive.txt
+here, not in 3d's list: c-35c/check-step.rc
+here, not in 3d's list: c-35c/check-step.txt
+here, not in 3d's list: c-35c/check-stops.tsv
+here, not in 3d's list: c-35c/hashes.txt
+here, not in 3d's list: c-35c/rerun-rows.tsv
+here, not in 3d's list: c-35c/tests.rc
+here, not in 3d's list: c-35c/timing.txt
+here, not in 3d's list: c/STEPC.txt
+here, not in 3d's list: q-155-110-filled.md
+here, not in 3d's list: read/RB-22-fix-close-running-stages-175a2d3a.txt
+here, not in 3d's list: read/RB-22-fix-notes-plan-afb309e2.md
+here, not in 3d's list: read/RB-22-fix-running-stages-b12e797b.txt
+here, not in 3d's list: read/RB-22-notes-plan-0c2df1c9.md
+here, not in 3d's list: read/RB-22-running-stages-81c3a020.txt
+here, not in 3d's list: stepc-owner.txt
+in both: 208
+per folder a: 3d 14, here 14
+per folder b: 3d 21, here 21
+per folder c-35c: 3d 0, here 9
+per folder c: 3d 15, here 16
+per folder d: 3d 97, here 97
+per folder e-annexb-neg: 3d 14, here 14
+per folder e-class-neg: 3d 14, here 14
+per folder e-eval-neg: 3d 14, here 14
+per folder read: 3d 3, here 5
+per folder readings: 3d 7, here 7

@@ -1,0 +1,5 @@
+# check-step-v13 step=e-eval-neg dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/e-eval-neg
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-eval-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/e-eval-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0

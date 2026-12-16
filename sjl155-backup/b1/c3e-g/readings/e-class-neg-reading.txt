@@ -1,0 +1,27 @@
+RB-23 reading of c3e-e-class-neg (written 2026-12-16T22:33:11Z by date -u; read only over b1/c3e-g/e-class-neg, b1/c3d-g/e-class-neg and $REF/e-class-neg)
+runs.tsv: c3e-e-class-neg	rc=0	wall=4873.2s	maxrss=792MB	started=2026-12-16T21:11:44Z	ended=2026-12-16T22:32:58Z
+2026-12-16T21:11:44Z start c3e-e-class-neg launcher=24469 run=24488 B1
+2026-12-16T21:11:44Z gate passed c3e-e-class-neg (gate.log: gate c3e-e
+2026-12-16T22:32:58Z exit c3e-e-class-neg rc=0
+hashes.txt 36013457 entries 26, -c not OK lines 0
+check-step.rc 0; check-step.txt 4f124614; check-stops.tsv 0 bytes
+SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-class-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/e-class-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippet
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+STOP 0 NOTE 0 INFO 0
+run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure)
+outcomes:  33 failed, 5144 passed, 747 skipped
+rows.tsv da520194 (5924 lines); c3d-g da520194; $REF da520194; diff lines vs c3d-g 0, vs $REF 0
+failed rows here 33, at c3d-g 33, at $REF 33; failed keys in one set only vs c3d-g (sort | uniq -u): 0; failed keys sha256 here c611893b, c3d-g c611893b
+WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+freeze: frozen OK 5, frontend 1
+commit 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g
+A3_ALLOW=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt
+A3_ALLOW sha256 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+commit id 3e from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/commit-id.txt (92910c1cb0c220fa37dc4f988849a4481f2a89017a3175340ad25dcd5df7b186)
+parent 34e40da4a6091e5935650fb0a2aa585e0d5e4225; previous folders taken at 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+A3_ALLOW listed by 2026-12-16T17:28:04Z (cont-recorded), the commit's first launch 2026-12-16T17:28:04Z
+RESULT: AS PREDICTED (log line 31); no stop.

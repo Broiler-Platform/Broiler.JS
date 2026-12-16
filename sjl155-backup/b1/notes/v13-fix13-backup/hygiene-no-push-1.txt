@@ -1,3 +1,0 @@
-HYGIENE FAIL b1/notes/v13-fix13-actions-snapshot-close.log: an e-mail address
-HYGIENE FAIL b1/notes/v13-fix13-actions.log: an e-mail address
-backup: hygiene failed; nothing made or pushed

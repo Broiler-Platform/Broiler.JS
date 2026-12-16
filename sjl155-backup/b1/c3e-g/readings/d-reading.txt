@@ -1,0 +1,47 @@
+RB-23 reading of c3e-d (written 2026-12-16T20:27:15Z by date -u; read only over b1/c3e-g/d, b1/c3d-g/d, $REF/d and the allow file)
+runs.tsv: c3e-d	rc=0	wall=3252.4s	maxrss=792MB	started=2026-12-16T19:32:02Z	ended=2026-12-16T20:26:15Z
+2026-12-16T19:32:02Z start c3e-d launcher=8083 run=8102 B1_L
+2026-12-16T19:32:02Z gate passed c3e-d (gate.log: gate c3e-d
+2026-12-16T20:26:15Z exit c3e-d rc=0
+hashes.txt fa69fc69 entries 117, -c not OK lines 0
+check-step.rc 0; check-step.txt 24257037; check-stops.tsv 0 bytes
+SUMMARY d stop=0 note=201 rows=111716 rc=0
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g/d prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+# b1ref-list=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/b1probe-ref-2026-12-16-140a.tsv d4a690f47914466414df25538bcc20b401e69045b836a85abad5c78bf76e9a28 probes=blockargs-arrow-non-simple-after,ff2-arrow-destructured; this commit 3e (answer 105a)
+STOP 0 NOTE 201 (ref= 194, prev= 7 allowed) INFO 98 (all d|b1probe: 98); unused-allow lines 0
+NOTE ref= lines against c3d-g/d (commit text kept): 3d only 1 (3b-17, admit-v13.tsv:2336, now equal to $REF), 3e only 6 (admit-v13.tsv:2337-2342)
+INFO lines against c3d-g/d (commit id masked): 3d only 2 (ff2 read against the 105a reference DIFF; blockargs MATCH citing b1probe-ref-2026-12-12.tsv:12), 3e only 4 (ff2 ref=undefined now=5 move; ff2 prev=undefined now=5 move; ff2 MATCH read 5 manifest 5 citing b1probe-ref-2026-12-16-140a.tsv:10; blockargs MATCH citing b1probe-ref-2026-12-16-140a.tsv:12)
+rows.tsv 820d8011 (111716 lines) vs b1/c3d-g/d/rows.tsv 52e1205b: differing lines 8
+36c36
+267c267
+278c278
+295c295
+298c298
+325c325
+338,339c338,339
+> d|b1probe|ff2-arrow-destructured	5	
+> d|snippet|3a-10-arrow-at-program	sha256:459260f6da37df5ae63e61ebdb197be1f1afabddc52302f9834d490e04836bf2	
+> d|snippet|3a-21-arrow-param-eval	sha256:8cecb1e0dc3aee2ebc556f1a031f9fec93df3f78f03601fd80fd6ce8618108c4	
+> d|snippet|3a-38-param-named-arguments	sha256:a4c247b05f8b8b6d47a79b177cfb33d4517f0e149f3eace9397c05e164ba34db	
+> d|snippet|3a-41-nonsimple-var-arguments	sha256:88af83a2bbd8f6c823bfed6a016b1941dcd6197a5b2f85c3370120b7db733dff	
+> d|snippet|3b-17-bridge-only-alias-global-eval	sha256:f976bca279720a77c06041b52789be6cb3b0458cdc17d313de7492e83104270f	
+> d|snippet|s12-function-kinds	sha256:42ca4934995075a42b7d1e97404ffcfe36a1944a01b83361a3bf3d8643bfb10e	
+> d|snippet|s12-offset-key	sha256:1a08351afa1c98bd55b8f6da5b1d2cbeb9ddb733597c11da462a8edc9ed4937f	
+allow field 4 (data rows): 42ca4934 a4c247b0 459260f6 8cecb1e0 88af83a2 1a08351a f976bca2
+rows vs $REF/d/rows.tsv (5f04ee36): differing lines 205 (c3d-g: 199)
+InvalidOperationException rows 0
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0
+freeze: frozen OK 5, 1
+commit 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d-g
+A3_PREV_LABEL=unset
+A3_ALLOW=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt
+A3_ALLOW sha256 269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
+commit id 3e from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/commit-id.txt (92910c1cb0c220fa37dc4f988849a4481f2a89017a3175340ad25dcd5df7b186)
+B1REF-140A b1ref-ext OK commit 3e: answer 140a's list /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/b1probe-ref-2026-12-16-140a.tsv d4a690f47914466414df25538bcc20b401e69045b836a85aba
+parent 34e40da4a6091e5935650fb0a2aa585e0d5e4225; previous folders taken at 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+A3_ALLOW listed by 2026-12-16T17:28:04Z (cont-recorded), the commit's first launch 2026-12-16T17:28:04Z
+RESULT: AS PREDICTED (log line 15); no stop.
