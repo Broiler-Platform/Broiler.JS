@@ -104,6 +104,18 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Annex B alias facts.
     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
+    // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
+    // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
+    // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
+    // with the maps above.
+    private readonly ScopeDeclarations scopeDeclarations;
+
+    private readonly IFastEnumerable<StringSpan> programDeclarations;
+
+    // Commit 3d (design-3d 3.1.5 and 3.1.6): the for-loop pass's record of this compile's tree, its per-iteration blocks and
+    // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
+    private readonly ForLoopPreparation.Record forLoopRecord = new();
+
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
     private readonly IList<string> hostArgumentNames;
@@ -212,10 +224,13 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext, mapResolutions: true)
             : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
         directEvalCalls = MapDirectEvalCalls(model, evalContext);
+        // Rows DE1, DE2 and SC1 (commit 3d): the declarations the lowering hoists, read from the same model in one pass over
+        // its scopes, which also keeps the Function scopes the per-function facts map's separate bindings read (reading (t)).
+        scopeDeclarations = MapScopeDeclarations(model, code, out programDeclarations, out var functionScopes);
         // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
         // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
         // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
-        functionFactsByOffset = MapFunctionFacts(model, resolutions, out var programIsStrict);
+        functionFactsByOffset = MapFunctionFacts(model, resolutions, functionScopes, out var programIsStrict);
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
@@ -226,12 +241,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         hostArgumentNames = argsList;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
-        // temporaries are named by the direct-eval depth this compilation is at (decision D22).
-        jScript = ForLoopPreparation.Prepare(jScript, directEvalDepth);
+        // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
+        // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
+        // by which the lowering reads their declarations from the model.
+        jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
         // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
-        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript);
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript, programDeclarations);
         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
@@ -305,10 +322,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         var lScope = fx.Context;
 
-        if (argsList != null && jScript.HoistingScope != null)
+        // Rows DE1 and DE2 (commit 3d): the host's argument names are left out of the program's declarations, which the model
+        // gave; the tree's hoisting list is no longer read or written here.
+        if (argsList != null && programDeclarations != null)
         {
-            var list = new Sequence<StringSpan>(jScript.HoistingScope.Count);
-            var e = jScript.HoistingScope.GetFastEnumerator();
+            var list = new Sequence<StringSpan>(programDeclarations.Count);
+            var e = programDeclarations.GetFastEnumerator();
 
             while (e.MoveNext(out var a))
             {
@@ -318,7 +337,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
                 list.Add(a);
             }
 
-            jScript.HoistingScope = list;
+            programDeclarations = list;
         }
 
         scriptInfo = BExpression.Parameter(typeof(ScriptInfo));
@@ -1005,9 +1024,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     {
         private bool found;
 
-        internal static bool Finds(AstProgram program)
+        internal static bool Finds(AstProgram program, IFastEnumerable<StringSpan> programDeclarations)
         {
-            if (program.HoistingScope is { } hoisted)
+            // Rule (i)'s var scope is the program's declarations, the model's from commit 3d (rows DE1 and DE2).
+            if (programDeclarations is { } hoisted)
             {
                 var names = hoisted.GetFastEnumerator();
                 while (names.MoveNext(out var name))

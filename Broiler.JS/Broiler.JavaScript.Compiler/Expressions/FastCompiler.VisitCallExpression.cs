@@ -802,8 +802,10 @@ partial class FastCompiler
                 && (!own.IsEvalShadow || ReferenceEquals(own, s.CreatedArguments)))
                 return 0;
 
+            // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's (DeclarationsOf, for that arrow).
             if (s.IsFunctionScope
-                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock { HoistingScope: { } hoisted } })
+                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock arrowBody }
+                && DeclarationsOf(arrowBody, s.Function) is { } hoisted)
             {
                 var names = hoisted.GetFastEnumerator();
                 while (names.MoveNext(out var hoistedName))

@@ -316,6 +316,16 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     }
 
     public AstFunctionExpression Function { get; }
+
+    /// <summary>
+    /// Whether the scope's function is a generator (milestone SJL-15.5, commit 3d; row SC1): the model's fact, which the
+    /// function's creator passes; false for a scope of no function. A nested block's scope copies it.
+    /// </summary>
+    public bool IsGeneratorFunction { get; }
+
+    /// <summary>Whether the scope's function is async (commit 3d; row SC1), given and copied as <see cref="IsGeneratorFunction"/> is.</summary>
+    public bool IsAsyncFunction { get; }
+
     public bool CanScalarReplaceLocals { get; internal set; }
 
     /// <summary>
@@ -557,7 +567,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     public FastFunctionScope(FastPool pool, AstFunctionExpression fx, BExpression previousThis = null, BExpression super = null, bool isAsync = false,
         IFastEnumerable<AstClassProperty> memberInits = null, FastFunctionScope previous = null, string[] directEvalPrivateNames = null,
         IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null, bool thisIsUninitialized = false,
-        BExpression previousNewTarget = null)
+        BExpression previousNewTarget = null, bool isGeneratorFunction = false, bool isAsyncFunction = false)
     {
         RootScope = previous ?? this;
         TopScope = this;
@@ -568,8 +578,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         InParameterInitializer = previous?.InParameterInitializer ?? false;
         Function = fx;
         Super = super;
+        // Row SC1 (commit 3d): the function's generator and async kinds are the model's facts its creator passes, in place of
+        // the tree's flags; both false where the scope is no function's (a program's root, a class's member initialisers).
+        IsGeneratorFunction = isGeneratorFunction;
+        IsAsyncFunction = isAsyncFunction;
 
-        if (fx?.Generator ?? false)
+        if (isGeneratorFunction)
         {
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
         }
@@ -578,13 +592,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             Generator = null;
         }
 
-        if (fx?.Async ?? true)
+        if (fx == null || isAsyncFunction)
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
 
         if (isAsync && Generator == null)
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
 
-        Arguments = (fx?.Generator ?? false) ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
+        Arguments = isGeneratorFunction ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
         ArgumentsExpression = Arguments;
 
         if (previousThis == null)
@@ -630,6 +644,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     public FastFunctionScope(FastFunctionScope p)
     {
         Function = p.Function;
+        IsGeneratorFunction = p.IsGeneratorFunction;
+        IsAsyncFunction = p.IsAsyncFunction;
         // A nested block does not change `this`; inherit the enclosing scope's
         // binding. Copy the (possibly still-unresolved) backing field rather than
         // forcing resolution: when the parent's `this` was set explicitly to a

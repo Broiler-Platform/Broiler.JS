@@ -22,7 +22,9 @@ namespace Broiler.JavaScript.Compiler;
 /// </remarks>
 internal static class NumericLoopPlanner
 {
-    public static NumericLoopPlan TryCreate(AstFunctionExpression function)
+    // Row SC1 (milestone SJL-15.5, commit 3d): the function's generator and async kinds are the model's facts, which the
+    // caller passes, in place of the tree's flags.
+    public static NumericLoopPlan TryCreate(AstFunctionExpression function, bool isGenerator, bool isAsync)
     {
         // RESTART CONTRACT, condition 3: never speculate on a suspendable body.
         //
@@ -38,7 +40,7 @@ internal static class NumericLoopPlanner
         // started tiering them, replacing a delegate that returns a generator object with one
         // that returns a number. Stated and enforced at the decision point instead, so the
         // property survives the branch structure changing.
-        if (function.Generator || function.Async)
+        if (isGenerator || isAsync)
             return null;
 
         if (function.Body is not AstBlock body)

@@ -15,7 +15,9 @@ partial class FastCompiler
             return BExpression.Empty;
 
         var blockList = new Sequence<BExpression>(count);
-        var hoistingScope = block.HoistingScope;
+        // Rows DE1 and DE2 (commit 3d): the block's declarations are the model's, by its scope: the body of the function on
+        // top, a per-iteration block of the for-loop pass, or a block or an if clause's block (DeclarationsOf).
+        var hoistingScope = DeclarationsOf(block, this.scope.Top.Function);
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
         var lexicalBindings = CollectTopLevelLexicalBindings(block.Statements);
         // A block-level FunctionDeclaration is lexically block-scoped (its value is

@@ -119,6 +119,7 @@ partial class FastCompiler
         var vList = new Sequence<BParameterExpression>();
 
         var current = scope.Top.RootScope;
+        // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
         var cs = scope.Push(new FastFunctionScope(
             pool,
             functionDeclaration,
@@ -129,7 +130,9 @@ partial class FastCompiler
             directEvalPrivateNames: directEvalPrivateNames ?? previousScope.DirectEvalPrivateNames,
         computedMemberNames: computedMemberNames,
         thisIsUninitialized: thisIsUninitialized,
-        previousNewTarget: previousNewTarget));
+        previousNewTarget: previousNewTarget,
+        isGeneratorFunction: facts.IsGenerator,
+        isAsyncFunction: facts.IsAsync));
         {
             // The first property-read inline-cache site this function's body may allocate. Read
             // again just before the tiering gate below, the pair bounds the sites this body
@@ -351,7 +354,7 @@ partial class FastCompiler
             // per function and arrow); an eval in a nested arrow makes the arrow the boundary, not this function. Strict code
             // is tested first: the per-function map's eval facts are not read for it (class code, module code).
             var previousEvalShadowBoundary = evalShadowBoundary;
-            var sloppyFacts = isStrictFunction ? null : FunctionFactsOf(functionDeclaration);
+            var sloppyFacts = isStrictFunction ? null : facts;
             if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || sloppyFacts.DirectEvalInBody))
             {
                 evalShadowBoundary = cs;
@@ -641,7 +644,7 @@ partial class FastCompiler
                 {
                     jsf = JSFunctionBuilder.EnableTiering(
                         jsf,
-                        NumericLoopPlanner.TryCreate(functionDeclaration),
+                        NumericLoopPlanner.TryCreate(functionDeclaration, facts.IsGenerator, facts.IsAsync),
                         location,
                         firstReadSite,
                         PropertyInlineCacheSite.NextReadSite);
@@ -978,7 +981,7 @@ partial class FastCompiler
         }
     }
 
-    private static string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
+    private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
     {
         var bindings = new HashSet<string>(StringComparer.Ordinal);
         foreach (var parameterName in parameterNames)
@@ -987,9 +990,10 @@ partial class FastCompiler
         if (functionDeclaration.Body is not AstBlock body)
             return [.. bindings];
 
-        if (!functionDeclaration.IsArrowFunction && body.HoistingScope != null)
+        // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
+        if (!functionDeclaration.IsArrowFunction && DeclarationsOf(body, functionDeclaration) is { } hoisted)
         {
-            var hoistedNames = body.HoistingScope.GetFastEnumerator();
+            var hoistedNames = hoisted.GetFastEnumerator();
             while (hoistedNames.MoveNext(out var hoistedName))
             {
                 if (hoistedName.Equals("arguments") || hoistedName.Equals("eval"))

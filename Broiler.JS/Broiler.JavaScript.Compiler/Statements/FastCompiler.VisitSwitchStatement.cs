@@ -37,7 +37,9 @@ partial class FastCompiler
 
         var switchLexicalScope = scope.Push(new FastFunctionScope(scope.Top));
         var lexicalBindings = CollectSwitchLexicalBindings(switchStatement.Cases);
-        var hoistingScope = switchStatement.HoistingScope;
+        // Rows DE1 and SC1 (commit 3d): the switch's declarations are the model's Switch scope's; a switch the for-loop pass
+        // rebuilt has none, as before.
+        var hoistingScope = IsRebuiltByForLoopPass(switchStatement) ? Sequence<StringSpan>.Empty : SwitchDeclarationsAt(switchStatement.Start.Span.Offset);
         if (hoistingScope != null)
         {
             var hoisted = hoistingScope.GetFastEnumerator();

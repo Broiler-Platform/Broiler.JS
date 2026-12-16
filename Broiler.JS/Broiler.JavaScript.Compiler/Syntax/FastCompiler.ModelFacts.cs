@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
+using Broiler.JavaScript.ExpressionCompiler.Core;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
@@ -323,17 +324,19 @@ partial class FastCompiler
     /// another's facts. From commit 3c (row FF1) the same pass takes the program's strictness from its one
     /// <c>ProgramNode</c> entry (none, or a second, throws); and (rows FF4, DE2 and FF2, reading (t), answer 134a), where a
     /// function's variable environment is separate, its body declarations named like a parameter, read from its
-    /// <c>Function</c> scope, which one pass over the model's scopes finds, made only when such a function exists.
+    /// <c>Function</c> scope, which from commit 3d the one pass over the model's scopes (<see cref="MapScopeDeclarations"/>)
+    /// keeps where it declares a name.
     /// </remarks>
     /// <param name="model">The compile's semantic model.</param>
     /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
+    /// <param name="functionScopes">The <c>Function</c> scopes that declare a name, by their function's offset (commit 3d).</param>
     /// <param name="programIsStrict">The program's <c>FunctionFacts.IsStrict</c> (commit 3c, row FF1).</param>
-    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions, out bool programIsStrict)
+    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions,
+        Dictionary<int, Sem.Scope> functionScopes, out bool programIsStrict)
     {
         var functions = model.Functions;
         var map = new Dictionary<int, FunctionParameterFacts>(functions.Count);
         bool? programStrictness = null;
-        Dictionary<int, Sem.Scope> functionScopes = null;
         foreach (var facts in functions)
         {
             // Row FF1 (commit 3c): the program's strictness, from its one entry.
@@ -358,13 +361,11 @@ partial class FastCompiler
             var environment = model.EnvironmentOf(facts.Node);
             var alias = resolutions.ArgumentsAliases.TryGetValue(offset, out var aliasFacts) ? aliasFacts : (Kind: ArgumentsAliasKind.NotApplicable, Holder: -1);
             // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body declarations named like a parameter, read
-            // from the model's Function scope only where the variable environment is separate.
+            // from the model's Function scope only where the variable environment is separate; from commit 3d the scope the one
+            // pass over the model's scopes kept, so that DE2's names are read once per compile.
             var separateVariableNames = Array.Empty<SeparateVariableName>();
             if (facts.HasSeparateVariableEnvironment && facts.Node is Lib.FunctionNode)
-            {
-                functionScopes ??= MapFunctionScopes(model);
                 separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
-            }
 
             var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
                 environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder,
@@ -377,32 +378,15 @@ partial class FastCompiler
         return map;
     }
 
-    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): each function's Function scope by its node's offset, from
-    // one pass over the model's scopes; an if clause's implicit block shares its function's node but is a Block scope, so it
-    // is not taken. A second at one offset throws.
-    private static Dictionary<int, Sem.Scope> MapFunctionScopes(Sem.SemanticModel model)
-    {
-        var scopes = new Dictionary<int, Sem.Scope>();
-        foreach (var scope in model.Scopes)
-        {
-            if (scope.Kind != Sem.ScopeKind.Function || scope.Node is not Lib.FunctionNode function)
-                continue;
-
-            if (!scopes.TryAdd(function.Span.Offset, scope))
-                throw new InvalidOperationException("Two Function scopes at one offset of the source: a function's body declarations are read from its one Function scope.");
-        }
-
-        return scopes;
-    }
-
     // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the var and top-level function declarations of a
     // function's Function scope (its var-scoped declarations, not lexical) whose name is one of its parameter names, one
-    // per name in source order, IsFunction where any of them is a function declaration. A function without its Function
-    // scope throws: one function must never read another's declarations.
+    // per name in source order, IsFunction where any of them is a function declaration. From commit 3d the scopes are the
+    // ones the one pass over the model's scopes kept, which declare a name (decision B8's rule), so a function whose
+    // Function scope is not among them has none of these.
     private static SeparateVariableName[] SeparateVariableNamesOf(Dictionary<int, Sem.Scope> functionScopes, int offset, string[] parameterNames)
     {
         if (!functionScopes.TryGetValue(offset, out var bodyScope))
-            throw new InvalidOperationException("No Function scope of the semantic model at the offset of this function: its body declarations are read from that scope.");
+            return Array.Empty<SeparateVariableName>();
 
         List<SeparateVariableName> names = null;
         foreach (var declaration in bodyScope.Declarations)
@@ -433,6 +417,195 @@ partial class FastCompiler
         return names == null ? Array.Empty<SeparateVariableName>() : names.ToArray();
     }
 
+    /// <summary>
+    /// The declared names of one compile's scopes, as the lowering hoists them (milestone SJL-15.5, commit 3d; rows DE1, DE2
+    /// and SC1): for each function body and class static block, each block (an <c>if</c> clause's implicit block among
+    /// them) and each <c>switch</c> whose scope of the model declares a name, its list, by the offset of the scope's node, in
+    /// one map per kind, so that offset alone is the key within a map. Values copied from the model (reading (i)).
+    /// </summary>
+    internal sealed class ScopeDeclarations
+    {
+        // The Function scopes of functions and the StaticBlock scopes, by the node's offset, a compiled function's key.
+        internal Dictionary<int, IFastEnumerable<StringSpan>> Bodies { get; } = new();
+
+        // The Block scopes: a block statement's, at its opening brace, and an if clause's function declaration's.
+        internal Dictionary<int, IFastEnumerable<StringSpan>> Blocks { get; } = new();
+
+        // The Switch scopes, by the switch statement's offset.
+        internal Dictionary<int, IFastEnumerable<StringSpan>> Switches { get; } = new();
+    }
+
+    /// <summary>
+    /// The declarations the lowering hoists, read from the model once per compile (milestone SJL-15.5, commit 3d; rows DE1,
+    /// DE2 and SC1), in place of the parser bridge's hoisting lists: one pass over <see cref="Sem.SemanticModel.Scopes"/>,
+    /// taking by <see cref="Sem.Scope.Kind"/> the program's <c>Script</c> or <c>Module</c> scope, the <c>Function</c> scope
+    /// of each function, and each <c>StaticBlock</c>, <c>Block</c> and <c>Switch</c> scope; the other kinds have no list.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, made as the bridge makes its
+    /// list from the same scope, so that the two are equal: an import binding and a module's <c>*default*</c> are left out;
+    /// in a non-arrow function's <c>Function</c> scope a <c>var</c> or a top-level function named like a parameter, which
+    /// is that parameter's binding, is left out; each name is kept once, at its first declaration; and a name is the
+    /// source's span where the source spells it so there, the cooked name where it is escaped.
+    /// </para>
+    /// <para>
+    /// <b>The keys.</b> A scope that declares no name has no entry (decision B8's rule), and a lookup that misses answers
+    /// the empty list. One offset can hold scopes of several kinds (a function's name, parameter and body scopes; an
+    /// <c>if</c> clause's block and its function's), so each kind has a map of its own. A second scope at one key of a
+    /// map, a second program scope or none, and a <c>Function</c> or <c>StaticBlock</c> scope on another node than a
+    /// function or a static block throw: one site must never read another's declarations.
+    /// </para>
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    /// <param name="code">The compiled source, in whose string the model's offsets are.</param>
+    /// <param name="programDeclarations">The program's list.</param>
+    /// <param name="functionScopes">
+    /// The <c>Function</c> scopes of functions that declare a name, by the function's offset, for the separate bindings
+    /// (<see cref="MapFunctionFacts"/>, reading (t)); dropped when the constructor returns.
+    /// </param>
+    private static ScopeDeclarations MapScopeDeclarations(Sem.SemanticModel model, in StringSpan code,
+        out IFastEnumerable<StringSpan> programDeclarations, out Dictionary<int, Sem.Scope> functionScopes)
+    {
+        var source = code.Source ?? string.Empty;
+        var declarations = new ScopeDeclarations();
+        IFastEnumerable<StringSpan> program = null;
+        functionScopes = new Dictionary<int, Sem.Scope>();
+        foreach (var scope in model.Scopes)
+        {
+            switch (scope.Kind)
+            {
+                case Sem.ScopeKind.Script or Sem.ScopeKind.Module:
+                    if (program != null || scope.Node is not Lib.ProgramNode)
+                        throw new InvalidOperationException("A second program scope in one semantic model, or one on another node than the program: the program's declarations are read from its one scope.");
+
+                    program = DeclaredNamesOf(scope, null, source);
+                    break;
+
+                case Sem.ScopeKind.Function:
+                    if (scope.Node is not Lib.FunctionNode function)
+                        throw new InvalidOperationException("A Function scope on another node than a function: the compiler parses no dynamic function's goal.");
+
+                    if (scope.Declarations.Count == 0)
+                        break;
+
+                    // A non-arrow function's var or top-level function named like a parameter is that parameter's binding.
+                    AddDeclarations(declarations.Bodies, function.Span.Offset,
+                        DeclaredNamesOf(scope, function.IsArrow ? null : model.FactsOf(function).ParameterNames, source));
+                    functionScopes[function.Span.Offset] = scope;
+                    break;
+
+                case Sem.ScopeKind.StaticBlock:
+                    if (scope.Node is not Lib.StaticBlock)
+                        throw new InvalidOperationException("A StaticBlock scope on another node than a class static block: its declarations are read by the static block's offset.");
+
+                    if (scope.Declarations.Count > 0)
+                        AddDeclarations(declarations.Bodies, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                    break;
+
+                case Sem.ScopeKind.Block:
+                    if (scope.Declarations.Count > 0)
+                        AddDeclarations(declarations.Blocks, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                    break;
+
+                case Sem.ScopeKind.Switch:
+                    if (scope.Declarations.Count > 0)
+                        AddDeclarations(declarations.Switches, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                    break;
+            }
+        }
+
+        programDeclarations = program ?? throw new InvalidOperationException("No program scope in the semantic model: the program's declarations are read from its one scope.");
+        return declarations;
+    }
+
+    // Rows DE1 and DE2 (commit 3d): a second scope of one kind at one key throws: one site must never read another's
+    // declarations.
+    private static void AddDeclarations(Dictionary<int, IFastEnumerable<StringSpan>> map, int offset, IFastEnumerable<StringSpan> names)
+    {
+        if (!map.TryAdd(offset, names))
+            throw new InvalidOperationException("Two scopes of one kind at one offset of the source: the lowering's declarations are keyed by the offset of the scope's node.");
+    }
+
+    // Rows DE1 and DE2 (commit 3d): one scope's list. Its declarations in source order, an import binding and a module's
+    // *default* left out, a var or top-level function named like one of parameterNames (a non-arrow function's, else null)
+    // left out, each name once, at its first declaration; a name is the source's span where the source spells it so there,
+    // the cooked name where it is escaped. The empty list where none is left.
+    private static IFastEnumerable<StringSpan> DeclaredNamesOf(Sem.Scope scope, IReadOnlyList<string> parameterNames, string source)
+    {
+        var list = new Sequence<StringSpan>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var declaration in scope.Declarations)
+        {
+            if (declaration.Kind is Sem.BindingKind.Import or Sem.BindingKind.ExportDefault)
+                continue;
+            if (parameterNames != null && !declaration.IsLexical && IsListedName(parameterNames, declaration.Name))
+                continue;
+            if (!seen.Add(declaration.Name))
+                continue;
+
+            var name = declaration.Name;
+            var span = declaration.Node.Span;
+            list.Add(span.Length == name.Length && string.CompareOrdinal(source, span.Offset, name, 0, name.Length) == 0
+                ? new StringSpan(source, span.Offset, span.Length)
+                : new StringSpan(name));
+        }
+
+        return list.Count == 0 ? Sequence<StringSpan>.Empty : list;
+    }
+
+    private static bool IsListedName(IReadOnlyList<string> names, string name)
+    {
+        foreach (var each in names)
+        {
+            if (string.Equals(each, name, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    // Rows DE1 and DE2 (commit 3d; design-3d 3.1.5): the declarations a block hoists, read from the model, tested in this
+    // order: a block the for-loop pass rebuilt when it renamed a head's binding has none, as before; the body of `function`
+    // (the function whose scope is on top in VisitBlock, the walked arrow's, the function being created) has its function's
+    // Function or StaticBlock scope's, by the function's offset; a per-iteration block of the pass has the loop's names with
+    // its source body's Block scope's, composed as the pass composes them; any other block has its Block scope's, by its
+    // offset. Null where a per-iteration block has no name, as its list was.
+    private IFastEnumerable<StringSpan> DeclarationsOf(AstBlock block, AstFunctionExpression function)
+    {
+        if (IsRebuiltByForLoopPass(block))
+            return Sequence<StringSpan>.Empty;
+
+        if (function != null && ReferenceEquals(block, function.Body))
+            return BodyDeclarationsOf(function);
+
+        if (forLoopRecord != null && forLoopRecord.PerIterationBlocks.TryGetValue(block, out var perIteration))
+        {
+            return ForLoopPreparation.CombineHoisting(perIteration.LoopNames,
+                perIteration.BodyOffset >= 0 ? BlockDeclarationsAt(perIteration.BodyOffset) : null);
+        }
+
+        return BlockDeclarationsAt(block.Start.Span.Offset);
+    }
+
+    // Rows DE1 and DE2 (commit 3d): a compiled function's body list, by the function's offset, the per-function facts map's
+    // key; the empty list where its scope declares no name.
+    private IFastEnumerable<StringSpan> BodyDeclarationsOf(AstFunctionExpression function)
+        => DeclarationsAt(scopeDeclarations?.Bodies, function.Start.Span.Offset);
+
+    // Rows DE1 and DE2 (commit 3d): a Block scope's list, by its node's offset.
+    private IFastEnumerable<StringSpan> BlockDeclarationsAt(int offset) => DeclarationsAt(scopeDeclarations?.Blocks, offset);
+
+    // Rows DE1 and SC1 (commit 3d): a Switch scope's list, by its node's offset.
+    private IFastEnumerable<StringSpan> SwitchDeclarationsAt(int offset) => DeclarationsAt(scopeDeclarations?.Switches, offset);
+
+    private static IFastEnumerable<StringSpan> DeclarationsAt(Dictionary<int, IFastEnumerable<StringSpan>> map, int offset)
+        => map != null && map.TryGetValue(offset, out var names) ? names : Sequence<StringSpan>.Empty;
+
+    // Commit 3d (design-3d 3.1.5): whether the for-loop pass rebuilt this block or switch statement when it renamed a head's
+    // binding in a test or an update; such a node carries no list, so the lowering gives it none.
+    private bool IsRebuiltByForLoopPass(AstNode node) => forLoopRecord != null && forLoopRecord.RebuiltNodes.Contains(node);
+
     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
     // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
     // so: what the deleted walk over the parameter list collected.
@@ -449,8 +622,6 @@ partial class FastCompiler
 
         return false;
     }
-
-    private IReadOnlyList<string> ParameterNamesOf(AstFunctionExpression function) => FunctionFactsOf(function).ParameterNames;
 
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and A-14): the Script's Annex B alias names,
     // copied by the constructor from the parse's compact facts; read only outside the eval flag.

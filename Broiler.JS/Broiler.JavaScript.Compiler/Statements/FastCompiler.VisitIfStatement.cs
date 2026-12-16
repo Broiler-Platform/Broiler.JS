@@ -15,7 +15,8 @@ partial class FastCompiler
     {
         var test = JSValueBuilder.BooleanValue(VisitExpression(ifStatement.Test));
 
-        if (scope.Top.Function?.Generator == true)
+        // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
+        if (scope.Top.IsGeneratorFunction)
         {
             var generatorTrueCase = ifStatement.True is AstExpressionStatement { Expression: AstFunctionExpression generatorTrueFunctionDeclaration }
                 ? VisitRuntimeFunctionDeclaration(generatorTrueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
