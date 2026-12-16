@@ -1,2 +1,0 @@
-3a-13-arrow-before-after => object|function
-# exit=0

@@ -1,8 +1,0 @@
-2026-12-16T21:11:45Z start c3e-e-class-neg e-class-neg 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
-ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt rows=7 sha256=269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62
-2026-12-16T21:11:50Z archsize 1393 14593 1459855360; free 46614; projected low 43321
-2026-12-16T21:11:58Z build
-2026-12-16T21:13:18Z run e-class-neg
-SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
-WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
-2026-12-16T22:32:58Z END rc=0

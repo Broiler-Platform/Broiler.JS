@@ -1,0 +1,3 @@
+RB-23 review-fixer step-file compare, 2026-12-16T22:51:45Z: commit 3d's backup list b1/notes/RB-19-backup/files.txt (b5e5b8d5), its b1/c3d-g/ paths, against this backup's list b1/notes/RB-23-fix-backup/files.txt, its b1/c3e-g/ paths (grep -c of each prefix)
+3d step-folder files: 211; this list: 0; in both: 0
+This backup carries no step file of a, b, c, c-35c, d or e: it is the review fixer's record backup (no step ran; commit 3e was made in RB-23); its dated copies are under b1/notes, not in the commit folder. RB-23's backup ec313e1c carries the step records (its own compare, b1/notes/RB-23-backup/stepfile-compare.txt 5de8ceb0).

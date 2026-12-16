@@ -225,3 +225,105 @@ No gated result depends on any item above, and no retake is proposed.
 - **Next:** commit 3f's design and gated steps take `A3_PREV=b1/c3e-g`. Its label map c9f5ff20 maps c -> c-35c, and
   `c-35c/rows.tsv` 94df923a is the whole 7552-row population.
 - **NEXT_Q:** none pending; Q-155-115 unused (the next new number); Q-155-106 reserved.
+
+## 8. Backup and close (log L40-L46)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L25761-L25763,
+  22:36:41Z), then the message `b1/notes/RB-23-backup/backup-message.txt` f0c5915c (17 lines; its last two lines are
+  cmp-equal to trailers.txt; 0 body lines matching `b1/`, `@`, `c-35c`, `dev-` or `c3e-`).
+- **Step-file names compared with commit 3d's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-23-backup/stepfile-compare.txt` 5de8ceb0.
+  - 3d had 211 step-folder files; this list has 226; 208 are in both.
+  - 3 are absent here: 3d's three RB-19 read/ copies.
+  - 18 are here and not in 3d's list: allow-prev.txt, c/STEPC.txt, the nine c-35c records, q-155-110-filled.md,
+    stepc-owner.txt and the five RB-22 read/ copies.
+  - Per step the counts equal 3d's (a 14, b 21, d 97, each e step 14, readings 7), except c (16 = 15 + STEPC.txt).
+- **File list:** `files.txt` 5534249f, 246 paths, 0 wf-output paths. Staged sums: `staged-sha256.txt` e1fcd2e7 (246).
+  Every staged file was cmp-equal to its source, and the staged path list equals files.txt.
+- **Hygiene and remote check:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+  ls-remote before the push gave 4acc1752, as expected (`lsremote-before-push.txt` 42381662).
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt` d664d396; stderr `backup-push-stderr.txt` 0bfb4cc6, 295 bytes:
+  the remote's moved-repository notice and the push line `4acc1752..ec313e1c`).
+  - Backup commit **ec313e1ce1465a093dd831ac112c6eb5f8d5f9c3**, tree 0b09d229. Its parents are 4acc1752 and o3e
+    9c7a5dda (sjl-15-5's head).
+  - A fast-forward 4acc1752..ec313e1c (merge-base --is-ancestor OK); ls-remote afterwards was equal.
+  - The tree holds 246 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals
+    staged-sha256.txt, and the message is equal (diff 0 lines).
+  - The staging folder was removed after the checks.
+  - backup-v13.sh appended its line (22:37:55Z) to `b1/notes/plan.md`, which now reads 51f2f0dd (60 lines).
+- **What the backup carries:** the stage log's lines 1-41 (staged ec0f56e4); this report's sections 0-7 (staged
+  92ec950d); `b1/notes/plan.md` as f3e509ab, before backup-v13.sh's append; the commit folder's records in 3d's
+  selection with the c-35c records and the owner record; RB-22-report.md (final); the six fix 13 close records not in
+  4acc1752; the paper check; the cont list b46aacb0.
+- **Close cont batch** at 2026-12-16T22:38:25Z: the eight RB-23-backup records and the in-stage S-7 copy 84eb57ef.
+  - Cont list **4d52d2911aee100a448a286efe3bdd3639cbb9d16d76c379bbfba6b13e4f025f** (5335 entries).
+  - HASHCHECK OK 9 of 9 (AL L25779-L25803).
+- **running-stages.txt** reads `none 2026-12-16T22:38:37Z` (804cff27).
+- **Left for the next stage's first batch:** this report and the stage log as they finally stand, and a dated copy of
+  `b1/notes/plan.md` (51f2f0dd).
+
+## 9. Final state (log L47)
+
+- **sjl-15-5 = 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a (commit 3e)** in `/home/user/js-sjl155`. The worktree is
+  clean, and the branch has never been pushed.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = ec313e1c. Bundle `b1/bundle/sjl-15-5.bundle`
+  54963ace, head 9c7a5dda.
+- **Machine:** gated.txt `none 2026-12-16T22:32:58Z`; launch-events.log 350 lines. Nothing is live: no build tree,
+  suite, staging folder or stray file.
+- **actions-v13.log for this stage:** L25393-L25808 hold 319 V13CHECK, 88 HASHCHECK and 4 DEPARTURE (L25400, L25495,
+  L25552, L25595), with 0 FAIL or REFUSED.
+- **Commit folder `b1/c3e-g`** is the commit's record: all seven steps and c-35c; stepc-owner.txt, commit-candidate.txt
+  and the label map c9f5ff20 (listed); seven readings and the cleanup records. It is ready to be commit 3f's A3_PREV.
+- **Owner questions:** none pending, none drafted. Q-155-115 is the next new number; Q-155-106 stays reserved.
+
+## 10. Review fixer (appended after the close; sections 0-9 are unchanged)
+
+Written by the RB-23 review fixer, who ran no gated step, build, launch or commit and changed no output, hash, object,
+commit or branch. Its log lines are 48 onward in `b1/notes/RB-23-actions.log`; its v13 lines are AL L25809 onward.
+
+**Findings.** Each holds; none changes a step result, a prediction, the commit, the label map, the bundle or the
+backup. No re-run, code change or owner question follows (log line 55).
+
+| lens | finding | holds | late DEPARTURE | CORRECTION |
+|---|---|---|---|---|
+| moves-and-record | should-fix: its own `b1/c3e-paper/.x` (written 22:40:37Z, removed 22:40:43Z) | yes; also its unreported 22:40:29Z `&& echo &&` | AL L25846 | 5 |
+| moves-and-record | nit: the 20:27:43Z tests.rc read slip, log only | yes (the note is in log line 20) | AL L25837 | 4 |
+| gate-procedure | should-fix 1: six `2>&1` inside `$(...)` by the implementer | yes | AL L25829 | 1 |
+| gate-procedure | should-fix 2: the fix 13 verifier's 19:18:52Z `; echo "run-step cmp $?"` | yes | AL L25840 | 2 |
+| gate-procedure | should-fix 3: the paper check's separator prints and `2>&1` inside `$(...)` | yes; its self-report is in its returned notes, not in the file | AL L25843 | 3 |
+| gate-procedure | nit: the log-only read slips (log lines 20 and 24) | yes | AL L25837 | 4 |
+| gate-procedure | its own denied 22:41:09Z call | yes; nothing written | AL L25849 | 5 |
+| commit-and-hygiene | nit: its own denied 22:43:03Z call | yes; nothing written; also its unreported 22:42:48Z `echo "== $s"` loop | AL L25852 | 5 |
+
+The fixer's own slips (two `; echo` read calls; a stamp range in its re-entry line, corrected at log line 53) are
+AL L25834.
+
+**Corrections to this report** (log lines 56-60; the text above is not edited):
+
+1. Section 6's lead (L191) and SP-1 (L215): the implementer's six `2>&1` inside `$(...)` were not recorded at the time;
+   they are recorded late at AL L25829. Section 9's count (L274-L275) stands for L25393-L25808 only. The
+   `-c not OK lines 0` figures they fed were re-read without the construct at 2026-12-16T22:48:07Z: 0 in each of 19
+   folders.
+2. Section 2 item 1 (L62-L63) and section 6 item 1 (L193-L194): the fix 13 verifier also ran an unreported status
+   print at 19:18:52Z; recorded late at AL L25840.
+3. Section 2 items 1 and 6 (L62-L63, L73-L75): the paper check `paper-check-rb23.md` 7b01554b used banned prints at
+   19:22:38Z and 19:24:13Z that its notes denied; recorded late at AL L25843. The file is not edited.
+4. Section 6's log-only slips (L205-L209): the two read slips are recorded late at AL L25837.
+5. Section 9 (L272-L273): true when read at the close; afterwards the moves-and-record lens wrote and removed
+   `b1/c3e-paper/.x`, and two lens write calls were denied. Recorded late at AL L25846, L25849 and L25852.
+
+**Session items** (log lines 61-67; none decided here):
+
+- **fix SI-1** (widens SP-1): accept AL L25829, L25834, L25837, L25840, L25843, L25846, L25849 and L25852 as late
+  departures with no retake, with SP-1's four and log line 21.
+- **fix SI-2:** one form for a hashes.txt count in readings, `n=$( (cd <d> && sha256sum -c --quiet hashes.txt) | wc -l )`,
+  with stderr left to the terminal.
+- **fix SI-3:** every read slip gets a lib dep line at the time, even one that wrote nothing.
+- **fix SI-4:** every agent scans its own transcript for the banned forms before it hands back.
+- **fix SI-5:** rule that `2>&1 | cat` is not a real pipe.
+- **fix SI-6** (replaces SP-3; SP-4 stands): the next stage's first cont batch lists this log and this report as they
+  stand at the fixer's close, a dated copy of `b1/notes/plan.md` and its own S-7 copy.
+- **NEXT_Q:** none pending; Q-155-115 unused; Q-155-106 reserved.
+
+**Backup.** The fixer's records go in a closing `backup-v13.sh` fast-forward from ec313e1c (log lines 69 onward).

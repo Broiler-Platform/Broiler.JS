@@ -1,5 +1,0 @@
-RB-23 stepc-owner-expect check at 2026-12-16T19:29:17Z: lib-v13.sh (b2ef6fe9) stepc-owner-expect /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g 3e, its output cmp -s against /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/stepc-owner.txt: equal (rc 0). The record by cat -A:
-commit^I3e^I9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a$
-answer^I147a^I/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/stepc-owner-147a-2026-12-16.md^I164c6e92ffe2f7866a358eb07041cfffe18d2eee4ed3611d784acda5967151d6$
-first^Ic^Ioutcome=Failed^Iduration=00:00:24.0340000^IwideMs=5068^IbaselineMs=554^Iratio=9.2$
-rerun^Ic-35c^Ioutcome=Passed^Iduration=00:00:17.5100000^Icheck-step.rc=0$

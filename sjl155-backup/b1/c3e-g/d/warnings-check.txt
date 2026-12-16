@@ -1,2 +1,0 @@
-# warnings d: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/d/build-warnings.txt against /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d/build-warnings.txt (e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855); answer 92a: reading (o)'s warning stop from commit 1
-WARNINGS d now=0 ref=0 new=0 gone=0 rc=0

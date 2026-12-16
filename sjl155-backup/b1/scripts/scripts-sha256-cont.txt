@@ -5541,3 +5541,16 @@ b378ecbab9d41c7605e31722d733ba031d83a5a45e19a5d556cd11584744b5be  /tmp/claude-0/
 7b1ad5feafa0f7c1094076308fdcc86f37bf4a89644dbe68d0d8f6cf044dadd2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/commit-candidate.txt
 c9f5ff20959dccb24934adbc8c12c8a54284a0b16133aa482210c06e018bdcff  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/label-map.txt
 a1bc433c16ecba9e542a7f58e71715985f467d61dfa21c862112fc7b40a17b45  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/label-map.sha256
+# batch 2026-12-16T22:38:25Z RB-23 close: the eight RB-23-backup records and the in-stage S-7 copy of running-stages
+f0c5915ccf998fe171499839d3dcc15576e1cd79b9e6d21522c99ce22d742c87  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/backup-message.txt
+5534249f94fe5c8277f50a3ebcd7a5392e61cdec48f1e3f52cd8f3fab59fc8cf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/files.txt
+5de8ceb093678f74cc32b43d69f0ce9a3bb6c1c5936d258aed9a1ef6c6f0c18b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/stepfile-compare.txt
+e1fcd2e7511115037d6e73ad504c5d87be3506a178a15428ed715e0620e991f1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/hygiene-no-push-1.txt
+42381662a1f53958136ec5b5ed0a61865e9563d75be23047ce560fd409e7ec7b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/lsremote-before-push.txt
+d664d3965a4074d4f687769cf765f84d8d3bb84078af526b3303b4dd8aef2a90  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/backup-push.txt
+0bfb4cc6b2cb8a3688a158eeab35810675e33fcdd9fec97c2df3f999bcd1eb39  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-backup/backup-push-stderr.txt
+84eb57ef2df8e2430a0bf8f525545a4df23f5ef8b0419ea69843af992c85460e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-close-running-stages-84eb57ef.txt
+# batch 2026-12-16T22:47:13Z RB-23 review fixer, its first: S-7 copy of running-stages.txt as found (none 2026-12-16T22:38:37Z) before its rewrite to the RB-23 fixer row, and a dated copy of b1/notes/plan.md (its last line backup-v13.sh's RB-23 push of ec313e1c)
+804cff27bbdda6d871d84c93f8699df97c92c80caea909bb91f01cd5bf04d412  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-fix-running-stages-804cff27.txt
+51f2f0dddd77c6fe2ea6bd0ce6d02a2f8d3d22385c9e5a023ede4f586eba6156  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-23-fix-notes-plan-51f2f0dd.md
