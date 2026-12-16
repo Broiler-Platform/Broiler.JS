@@ -1,0 +1,18 @@
+SJL-15: records backup at the close of v13 fix 13 (answer 147a), SJL-15.5 B-1 redo
+
+The closer of v13 fix 13 read the three reviews of the per-commit step-c owner route and
+checked each finding against the files, read only. No finding was blocking. The self-test
+gains three cases: the expected-record refusal of an id outside the table, and commit 3e's
+record listed after step d's first launch or naming another commit. Two comments and the
+README and spec notes were updated, so the v13 list changed again; the owner table, the
+carry in commit-candidate and run-step did not change, and the full self-test passed under
+the new list with no failure. The reviewers' slips are closed by late departure records.
+Nothing gated ran, nothing was built, committed or fetched, and the worktree was not
+written. This backup carries the report, the reviews, the dated copies, the changed v13
+files but the self-test script, the dated text of answer 147a, the kept lists, the fix 13
+work and close files, the self-test transcript, the last stage's corrected log and backup
+records, the first staging's records and the cont list. The stage log and its snapshot are
+held by their sums: a quoted code token in them fails the address check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

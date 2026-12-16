@@ -1,0 +1,4 @@
+commit	3e	9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
+answer	147a	/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/stepc-owner-147a-2026-12-16.md	164c6e92ffe2f7866a358eb07041cfffe18d2eee4ed3611d784acda5967151d6
+first	c	outcome=Failed	duration=00:00:24.0340000	wideMs=5068	baselineMs=554	ratio=9.2
+rerun	c-35c	outcome=Passed	duration=00:00:17.5100000	check-step.rc=0

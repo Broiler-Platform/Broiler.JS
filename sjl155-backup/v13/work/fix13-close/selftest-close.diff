@@ -1,0 +1,54 @@
+--- work/fix13-close/pre/selftest-v13.sh	2026-12-16 18:36:53.363415755 +0000
++++ scripts/selftest-v13.sh	2026-12-16 19:04:40.311514843 +0000
+@@ -76,7 +76,8 @@
+ # c -> c-35c (refused only at HEAD, so nothing moves); the record missing, not listed, naming other figures or listed after
+ # step d's first launch, both takings failed, another stop key and commit 3d are each refused by their own branch of
+ # lib-v13.sh stepc_owner; 3b's 90a fail-then-pass needs no record, as before; run-step reads no STEPC.txt; 9q-9s: on the
+-# owner route steps a-c may name the list fix 11 superseded (STEPC_OWNER_PRIOR_LIST), no other list, and 3b's 90a route
++# owner route steps a-c may name the list fix 11 superseded (STEPC_OWNER_PRIOR_LIST until fix 13; since fix 13
++# STEPC_OWNER_PRIOR_LIST_OF[3c]), no other list, and 3b's 90a route
+ # may not.
+ # Close of v13 fix 11: 9t-9x, 9p2, 9p3: every reachable stepc_owner branch has its case (2, 3 and 9 by direct calls); a
+ # record naming another commit, a stop whose only key is another test, an exit rc 10 at check-step.rc 0, 3d under the
+@@ -101,6 +102,9 @@
+ # refused at a); 147a's pin; 3c with 147a's record by the answer branch. 9g-9x unchanged but 9t6's override, which now
+ # names the table's map STEPC_OWNER_TEXT_SHA256_OF[3c]. 28o3 and 28o4 (fix 12 close R-5): the 140a list's proof passes
+ # by a later launch of a commit after the base, and a launch of a commit not descending from it does not count.
++# Close of v13 fix 13 (review S-2, M-3, S-3): 9y15 stepc-owner-expect for an id outside the table (3d) gives rc 2 and
++# one line naming the table, nothing else; 9y16 3e's record listed after step d's start line is refused by the listing
++# branch (9x3's form for 3e); 9y17 3e's record naming another commit is refused by the figures branch (9u's form for 3e).
+ # Section 17 checks the output confinement; section 14 the backup's hygiene on real
+ # inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
+ # path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
+@@ -1044,7 +1048,8 @@
+ t "9o the reason is HEAD" yes "$(has "REFUSED HEAD is not $C0")"
+ t "9o step c by 90a, as before" yes "$(has '^step c: answer 90a.s fail-then-pass \(commit 3b\), label c -> c-35c$')"
+ t "9p run-step reads no STEPC.txt (it only writes one): nothing holds d or e back after c's stop (v13 fix 11)" 0 "$(grep -E 'STEPC\.txt' "$HERE/run-step-v13.sh" | grep -vE '^[[:space:]]*#' | grep -cvE '> "\$(OUT|C35)/STEPC\.txt"' || true)"
+-# 9q-9s: steps a-c taken under the list fix 11 superseded (lib-v13.sh STEPC_OWNER_PRIOR_LIST, written out here)
++# 9q-9s: steps a-c taken under the list fix 11 superseded (lib-v13.sh STEPC_OWNER_PRIOR_LIST until fix 13; since fix 13
++# STEPC_OWNER_PRIOR_LIST_OF[3c]; written out here)
+ PRIOR9=c67f0b3d9b035e58a1a049848e50bb39ac560633858021096143fa33d2d90407
+ mk9o c9o-carry 3c timing passed "$PRIOR9"; rec9o c9o-carry 3c; list9o c9o-carry
+ t "9q 3c on the owner route, a-c under the superseded list: the step loop passes, refused only at HEAD" 1 "$(rc_of CC9 c9o-carry)"
+@@ -1203,6 +1208,21 @@
+ mk9o c9o-147 3c timing passed; rec9e c9o-147 3c; list9o c9o-147
+ t "9y14 3c, a listed record naming answer 147a (3e's): refused" 1 "$(rc_of CC9 c9o-147)"
+ t "9y14 by the answer branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-147/stepc-owner.txt names answer 147a, not answer 136a, the table.s for commit 3c')"
++# Close of v13 fix 13 (review S-2, M-3): 9y15 stepc_owner_expect's refusal of an id outside the table; 9y16 and 9y17 3e's
++# record listed after step d's start line (9x3's form) and naming another commit (9u's form)
++t "9y15 stepc-owner-expect for an id outside the table (3d): rc 2" 2 "$(rc_of bash "$L" stepc-owner-expect "$S/b1/c9e-x3d" 3d)"
++t "9y15 by its id line, naming the table" yes "$(has '^stepc-owner-expect: commit 3d is not in STEPC_OWNER_IDS \(3c 3e\)$')"
++t "9y15 that line only (no record printed)" 1 "$(grep -c . "$LAST" || true)"
++export SELFTEST_STEPS_ALL_ENV="a b c d"
++mk9o c9e-dsl 3e timing passed "$PRIOR9E"
++echo "$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:%SZ) start c9e-dsl-d step=d out=$S/b1/c9e-dsl/d" >> "$LG/launch-events.log"; mk9d c9e-dsl 3e "$B1_LIST_SHA256"
++rec9e c9e-dsl 3e; list9o c9e-dsl
++t "9y16 3e, its record listed after step d's start line: refused" 1 "$(rc_of CC9 c9e-dsl)"
++t "9y16 by the listing branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-dsl/stepc-owner.txt was not in a recorded cont list by step d.s first launch')"
++unset SELFTEST_STEPS_ALL_ENV
++mk9o c9e-oid 3e timing passed; rec9e c9e-oid 3x; list9o c9e-oid
++t "9y17 3e, a listed record naming another commit: refused" 1 "$(rc_of CC9 c9e-oid)"
++t "9y17 by the figures branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-oid/stepc-owner.txt is not the owner record of this folder.s figures')"
+ 
+ echo "== 11. devcheck and devcmp"
+ D1=$S/b1/dev/c9-dev1; D2=$S/b1/dev/c9-dev2

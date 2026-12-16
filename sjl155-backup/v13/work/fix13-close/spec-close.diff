@@ -1,0 +1,23 @@
+--- work/fix13-close/pre/spec-v13.md	2026-12-16 18:42:30.823435815 +0000
++++ spec-v13.md	2026-12-16 19:05:14.747516890 +0000
+@@ -205,6 +205,10 @@
+ taken: a second constant beside the first; a retake folder `b1/c3e-r`; 3f and 3g (147a is 3e only). A new v13 list
+ follows (6.1); the list `ce7bddb5` is superseded (`work/list-ce7bddb5.txt`).*
+ 
++*Close of v13 fix 13 (2026-12-16): three self-test cases (7 item 9: 9y15-9y17) and dated README lines; `lib-v13.sh`,
++`commit-candidate-v13.sh` and every rule above unchanged. The fixer's list `18728330` is superseded
++(`work/list-18728330.txt`); pre-close text `work/fix13-close/pre/spec-v13.md`.*
++
+ ## 0. Conventions
+ 
+ ### 0.1 Source tags (every statement carries one or more)
+@@ -1451,6 +1455,9 @@
+    branch; 3d, 3f and 3g with a valid-looking 147a record by the id branch (the text naming the table); 3e under 3c's
+    prior list or another list, and 3c under 3e's, refused at step a; 147a's pin by a direct call; 3c with a 147a record by
+    the answer branch. 9t6's override names the table's map `STEPC_OWNER_TEXT_SHA256_OF[3c]`.)*
++   *(2026-12-16, close of v13 fix 13: 9y15, `stepc-owner-expect` for an id outside the table (3d) gives rc 2 and one
++   stderr line naming the table, nothing else; 9y16, 3e's record listed after step d's start line is refused by the
++   listing branch; 9y17, 3e's record naming another commit is refused by the figures branch.)*
+ 10. **Path guard and greps**: an undeclared path, a deleted file, a path outside the folder, a `.cs:12` and a label in an
+     added line, each caught, the label hit located as `<path>:<new line number>`; a model-identifier-shaped text in
+     an added line (built at run time) caught and located, its text never printed; a clean fixture passes.

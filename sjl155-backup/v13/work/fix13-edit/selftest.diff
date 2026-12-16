@@ -1,0 +1,118 @@
+--- work/pre-fix-13/scripts/selftest-v13.sh	2026-12-16 13:46:33.039734365 +0000
++++ scripts/selftest-v13.sh	2026-12-16 18:36:53.363415755 +0000
+@@ -93,6 +93,14 @@
+ # edited, unlisted or malformed list and one not recorded by the first launch of a commit after B1REF_EXT_BASE, each by
+ # its own branch, and pass once they hold; a 3d step d reads config's list alone. 26b, 26c, 27c and 27g read 125a's and
+ # 129a's rows by their sources (the admission table's last lines are now fix 12's).
++# v13 fix 13 (2026-12-16, answer 147a, ruling (lxxxviii)), 9y0-9y14: lib-v13.sh's per-commit owner table (3c 136a, 3e
++# 147a): 3e's timing-only fail-then-pass with its listed 147a record takes c -> c-35c, and with a-c under its prior list
++# ce7bddb5 and d under the current list passes a-d; no record, an unlisted record, other figures, a record naming 136a,
++# both takings failed and another stop key are each refused by their own branch; 3d, 3f and 3g with a valid-looking 147a
++# record are refused by the id branch; the carry is per commit (3e under 3c's prior list or another list, 3c under 3e's,
++# refused at a); 147a's pin; 3c with 147a's record by the answer branch. 9g-9x unchanged but 9t6's override, which now
++# names the table's map STEPC_OWNER_TEXT_SHA256_OF[3c]. 28o3 and 28o4 (fix 12 close R-5): the 140a list's proof passes
++# by a later launch of a commit after the base, and a launch of a commit not descending from it does not count.
+ # Section 17 checks the output confinement; section 14 the backup's hygiene on real
+ # inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
+ # path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
+@@ -1076,7 +1084,7 @@
+ echo "STEPC fail-then-pass first=9.1 (1830/201) rerun=passed (00:00:02.1) outside 90a's scope (commit 3x): the 35c/73a stop" > "$S/b1/c9o-s35/c-35c/STEPC.txt"; hashf "$S/b1/c9o-s35/c-35c"
+ t "9t5 c-35c/STEPC.txt naming another commit, a listed record: refused" 1 "$(rc_of CC9 c9o-s35)"
+ t "9t5 by the c-35c STEPC branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-s35/c-35c/STEPC.txt is not run-step.s fail-then-pass stop outside 90a for commit 3c')"
+-t "9t6 the dated text not at its pin: stepc_owner refuses (1)" 1 "$(rc_of bash -c '. "$1"; STEPC_OWNER_TEXT_SHA256=0000000000000000000000000000000000000000000000000000000000000000; stepc_owner "$2" 3c' x "$L" "$S/b1/c9o-ok")"
++t "9t6 the dated text not at its pin: stepc_owner refuses (1)" 1 "$(rc_of bash -c '. "$1"; STEPC_OWNER_TEXT_SHA256_OF[3c]=0000000000000000000000000000000000000000000000000000000000000000; stepc_owner "$2" 3c' x "$L" "$S/b1/c9o-ok")"
+ t "9t6 by the pin branch" yes "$(has '^stepc-owner REFUSED: the dated text .* is not at its pinned sum 0{64}$')"
+ mk9o c9o-oid 3c timing passed; rec9o c9o-oid 3x; list9o c9o-oid
+ t "9u a listed record naming another commit: refused" 1 "$(rc_of CC9 c9o-oid)"
+@@ -1128,6 +1136,73 @@
+ unset SELFTEST_STEPS_ALL_ENV
+ t "9p2 every STEPC.txt mention outside run-step's comments is one of its writes" yes "$([ "$(grep -vE '^[[:space:]]*#' "$HERE/run-step-v13.sh" | grep -oE 'STEPC\.txt' | wc -l)" = "$(grep -vE '^[[:space:]]*#' "$HERE/run-step-v13.sh" | grep -oE '> "\$(OUT|C35)/STEPC\.txt"' | wc -l)" ] && echo yes || echo no)"
+ t "9p3 launch, prestart, wrap and run-v13 name no STEPC.txt" 0 "$(cat "$HERE/launch-v13.sh" "$HERE/prestart-v13.sh" "$HERE/wrap-v13.sh" "$HERE/run-v13.sh" | grep -c 'STEPC\.txt' || true)"
++# v13 fix 13 (2026-12-16, answer 147a, ruling (lxxxviii)): lib-v13.sh's per-commit owner table (stepc_owner_row: 3c 136a,
++# 3e 147a). 9y0: the table; 9y1-9y2: 3e's owner route by 147a's record, and its a-c carried under its prior list ce7bddb5
++# with d under the current list; 9y3-9y8: 3e's refusals, each by its own branch (an answer other than the table's is its
++# own branch); 9y9: 3d, 3f and 3g with a valid-looking 147a record (ids outside the table); 9y10-9y12: the carry is per
++# commit (3e under 3c's prior list or another list, 3c under 3e's prior list: refused at a); 9y13: 147a's pin; 9y14: 3c
++# with 147a's record. 9g-9x above are 3c's cases, unchanged but 9t6's override, which names the table's map.
++TX9E=$V13DIR/docs/stepc-owner-147a-2026-12-16.md; TXS9E=$(sha256sum "$TX9E" | cut -d' ' -f1)
++PRIOR9E=ce7bddb5eb0c72d02c10631b6e7e4325b0c71aea6d160720e925df9c9f81f1bc
++rec9e() { # rec9e <name> <commit id> [<ratio> [<answer> <text> <sum>]]: the owner record of the fixture's figures, 147a's by default
++  printf 'commit\t%s\t%s\nanswer\t%s\t%s\t%s\nfirst\tc\toutcome=Failed\tduration=00:00:21.5\twideMs=1830\tbaselineMs=201\tratio=%s\nrerun\tc-35c\toutcome=Passed\tduration=00:00:02.1\tcheck-step.rc=0\n' \
++    "$2" "$CAND" "${4:-147a}" "${5:-$TX9E}" "${6:-$TXS9E}" "${3:-9.1}" > "$S/b1/$1/stepc-owner.txt"
++}
++t "9y0 the table's ids: 3c and 3e, in that order" "3c 3e" "$(bash -c '. "$1"; printf "%s\n" "$STEPC_OWNER_IDS"' x "$L" || true)"
++t "9y0 3c's row is fix 11's (136a, its text and pin, c67f0b3d, fix 11, (lxxvii))" "136a $TX9 $TXS9 $PRIOR9 11 (lxxvii)" "$(bash -c '. "$1"; printf "%s %s %s %s %s %s\n" "${STEPC_OWNER_ANSWER_OF[3c]}" "${STEPC_OWNER_TEXT_OF[3c]}" "${STEPC_OWNER_TEXT_SHA256_OF[3c]}" "${STEPC_OWNER_PRIOR_LIST_OF[3c]}" "${STEPC_OWNER_FIX_OF[3c]}" "${STEPC_OWNER_RULING_OF[3c]}"' x "$L" || true)"
++mk9o c9e-ok 3e timing passed; rec9e c9e-ok 3e; list9o c9e-ok
++t "9y1 3e, a timing-only fail-then-pass and its listed 147a record: the step loop passes, refused only at HEAD" 1 "$(rc_of CC9 c9e-ok)"
++t "9y1 the reason is HEAD" yes "$(has "REFUSED HEAD is not $C0")"
++t "9y1 step c by 147a's owner record, label c -> c-35c" yes "$(has '^step c: answer 147a.s owner record \(commit 3e\), label c -> c-35c$')"
++t "9y1 c-35c stands for step c" yes "$(has '^step c: c-35c rc 0, hashes, env and exit line OK$')"
++t "9y1 stepc_owner's OK line names 147a's text at its pin" yes "$(has "^stepc-owner OK commit 3e: answer 147a \($TX9E $TXS9E\); " "$S/b1/c9e-ok/commit-candidate.txt")"
++t "9y1 the record is what lib-v13.sh stepc-owner-expect prints for 3e" 0 "$(bash "$L" stepc-owner-expect "$S/b1/c9e-ok" 3e > "$ROOT/expect9y.txt" || true; rc_of cmp -s "$ROOT/expect9y.txt" "$S/b1/c9e-ok/stepc-owner.txt")"
++export SELFTEST_STEPS_ALL_ENV="a b c d"
++mk9o c9e-dok 3e timing passed "$PRIOR9E"; rec9e c9e-dok 3e; list9o c9e-dok
++T9Y=$(utcnow); echo "$T9Y start c9e-dok-d step=d out=$S/b1/c9e-dok/d" >> "$LG/launch-events.log"; mk9d c9e-dok 3e "$B1_LIST_SHA256"
++t "9y2 3e, a-c under its prior list ce7bddb5, the record listed, then d under the current list: the step loop passes a-d, refused only at HEAD" 1 "$(rc_of CC9 c9e-dok)"
++t "9y2 the reason is HEAD" yes "$(has "REFUSED HEAD is not $C0")"
++t "9y2 step a kept as taken under 3e's prior list (fix 13, 147a, (lxxxviii))" yes "$(has "^step a: taken under the v13 list $PRIOR9E, which v13 fix 13 superseded; kept as taken \(answer 147a, ruling \(lxxxviii\)\)$")"
++t "9y2 stepc_owner's limit is step d's start line" yes "$(has "^stepc-owner OK commit 3e: .* \(limit $T9Y\); label c -> c-35c$")"
++t "9y2 step d passes under the current list and takes no carry" "yes no" "$(has '^step d: d rc 0, hashes, env and exit line OK$') $(has '^step d: taken under the v13 list')"
++unset SELFTEST_STEPS_ALL_ENV
++mk9o c9e-none 3e timing passed
++t "9y3 3e, no record: refused" 1 "$(rc_of CC9 c9e-none)"
++t "9y3 by the missing-record branch, naming 147a" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-none/stepc-owner.txt missing \(answer 147a.s owner record')"
++mk9o c9e-unl 3e timing passed; rec9e c9e-unl 3e
++t "9y4 3e, a record not in the cont list: refused" 1 "$(rc_of CC9 c9e-unl)"
++t "9y4 by the HASHCHECK branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-unl/stepc-owner.txt: HASHCHECK FAIL')"
++mk9o c9e-fig 3e timing passed; rec9e c9e-fig 3e 9.4; list9o c9e-fig
++t "9y5 3e, a listed record naming other figures: refused" 1 "$(rc_of CC9 c9e-fig)"
++t "9y5 by the figures branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-fig/stepc-owner.txt is not the owner record of this folder.s figures')"
++mk9o c9e-136 3e timing passed; rec9e c9e-136 3e 9.1 136a "$TX9" "$TXS9"; list9o c9e-136
++t "9y6 3e, a listed record naming answer 136a (3c's) instead of 147a: refused" 1 "$(rc_of CC9 c9e-136)"
++t "9y6 by the answer branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9e-136/stepc-owner.txt names answer 136a, not answer 147a, the table.s for commit 3e')"
++mk9o c9e-both 3e timing failed; rec9e c9e-both 3e; list9o c9e-both
++t "9y7 3e, both takings failed, a listed record: refused" 1 "$(rc_of CC9 c9e-both)"
++t "9y7 by the both-failed branch, naming 147a" yes "$(has 'REFUSED step c: stepc-owner REFUSED: the 35c rerun did not pass .*: both takings failed, a stop \(147a: both failing still stops\)')"
++mk9o c9e-oth 3e other passed; rec9e c9e-oth 3e; list9o c9e-oth
++t "9y8 3e, another stop key, a listed record: refused" 1 "$(rc_of CC9 c9e-oth)"
++t "9y8 by the stop-key branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: c/check-stops.tsv holds a stop key other than the timing test')"
++for x9 in 3d 3f 3g; do
++  mk9o "c9e-x$x9" "$x9" timing passed; rec9e "c9e-x$x9" "$x9"; list9o "c9e-x$x9"
++  t "9y9 commit $x9, a valid-looking listed 147a record: refused" 1 "$(rc_of CC9 "c9e-x$x9")"
++  t "9y9 commit $x9 by the id branch, naming the table" yes "$(has "REFUSED step c: stepc-owner REFUSED: commit $x9 is not in STEPC_OWNER_IDS \(3c 3e;")"
++done
++mk9o c9e-p3c 3e timing passed "$PRIOR9"; rec9e c9e-p3c 3e; list9o c9e-p3c
++t "9y10 3e on the owner route, a-c under 3c's prior list c67f0b3d: refused" 1 "$(rc_of CC9 c9e-p3c)"
++t "9y10 at step a, by the list check (3e's carry is ce7bddb5 only)" yes "$(has 'REFUSED .*/c9e-p3c/a was taken under another v13 list')"
++mk9o c9e-x0 3e timing passed 0000000000000000000000000000000000000000000000000000000000000000; rec9e c9e-x0 3e; list9o c9e-x0
++t "9y11 3e on the owner route, a-c under another list: refused" 1 "$(rc_of CC9 c9e-x0)"
++t "9y11 at step a, by the list check" yes "$(has 'REFUSED .*/c9e-x0/a was taken under another v13 list')"
++mk9o c9o-p3e 3c timing passed "$PRIOR9E"; rec9o c9o-p3e 3c; list9o c9o-p3e
++t "9y12 3c on the owner route, a-c under 3e's prior list ce7bddb5: refused" 1 "$(rc_of CC9 c9o-p3e)"
++t "9y12 at step a, by the list check (3c's carry is c67f0b3d only)" yes "$(has 'REFUSED .*/c9o-p3e/a was taken under another v13 list')"
++t "9y13 3e's dated text not at its pin: stepc_owner refuses (1)" 1 "$(rc_of bash -c '. "$1"; STEPC_OWNER_TEXT_SHA256_OF[3e]=0000000000000000000000000000000000000000000000000000000000000000; stepc_owner "$2" 3e' x "$L" "$S/b1/c9e-ok")"
++t "9y13 by the pin branch, naming 147a's text" yes "$(has '^stepc-owner REFUSED: the dated text .*/stepc-owner-147a-2026-12-16\.md is not at its pinned sum 0{64}$')"
++mk9o c9o-147 3c timing passed; rec9e c9o-147 3c; list9o c9o-147
++t "9y14 3c, a listed record naming answer 147a (3e's): refused" 1 "$(rc_of CC9 c9o-147)"
++t "9y14 by the answer branch" yes "$(has 'REFUSED step c: stepc-owner REFUSED: .*/c9o-147/stepc-owner.txt names answer 147a, not answer 136a, the table.s for commit 3c')"
+ 
+ echo "== 11. devcheck and devcmp"
+ D1=$S/b1/dev/c9-dev1; D2=$S/b1/dev/c9-dev2
+@@ -2875,6 +2950,17 @@
+ t "28o a launch of B1REF_EXT_BASE itself does not count: the limit stays now (0)" "0 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "\(now: no launch of a commit after $C1\)$")"
+ echo "$(date -u -d '-20 min' +%Y-%m-%dT%H:%M:%SZ) start c28-c launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$X28C out=$S/b1/x28c/a" >> "$LG/launch-events.log"
+ t "28o a commit after it launched before the list was recorded: refused (1)" "1 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "^b1ref-ext REFUSED: answer 140a's list .* was not in a recorded cont list by [0-9TZ:-]+ \(the first launch of a commit after $C1; 140a: written before commit 3e\)")"
++# 28o3, 28o4 (v13 fix 13, 2026-12-16; fix 12 close R-5, carried by ruling (lxxxv)): the proof's positive case and a
++# launch that does not count. The fixture log is emptied (it was set aside before 28l and is put back below); a launch
++# of a commit not descending from the base (a root commit) leaves the limit at now; a commit after the base launched
++# after the list was recorded sets the limit, and the list passes by it.
++: > "$LG/launch-events.log"
++X28N=$(git -C "$WT" commit-tree "$C1^{tree}" -m "x28n")
++echo "$(date -u -d '-20 min' +%Y-%m-%dT%H:%M:%SZ) start c28-n launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$X28N out=$S/b1/x28n/a" >> "$LG/launch-events.log"
++t "28o4 a launch of a commit not descending from B1REF_EXT_BASE does not count: the limit stays now (0)" "0 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "\(now: no launch of a commit after $C1\)$")"
++T28P=$(date -u -d '+1 min' +%Y-%m-%dT%H:%M:%SZ)
++echo "$T28P start c28-p launcher=1 run=2 B1_LIST_SHA256=x pin=0 step=a commit=$X28C out=$S/b1/x28p/a" >> "$LG/launch-events.log"
++t "28o3 a commit after it launched after the list was recorded: OK, its launch the limit (0)" "0 yes" "$(x28 "B1REF_EXT_BASE=$C1" 3e) $(has "^b1ref-ext OK commit 3e: .* by $T28P \(the first launch of a commit after $C1\)$")"
+ rm -f "$LG/launch-events.log"; [ ! -f "$F28/launch-events-before-28.log" ] || mv "$F28/launch-events-before-28.log" "$LG/launch-events.log"
+ unset SELFTEST_STEPS_ALL_ENV SELFTEST_STOP_AFTER_HEAD_ENV SELFTEST_B1REF_LIST_ENV
+ 

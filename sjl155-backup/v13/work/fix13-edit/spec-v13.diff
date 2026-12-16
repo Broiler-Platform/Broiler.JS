@@ -1,0 +1,93 @@
+--- work/pre-fix-13/spec-v13.md	2026-12-16 14:11:06.936023235 +0000
++++ spec-v13.md	2026-12-16 18:42:30.823435815 +0000
+@@ -191,6 +191,20 @@
+ notes, and N-33 says that the unchanged check-step names answer 105a in its INFO and STOP text for whichever list it
+ reads, the `file:line` naming the list. This text only; the v13 list `ce7bddb5` stands (no script changed at the close).*
+ 
++*Fixed again on 2026-12-16 by v13 fix 13 (the owner's answer 147a to Q-155-110, "Host timing, continue"; ruling
++(lxxxviii)), between runs, after commit 3e's step c stopped on the timing test alone (9.2x, 5068 ms against 554 ms) with
++its same-binary 35c rerun passing (00:00:17.5100000), and before 3e's step d; pre-fix text `work/pre-fix-13/spec-v13.md`.
++147a reads that taking as host timing for 3e only. Fix 11's single owner answer becomes a per-commit table in
++`lib-v13.sh` (`stepc_owner_row <id> <answer> <dated text> <pin> <prior list> <fix> <ruling>`): 3c's row is fix 11's
++values (136a, `docs/stepc-owner-136a-2026-12-15.md`, `c67f0b3d`), unchanged in effect; 3e's row is 147a's
++(`docs/stepc-owner-147a-2026-12-16.md` 164c6e92, prior list `ce7bddb5`, under which RB-22 took 3e's a, b, c and c-35c).
++`stepc_owner` reads the id's row and refuses a record naming another answer than its row's by its own branch;
++commit-candidate's carry and step-c line read the commit's own row (2.2, 2.5 item 3, 5.4, 7 item 9, N-38, N-40). Ids
++outside the table (3d, 3f, 3g) keep 90a's end. `config-v13.sh`, `STEPC_90A_COMMITS`, `check-step-v13.py`, `run-step-v13.sh`,
++the admission table and the reference are unchanged. Self-test 9y0-9y14; 28o3 and 28o4 (fix 12 close R-5, carried). Not
++taken: a second constant beside the first; a retake folder `b1/c3e-r`; 3f and 3g (147a is 3e only). A new v13 list
++follows (6.1); the list `ce7bddb5` is superseded (`work/list-ce7bddb5.txt`).*
++
+ ## 0. Conventions
+ 
+ ### 0.1 Source tags (every statement carries one or more)
+@@ -516,6 +530,8 @@
+   The next commit's labels come only from this file [RECOVERED report L291]; `A3_PREV_LABEL` is a check of it.
+   *(2026-12-15, v13 fix 11, answer 136a: step c also maps to `c-35c` for a commit in `lib-v13.sh` `STEPC_OWNER_IDS`
+   (3c) whose timing-only stop outside 90a is answered by the owner record `stepc-owner.txt` in its folder (2.5 item 3).)*
++  *(2026-12-16, v13 fix 13, answer 147a: and for commit 3e, the ids being the rows of `lib-v13.sh`'s per-commit owner
++  table, each with its own answer (2.5 item 3).)*
+   **What `c-35c` holds** [NEW v13]: 90a's "its label map taking the passing rerun" replaces the timing answer, not the
+   step's population, so `c-35c/rows.tsv` is the first taking's rows with the rerun's rows overlaid (the whole
+   population), and `c-35c/rerun-rows.tsv` the rerun alone; the next commit's step c compares with the overlaid rows.
+@@ -646,6 +662,11 @@
+      dated text at its pin; the record byte-equal to the expected one, at HASHCHECK OK and listed by d's first launch.
+      Both takings failing, any other stop key, an id not listed (3d-3g keep 90a's end) and a record missing, unlisted,
+      listed late or naming other figures are each refused. 90a's scope and `STEPC_90A_COMMITS` are unchanged.)*
++     *(2026-12-16, v13 fix 13, answer 147a "Host timing, continue", ruling (lxxxviii): the same for commit 3e, by
++     `lib-v13.sh`'s per-commit owner table (`stepc_owner_row`; 3c 136a, 3e 147a): the record's answer line names the
++     id's row's answer (`answer 147a <docs/stepc-owner-147a-2026-12-16.md> <its pinned sum>` for 3e) and the record is
++     checked against that row's text and pin; a record naming another answer (136a in 3e's folder) is refused by its own
++     branch. 3d, 3f and 3g are not rows: their timing-only stop keeps 90a's end.)*
+   4. **Any other step-c STOP** (a test other than the timing test, or the timing test together with others): no
+      90a reading applies; the failing tests are rerun once on the same binaries into `c-35c` (35c), recorded, and the
+      launch stops; the case comes to the owner whether or not it repeats (Q-155-7 when it repeats as a move outside the
+@@ -1147,7 +1168,10 @@
+ step d's first launch is the earliest `launch-events.log` `start` line naming `<commit folder>/d` by `out=` in any
+ spelling (`realpath -m -s`) or by d's label (`d/env.txt`); a folder holding a step d with no such line is refused at
+ step c; "now" only when the folder holds no step d. The exit rc 10 is accepted for step c only with `c/check-step.rc`
+-10 as well.)* [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
++10 as well.)* *(2026-12-16, v13 fix 13, answer 147a: the carry is per commit, from the commit's own row of `lib-v13.sh`'s
++owner table: 3c's a, b and c may name `c67f0b3d` (fix 11, 136a, (lxxvii)), 3e's `ce7bddb5` (fix 13, 147a, (lxxxviii)), each
++with a line naming its row's fix, answer and ruling; another commit's prior list, or any other list, is refused at the
++step.)* [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+ fast-forward keeps "gated tree = committed tree" exact. *Not taken:* `git commit -F` of the same tree (a second object
+ whose id differs from the gated candidate's).]
+ 
+@@ -1419,6 +1443,14 @@
+    key is another test; an exit rc 10 at check-step.rc 0; 3d under the superseded list; under STEPS_ALL a b c d, step d's
+    first launch found by `out=` in any spelling or by d's label, a step d with no start line refused, d never under the
+    superseded list; run-step's `STEPC.txt` mentions its writes only, none in launch, prestart, wrap or run-v13.)*
++   *(2026-12-16, v13 fix 13, answer 147a: 9y0-9y14, `lib-v13.sh`'s per-commit owner table: its ids 3c 3e and 3c's row
++   equal to fix 11's values; 3e with its listed 147a record takes `c -> c-35c` (refused only at HEAD, the record equal to
++   `stepc-owner-expect ... 3e`), and with a-c under its prior list `ce7bddb5` and d under the current list after the
++   record the step loop passes a-d with the carry line naming fix 13, 147a and (lxxxviii); for 3e no record, an unlisted
++   record, other figures, a record naming 136a, both takings failed and another stop key are each refused by their own
++   branch; 3d, 3f and 3g with a valid-looking 147a record by the id branch (the text naming the table); 3e under 3c's
++   prior list or another list, and 3c under 3e's, refused at step a; 147a's pin by a direct call; 3c with a 147a record by
++   the answer branch. 9t6's override names the table's map `STEPC_OWNER_TEXT_SHA256_OF[3c]`.)*
+ 10. **Path guard and greps**: an undeclared path, a deleted file, a path outside the folder, a `.cs:12` and a label in an
+     added line, each caught, the label hit located as `<path>:<new line number>`; a model-identifier-shaped text in
+     an added line (built at run time) caught and located, its text never printed; a clean fixture passes.
+@@ -1618,7 +1650,9 @@
+     recorded; run-step refuses a 3e step d on the unlisted and unrecorded branches (91), and passes both lists' checks
+     once they hold (its `env.txt` naming config's list, then answer 140a's), while a 3d step d reads config's list alone;
+     a launch of the base itself does not set the limit, a launch of a commit after it does. 26b, 26c, 27c and 27g read
+-    125a's and 129a's rows by their sources (fix 12's rows are now last).
++    125a's and 129a's rows by their sources (fix 12's rows are now last). *(2026-12-16, v13 fix 13, fix 12 close R-5,
++    carried by ruling (lxxxv): 28o4, a launch of a commit not descending from the base does not count (the limit stays
++    now); 28o3, a commit after the base launched after the list was recorded sets the limit and the list passes by it.)*
+ 
+ Also added to items 1-14 [NEW v13]: v13c's FAIL form, unset list and unlisted file; `hc` refusing relative and
+ non-canonical spellings; a path listed twice; `listed-by`; prestart refusing an unlisted `A3_ALLOW` and a leftover
+@@ -1713,8 +1747,9 @@
+ | N-35 | The answer form of a listed engine-vector move [v13 fix 7, answer 111a] | `glob:match (divergence no longer holds)\|*`, the text `VectorRun.Report` writes at 783e5759 for a match of a vector carrying a `divergence.<engine>` field (every listed vector reads `classified-divergence` at the reference, so carries one); the 37 rows only, regenerated by `mk-admit-v13.py` (2.6 item 1) | `glob:match\|*` (no real row matches it: RB-5a-1r's 32 STOPs); `glob:match*` (would also admit a plain match, a form the writer never gives these vectors); admitting the 32 by row in a dated text (answer 111a's alternative not taken) |
+ | N-36 | Commit 3a's 29 snippet moves [v13 fix 8, answer 125a; row written at v13 fix 10] | 29 `d\|snippet` rows in the admission table from 125a's dated text (pinned in `mk-admit-v13.py`), `exact:` at the reference's answer and at 3a's observed output, no commit id; the commit's allow file stays its scope (98a) (2.1, 2.6) | the 93a/105a dated-list reader (a check-step option, run-step and config changes); a glob or a second output (an answer nobody has seen) |
+ | N-37 | Commit 3b's 4 snippet moves [v13 fix 9, answer 129a; row written at v13 fix 10] | 4 rows the same way from 129a's dated text, after 125a's; a key in both texts refused (2.1, 2.6) | the dated-list reader; one shared reader replacing `dated_125a()`; a line-number-free form of 3b-17's answer |
+-| N-38 | Commit 3c's timing-only step-c stop, continued [v13 fix 11, answer 136a, ruling (lxxvii); 2026-12-15] | `lib-v13.sh` `STEPC_OWNER_IDS="3c"` and the owner record `stepc-owner.txt` (four TAB lines, byte-equal to `stepc_owner_expect`, listed by step d's first launch), read by `commit-candidate-v13.sh` for `c -> c-35c`; on that route steps a-c may name the list fix 11 superseded (`STEPC_OWNER_PRIOR_LIST`); run-step unchanged (2.2, 2.5 item 3, 5.4) | a retake folder `b1/c3c-r` (all seven steps again; a new timing taking could fail again); `STEPC_90A_COMMITS` widened to 3c in `config-v13.sh` (an owner question and a config edit; 136a does not widen 90a); a run-step gate holding d until the record is filed (v13 never held d after c) |
++| N-38 | Commit 3c's timing-only step-c stop, continued [v13 fix 11, answer 136a, ruling (lxxvii); 2026-12-15] | `lib-v13.sh` `STEPC_OWNER_IDS="3c"` and the owner record `stepc-owner.txt` (four TAB lines, byte-equal to `stepc_owner_expect`, listed by step d's first launch), read by `commit-candidate-v13.sh` for `c -> c-35c`; on that route steps a-c may name the list fix 11 superseded (`STEPC_OWNER_PRIOR_LIST`); run-step unchanged (2.2, 2.5 item 3, 5.4) | a retake folder `b1/c3c-r` (all seven steps again; a new timing taking could fail again); `STEPC_90A_COMMITS` widened to 3c in `config-v13.sh` (an owner question and a config edit; 136a does not widen 90a); a run-step gate holding d until the record is filed (v13 never held d after c) *(2026-12-16, v13 fix 13, answer 147a: now one row of the per-commit owner table, N-40)* |
+ | N-39 | Commit 3e's admission [v13 fix 12, answers 140a and 141a; 2026-12-16] | six `d\|snippet` rows in the admission table from the dated text `docs/admit-3e-140a-141a-2026-12-16.md` (pinned in `mk-admit-v13.py`, `dated_140a()`), `exact:` at the reference's answer and node's, no commit id (3e's allow file is their scope, 98a); 3b-17's return to the reference needs no row (`ref_ok`); answer 140a's list held in `lib-v13.sh` (`B1REF_EXT_*`), read in place of config's `B1REF_LIST` from 3e under its own proof, run-step's step-d block checking both (2.1, 2.6 item 3, 5.1) | editing `config-v13.sh`'s `B1REF_LIST` (a config edit; owner-reserved); a list of the two ff2 rows alone (a reader of two lists in check-step and devcheck); commit-scoped admission rows (rulings (lv) R-1, (lxviii)(4)); prestart also checking the new list |
++| N-40 | Commit 3e's timing-only step-c stop, continued; the owner route per commit [v13 fix 13, answer 147a, ruling (lxxxviii); 2026-12-16] | `lib-v13.sh`'s per-commit owner table, one `stepc_owner_row <id> <answer> <dated text> <pin> <prior list> <fix> <ruling>` per commit: 3c (136a, fix 11's values, unchanged in effect) and 3e (147a, `docs/stepc-owner-147a-2026-12-16.md`, prior list `ce7bddb5`); `stepc_owner` reads the id's row and refuses a record naming another answer by its own branch; commit-candidate's carry and step-c line read the commit's own row; ids outside the table (3d, 3f, 3g) keep 90a's end; run-step and `config-v13.sh` unchanged (2.2, 2.5 item 3, 5.4) | a second constant `STEPC_OWNER_IDS_147A` beside the first (two parallel routes, each check written twice); a retake folder `b1/c3e-r` (all seven steps again; a new timing taking could fail again); widening to 3f and 3g (147a is 3e only); a wrong answer caught by the byte compare alone (read as other figures) |
+ | N-30 | RB-4's inputs checked before the lock [RB-1b fixer] | prestart refuses a reference launch (label `ref-*`) unless `B1_PROBES`, `B1_SNIPPETS` (and `B1_DEV_SNIPPETS`) and 93a's list are hashed and of their form (4.4) | the after-the-fact checks alone (a set listed too late fails only at step d or commit 1's step c, and can never be mended since RB-4's first HELD line stays) |
+ 
+ Lost and **not** decided here (they would change what a step compares, so they are the owner's): the exact e-step

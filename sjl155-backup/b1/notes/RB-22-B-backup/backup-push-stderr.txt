@@ -1,4 +1,0 @@
-remote: This repository moved. Please use the new location:        
-remote:   https://github.com/Broiler-Platform/Broiler.JS.git        
-To https://github.com/Broiler-Platform/broiler.js
-   4bf1f8bf..dc5222fc  dc5222fc7ef6003754a22bc27251be206e3c73c9 -> claude/busy-lamport-m3yprr-sjl155-backup

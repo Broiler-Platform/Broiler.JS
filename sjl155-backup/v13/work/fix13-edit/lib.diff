@@ -1,0 +1,124 @@
+--- work/pre-fix-13/scripts/lib-v13.sh	2026-12-16 13:44:45.195929171 +0000
++++ scripts/lib-v13.sh	2026-12-16 18:40:47.111429650 +0000
+@@ -327,45 +327,71 @@
+   return 0
+ }
+ 
+-# --- step c's owner record (v13 fix 11; answer 136a, ruling (lxxvii); spec 2.5) --------------------------------------
++# --- step c's owner record (v13 fix 11; answer 136a, ruling (lxxvii); per commit since v13 fix 13, answer 147a, ruling
++# (lxxxviii); spec 2.5) -------------------------------------------------------------------------------------------------
+ # The ids whose step c, stopped on the timing test alone with its same-binary 35c rerun passing outside 90a (run-step's
+ # stop-outside-90a: c/STEPC.txt 'stop'), still hands c -> c-35c to the label map, under the owner's answer filed in the
+ # commit folder as STEPC_OWNER_FILE and listed before step d's first launch there (commit-candidate reads it). Held here
+-# beside docs_hops, not in config-v13.sh, whose STEPC_90A_COMMITS (90a) stays as it is. 136a is for 3c only: 3d-3g keep
+-# 90a's end. The dated text is pinned by its SHA-256 (a change is a new text at a new path and a new v13 list).
+-STEPC_OWNER_IDS="3c"
+-STEPC_OWNER_ANSWER=136a
+-STEPC_OWNER_TEXT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)/docs/stepc-owner-136a-2026-12-15.md
+-STEPC_OWNER_TEXT_SHA256=280cdf1f503492e1fd7dd0841a2ba6f022be383f4a65a43c61571e432ad3cd4c
++# beside docs_hops, not in config-v13.sh, whose STEPC_90A_COMMITS (90a) stays as it is. Each answer is for its own commit
++# only (136a: 3c; 147a: 3e); every id not in the table (3d, 3f, 3g) keeps 90a's end. A dated text is pinned by its
++# SHA-256 (a change is a new text at a new path and a new v13 list).
++# v13 fix 13 (2026-12-16, answer 147a, ruling (lxxxviii)): fix 11's single answer (STEPC_OWNER_IDS="3c",
++# STEPC_OWNER_ANSWER, STEPC_OWNER_TEXT, STEPC_OWNER_TEXT_SHA256, STEPC_OWNER_PRIOR_LIST) is now this per-commit table,
++# one stepc_owner_row line per commit id: <id> <answer> <dated text under v13/docs> <its pinned sha256> <the prior list>
++# <the fix that superseded it> <the ruling>. 3c's row holds fix 11's values unchanged; 3e's is 147a's. STEPC_OWNER_IDS is
++# the table's ids in its order. The prior list is the v13 list under which the commit's steps a, b, c and c-35c were
++# taken, superseded by the named fix: commit-candidate accepts it in place of the current list for steps a, b and c only,
++# of that commit, on the owner route (c/STEPC.txt 'stop'); d and the e steps name the current list (136a: "the stage goes
++# on to d and the three e steps and the commit"; ruling (lxxvii): a, b, c and c-35c kept as taken; 147a: "carries 3e's
++# a-c"; ruling (lxxxviii): "the carry of b1/c3e-g a, b, c, c-35c under the list they were taken with").
+ STEPC_OWNER_FILE=stepc-owner.txt
+-# The v13 list under which RB-16 took 3c's steps a, b, c and c-35c, superseded by v13 fix 11 itself: commit-candidate
+-# accepts it in place of the current list for steps a, b and c only, of a commit in STEPC_OWNER_IDS whose step c took
+-# the owner route (c/STEPC.txt 'stop'); d and the e steps name the current list (136a: "the stage goes on to d and the
+-# three e steps and the commit"; ruling (lxxvii): a, b, c and c-35c kept as taken).
+-STEPC_OWNER_PRIOR_LIST=c67f0b3d9b035e58a1a049848e50bb39ac560633858021096143fa33d2d90407
++STEPC_OWNER_IDS=""
++declare -gA STEPC_OWNER_ANSWER_OF=() STEPC_OWNER_TEXT_OF=() STEPC_OWNER_TEXT_SHA256_OF=() STEPC_OWNER_PRIOR_LIST_OF=() \
++  STEPC_OWNER_FIX_OF=() STEPC_OWNER_RULING_OF=()
++stepc_owner_row() { # stepc_owner_row <id> <answer> <dated text name> <its sha256> <prior list> <fix> <ruling>: one row
++  STEPC_OWNER_IDS="${STEPC_OWNER_IDS:+$STEPC_OWNER_IDS }$1"
++  STEPC_OWNER_ANSWER_OF[$1]=$2
++  STEPC_OWNER_TEXT_OF[$1]=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)/docs/$3
++  STEPC_OWNER_TEXT_SHA256_OF[$1]=$4
++  STEPC_OWNER_PRIOR_LIST_OF[$1]=$5
++  STEPC_OWNER_FIX_OF[$1]=$6
++  STEPC_OWNER_RULING_OF[$1]=$7
++}
++stepc_owner_row 3c 136a stepc-owner-136a-2026-12-15.md 280cdf1f503492e1fd7dd0841a2ba6f022be383f4a65a43c61571e432ad3cd4c \
++  c67f0b3d9b035e58a1a049848e50bb39ac560633858021096143fa33d2d90407 11 '(lxxvii)'
++stepc_owner_row 3e 147a stepc-owner-147a-2026-12-16.md 164c6e92ffe2f7866a358eb07041cfffe18d2eee4ed3611d784acda5967151d6 \
++  ce7bddb5eb0c72d02c10631b6e7e4325b0c71aea6d160720e925df9c9f81f1bc 13 '(lxxxviii)'
++stepc_owner_listed() { # stepc_owner_listed <commit id>: rc 0 when the id is a row of the table
++  local x
++  for x in $STEPC_OWNER_IDS; do [ "${1:-}" != "$x" ] || return 0; done
++  return 1
++}
+ stepc_owner_expect() { # stepc_owner_expect <commit folder> <commit id>: prints the record the folder's figures give, 4
+-  # TAB-separated lines: commit <id> <commit40 of commit-id.txt>; answer 136a <dated text> <its pinned sum>; first c
+-  # outcome= duration= (c/timing.txt line 1) wideMs= baselineMs= ratio= (line 2); rerun c-35c outcome= duration=
+-  # (c-35c/timing.txt line 1) check-step.rc=<c-35c/check-step.rc>
++  # TAB-separated lines: commit <id> <commit40 of commit-id.txt>; answer <the id's answer> <its dated text> <its pinned
++  # sum>; first c outcome= duration= (c/timing.txt line 1) wideMs= baselineMs= ratio= (line 2); rerun c-35c outcome=
++  # duration= (c-35c/timing.txt line 1) check-step.rc=<c-35c/check-step.rc>; an id not in the table: one line on stderr,
++  # rc 2 (v13 fix 13)
+   local cd=$1 id=$2 rx='s/^timing [^ ]* outcome=\([A-Za-z]*\) duration=\([^ ]*\)$/outcome=\1\tduration=\2/p'
++  stepc_owner_listed "$id" || { echo "stepc-owner-expect: commit $id is not in STEPC_OWNER_IDS ($STEPC_OWNER_IDS)" >&2; return 2; }
+   printf 'commit\t%s\t%s\n' "$id" "$(awk -F'\t' 'NF==2{print $2; exit}' "$cd/$COMMIT_ID_FILE")"
+-  printf 'answer\t%s\t%s\t%s\n' "$STEPC_OWNER_ANSWER" "$STEPC_OWNER_TEXT" "$STEPC_OWNER_TEXT_SHA256"
++  printf 'answer\t%s\t%s\t%s\n' "${STEPC_OWNER_ANSWER_OF[$id]}" "${STEPC_OWNER_TEXT_OF[$id]}" "${STEPC_OWNER_TEXT_SHA256_OF[$id]}"
+   printf 'first\tc\t%s\t%s\n' "$(sed -n "1$rx" "$cd/c/timing.txt")" \
+     "$(sed -n '2s/^times wide=[0-9]* wideMs=\([0-9]*\) baselineMs=\([0-9]*\) baseline=[0-9]* ratio=\([0-9.]*\)$/wideMs=\1\tbaselineMs=\2\tratio=\3/p' "$cd/c/timing.txt")"
+   printf 'rerun\tc-35c\t%s\tcheck-step.rc=%s\n' "$(sed -n "1$rx" "$cd/c-35c/timing.txt")" "$(cat "$cd/c-35c/check-step.rc")"
+ }
+ stepc_owner() { # stepc_owner <commit folder> <commit id> [<UTC>]: one "stepc-owner OK" line and rc 0 when step c's stop is
+-  # answered by the folder's owner record (136a), else one "stepc-owner REFUSED: <reason>" line and rc 1. Branches, in
+-  # order: the id in STEPC_OWNER_IDS; c/STEPC.txt 'stop' at c/check-step.rc 10; the timing key (c|TIMING_PROJECT|
+-  # TIMING_FQN) the only stop key of c/check-stops.tsv, c/timing.txt the failed taking with its times; c-35c at its
+-  # hashes, check-step.rc 0 and its timing outcome Passed (else both takings failed), c-35c/STEPC.txt run-step's
+-  # stop-outside-90a line naming the id; the dated text at its pinned sum; the record present, byte-equal to
+-  # stepc_owner_expect, at HASHCHECK OK and in a recorded cont list by <UTC> (listed_by; commit-candidate passes step d's
+-  # first launch in the folder, else now).
+-  local cd=$1 id=${2:--} lim=${3:-} x ok=0 keys l1 l2 re1 re2 r o rec when
++  # answered by the folder's owner record (the id's row: 136a for 3c, 147a for 3e), else one "stepc-owner REFUSED:
++  # <reason>" line and rc 1. Branches, in order: the id in STEPC_OWNER_IDS (the table); c/STEPC.txt 'stop' at
++  # c/check-step.rc 10; the timing key (c|TIMING_PROJECT|TIMING_FQN) the only stop key of c/check-stops.tsv, c/timing.txt
++  # the failed taking with its times; c-35c at its hashes, check-step.rc 0 and its timing outcome Passed (else both
++  # takings failed), c-35c/STEPC.txt run-step's stop-outside-90a line naming the id; the id's dated text at its pinned
++  # sum; the record present, naming the id's answer (v13 fix 13: its own branch), byte-equal to stepc_owner_expect, at
++  # HASHCHECK OK and in a recorded cont list by <UTC> (listed_by; commit-candidate passes step d's first launch in the
++  # folder, else now).
++  local cd=$1 id=${2:--} lim=${3:-} keys l1 l2 re1 re2 r o rec when an tx ts ra
+   [ -n "$lim" ] || lim=$(utc)
+-  for x in $STEPC_OWNER_IDS; do [ "$id" != "$x" ] || ok=1; done
+-  [ "$ok" = 1 ] || { echo "stepc-owner REFUSED: commit $id is not in STEPC_OWNER_IDS ($STEPC_OWNER_IDS; answer $STEPC_OWNER_ANSWER is for it only): 90a's end, the 35c/73a stop"; return 1; }
++  stepc_owner_listed "$id" || { echo "stepc-owner REFUSED: commit $id is not in STEPC_OWNER_IDS ($STEPC_OWNER_IDS; the per-commit owner table, each answer for its own commit only): 90a's end, the 35c/73a stop"; return 1; }
++  an=${STEPC_OWNER_ANSWER_OF[$id]}; tx=${STEPC_OWNER_TEXT_OF[$id]}; ts=${STEPC_OWNER_TEXT_SHA256_OF[$id]}
+   [ -f "$cd/c/STEPC.txt" ] && [ "$(cat "$cd/c/STEPC.txt")" = stop ] || { echo "stepc-owner REFUSED: $cd/c/STEPC.txt does not read 'stop'"; return 1; }
+   [ -f "$cd/c/check-step.rc" ] && [ "$(cat "$cd/c/check-step.rc")" = 10 ] || { echo "stepc-owner REFUSED: $cd/c/check-step.rc is not 10"; return 1; }
+   keys=$( [ ! -f "$cd/c/check-stops.tsv" ] || cut -f1 "$cd/c/check-stops.tsv" | LC_ALL=C sort -u )
+@@ -376,16 +402,19 @@
+   [ -f "$cd/c-35c/hashes.txt" ] && (cd "$cd/c-35c" && sha256sum -c --status hashes.txt) || { echo "stepc-owner REFUSED: $cd/c-35c/hashes.txt does not check"; return 1; }
+   r=$( [ -f "$cd/c-35c/check-step.rc" ] && cat "$cd/c-35c/check-step.rc" || echo missing)
+   o=$( [ -f "$cd/c-35c/timing.txt" ] && sed -n '1s/^timing [^ ]* outcome=\([A-Za-z]*\) duration=[^ ]*$/\1/p' "$cd/c-35c/timing.txt" || true)
+-  [ "$r" = 0 ] && [ "$o" = Passed ] || { echo "stepc-owner REFUSED: the 35c rerun did not pass (c-35c/check-step.rc $r, timing outcome ${o:-none}): both takings failed, a stop (136a: both failing still stops)"; return 1; }
++  [ "$r" = 0 ] && [ "$o" = Passed ] || { echo "stepc-owner REFUSED: the 35c rerun did not pass (c-35c/check-step.rc $r, timing outcome ${o:-none}): both takings failed, a stop ($an: both failing still stops)"; return 1; }
+   [ -f "$cd/c-35c/STEPC.txt" ] && grep -qx "STEPC fail-then-pass first=.* rerun=passed (.*) outside 90a's scope (commit $id): the 35c/73a stop" "$cd/c-35c/STEPC.txt" \
+     || { echo "stepc-owner REFUSED: $cd/c-35c/STEPC.txt is not run-step's fail-then-pass stop outside 90a for commit $id"; return 1; }
+-  [ -f "$STEPC_OWNER_TEXT" ] && [ "$(sha "$STEPC_OWNER_TEXT")" = "$STEPC_OWNER_TEXT_SHA256" ] || { echo "stepc-owner REFUSED: the dated text $STEPC_OWNER_TEXT is not at its pinned sum $STEPC_OWNER_TEXT_SHA256"; return 1; }
++  [ -f "$tx" ] && [ "$(sha "$tx")" = "$ts" ] || { echo "stepc-owner REFUSED: the dated text $tx is not at its pinned sum $ts"; return 1; }
+   rec=$cd/$STEPC_OWNER_FILE
+-  [ -f "$rec" ] || { echo "stepc-owner REFUSED: $rec missing (answer $STEPC_OWNER_ANSWER's owner record, filed and listed in the cont list before step d's first launch)"; return 1; }
++  [ -f "$rec" ] || { echo "stepc-owner REFUSED: $rec missing (answer $an's owner record, filed and listed in the cont list before step d's first launch)"; return 1; }
++  # v13 fix 13 (147a): the record's answer is the table's for this id (136a in 3c's folder, 147a in 3e's), by its own branch
++  ra=$(awk -F'\t' '$1=="answer"{print $2; exit}' "$rec")
++  [ "$ra" = "$an" ] || { echo "stepc-owner REFUSED: $rec names answer ${ra:-none}, not answer $an, the table's for commit $id (each answer is for its own commit)"; return 1; }
+   stepc_owner_expect "$cd" "$id" | cmp -s - "$rec" || { echo "stepc-owner REFUSED: $rec is not the owner record of this folder's figures (lib-v13.sh stepc-owner-expect prints it)"; return 1; }
+   hc "$rec" || { echo "stepc-owner REFUSED: $rec: HASHCHECK FAIL (not in the cont list at its sum)"; return 1; }
+   when=$(listed_by "$rec" "$lim") || { echo "stepc-owner REFUSED: $rec was not in a recorded cont list by step d's first launch ($lim)"; return 1; }
+-  echo "stepc-owner OK commit $id: answer $STEPC_OWNER_ANSWER ($STEPC_OWNER_TEXT $STEPC_OWNER_TEXT_SHA256); first taking $(sed -n 1p "$cd/c/timing.txt" | cut -d' ' -f3-) $(sed -n 2p "$cd/c/timing.txt" | cut -d' ' -f2-); 35c rerun $(sed -n 1p "$cd/c-35c/timing.txt" | cut -d' ' -f3-), check-step.rc 0; record $rec $(sha "$rec") listed by $when (limit $lim); label c -> c-35c"
++  echo "stepc-owner OK commit $id: answer $an ($tx $ts); first taking $(sed -n 1p "$cd/c/timing.txt" | cut -d' ' -f3-) $(sed -n 2p "$cd/c/timing.txt" | cut -d' ' -f2-); 35c rerun $(sed -n 1p "$cd/c-35c/timing.txt" | cut -d' ' -f3-), check-step.rc 0; record $rec $(sha "$rec") listed by $when (limit $lim); label c -> c-35c"
+ }
+ 
+ # --- answer 140a's B-1 reference list from commit 3e (v13 fix 12; answers 140a and 105a; spec 2.6 item 3, N-33, N-34) --

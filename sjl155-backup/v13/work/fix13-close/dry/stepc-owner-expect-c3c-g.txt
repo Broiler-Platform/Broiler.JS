@@ -1,0 +1,4 @@
+commit	3c	d34e52793775c712051de3f35d6d5c58d8543108
+answer	136a	/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/docs/stepc-owner-136a-2026-12-15.md	280cdf1f503492e1fd7dd0841a2ba6f022be383f4a65a43c61571e432ad3cd4c
+first	c	outcome=Failed	duration=00:00:15.5980000	wideMs=2956	baselineMs=315	ratio=9.4
+rerun	c-35c	outcome=Passed	duration=00:00:11.2530000	check-step.rc=0
