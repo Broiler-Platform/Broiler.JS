@@ -5395,3 +5395,30 @@ b10b197764a6d3652673774bd252d97aabc6ed0d3586c8246d09029d6992a27b  /tmp/claude-0/
 67e688d92eebb0b137e491b4d6071d2f384c6151f2b30e110c9224ab5d0f9e78  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/work/restated-3e-vs-diag2.tsv
 # batch 2026-12-16T17:04:36Z RB-22 part-A fixer: version c1 of the dated addendum (the whole corrected text after the three review lenses), at a new path since each path is listed once (README L410); version 642cd921 stays at its path, listed above, unchanged and superseded
 74f7eac1632a3fb4b9006a2b9362d4edb0b29a6d6968158588e8da6a2b84524b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/design-3e-addendum-2026-12-16-c1.md
+# batch 2026-12-16T17:06:57Z RB-22 part-A fixer, the close of part A: the backup records of 4bf1f8bf (message, file list, staged sums, hygiene, ls-remote before the push, the push output)
+8015608e1af26534e49729a0832837c20b08da529aa7d62499bc5ca24e8a383c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/backup-message.txt
+11d85340d17d964dc6616ba8865488c818d5b57d3cc7c3b83e74cd9cc410fc25  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/files.txt
+cf8af7328bc77da890ee620f8c5add6c000616ab0ea494dd2f341592e4e41aa5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/hygiene-no-push-1.txt
+de0c160da45b172b3b9aa1611b34fc8839e62fca4ea8bd0aa7ea44c4b108e313  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/lsremote-before-push.txt
+f2deedd119174410117326f28785b4ea55db7d4ef363f426d05e4cc01b56a73a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-A-backup/backup-push.txt
+# batch 2026-12-16T17:26:57Z RB-22 part-B implementer, the first of part B, BEFORE the first gated launch: b1/c3e-g/commit-id.txt (byte copy of b1/c3e/commit-id-o3e.txt), b1/c3e-g/allow-prev.txt (cp -p of the staged allow file 26912362, ruling (lxxxv)), the S-7 copy of running-stages.txt 81c3a020 and a dated copy of b1/notes/plan.md 0c2df1c9 under b1/c3e-g/read, the part-B paper check paper-check-rb22.md, the re-entry ls-remote output
+92910c1cb0c220fa37dc4f988849a4481f2a89017a3175340ad25dcd5df7b186  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/commit-id.txt
+269123623f8d2e62440f31ff2f97a60913c8f98fbdf8133efd26ae96bccb8f62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/allow-prev.txt
+81c3a020d7945a46b43acf7d1f813bf967c68592c316eff40a916ca5b91ea47c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/read/RB-22-running-stages-81c3a020.txt
+0c2df1c9871b71abdf3a6e4f9a1215e8cdf755fd55c528421c8eed24db67b86b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/read/RB-22-notes-plan-0c2df1c9.md
+3311dd359e2a5f80623cce0df8b2950375e3b066a329709772819a48637824a9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-paper/paper-check-rb22.md
+c3b0e03d4f632303a75b3af8b28aaed3e9ca229965be78c74b0a316b234b7246  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-B-lsremote-reentry.txt
+# batch 2026-12-16T17:50:49Z RB-22 part-B implementer, after the step-c stop (Q-155-110 filled): b1/c3e-g cleanup records, the hashes.txt of a, b, c and c-35c, the three readings and the filled question
+32f42bde6c806970a52d506beb5a0eb4df52a1185f2840002e4d6d1c64e0a0c4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/cleanup-before-a.txt
+267b8e5cfcbfa90da9b9d01dc60fc62088cdc8107ffa8307f880ce982e6b4e8c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/a/hashes.txt
+68aef35d5d30879d131c2d28a04b137be4fbccd7963c011866257f970dba607f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/readings/a-reading.txt
+2bcdb9c4dc7709a36952521d0154d8f876a1af5bad8274f5312e6fd3dabb4a60  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/cleanup-after-a.txt
+197d964de5121bba5185d31d37682f788a59605e784a4168d15854b96faeaffc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/b/hashes.txt
+271324890115f8cb88d6edcb972f97c22065e37aaa52a76803bc97ffdcece7c5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/readings/b-reading.txt
+e88b1a433aff84f91a974ba18966d61acd0c30ca1c7ab7f284d9793ca46e8b55  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/cleanup-after-b.txt
+4e26885231b86ef81ca4541bf689de64f087f35c76473150034e1771b64d6f8d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/c/hashes.txt
+a3d70154a83d435dfb886a4005a9156d3365b260c4a14ec8c5ed24a47a455f9e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/c-35c/hashes.txt
+c12c0309bcd95f10f4044c37279ac00a9f4f316cb784ce68e5534473f3841ac6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/readings/c-reading.txt
+f416a37809128eeb25a02b9b749673156e052550c47c1696715f8be5754a4ddc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/cleanup-after-c.txt
+ec7ccda5e9e850e1657908f321400a8870fe97be0731871e61fe878cd3803a9d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/q-155-110-filled.md
