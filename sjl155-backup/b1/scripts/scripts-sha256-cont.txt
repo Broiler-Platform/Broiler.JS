@@ -5373,3 +5373,25 @@ afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/
 # batch 2026-12-16T16:17:22Z RB-21 fixer, the first: the S-7 copy of running-stages.txt (none 2026-12-16T16:01:29Z, before the rewrite) and a dated copy of b1/notes/plan.md 43816482
 e8d7d0d0e77316b3ebe2dacc1a97487a49421cfe351811c3061546f561edc4cc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-fix-running-stages-e8d7d0d0.txt
 43816482302da9bca2437a4303250d212cd370139ede56aa40bf3be3711e5993  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-fix-notes-plan-43816482.md
+# batch 2026-12-16T16:24:20Z RB-21 fixer, the close: the six RB-21-fix-backup records and the close S-7 copy of running-stages.txt (the in-stage state, before none)
+6e622536b71a67e0a5591522342bc5ff2690f005086bba445f129bef141ebbdc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/backup-message.txt
+74f5d72cc7dddbc5d856b7544858b622f097d55ce0fa5855d6c580b6a4a9dc8b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/files.txt
+3888ea66260e00d1faba8eb1c3ddc95cfcf31d48179f82895ba86deb4ee92d70  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/hygiene-no-push-1.txt
+0230d2d19c32196198c5ba567a387aac4c11e0f783938282c0ede626fdec7a5c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/lsremote-before-push.txt
+a836302d479e5ffde2059eb592467a4070c836215ed7dc46784387dbc7a1f078  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-fix-backup/backup-push.txt
+54c952b663f561b64633791d94a6a2fc77da96539021fe11c0463acdd0ae787a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e/read/RB-21-fix-close-running-stages-54c952b6.txt
+# batch 2026-12-16T16:40:52Z RB-22 addendum writer, the first ((lxxxv) fix SI-6): RB-21-actions.log and RB-21-report.md as they stand, a dated copy of b1/notes/plan.md 2dcb109b, the S-7 copy of running-stages.txt 8a3592a7 (before the rewrite), s155/fix12-rb21-wf-output.md b70c6587 (out of backups)
+8830cbe15ae4d1c5af4954538aadcdfed11affa74c8a5ecca32feb83614d3237  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-actions.log
+45c6cf8e0aa7226d14ec56694c181a2d25ba149be74529d4c9b9690918f47d34  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-21-report.md
+2dcb109ba89c4ba9708e952c3b73843e8ef0a4805fc055a6eb373edad6d61f3b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-notes-plan-2dcb109b.md
+8a3592a76a646c7e73765278614ec3cd3b302a6d4747cbbd6b6cc4a5f042cded  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-22-running-stages-8a3592a7.txt
+b70c6587e4e91029cb8eff1d09f7cff98cc782f5c5cbc603d3dcd6d12000b1d0  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/fix12-rb21-wf-output.md
+# batch 2026-12-16T16:50:57Z RB-22 addendum writer, part A: the dated addendum s155/rb22/design-3e-addendum-2026-12-16.md (145a, 146a; ruling (lxxxvi)) and its two read-only work scripts with their outputs
+642cd921201516fafc5fa441f2914f0dc4fad8649fd5a3026f2c1af8cce71eee  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/design-3e-addendum-2026-12-16.md
+bf90dc4852753ac5806a981c170d842cd4cbfb4e3297284d6a6f90692edd849e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/work/reach_argarv.py
+7568f612b8eba0a391bd1a0ee0ee487a7c3c4705953144204071b5863069aeb1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/work/reach-argarv.txt
+b10b197764a6d3652673774bd252d97aabc6ed0d3586c8246d09029d6992a27b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/work/compare_3e_column.py
+67e688d92eebb0b137e491b4d6071d2f384c6151f2b30e110c9224ab5d0f9e78  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/work/restated-3e-vs-diag2.tsv
+# batch 2026-12-16T17:04:36Z RB-22 part-A fixer: version c1 of the dated addendum (the whole corrected text after the three review lenses), at a new path since each path is listed once (README L410); version 642cd921 stays at its path, listed above, unchanged and superseded
+74f7eac1632a3fb4b9006a2b9362d4edb0b29a6d6968158588e8da6a2b84524b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb22/design-3e-addendum-2026-12-16-c1.md
