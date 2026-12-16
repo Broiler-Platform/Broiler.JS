@@ -1,0 +1,2 @@
+3d-04-mapped-arguments-var-param => 9,3
+# exit=0

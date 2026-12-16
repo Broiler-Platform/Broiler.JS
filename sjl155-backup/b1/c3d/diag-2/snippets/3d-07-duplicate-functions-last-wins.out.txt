@@ -1,0 +1,2 @@
+3d-07-duplicate-functions-last-wins => function,2,function,number,function:b
+# exit=0

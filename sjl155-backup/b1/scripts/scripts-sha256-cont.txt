@@ -4641,3 +4641,86 @@ b9bd5e68dcc3f7117507034d1e4c000bc5fccaeb45aff5155c61545e4fd51efa  /tmp/claude-0/
 3ba934f7c618c2775155d68a684c19b44c94a0c9a53c4577caf5105b29f51ec7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-report.md
 aded802f3f3987237155b02c9eb1c71a7ef5889e1a769805578d9806cbe9c5cc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-actions-snapshot-batch.log
 543f4beb80a494351d910b446320583a18df4d69e4cc1e8ff2530394b17d40f9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb17/work/close/batch-paths.txt
+# batch 2026-12-16T01:42:39Z RB-17 fixer and closer, the close after the push: the six RB-17-backup records (message, file list, staged sums, hygiene, ls-remote before the push, push output) and the in-stage running-stages copy 9a1f90b7 (S-7, before none); this log as it finally stands and a dated copy of b1/notes/plan.md are left to the next stage's first batch; no gated run running
+e4d0ee6b04c58a9cba20598890b8245b6ea862832afffe601610845f47939ddd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/backup-message.txt
+0bc207b3d2fe32031565b7e67b8eb54ff62af51f39f64fef25257151ebca3df7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/files.txt
+ca72be7c247e4f973d071e6a2d61fd7ac75d94a9e9d11b7b2bc4669e230732ef  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/hygiene-no-push-1.txt
+3555f36fe513df36e9aee4e2628c4ec77a8fad9f19075c1f46f78025e7a4612f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/lsremote-before-push.txt
+194214fbdf4076ba64306c86f6000b0d71f6963e0ddb6b60840b3f7442ebae1b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-backup/backup-push.txt
+9a1f90b71a9b6af4e8651edb8e70a403c79e1ba8ec5eb5c3d4461eba7a81c89c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-close-running-stages-9a1f90b7.txt
+# batch 2026-12-16T05:34:14Z RB-18 source writer, the stage first (ruling (lxxix)): the final RB-17-actions.log dc26ccee as it stands, a dated copy of b1/notes/plan.md 5a49877b, the S-7 copy of running-stages.txt 91ea09af (before the rewrite), s155/rb17-wf-output.md 8c3bcfca (out of backups); no gated run running
+dc26cceea6996f71845b66ab56e23446b6497e27eff94d42771d196a267bb668  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-17-actions.log
+5a49877ba575a75274846972ccefbec8e138ad706835be03f7f2f7c5252d1829  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-notes-plan-5a49877b.md
+91ea09afd7413791f2aaf53508112d7aae454a6d200cde887aafcc77033136f8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-running-stages-91ea09af.txt
+8c3bcfca4f1561cbd93830e4b0ed557768d2743e3cbd2ea8cce16ff909fa6b0e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb17-wf-output.md
+# batch 2026-12-16T06:12:05Z RB-18 implementer, before mk-tree: the S-7 copy of running-stages.txt 782054fd (before the rewrite), o3d's source (13 files under b1/c3d/src) and its records (src-sums, paths, deleted, message-3d, design-check, rescan, rescan-cross, line-ends, src-vs-o3c.diff, added-lines, keyform, comment-rule), the 13 o3c read copies and the two o3c read texts; no gated run running
+782054fd61c4e3fec3f43b14ff28a9e98997ef5c7fe71c464e77c61242279a9f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-impl-running-stages-782054fd.txt
+e1242845809f8361789d6169328394339472d5cae1359c1ba5e4225fec7c304e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+d5dc787d7477bc73f667f6ef16d5bffb67de6704d9d33f16e273a352278355b1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+e7b640abcb9195b59f18e37e0a0f3c20a98f6ed3aaf08bdd9c86ce8b8cd637e8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+7b71e00ff652f12e6711f515f0e8bed967a4d0c66ffe7d3b10089a0b5d613a83  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs
+ce61cb28e52096a15aad44d7b23919e9639911ad5c842fdb46320a0f29ac2507  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs
+09fae6e440209816f44015c0222c4d228820b64d808bd71d92a9784320ff4559  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs
+4d092a7fad484169c561eb410ae738c6f0bebfad376796494d2bdaea59cbce67  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs
+c87e794579e230a7f7c6c66efbe55f30ace87b4f7fcd042a1ef607b8297cce73  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs
+9035f9093325de4c5ef9a3c6b20a47bf6206e74754173c4efc7f8953be191de7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs
+efe80348ca194c62ff9c9ff65b7a373c404dbc141e671323fb711bb27db47aad  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs
+d295c8ee70eab9d345e76e4d2d4c851195b73585ce572275a18fd2d4571ce7e4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs
+74096bb535d3e7b17c04e7001eac7acec92f1fcd740da542eca7baedc241e576  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs
+3d9ebf7842403ce64978bcfc131463fb98e7094e64b5615b23fabc6a03a59398  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+ce1b55bc2d681405b3475a71467c06448d89bedef72c89e98f4ff5df16a5b7cb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src-sums-o3d.txt
+afe5a1bfe97cf49182c69354c9ec726bbda829a14d78201ddda891a3a79d5443  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/paths.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/deleted.txt
+2917f8f88c06f45525acde20de9c81fd295d85ae039681ca72394c31249ae88a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/message-3d.txt
+f0a2310bf250fbd254102ce3b90ff7bb24e93a77d7ee29520d8d9c0a2363ee92  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/design-check-o3d.md
+824e6f88e8ceb7f9e58883175f96e0912ed63cedbea8151a6cef7b4b9bbbd744  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/rescan-o3d.md
+f41f00b947038c11ebecfd4e53f9d2b3691157336a9cef8d0f419439f93e6de7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/rescan-o3d-cross.txt
+85693186e1dfcb24614d61b74bfde60b9876d15c7eed760ac32497850719f31d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/line-ends-o3d.txt
+1390244856fde0673cdfcc640ab219f2f98f33ef0741748fcb4c46f41085782b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/src-vs-o3c.diff
+42414d76339aa639b49c236790c69dc1dc78e6c253edff31fd33f045ce489b2e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/added-lines-o3d.txt
+328697153d6d86de2813ac7460830671a8bfb54a55efbc9637b8c0eb9e997a08  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/keyform-o3d.md
+221b1fec27cac75f3866651f17453a6a824f53e740ba5492c8456b08a0f182c6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/comment-rule-o3d.md
+39468fa94384df6b478c0423a3900beb7227200ecd7ec5d357f8e7085000fdc7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+75e92b58954e41c99771eb6a423971c10d33259f5359c68949b29772e3caf77a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+028dce04f55c119afd06eb62d7b08e0099990d5413bf3ffdfbc648d83329f998  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+4033a025e76df3734b4d8271c6d978e3ce9a63c71bf40bbf7f4fec65c561aac5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs
+ff5e12eafc8657a12bbd743ef4338fa54c6640ebb786a53012d3b160affe9848  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs
+3ae5de665257ed13fd55fa4714e53bbd61f9e08404f54630b727fc60019d1ac9  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs
+4defa928e16f20360e62926391b2ae864ba0a7a23056a7105b6d0311b46ec169  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs
+49c16e2b254c25889288d38077107e91398aceb9307dca512666dff3f02f4f0d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs
+2ccf1eeda28bd1a01c8159b4619bed1f00acbec3c486ff284fe5d8cdafb13474  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs
+c8c461c4e21f56cc9bed866aa07969c469877e6c97bd930bc5ae187d475d01fd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs
+e499f907ecb771a6a2d567a6225851ad564ad2749fce23956f23b67682f3e33a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs
+bc65f6ca62db01cb0b6e7ebb59f8cffcf1b9e2af0a29cde3dcb38f178dde4171  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs
+ce8f092c94bc7f2cda624eea904ef115e86772a12c32e0fbe8b0d397c7fc7079  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+0aecfc9d2563261df1f29be771f43d36e957ce15e8c7df971abd6b7857571236  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/dw.cs.txt
+4121c2eb8b0af547ebb112d334e89df1110c2a450516c538f645e3b9e8552885  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/ast-visitor.cs.txt
+# batch 2026-12-16T06:13:20Z RB-18 implementer, before c3d-diag-1: its command file (b1/c3c/diag-1-command.txt's form, the label, out folder, snippet folder, the 31 names and the count changed; the commit o3c kept); no gated run running
+8ee789b30d41f1a93fb5b7d5e4f0634cbc6fee60f19510a7adaa9e76780e124b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-1-command.txt
+# batch 2026-12-16T06:18:02Z RB-18 implementer, after c3d-diag-1: its folder's hashes.txt, the reading, the cleanup record; no gated run running
+95f34bc151143a494d9ceb5a382fe65ba66333e9fbf7442a1cbfb6a06af9175e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-1/hashes.txt
+40883ca408c3019d2d4d644156503712321e11577f5ca6e7b26a012d061f4337  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-1-reading.md
+e0a06999597eda4c9d93444540e617df92914ad2cdc44af380e4115ac79a262b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/cleanup-after-diag-1.txt
+# batch 2026-12-16T06:19:49Z RB-18 implementer, after mk-tree: o3d 34e40da4's records (mk-tree output, the diff against o3c, the path guard, greps, msgcheck, the commit id) and c3d-compile-1's command file; no gated run running
+18a416d34f09d4199ab0c6a9f801c60aee2660e7467b7f852af3ef62f98e8d24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/mk-tree-o3d.txt
+17c5c662b557ebd76eb231bb6a60c1ff4540013ab09374be7e78ad0908f61514  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/o3d.diff
+28fae877ee67a48b85b6bc654e26d220f6b9e51672cc548d82eaeb7cd728a073  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/pathguard-o3d.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/greps-o3d.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/msgcheck-o3d.txt
+6a025b03800382465e3d256b6a10c4e6c25240376582dd83fd23e3ec3de7312e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/commit-id-o3d.txt
+100a2133605cf9d739fd8c341502ca776c382b31aa5405b7f9de767d0da4ff94  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/compile-1-command.txt
+# batch 2026-12-16T06:23:09Z RB-18 implementer, after c3d-compile-1: its folder's hashes.txt and the cleanup record; no gated run running
+bb2d1b8cf6c65d399e50ea0b9db1ea30fec5f508c02eb5ee8afec2758401ef6e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/compile-1/hashes.txt
+169140e08ad91218be7e3621e5eb4a55017c6a179f0a5c3b3f66676675bfe71d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/cleanup-after-compile-1.txt
+# batch 2026-12-16T06:31:13Z RB-18 implementer, after c3d-dev1 and before c3d-diag-2: the dev folder's hashes.txt, devcheck, devcmp against c3c-dev1, the cleanup record, the launch record, and c3d-diag-2's command file; no gated run running
+f074977b88f67cbd8e897617cefea37089220fe4095029261929e62468afe7f6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3d-dev1/hashes.txt
+3fd39595f36e5859f622463caf99ab69ddec83b4ca053648d496732f0e1b16ee  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3d-dev1-devcheck.txt
+d111766020b7bae71b74432c7b304770947a9a363992dcc95d0abda0e8a41e80  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3d-dev1-devcmp-c3c-dev1.txt
+ec2269ddc8178536835846c4e72aeb67fdf4124c171983825004a624fe61e306  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/cleanup-after-dev1.txt
+c4158ebdb22201e56ece1e4d14e7d7f99b64ec7f0348fe0d03aae953dcbd3e9b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-dev1-launch.txt
+b7df3fb86711d3279b5b26892a3f26d428ff8c3a411c9e58981f1c157735ba3d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-2-command.txt
+# batch 2026-12-16T06:34:26Z RB-18 implementer, after c3d-diag-2: its folder's hashes.txt, the row-by-row reading against c3d-diag-1, the cleanup record; no gated run running
+e14421ccf016f753a2e2102729c49871c42d1cdf085f42f9e2ad5c69fe8f94b2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-2/hashes.txt
+e503d561928782403911395d8843f286582fd36c682908b2211755c5dd6db26b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-2-reading.md
+9229db322f37958a917ffd9e49643ad39c5c9d4e75f57cb078b85812b742940d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/cleanup-after-diag-2.txt

@@ -1,0 +1,23 @@
+# CI classes CI11 CI12 CI13 CI13A CI14 | reach (option 2 only, not taken) ASV | projection classes BFN CATD CATP FDUP FORIO FORL FORLC IFFN MEXD MIMP PEV PSV STBV SWFN VDUP VFN
+snippets-d-82 | snippets82-hits.tsv dc4b6c77, snip82-hits.tsv 4a171918 | inputs 78 ci-inputs 21 {'CI12': 3, 'CI13': 1, 'CI13A': 2, 'CI14': 16} asv-inputs 0 ci-and-asv 0 ci-and-projection-class 15
+  CI+PROJ 3a-01-y04.js ['BFN', 'CI14']
+  CI+PROJ 3a-04-y04-args.js ['BFN', 'CI14']
+  CI+PROJ 3a-05-y04-outer-reads.js ['BFN', 'CI14']
+  CI+PROJ 3a-06-y04-h-plain.js ['BFN', 'CI14']
+  CI+PROJ 3a-07-y04-eval-in-h.js ['BFN', 'CI14']
+  CI+PROJ 3a-10-arrow-at-program.js ['BFN', 'CI12']
+  CI+PROJ 3a-15-escape-closure.js ['BFN', 'CI14']
+  CI+PROJ 3a-24-tail-depth.js ['BFN', 'CATP', 'CI14']
+  CI+PROJ 3a-27-program-walk-tail.js ['BFN', 'CI14']
+  CI+PROJ 3a-31-async-arrow-holder.js ['BFN', 'CI12']
+  CI+PROJ 3a-33-holder-own-eval.js ['BFN', 'CI14']
+  CI+PROJ 3a-38-param-named-arguments.js ['BFN', 'CI14']
+  CI+PROJ 3a-42-holder-under-arrow-eval.js ['BFN', 'CI14']
+  CI+PROJ 3a-43-arrow-eval-reads-past-holder.js ['BFN', 'CI14']
+  CI+PROJ 3a-51-eval-arrow-in-holder.js ['BFN', 'CI14']
+b1probes-86 | b1probes86-hits.tsv 5c177b1c, b1p86-hits.tsv 471b11ac | inputs 71 ci-inputs 0 {} asv-inputs 1 ci-and-asv 0 ci-and-projection-class 0
+bundle probes | bundle-probes-hits.tsv 9130363d, bundle-hits.tsv 50d8b2a0 | inputs 144 ci-inputs 0 {} asv-inputs 0 ci-and-asv 0 ci-and-projection-class 0
+vectors | vectors-hits.tsv 122abca1, vec-hits.tsv fd77458b | inputs 5203 ci-inputs 0 {} asv-inputs 0 ci-and-asv 0 ci-and-projection-class 0
+e-eval/annexb/class-neg | t262-e-hits.tsv ab890588, e-hits.tsv 187da35e | inputs 3056 ci-inputs 2 {'CI12': 2} asv-inputs 0 ci-and-asv 0 ci-and-projection-class 0
+snippets-3d drafts | snippets3d-r2-hits.tsv 8975bb0a | inputs 4 ci-inputs 1 {'CI14': 1} asv-inputs 1 ci-and-asv 0 ci-and-projection-class 0
+TOTAL ci-inputs 24 ci-and-asv 0 ci-and-projection-class 15

@@ -1,0 +1,881 @@
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs	2026-12-16 05:35:13.374183223 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs	2026-12-16 05:51:08.898095121 +0000
+@@ -119,6 +119,7 @@
+         var vList = new Sequence<BParameterExpression>();
+ 
+         var current = scope.Top.RootScope;
++        // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
+         var cs = scope.Push(new FastFunctionScope(
+             pool,
+             functionDeclaration,
+@@ -129,7 +130,9 @@
+             directEvalPrivateNames: directEvalPrivateNames ?? previousScope.DirectEvalPrivateNames,
+         computedMemberNames: computedMemberNames,
+         thisIsUninitialized: thisIsUninitialized,
+-        previousNewTarget: previousNewTarget));
++        previousNewTarget: previousNewTarget,
++        isGeneratorFunction: facts.IsGenerator,
++        isAsyncFunction: facts.IsAsync));
+         {
+             // The first property-read inline-cache site this function's body may allocate. Read
+             // again just before the tiering gate below, the pair bounds the sites this body
+@@ -351,7 +354,7 @@
+             // per function and arrow); an eval in a nested arrow makes the arrow the boundary, not this function. Strict code
+             // is tested first: the per-function map's eval facts are not read for it (class code, module code).
+             var previousEvalShadowBoundary = evalShadowBoundary;
+-            var sloppyFacts = isStrictFunction ? null : FunctionFactsOf(functionDeclaration);
++            var sloppyFacts = isStrictFunction ? null : facts;
+             if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || sloppyFacts.DirectEvalInBody))
+             {
+                 evalShadowBoundary = cs;
+@@ -641,7 +644,7 @@
+                 {
+                     jsf = JSFunctionBuilder.EnableTiering(
+                         jsf,
+-                        NumericLoopPlanner.TryCreate(functionDeclaration),
++                        NumericLoopPlanner.TryCreate(functionDeclaration, facts.IsGenerator, facts.IsAsync),
+                         location,
+                         firstReadSite,
+                         PropertyInlineCacheSite.NextReadSite);
+@@ -978,7 +981,7 @@
+         }
+     }
+ 
+-    private static string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
++    private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
+     {
+         var bindings = new HashSet<string>(StringComparer.Ordinal);
+         foreach (var parameterName in parameterNames)
+@@ -987,9 +990,10 @@
+         if (functionDeclaration.Body is not AstBlock body)
+             return [.. bindings];
+ 
+-        if (!functionDeclaration.IsArrowFunction && body.HoistingScope != null)
++        // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
++        if (!functionDeclaration.IsArrowFunction && DeclarationsOf(body, functionDeclaration) is { } hoisted)
+         {
+-            var hoistedNames = body.HoistingScope.GetFastEnumerator();
++            var hoistedNames = hoisted.GetFastEnumerator();
+             while (hoistedNames.MoveNext(out var hoistedName))
+             {
+                 if (hoistedName.Equals("arguments") || hoistedName.Equals("eval"))
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs	2026-12-16 05:35:13.394183224 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs	2026-12-16 05:51:08.898672945 +0000
+@@ -802,8 +802,10 @@
+                 && (!own.IsEvalShadow || ReferenceEquals(own, s.CreatedArguments)))
+                 return 0;
+ 
++            // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's (DeclarationsOf, for that arrow).
+             if (s.IsFunctionScope
+-                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock { HoistingScope: { } hoisted } })
++                && s.Function is { IsArrowFunction: true, Body: Broiler.JavaScript.Ast.AstBlock arrowBody }
++                && DeclarationsOf(arrowBody, s.Function) is { } hoisted)
+             {
+                 var names = hoisted.GetFastEnumerator();
+                 while (names.MoveNext(out var hoistedName))
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs	2026-12-16 05:35:13.402183225 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs	2026-12-16 05:51:08.899535673 +0000
+@@ -104,6 +104,18 @@
+     // Annex B alias facts.
+     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
+ 
++    // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
++    // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
++    // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
++    // with the maps above.
++    private readonly ScopeDeclarations scopeDeclarations;
++
++    private readonly IFastEnumerable<StringSpan> programDeclarations;
++
++    // Commit 3d (design-3d 3.1.5 and 3.1.6): the for-loop pass's record of this compile's tree, its per-iteration blocks and
++    // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
++    private readonly ForLoopPreparation.Record forLoopRecord = new();
++
+     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
+     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
+     private readonly IList<string> hostArgumentNames;
+@@ -212,10 +224,13 @@
+             ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext, mapResolutions: true)
+             : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
+         directEvalCalls = MapDirectEvalCalls(model, evalContext);
++        // Rows DE1, DE2 and SC1 (commit 3d): the declarations the lowering hoists, read from the same model in one pass over
++        // its scopes, which also keeps the Function scopes the per-function facts map's separate bindings read (reading (t)).
++        scopeDeclarations = MapScopeDeclarations(model, code, out programDeclarations, out var functionScopes);
+         // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
+         // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
+         // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
+-        functionFactsByOffset = MapFunctionFacts(model, resolutions, out var programIsStrict);
++        functionFactsByOffset = MapFunctionFacts(model, resolutions, functionScopes, out var programIsStrict);
+         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
+         referenceFacts = resolutions.References;
+         bindingFacts = resolutions.Bindings;
+@@ -226,12 +241,14 @@
+         hostArgumentNames = argsList;
+         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
+         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
+-        // temporaries are named by the direct-eval depth this compilation is at (decision D22).
+-        jScript = ForLoopPreparation.Prepare(jScript, directEvalDepth);
++        // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
++        // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
++        // by which the lowering reads their declarations from the model.
++        jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
+         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
+         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
+         // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
+-        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript);
++        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript, programDeclarations);
+         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
+         // them at the parse, with the model on, since commit 1.
+         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
+@@ -305,10 +322,12 @@
+ 
+         var lScope = fx.Context;
+ 
+-        if (argsList != null && jScript.HoistingScope != null)
++        // Rows DE1 and DE2 (commit 3d): the host's argument names are left out of the program's declarations, which the model
++        // gave; the tree's hoisting list is no longer read or written here.
++        if (argsList != null && programDeclarations != null)
+         {
+-            var list = new Sequence<StringSpan>(jScript.HoistingScope.Count);
+-            var e = jScript.HoistingScope.GetFastEnumerator();
++            var list = new Sequence<StringSpan>(programDeclarations.Count);
++            var e = programDeclarations.GetFastEnumerator();
+ 
+             while (e.MoveNext(out var a))
+             {
+@@ -318,7 +337,7 @@
+                 list.Add(a);
+             }
+ 
+-            jScript.HoistingScope = list;
++            programDeclarations = list;
+         }
+ 
+         scriptInfo = BExpression.Parameter(typeof(ScriptInfo));
+@@ -1005,9 +1024,10 @@
+     {
+         private bool found;
+ 
+-        internal static bool Finds(AstProgram program)
++        internal static bool Finds(AstProgram program, IFastEnumerable<StringSpan> programDeclarations)
+         {
+-            if (program.HoistingScope is { } hoisted)
++            // Rule (i)'s var scope is the program's declarations, the model's from commit 3d (rows DE1 and DE2).
++            if (programDeclarations is { } hoisted)
+             {
+                 var names = hoisted.GetFastEnumerator();
+                 while (names.MoveNext(out var name))
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs	2026-12-16 05:35:13.414183226 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs	2026-12-16 05:51:08.900188304 +0000
+@@ -14,7 +14,7 @@
+ /// head declares <c>let</c>, <c>const</c>, <c>using</c> or <c>await using</c> bindings into the shape the
+ /// compiler lowers, with per-iteration carriers, the head's temporal-dead-zone names and the block a
+ /// C-style <c>using</c> loop is disposed by. It runs over the parser's tree, before
+-/// <see cref="SyntaxValidation"/> reads it, wherever the compiler parses a program: in
++/// the lowering reads it, wherever the compiler parses a program: in
+ /// <see cref="FastCompiler"/> and in <see cref="DirectEvalSupport"/>.
+ /// </summary>
+ /// <remarks>
+@@ -76,6 +76,15 @@
+ /// loop infinite.
+ /// </para>
+ /// <para>
++/// <b>What the lowering reads beside the tree</b> (milestone SJL-15.5, commit 3d; rows DE1 and DE2). The per-iteration
++/// block the pass builds carries the loop's names and the replaced body's hoisting list, as the parser's did, and the tree
++/// it returns is as it was; the lowering reads neither list. <see cref="PrepareRecording"/> records, beside the tree, each
++/// per-iteration block's loop names and the offset of the body it replaced, from which the lowering composes the block's
++/// declarations with the model's (<see cref="CombineHoisting"/>, as the pass composes them), and the blocks and
++/// <c>switch</c> statements it rebuilds when it renames a head's binding in a test or an update, which carry no list and
++/// are given none.
++/// </para>
++/// <para>
+ /// <b>Order.</b> The parser rewrote a loop once its head and body were parsed, so a loop nested in
+ /// another's head or body was rewritten first, and loops in source order otherwise. The pass keeps that
+ /// order: it walks the tree in source order and prepares a loop after everything inside it. The
+@@ -117,11 +126,52 @@
+         ArgumentNullException.ThrowIfNull(program);
+         ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
+ 
+-        new Preparer(directEvalDepth).Visit(program);
++        new Preparer(directEvalDepth, null).Visit(program);
+         return program;
+     }
+ 
+     /// <summary>
++    /// Prepares <paramref name="program"/> as <see cref="Prepare"/> does, by the same walk and to the same tree, and records
++    /// in <paramref name="record"/> what the lowering reads beside it (milestone SJL-15.5, commit 3d; rows DE1 and DE2): each
++    /// per-iteration block the pass builds, and the blocks and <c>switch</c> statements a head's rename rebuilds.
++    /// </summary>
++    /// <param name="program">The parser's tree, which this changes.</param>
++    /// <param name="directEvalDepth">As for <see cref="Prepare"/>.</param>
++    /// <param name="record">The compile's record, which this fills.</param>
++    /// <exception cref="FastParseException">As for <see cref="Prepare"/>.</exception>
++    internal static AstProgram PrepareRecording(AstProgram program, int directEvalDepth, Record record)
++    {
++        ArgumentNullException.ThrowIfNull(program);
++        ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
++        ArgumentNullException.ThrowIfNull(record);
++
++        new Preparer(directEvalDepth, record).Visit(program);
++        return program;
++    }
++
++    /// <summary>
++    /// What one pass records for the lowering (milestone SJL-15.5, commit 3d; rows DE1 and DE2), each node by reference.
++    /// </summary>
++    internal sealed class Record
++    {
++        /// <summary>Each per-iteration block the pass built, with what the lowering composes its declarations from.</summary>
++        internal Dictionary<AstBlock, PerIterationBlock> PerIterationBlocks { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
++
++        /// <summary>
++        /// The blocks and <c>switch</c> statements a head's rename rebuilt (<see cref="AstIdentifierReplacer"/>, over a C-style
++        /// head's test or update): the rebuild copies no hoisting list, so the lowering gives them none.
++        /// </summary>
++        internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
++    }
++
++    /// <summary>
++    /// A per-iteration block's record (milestone SJL-15.5, commit 3d): the loop's own names (null where the pass gives the
++    /// block none), and the offset of the source body whose declarations the block takes, -1 where it takes none (a loop
++    /// without a block body, or a body kept as a block of its own).
++    /// </summary>
++    internal readonly record struct PerIterationBlock(IFastEnumerable<StringSpan> LoopNames, int BodyOffset);
++
++    /// <summary>
+     /// The name of the <paramref name="number"/>th temporary a pass at <paramref name="directEvalDepth"/>
+     /// names: <c>&lt;d&gt;:&lt;n&gt;</c>, in the invariant culture.
+     /// </summary>
+@@ -129,9 +179,49 @@
+         => directEvalDepth.ToString(CultureInfo.InvariantCulture) + ":" + number.ToString(CultureInfo.InvariantCulture);
+ 
+     /// <summary>
+-    /// One pass over one program: the walk, and the temporaries' counter, which is this pass's alone.
++    /// A per-iteration block's names: the loop's own first, then the body's, each once by value; null where neither has a
++    /// name. The pass composes the tree's list with it and, from milestone SJL-15.5, commit 3d (rows DE1 and DE2), the
++    /// lowering the block's declarations, so that both compose alike.
++    /// </summary>
++    internal static IFastEnumerable<StringSpan> CombineHoisting(
++        IFastEnumerable<StringSpan> loopBindings,
++        IFastEnumerable<StringSpan> bodyHoisting)
++    {
++        var hasLoop = loopBindings != null && loopBindings.Count > 0;
++        var hasBody = bodyHoisting != null && bodyHoisting.Count > 0;
++
++        if (!hasLoop && !hasBody)
++            return null;
++        if (!hasBody)
++            return loopBindings;
++        if (!hasLoop)
++            return bodyHoisting;
++
++        var merged = new Sequence<StringSpan>();
++        var seen = new HashSet<string>(StringComparer.Ordinal);
++
++        var loopEn = loopBindings!.GetFastEnumerator();
++        while (loopEn.MoveNext(out var name))
++        {
++            if (seen.Add(name.Value))
++                merged.Add(name);
++        }
++
++        var bodyEn = bodyHoisting!.GetFastEnumerator();
++        while (bodyEn.MoveNext(out var name))
++        {
++            if (seen.Add(name.Value))
++                merged.Add(name);
++        }
++
++        return merged;
++    }
++
++    /// <summary>
++    /// One pass over one program: the walk, and the temporaries' counter, which is this pass's alone; from commit 3d, the
++    /// record it fills for the lowering, null where <see cref="Prepare"/> runs it.
+     /// </summary>
+-    private sealed class Preparer(int directEvalDepth) : AstMapVisitor<AstNode>
++    private sealed class Preparer(int directEvalDepth, Record passRecord) : AstMapVisitor<AstNode>
+     {
+         private readonly HashSet<object> preparedLists = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+ 
+@@ -930,7 +1020,7 @@
+                     }
+                     else
+                     {
+-                        test = AstIdentifierReplacer.Replace(test, changes) as AstExpression;
++                        test = RenameInHead(test, changes);
+                     }
+                 }
+ 
+@@ -957,7 +1047,7 @@
+                     }
+                     else
+                     {
+-                        update = AstIdentifierReplacer.Replace(update, changes) as AstExpression;
++                        update = RenameInHead(update, changes);
+                     }
+                 }
+             }
+@@ -1007,6 +1097,12 @@
+             if (!nestBody && sourceBlock?.AnnexBFunctionNames != null)
+                 block.AnnexBFunctionNames = sourceBlock.AnnexBFunctionNames;
+ 
++            // Commit 3d (rows DE1 and DE2): what the lowering composes this block's declarations from, the source body's taken
++            // from the model by its offset, in place of the list copied above, which the lowering no longer reads.
++            if (passRecord != null)
++                passRecord.PerIterationBlocks[block] = new PerIterationBlock(useLoopEnv || requiresReplacement ? hoisted : null,
++                    nestBody || sourceBlock == null ? -1 : sourceBlock.Start.Span.Offset);
++
+             return (r, block, update, test);
+         }
+ 
+@@ -1137,38 +1233,55 @@
+             return detector.Found;
+         }
+ 
+-        private static IFastEnumerable<StringSpan> CombineHoisting(
+-            IFastEnumerable<StringSpan> loopBindings,
+-            IFastEnumerable<StringSpan> bodyHoisting)
+-        {
+-            var hasLoop = loopBindings != null && loopBindings.Count > 0;
+-            var hasBody = bodyHoisting != null && bodyHoisting.Count > 0;
+-
+-            if (!hasLoop && !hasBody)
+-                return null;
+-            if (!hasBody)
+-                return loopBindings;
+-            if (!hasLoop)
+-                return bodyHoisting;
+-
+-            var merged = new Sequence<StringSpan>();
+-            var seen = new HashSet<string>(StringComparer.Ordinal);
+-
+-            var loopEn = loopBindings!.GetFastEnumerator();
+-            while (loopEn.MoveNext(out var name))
++        // A head's rename in a C-style loop's test or update (AstIdentifierReplacer), which rebuilds every block, switch and
++        // function on the path to a renamed identifier and copies no hoisting list. With a record (commit 3d), the blocks and
++        // switch statements the result holds and the original did not are recorded, so that the lowering gives them none
++        // either; the two walks only read.
++        private AstExpression RenameInHead(AstExpression expression, IFastEnumerable<(string id, AstIdentifier temp)> changes)
++        {
++            if (passRecord == null)
++                return AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
++
++            var original = ScopeNodeCollector.Collect(expression);
++            var renamed = AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
++            foreach (var node in ScopeNodeCollector.Collect(renamed))
+             {
+-                if (seen.Add(name.Value))
+-                    merged.Add(name);
++                if (!original.Contains(node))
++                    passRecord.RebuiltNodes.Add(node);
+             }
+ 
+-            var bodyEn = bodyHoisting!.GetFastEnumerator();
+-            while (bodyEn.MoveNext(out var name))
+-            {
+-                if (seen.Add(name.Value))
+-                    merged.Add(name);
+-            }
++            return renamed;
++        }
++    }
+ 
+-            return merged;
++    /// <summary>
++    /// The blocks and <c>switch</c> statements a subtree holds, by reference, as <see cref="AstReduce"/> descends it
++    /// (milestone SJL-15.5, commit 3d): a head's rename descends alike, so every node it rebuilds is among those of its
++    /// result. Every override returns its input.
++    /// </summary>
++    private sealed class ScopeNodeCollector : AstReduce
++    {
++        private readonly HashSet<AstNode> nodes = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
++
++        internal static HashSet<AstNode> Collect(AstNode node)
++        {
++            var collector = new ScopeNodeCollector();
++            if (node != null)
++                collector.Visit(node);
++
++            return collector.nodes;
++        }
++
++        protected override AstNode VisitBlock(AstBlock block)
++        {
++            nodes.Add(block);
++            return base.VisitBlock(block);
++        }
++
++        protected override AstNode VisitSwitchStatement(AstSwitchStatement switchStatement)
++        {
++            nodes.Add(switchStatement);
++            return base.VisitSwitchStatement(switchStatement);
+         }
+     }
+ }
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs	2026-12-16 05:35:13.422183226 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs	2026-12-16 05:51:08.900601916 +0000
+@@ -22,7 +22,9 @@
+ /// </remarks>
+ internal static class NumericLoopPlanner
+ {
+-    public static NumericLoopPlan TryCreate(AstFunctionExpression function)
++    // Row SC1 (milestone SJL-15.5, commit 3d): the function's generator and async kinds are the model's facts, which the
++    // caller passes, in place of the tree's flags.
++    public static NumericLoopPlan TryCreate(AstFunctionExpression function, bool isGenerator, bool isAsync)
+     {
+         // RESTART CONTRACT, condition 3: never speculate on a suspendable body.
+         //
+@@ -38,7 +40,7 @@
+         // started tiering them, replacing a delegate that returns a generator object with one
+         // that returns a number. Stated and enforced at the decision point instead, so the
+         // property survives the branch structure changing.
+-        if (function.Generator || function.Async)
++        if (isGenerator || isAsync)
+             return null;
+ 
+         if (function.Body is not AstBlock body)
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs	2026-12-16 05:35:13.430183227 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs	2026-12-16 05:51:08.901304927 +0000
+@@ -316,6 +316,16 @@
+     }
+ 
+     public AstFunctionExpression Function { get; }
++
++    /// <summary>
++    /// Whether the scope's function is a generator (milestone SJL-15.5, commit 3d; row SC1): the model's fact, which the
++    /// function's creator passes; false for a scope of no function. A nested block's scope copies it.
++    /// </summary>
++    public bool IsGeneratorFunction { get; }
++
++    /// <summary>Whether the scope's function is async (commit 3d; row SC1), given and copied as <see cref="IsGeneratorFunction"/> is.</summary>
++    public bool IsAsyncFunction { get; }
++
+     public bool CanScalarReplaceLocals { get; internal set; }
+ 
+     /// <summary>
+@@ -557,7 +567,7 @@
+     public FastFunctionScope(FastPool pool, AstFunctionExpression fx, BExpression previousThis = null, BExpression super = null, bool isAsync = false,
+         IFastEnumerable<AstClassProperty> memberInits = null, FastFunctionScope previous = null, string[] directEvalPrivateNames = null,
+         IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null, bool thisIsUninitialized = false,
+-        BExpression previousNewTarget = null)
++        BExpression previousNewTarget = null, bool isGeneratorFunction = false, bool isAsyncFunction = false)
+     {
+         RootScope = previous ?? this;
+         TopScope = this;
+@@ -568,8 +578,12 @@
+         InParameterInitializer = previous?.InParameterInitializer ?? false;
+         Function = fx;
+         Super = super;
++        // Row SC1 (commit 3d): the function's generator and async kinds are the model's facts its creator passes, in place of
++        // the tree's flags; both false where the scope is no function's (a program's root, a class's member initialisers).
++        IsGeneratorFunction = isGeneratorFunction;
++        IsAsyncFunction = isAsyncFunction;
+ 
+-        if (fx?.Generator ?? false)
++        if (isGeneratorFunction)
+         {
+             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
+         }
+@@ -578,13 +592,13 @@
+             Generator = null;
+         }
+ 
+-        if (fx?.Async ?? true)
++        if (fx == null || isAsyncFunction)
+             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
+ 
+         if (isAsync && Generator == null)
+             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
+ 
+-        Arguments = (fx?.Generator ?? false) ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
++        Arguments = isGeneratorFunction ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
+         ArgumentsExpression = Arguments;
+ 
+         if (previousThis == null)
+@@ -630,6 +644,8 @@
+     public FastFunctionScope(FastFunctionScope p)
+     {
+         Function = p.Function;
++        IsGeneratorFunction = p.IsGeneratorFunction;
++        IsAsyncFunction = p.IsAsyncFunction;
+         // A nested block does not change `this`; inherit the enclosing scope's
+         // binding. Copy the (possibly still-unresolved) backing field rather than
+         // forcing resolution: when the parent's `this` was set explicitly to a
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs	2026-12-16 05:35:13.438183227 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs	2026-12-16 05:51:08.901634903 +0000
+@@ -15,7 +15,9 @@
+             return BExpression.Empty;
+ 
+         var blockList = new Sequence<BExpression>(count);
+-        var hoistingScope = block.HoistingScope;
++        // Rows DE1 and DE2 (commit 3d): the block's declarations are the model's, by its scope: the body of the function on
++        // top, a per-iteration block of the for-loop pass, or a block or an if clause's block (DeclarationsOf).
++        var hoistingScope = DeclarationsOf(block, this.scope.Top.Function);
+         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
+         var lexicalBindings = CollectTopLevelLexicalBindings(block.Statements);
+         // A block-level FunctionDeclaration is lexically block-scoped (its value is
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs	2026-12-16 05:35:13.446183228 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs	2026-12-16 05:51:08.901816367 +0000
+@@ -15,7 +15,8 @@
+     {
+         var test = JSValueBuilder.BooleanValue(VisitExpression(ifStatement.Test));
+ 
+-        if (scope.Top.Function?.Generator == true)
++        // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
++        if (scope.Top.IsGeneratorFunction)
+         {
+             var generatorTrueCase = ifStatement.True is AstExpressionStatement { Expression: AstFunctionExpression generatorTrueFunctionDeclaration }
+                 ? VisitRuntimeFunctionDeclaration(generatorTrueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs	2026-12-16 05:35:13.454183228 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs	2026-12-16 05:51:08.902046156 +0000
+@@ -50,8 +50,9 @@
+                 () => (j, e) => j.SeedPendingError(e), pe.Expression);
+ 
+             // `await using` is only valid where `await` is: an async function's body, or a module's
+-            // top level, whose body the module linker runs as an async body too.
+-            if (scope.HasAsyncDisposable && (scope.Function?.Async ?? isModuleCompilation))
++            // top level, whose body the module linker runs as an async body too. Row SC1 (commit 3d): the function's async
++            // kind is the model's fact its scope holds.
++            if (scope.HasAsyncDisposable && (scope.Function != null ? scope.IsAsyncFunction : isModuleCompilation))
+             {
+                 // An `await using` scope: each Await of the disposal is an `await` of this
+                 // function —
+@@ -100,7 +101,8 @@
+     protected override BExpression VisitProgram(AstProgram program)
+     {
+         var blockList = new Sequence<BExpression>(program.Statements.Count);
+-        ref var hoistingScope = ref program.HoistingScope;
++        // Rows DE1 and DE2 (commit 3d): the program's declarations are the model's, read once by the constructor.
++        var hoistingScope = programDeclarations;
+         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
+         var lexicalBindings = CollectTopLevelLexicalBindings(program.Statements);
+         var functionDeclarations = CollectTopLevelFunctionDeclarations(program.Statements);
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs	2026-12-16 05:35:13.462183228 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs	2026-12-16 05:51:08.902227086 +0000
+@@ -17,7 +17,8 @@
+             return BExpression.Return(scope.Top.ReturnLabel, JSUndefinedBuilder.Value);
+ 
+         var value = VisitConsumedBy(returnStatement.Argument, Runtime.NumberBoxingConversionSite.GuardedTreeRootIntoReturn);
+-        if (scope.Top.Function is { Async: true, Generator: true })
++        // Row SC1 (commit 3d): the function's kinds are the model's facts its scope holds.
++        if (scope.Top is { IsAsyncFunction: true, IsGeneratorFunction: true })
+             value = BExpression.Await(value);
+ 
+         return BExpression.Return(scope.Top.ReturnLabel, value);
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs	2026-12-16 05:35:13.470183229 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs	2026-12-16 05:51:08.902452233 +0000
+@@ -37,7 +37,9 @@
+ 
+         var switchLexicalScope = scope.Push(new FastFunctionScope(scope.Top));
+         var lexicalBindings = CollectSwitchLexicalBindings(switchStatement.Cases);
+-        var hoistingScope = switchStatement.HoistingScope;
++        // Rows DE1 and SC1 (commit 3d): the switch's declarations are the model's Switch scope's; a switch the for-loop pass
++        // rebuilt has none, as before.
++        var hoistingScope = IsRebuiltByForLoopPass(switchStatement) ? Sequence<StringSpan>.Empty : SwitchDeclarationsAt(switchStatement.Start.Span.Offset);
+         if (hoistingScope != null)
+         {
+             var hoisted = hoistingScope.GetFastEnumerator();
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs	2026-12-16 05:35:13.478183229 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs	2026-12-16 05:51:08.902639800 +0000
+@@ -16,7 +16,8 @@
+         // Inside a generator the body is rewritten into a state machine; the script/eval completion
+         // value is irrelevant there, so use the plain form (no completion tracking) to avoid
+         // disturbing that rewrite — mirroring VisitIfStatement.
+-        if (scope.Top.Function?.Generator == true)
++        // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
++        if (scope.Top.IsGeneratorFunction)
+             return BuildTryCore(tryStatement, null);
+ 
+         // A TryStatement's completion value is the value of its Block — or its Catch when the Block
+--- read/o3c/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs	2026-12-16 05:35:13.490183230 +0000
++++ src/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs	2026-12-16 05:51:08.905322888 +0000
+@@ -2,6 +2,7 @@
+ using System.Collections.Generic;
+ using Broiler.JavaScript.Ast.Expressions;
+ using Broiler.JavaScript.Ast.Misc;
++using Broiler.JavaScript.ExpressionCompiler.Core;
+ using Lib = Broiler.ECMAScript.Syntax;
+ using Sem = Broiler.ECMAScript.Semantics;
+ 
+@@ -323,17 +324,19 @@
+     /// another's facts. From commit 3c (row FF1) the same pass takes the program's strictness from its one
+     /// <c>ProgramNode</c> entry (none, or a second, throws); and (rows FF4, DE2 and FF2, reading (t), answer 134a), where a
+     /// function's variable environment is separate, its body declarations named like a parameter, read from its
+-    /// <c>Function</c> scope, which one pass over the model's scopes finds, made only when such a function exists.
++    /// <c>Function</c> scope, which from commit 3d the one pass over the model's scopes (<see cref="MapScopeDeclarations"/>)
++    /// keeps where it declares a name.
+     /// </remarks>
+     /// <param name="model">The compile's semantic model.</param>
+     /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
++    /// <param name="functionScopes">The <c>Function</c> scopes that declare a name, by their function's offset (commit 3d).</param>
+     /// <param name="programIsStrict">The program's <c>FunctionFacts.IsStrict</c> (commit 3c, row FF1).</param>
+-    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions, out bool programIsStrict)
++    private static Dictionary<int, FunctionParameterFacts> MapFunctionFacts(Sem.SemanticModel model, ParseResolutions resolutions,
++        Dictionary<int, Sem.Scope> functionScopes, out bool programIsStrict)
+     {
+         var functions = model.Functions;
+         var map = new Dictionary<int, FunctionParameterFacts>(functions.Count);
+         bool? programStrictness = null;
+-        Dictionary<int, Sem.Scope> functionScopes = null;
+         foreach (var facts in functions)
+         {
+             // Row FF1 (commit 3c): the program's strictness, from its one entry.
+@@ -358,13 +361,11 @@
+             var environment = model.EnvironmentOf(facts.Node);
+             var alias = resolutions.ArgumentsAliases.TryGetValue(offset, out var aliasFacts) ? aliasFacts : (Kind: ArgumentsAliasKind.NotApplicable, Holder: -1);
+             // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body declarations named like a parameter, read
+-            // from the model's Function scope only where the variable environment is separate.
++            // from the model's Function scope only where the variable environment is separate; from commit 3d the scope the one
++            // pass over the model's scopes kept, so that DE2's names are read once per compile.
+             var separateVariableNames = Array.Empty<SeparateVariableName>();
+             if (facts.HasSeparateVariableEnvironment && facts.Node is Lib.FunctionNode)
+-            {
+-                functionScopes ??= MapFunctionScopes(model);
+                 separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
+-            }
+ 
+             var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
+                 environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder,
+@@ -377,32 +378,15 @@
+         return map;
+     }
+ 
+-    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): each function's Function scope by its node's offset, from
+-    // one pass over the model's scopes; an if clause's implicit block shares its function's node but is a Block scope, so it
+-    // is not taken. A second at one offset throws.
+-    private static Dictionary<int, Sem.Scope> MapFunctionScopes(Sem.SemanticModel model)
+-    {
+-        var scopes = new Dictionary<int, Sem.Scope>();
+-        foreach (var scope in model.Scopes)
+-        {
+-            if (scope.Kind != Sem.ScopeKind.Function || scope.Node is not Lib.FunctionNode function)
+-                continue;
+-
+-            if (!scopes.TryAdd(function.Span.Offset, scope))
+-                throw new InvalidOperationException("Two Function scopes at one offset of the source: a function's body declarations are read from its one Function scope.");
+-        }
+-
+-        return scopes;
+-    }
+-
+     // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the var and top-level function declarations of a
+     // function's Function scope (its var-scoped declarations, not lexical) whose name is one of its parameter names, one
+-    // per name in source order, IsFunction where any of them is a function declaration. A function without its Function
+-    // scope throws: one function must never read another's declarations.
++    // per name in source order, IsFunction where any of them is a function declaration. From commit 3d the scopes are the
++    // ones the one pass over the model's scopes kept, which declare a name (decision B8's rule), so a function whose
++    // Function scope is not among them has none of these.
+     private static SeparateVariableName[] SeparateVariableNamesOf(Dictionary<int, Sem.Scope> functionScopes, int offset, string[] parameterNames)
+     {
+         if (!functionScopes.TryGetValue(offset, out var bodyScope))
+-            throw new InvalidOperationException("No Function scope of the semantic model at the offset of this function: its body declarations are read from that scope.");
++            return Array.Empty<SeparateVariableName>();
+ 
+         List<SeparateVariableName> names = null;
+         foreach (var declaration in bodyScope.Declarations)
+@@ -433,6 +417,195 @@
+         return names == null ? Array.Empty<SeparateVariableName>() : names.ToArray();
+     }
+ 
++    /// <summary>
++    /// The declared names of one compile's scopes, as the lowering hoists them (milestone SJL-15.5, commit 3d; rows DE1, DE2
++    /// and SC1): for each function body and class static block, each block (an <c>if</c> clause's implicit block among
++    /// them) and each <c>switch</c> whose scope of the model declares a name, its list, by the offset of the scope's node, in
++    /// one map per kind, so that offset alone is the key within a map. Values copied from the model (reading (i)).
++    /// </summary>
++    internal sealed class ScopeDeclarations
++    {
++        // The Function scopes of functions and the StaticBlock scopes, by the node's offset, a compiled function's key.
++        internal Dictionary<int, IFastEnumerable<StringSpan>> Bodies { get; } = new();
++
++        // The Block scopes: a block statement's, at its opening brace, and an if clause's function declaration's.
++        internal Dictionary<int, IFastEnumerable<StringSpan>> Blocks { get; } = new();
++
++        // The Switch scopes, by the switch statement's offset.
++        internal Dictionary<int, IFastEnumerable<StringSpan>> Switches { get; } = new();
++    }
++
++    /// <summary>
++    /// The declarations the lowering hoists, read from the model once per compile (milestone SJL-15.5, commit 3d; rows DE1,
++    /// DE2 and SC1), in place of the parser bridge's hoisting lists: one pass over <see cref="Sem.SemanticModel.Scopes"/>,
++    /// taking by <see cref="Sem.Scope.Kind"/> the program's <c>Script</c> or <c>Module</c> scope, the <c>Function</c> scope
++    /// of each function, and each <c>StaticBlock</c>, <c>Block</c> and <c>Switch</c> scope; the other kinds have no list.
++    /// </summary>
++    /// <remarks>
++    /// <para>
++    /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, made as the bridge makes its
++    /// list from the same scope, so that the two are equal: an import binding and a module's <c>*default*</c> are left out;
++    /// in a non-arrow function's <c>Function</c> scope a <c>var</c> or a top-level function named like a parameter, which
++    /// is that parameter's binding, is left out; each name is kept once, at its first declaration; and a name is the
++    /// source's span where the source spells it so there, the cooked name where it is escaped.
++    /// </para>
++    /// <para>
++    /// <b>The keys.</b> A scope that declares no name has no entry (decision B8's rule), and a lookup that misses answers
++    /// the empty list. One offset can hold scopes of several kinds (a function's name, parameter and body scopes; an
++    /// <c>if</c> clause's block and its function's), so each kind has a map of its own. A second scope at one key of a
++    /// map, a second program scope or none, and a <c>Function</c> or <c>StaticBlock</c> scope on another node than a
++    /// function or a static block throw: one site must never read another's declarations.
++    /// </para>
++    /// </remarks>
++    /// <param name="model">The compile's semantic model.</param>
++    /// <param name="code">The compiled source, in whose string the model's offsets are.</param>
++    /// <param name="programDeclarations">The program's list.</param>
++    /// <param name="functionScopes">
++    /// The <c>Function</c> scopes of functions that declare a name, by the function's offset, for the separate bindings
++    /// (<see cref="MapFunctionFacts"/>, reading (t)); dropped when the constructor returns.
++    /// </param>
++    private static ScopeDeclarations MapScopeDeclarations(Sem.SemanticModel model, in StringSpan code,
++        out IFastEnumerable<StringSpan> programDeclarations, out Dictionary<int, Sem.Scope> functionScopes)
++    {
++        var source = code.Source ?? string.Empty;
++        var declarations = new ScopeDeclarations();
++        IFastEnumerable<StringSpan> program = null;
++        functionScopes = new Dictionary<int, Sem.Scope>();
++        foreach (var scope in model.Scopes)
++        {
++            switch (scope.Kind)
++            {
++                case Sem.ScopeKind.Script or Sem.ScopeKind.Module:
++                    if (program != null || scope.Node is not Lib.ProgramNode)
++                        throw new InvalidOperationException("A second program scope in one semantic model, or one on another node than the program: the program's declarations are read from its one scope.");
++
++                    program = DeclaredNamesOf(scope, null, source);
++                    break;
++
++                case Sem.ScopeKind.Function:
++                    if (scope.Node is not Lib.FunctionNode function)
++                        throw new InvalidOperationException("A Function scope on another node than a function: the compiler parses no dynamic function's goal.");
++
++                    if (scope.Declarations.Count == 0)
++                        break;
++
++                    // A non-arrow function's var or top-level function named like a parameter is that parameter's binding.
++                    AddDeclarations(declarations.Bodies, function.Span.Offset,
++                        DeclaredNamesOf(scope, function.IsArrow ? null : model.FactsOf(function).ParameterNames, source));
++                    functionScopes[function.Span.Offset] = scope;
++                    break;
++
++                case Sem.ScopeKind.StaticBlock:
++                    if (scope.Node is not Lib.StaticBlock)
++                        throw new InvalidOperationException("A StaticBlock scope on another node than a class static block: its declarations are read by the static block's offset.");
++
++                    if (scope.Declarations.Count > 0)
++                        AddDeclarations(declarations.Bodies, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
++                    break;
++
++                case Sem.ScopeKind.Block:
++                    if (scope.Declarations.Count > 0)
++                        AddDeclarations(declarations.Blocks, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
++                    break;
++
++                case Sem.ScopeKind.Switch:
++                    if (scope.Declarations.Count > 0)
++                        AddDeclarations(declarations.Switches, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
++                    break;
++            }
++        }
++
++        programDeclarations = program ?? throw new InvalidOperationException("No program scope in the semantic model: the program's declarations are read from its one scope.");
++        return declarations;
++    }
++
++    // Rows DE1 and DE2 (commit 3d): a second scope of one kind at one key throws: one site must never read another's
++    // declarations.
++    private static void AddDeclarations(Dictionary<int, IFastEnumerable<StringSpan>> map, int offset, IFastEnumerable<StringSpan> names)
++    {
++        if (!map.TryAdd(offset, names))
++            throw new InvalidOperationException("Two scopes of one kind at one offset of the source: the lowering's declarations are keyed by the offset of the scope's node.");
++    }
++
++    // Rows DE1 and DE2 (commit 3d): one scope's list. Its declarations in source order, an import binding and a module's
++    // *default* left out, a var or top-level function named like one of parameterNames (a non-arrow function's, else null)
++    // left out, each name once, at its first declaration; a name is the source's span where the source spells it so there,
++    // the cooked name where it is escaped. The empty list where none is left.
++    private static IFastEnumerable<StringSpan> DeclaredNamesOf(Sem.Scope scope, IReadOnlyList<string> parameterNames, string source)
++    {
++        var list = new Sequence<StringSpan>();
++        var seen = new HashSet<string>(StringComparer.Ordinal);
++        foreach (var declaration in scope.Declarations)
++        {
++            if (declaration.Kind is Sem.BindingKind.Import or Sem.BindingKind.ExportDefault)
++                continue;
++            if (parameterNames != null && !declaration.IsLexical && IsListedName(parameterNames, declaration.Name))
++                continue;
++            if (!seen.Add(declaration.Name))
++                continue;
++
++            var name = declaration.Name;
++            var span = declaration.Node.Span;
++            list.Add(span.Length == name.Length && string.CompareOrdinal(source, span.Offset, name, 0, name.Length) == 0
++                ? new StringSpan(source, span.Offset, span.Length)
++                : new StringSpan(name));
++        }
++
++        return list.Count == 0 ? Sequence<StringSpan>.Empty : list;
++    }
++
++    private static bool IsListedName(IReadOnlyList<string> names, string name)
++    {
++        foreach (var each in names)
++        {
++            if (string.Equals(each, name, StringComparison.Ordinal))
++                return true;
++        }
++
++        return false;
++    }
++
++    // Rows DE1 and DE2 (commit 3d; design-3d 3.1.5): the declarations a block hoists, read from the model, tested in this
++    // order: a block the for-loop pass rebuilt when it renamed a head's binding has none, as before; the body of `function`
++    // (the function whose scope is on top in VisitBlock, the walked arrow's, the function being created) has its function's
++    // Function or StaticBlock scope's, by the function's offset; a per-iteration block of the pass has the loop's names with
++    // its source body's Block scope's, composed as the pass composes them; any other block has its Block scope's, by its
++    // offset. Null where a per-iteration block has no name, as its list was.
++    private IFastEnumerable<StringSpan> DeclarationsOf(AstBlock block, AstFunctionExpression function)
++    {
++        if (IsRebuiltByForLoopPass(block))
++            return Sequence<StringSpan>.Empty;
++
++        if (function != null && ReferenceEquals(block, function.Body))
++            return BodyDeclarationsOf(function);
++
++        if (forLoopRecord != null && forLoopRecord.PerIterationBlocks.TryGetValue(block, out var perIteration))
++        {
++            return ForLoopPreparation.CombineHoisting(perIteration.LoopNames,
++                perIteration.BodyOffset >= 0 ? BlockDeclarationsAt(perIteration.BodyOffset) : null);
++        }
++
++        return BlockDeclarationsAt(block.Start.Span.Offset);
++    }
++
++    // Rows DE1 and DE2 (commit 3d): a compiled function's body list, by the function's offset, the per-function facts map's
++    // key; the empty list where its scope declares no name.
++    private IFastEnumerable<StringSpan> BodyDeclarationsOf(AstFunctionExpression function)
++        => DeclarationsAt(scopeDeclarations?.Bodies, function.Start.Span.Offset);
++
++    // Rows DE1 and DE2 (commit 3d): a Block scope's list, by its node's offset.
++    private IFastEnumerable<StringSpan> BlockDeclarationsAt(int offset) => DeclarationsAt(scopeDeclarations?.Blocks, offset);
++
++    // Rows DE1 and SC1 (commit 3d): a Switch scope's list, by its node's offset.
++    private IFastEnumerable<StringSpan> SwitchDeclarationsAt(int offset) => DeclarationsAt(scopeDeclarations?.Switches, offset);
++
++    private static IFastEnumerable<StringSpan> DeclarationsAt(Dictionary<int, IFastEnumerable<StringSpan>> map, int offset)
++        => map != null && map.TryGetValue(offset, out var names) ? names : Sequence<StringSpan>.Empty;
++
++    // Commit 3d (design-3d 3.1.5): whether the for-loop pass rebuilt this block or switch statement when it renamed a head's
++    // binding in a test or an update; such a node carries no list, so the lowering gives it none.
++    private bool IsRebuiltByForLoopPass(AstNode node) => forLoopRecord != null && forLoopRecord.RebuiltNodes.Contains(node);
++
+     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
+     // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
+     // so: what the deleted walk over the parameter list collected.
+@@ -450,8 +623,6 @@
+         return false;
+     }
+ 
+-    private IReadOnlyList<string> ParameterNamesOf(AstFunctionExpression function) => FunctionFactsOf(function).ParameterNames;
+-
+     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and A-14): the Script's Annex B alias names,
+     // copied by the constructor from the parse's compact facts; read only outside the eval flag.
+     private readonly string[] programAnnexBAliasNames;

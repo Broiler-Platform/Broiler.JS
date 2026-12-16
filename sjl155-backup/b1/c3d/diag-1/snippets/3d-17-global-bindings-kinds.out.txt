@@ -1,0 +1,2 @@
+3d-17-global-bindings-kinds => true,true,false,false,false,true,undefined
+# exit=0

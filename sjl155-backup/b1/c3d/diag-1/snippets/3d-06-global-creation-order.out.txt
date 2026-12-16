@@ -1,0 +1,2 @@
+3d-06-global-creation-order => td06a,td06b,td06c
+# exit=0

@@ -1,0 +1,2 @@
+3d-23-dynamic-function-var-param => 5,function,1,2
+# exit=0

@@ -1,0 +1,2 @@
+3d-01-arrow-var-param-single-env => undefined:undefined:function
+# exit=0

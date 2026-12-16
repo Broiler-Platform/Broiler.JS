@@ -1,0 +1,13 @@
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs
+Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs

@@ -1,0 +1,2 @@
+3d-15-named-function-expression => function,TypeError,4,undefined
+# exit=0

@@ -1,0 +1,2 @@
+3d-11-switch-scope => function,ReferenceError,function
+# exit=0

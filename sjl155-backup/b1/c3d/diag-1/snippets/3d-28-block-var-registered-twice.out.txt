@@ -1,0 +1,2 @@
+3d-28-block-var-registered-twice => 2,3,6
+# exit=0

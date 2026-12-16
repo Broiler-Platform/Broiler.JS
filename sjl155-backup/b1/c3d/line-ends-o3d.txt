@@ -1,0 +1,15 @@
+# line ends of commit 3d's candidate source (b1/c3d/src, o3d) against o3c d34e5279, the 13 declared paths
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs	changed	o3c CRLF 1	o3d CRLF 1	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitCallExpression.cs	changed	o3c CRLF 98	o3d CRLF 98	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs	changed	o3c CRLF 31	o3d CRLF 31	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/ForLoopPreparation.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/NumericLoopPlanner.cs	changed	o3c CRLF 25	o3d CRLF 25	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Scope/FastFunctionScope.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBlock.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitIfStatement.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitProgram.cs	changed	o3c CRLF 41	o3d CRLF 41	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitReturnStatement.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitSwitchStatement.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitTryStatement.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs	changed	o3c CRLF 0	o3d CRLF 0	CRLF lines equal True	BOM kept True	final LF True
+RESULT OK

@@ -1,0 +1,5 @@
+commit 34e40da4a6091e5935650fb0a2aa585e0d5e4225
+tree c88c150bb11c6c28c4760e966231369f84d4684d
+command git -C /home/user/broiler.js archive --format=tar 34e40da4a6091e5935650fb0a2aa585e0d5e4225 | tar -xf - -C /home/user/js-sjl155-build/c3d-diag-2
+files 14593 du-mib 1427
+dotnet environment: bash /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh dotnet-env c3d-diag-2 (env -i allowlist; TMPDIR=TMP=TEMP=/home/user/js-sjl155-build/.tmp-c3d-diag-2; NUGET_SCRATCH under it; telemetry off)
