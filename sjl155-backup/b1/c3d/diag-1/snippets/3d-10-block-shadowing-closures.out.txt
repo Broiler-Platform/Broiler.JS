@@ -1,2 +1,0 @@
-3d-10-block-shadowing-closures => o,i,n
-# exit=0

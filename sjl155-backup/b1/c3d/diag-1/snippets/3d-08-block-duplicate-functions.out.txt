@@ -1,2 +1,0 @@
-3d-08-block-duplicate-functions => 2,2
-# exit=0

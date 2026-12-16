@@ -1,1 +1,0 @@
-launched dev-c3d-dev1 (detached launcher pid 15638); wait for '<UTC> exit dev-c3d-dev1 rc=<n>' in /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/launch-events.log

@@ -229,3 +229,68 @@ CORRECTION at log line 48 (the cited sum 736cb8fc, read equal before the launch)
   workflow output file (out of backups).
 - **NEXT_Q.** No owner question is drafted. Q-155-104 is held (on-stop). Q-155-106 is reserved. The next new number is
   Q-155-107.
+
+## 11. Backup and close (appended after the push; log lines 66-74)
+
+- **Backup:** `backup-v13.sh`, a fast-forward from 89ec96a5 to
+  **2ebf4f8fd236d24663702810a7f1de9eda2f4cfd** (tree a97cd025; parents 89ec96a5 and o3c d34e5279).
+  - Message: `b1/notes/RB-18-backup/backup-message.txt` 0bd2fbf9.
+  - Contents: 264 files under `sjl155-backup/` only (list `files.txt` da92dbbe; staged sums `staged-sha256.txt`
+    97721ed1), with 0 wf-output files. Every blob equals its staged sum.
+  - Hygiene: OK with --no-push first (`hygiene-no-push-1.txt` afdf42a9), then the push (`backup-push.txt` cd750a3b).
+  - ls-remote before the push: 89ec96a5 (`lsremote-before-push.txt` e1c3f417). ls-remote after: equal to 2ebf4f8f.
+  - backup-v13.sh appended its line to `b1/notes/plan.md` (now f344c48c).
+  - The staging folder was removed.
+  - The staged log is this log's lines 1-66, and the staged report is sections 0-10 (22a99fbd).
+- **Close batch** 2026-12-16T06:38:16Z: the six RB-18-backup records and the close S-7 copy
+  `b1/c3d/read/RB-18-close-running-stages-82e7c105.txt`. Cont list after: **fef5d0270b213ba68ebfd53b8e825423f4523cb6c480e5d7a6a78a404fab98b0,
+  4556 entries**. HASHCHECK OK 7 of 7.
+- **running-stages.txt** is 'none 2026-12-16T06:38:26Z' (3ae864f4).
+- **Final state** (log line 73):
+  - sjl-15-5 = o3c, clean, never pushed; o3d dangling;
+  - broiler.js and Broiler.VM clean; no process left; no transient file.
+- **actions-v13.log L20904-L21457:** 465 V13CHECK, 85 HASHCHECK, 4 DEPARTURE, 0 FAIL or REFUSED.
+- **Not cont-listed:** this report and RB-18-actions.log as they finally stand, and plan.md f344c48c. RB-19's first batch
+  lists them (SI-3).
+- **Late correction** (log line 69): the BACKUP line's sum for lsremote-before-push.txt reads e1c3f417.
+
+## 12. Review fixer (appended after the review; log lines 76 on)
+
+The fixer checked every finding of the three lenses against the files, git (read only) and this run's agent
+transcripts. No output, hash, object, commit or branch changed. o3d `34e40da4` stands as made (dangling, single parent
+o3c). No gated run, build, launch, mk-tree or check ran.
+
+- **Findings** (all hold; log line 92 lists them):
+  - design-fidelity should-fix 1, 3d-30 against R-3d-8 and Q-155-106: CORRECTION 2; fix SI-2.
+  - design-fidelity should-fix 2, readings d4-d6 not in this report: CORRECTION 3; fix SI-3.
+  - design-fidelity nit 1, public-api carry: CORRECTION 4; fix SI-4.
+  - design-fidelity nit 2, the always-true null test (o3d FastCompiler.cs L327, not L325): fix SI-5 (i).
+  - code-soundness nits 1-3: fix SI-2 (d) and fix SI-5 (ii), (iii).
+  - checks-and-procedure should-fix 1, the headline: CORRECTION 1.
+  - checks-and-procedure should-fix 2 and 3, nits 1 and 2: late DEPARTUREs L21478, L21483, L21486 and L21489;
+    CORRECTIONS 5 and 6.
+  - The checks-and-procedure lens's own slips: L21492. One more slip found by the fixer (the source writer's
+    'wc -l ... 2>&1' not into a pipe): L21495.
+- **Corrections to this report** (the log's CORRECTION lines govern):
+  - Section 0, "Every check as predicted": every check came out as predicted except two c3d-diag-1 base rows.
+    3d-06 and 3d-30 (DIAG, inference) did not match the PREDICTION. Both are recorded under the reading rule that
+    PREDICTION stated before the launch (CORRECTION 1).
+  - Section 2 and SI-2: o3c's observed 3d-30 answer is node's. R-3d-8's stated answer and Q-155-106's premise are
+    therefore shown on no input. No run tells whether the rebuilt-node record is needed (CORRECTION 2; fix SI-2).
+  - Section 7: the slip at L21293 happened at 2026-12-16T06:30:03Z (the call's own date -u, log line 52's stamp).
+    L21038's fragment also holds a '2>&1 | head -0' filler (CORRECTION 5). The stage had six more slips than the four
+    listed (CORRECTION 6).
+  - Section 9: R4 adds a docs/public-api.md row for FastFunctionScope's two new constructor parameters and two
+    properties (design-3d 3.2 L439-441; CORRECTION 4).
+  - Section 10: SI-1 is widened by fix SI-1 and SI-2 by fix SI-2. Fix SI-3 is new. SI-3 is replaced by fix SI-6,
+    because the S-7 copy 3ae864f4 and the plan.md copy f344c48c are now listed (batch 2026-12-16T06:54:05Z).
+- **Session items (drafted; full text in log lines 93-99; none decided here):**
+  - **fix SI-1.** Accept the six late departures with no retake.
+  - **fix SI-2.** Records reading on 3d-30, R-3d-8 and Q-155-106. There is no trace now. Add a candidate
+    rebuilt-list input once a snippet change is allowed. The outcome wording follows CORRECTION 1.
+  - **fix SI-3.** Confirm the readings d4, d5 and d6 (d6: the brief against the design, resolved for the design).
+  - **fix SI-4.** Carry the public-api row to R4.
+  - **fix SI-5.** Three code notes; no change to o3d.
+  - **fix SI-6.** RB-19's first cont batch.
+- **NEXT_Q.** No owner question is drafted. Q-155-104 is held. Q-155-106 is reserved, and its premise must be
+  redrafted before it could be asked. The next new number is Q-155-107.

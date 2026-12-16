@@ -1,2 +1,0 @@
-3d-30-for-const-test-rebuilt-function => undefined,2,undefined
-# exit=0

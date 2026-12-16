@@ -4724,3 +4724,14 @@ b7df3fb86711d3279b5b26892a3f26d428ff8c3a411c9e58981f1c157735ba3d  /tmp/claude-0/
 e14421ccf016f753a2e2102729c49871c42d1cdf085f42f9e2ad5c69fe8f94b2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-2/hashes.txt
 e503d561928782403911395d8843f286582fd36c682908b2211755c5dd6db26b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/diag-2-reading.md
 9229db322f37958a917ffd9e49643ad39c5c9d4e75f57cb078b85812b742940d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/cleanup-after-diag-2.txt
+# batch 2026-12-16T06:38:16Z RB-18 implementer, the close after the push: the six RB-18-backup records and the S-7 copy of running-stages.txt 82e7c105 (the in-stage state, before none); no gated run running
+0bd2fbf9afcf5ee668a708955bbe873b8ff21de461868b3a768d7d189d0a76f1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/backup-message.txt
+da92dbbe495245a54308f1d39c2cf2674031dbb84d5eef38bf28a7a9035267ad  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/files.txt
+97721ed128e55eeb263ab7668e4cf063fa09f3086df0890266e7dc6a9005dd92  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/hygiene-no-push-1.txt
+e1c3f417e134d2f8620b9ed3385f5bb9c2773be16c85bd5f227c52263642e30a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/lsremote-before-push.txt
+cd750a3b03db853be5194b9c47acae36e112495da38080c8dd0749637340a2f2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-18-backup/backup-push.txt
+82e7c1057963b4c277cc6168d52a3283cd605df783347893a149493236fd97e2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-close-running-stages-82e7c105.txt
+# batch 2026-12-16T06:54:05Z RB-18 fixer, first: the S-7 copy of running-stages.txt 3ae864f4 ('none 2026-12-16T06:38:26Z', before the rewrite) and a dated copy of b1/notes/plan.md f344c48c; no gated run running
+3ae864f4d751597f0a796dfff7176c11ab7eb7bb8cb87f148965d81131461fd5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-fix-running-stages-3ae864f4.txt
+f344c48cb8e790c86e41377cbbd3328d7a5f82466856c9e4889baf0c31b12b24  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3d/read/RB-18-fix-notes-plan-f344c48c.md

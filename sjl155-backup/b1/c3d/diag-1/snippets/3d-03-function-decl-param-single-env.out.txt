@@ -1,2 +1,0 @@
-3d-03-function-decl-param-single-env => function,function,function
-# exit=0

@@ -1,3 +1,0 @@
-2026-12-16T06:31:44Z lock c3d-diag-2 WAIT
-2026-12-16T06:31:44Z lock c3d-diag-2 HELD
-2026-12-16T06:31:44Z gate c3d-diag-2 PASS load1=0.22 procs=none checks=0

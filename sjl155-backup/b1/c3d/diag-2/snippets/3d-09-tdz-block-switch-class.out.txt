@@ -1,2 +1,0 @@
-3d-09-tdz-block-switch-class => ReferenceError,1,ReferenceError,ReferenceError,ReferenceError,7
-# exit=0

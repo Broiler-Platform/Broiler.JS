@@ -1,2 +1,0 @@
-3d-24-eval-declares-arguments => 1,function
-# exit=0

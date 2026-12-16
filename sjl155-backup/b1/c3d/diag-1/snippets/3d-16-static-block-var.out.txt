@@ -1,2 +1,0 @@
-3d-16-static-block-var => o,false,undefined
-# exit=0

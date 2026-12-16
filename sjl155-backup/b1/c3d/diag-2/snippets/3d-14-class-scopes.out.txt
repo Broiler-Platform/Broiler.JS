@@ -1,2 +1,0 @@
-3d-14-class-scopes => TypeError,function,undefined,undefined,number
-# exit=0

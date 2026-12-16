@@ -1,2 +1,0 @@
-3d-20-block-function-arguments => function,object
-# exit=0

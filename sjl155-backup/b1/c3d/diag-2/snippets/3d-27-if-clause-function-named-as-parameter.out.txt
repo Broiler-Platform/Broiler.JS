@@ -1,2 +1,0 @@
-3d-27-if-clause-function-named-as-parameter => number,0,number
-# exit=0
