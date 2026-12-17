@@ -1,0 +1,2 @@
+3f-02-indirect-logical => b1,c1,d1
+# exit=0

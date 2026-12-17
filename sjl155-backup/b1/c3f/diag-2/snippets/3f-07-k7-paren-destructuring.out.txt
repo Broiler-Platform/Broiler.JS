@@ -1,0 +1,2 @@
+3f-07-k7-paren-destructuring => a8|t8
+# exit=0

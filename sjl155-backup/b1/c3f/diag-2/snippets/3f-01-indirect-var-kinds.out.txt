@@ -1,0 +1,2 @@
+3f-01-indirect-var-kinds => f1,g1,h1,i1
+# exit=0

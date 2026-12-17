@@ -1,0 +1,2 @@
+3f-11-object-and-fields => m,n,x1,[d],get g,,__proto__,#m,f,__proto__
+# exit=0

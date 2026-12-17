@@ -1,0 +1,2 @@
+3a-30-async-arrow-eval => 4:number
+# exit=0

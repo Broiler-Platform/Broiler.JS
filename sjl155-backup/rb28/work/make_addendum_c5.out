@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5.py", line 332, in <module>
-    assert len(l) <= 120, (len(l), l[:60])
-           ^^^^^^^^^^^^^
-AssertionError: (122, '(c0aa06f1), `b1/c3f/src-c1` (sums `src-sums-o3f-c1.txt` 7d3f')

@@ -1,0 +1,2 @@
+3b-08-eval-declares-undefined => number
+# exit=0

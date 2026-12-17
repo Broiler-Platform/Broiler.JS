@@ -10377,3 +10377,46 @@ c5cb1da2f2e54ad2d1626381a6ce83983cecacddd96c3d74ef21f8f730350e75  /tmp/claude-0/
 94f883c67b408f9ffae62deaa0087d1d1873e29d9ff8dd06a466aa3e599d36bd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5.out
 a891b51000d628a548e4f2fcd7f39b56060fc5df9005afe200765939fbf44f62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5-2.out
 aed8d1fa04cb3f21121206e3a73f3416b17c0afe265f48ded040cb7b1bc9388d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/addendum-c4-to-c5.diff
+# batch 2026-12-17T09:30:53Z RB-28 addendum fixer close: the backup records of the fast-forward 4bb1a1b0..ad86af63 (RB-28-fix-backup) and its message body
+8b64111a28e89a691f2238ea599557d7a53e1a813c832a35e78258832da1706e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/backup-message.txt
+4010211ebd071794bec76084d816aa5db5ee6d8e5a4c421df420b93cc58c0216  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/files.txt
+339c0fd7652896e1999680b44a7f575e131763ed03b10598ef83b9eaab65533d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/hygiene-no-push-1.txt
+c362d64eaaaab84bd28c93c870b8906db2de4c6aff7d79be7cf5fd0fcf401220  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/lsremote-before-push.txt
+6e86ce542e2d24f174bba91071468efff13398fcfa0cb3eb5f0edef6d8ff6ad4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-fix-backup/backup-push.txt
+b4d09ba4575c5ed72f3ffe259ac2bbf0202581556d41e46ca8897160eab1b075  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/backup-message-body.txt
+# batch 2026-12-17T09:43:56Z RB-28 implementer, before mk-tree (part A, the candidate resumed): the S-7 copy of running-stages before the implementer row rewrite and a dated copy of b1/notes/plan.md (df3d44ba, after the part A0 backup)
+4424a87628a2e799436df12c018adcb1eae2958cfbf884f41450009dae8be1ce  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-impl-running-stages-4424a876.txt
+df3d44ba6bb9cdb0fe8e0bf48247f323d46211200cd829297c80bc663c12f550  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-impl-notes-plan-df3d44ba.md
+# batch 2026-12-17T09:46:00Z RB-28 implementer, after mk-tree: o3f f95342dc (tree f739ad6e) records (mk-tree output, the o3e..o3f diff, pathguard, greps, msgcheck, commit id) and the c3f-compile-1 command file with its maker output and the c3e segment view
+00ede1142424d51dcfa7fb5e215938a9cdfe5031279c131798c731e0600f2aba  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/mk-tree-o3f.txt
+c4af2fd2a97230ab0e1269b46627ef7d209ac775722d51e92d2b38effcd9fe50  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/o3f.diff
+016c59bcceb33c88e77ffb509e72f5cc2fd9ae56ef580832cee6d627690c78e8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/pathguard-o3f.txt
+d37857b3e63c4c11deb24913b367e2d4a165989966d2535841a4cf5f19ed5270  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/greps-o3f.txt
+e1302130635bfa7f85724143019b73071c3ac982926b54c210fd3d3391031b69  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/msgcheck-o3f.txt
+685661bc255c16d5f78eb8ddb7bf1601cefb1b435290d34f609cde9988a10667  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/commit-id-o3f.txt
+4ecfc5047aa818465a1f1a6b9b2b80d3ad5a3460e1e542d45fa72dcb93f4be2b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/compile-1-command.txt
+f4b9103cdba593231a99b208531934f46aaf69d7daa430cdab721158e3a0924e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/c1-c3e-segments.txt
+9f366ea840e681112fa4169e5b2bd7d1b91f0eb124048c2751c79e63e5c76573  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_compile1_command.out
+# batch 2026-12-17T09:49:37Z RB-28 implementer, after c3f-compile-1 (0 warnings, 0 errors): its folder hashes, the cleanup record and the (empty) launcher output
+4686abbe3bae32937edc48051cf484a4e8c4039c1fa896e0ecf486e653f5ef72  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/compile-1/hashes.txt
+1ff1ec85aed36a5a14c47ab983a391f320f4d220f1382d22ac8a5e3154d95601  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/cleanup-after-compile-1.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/c3f-compile-1.launcher.txt
+# batch 2026-12-17T09:57:42Z RB-28 implementer, after c3f-dev1 (CLEAN; devcmp exactly V039 "f", V041 "a", V042 "x") and before c3f-diag-2: the dev records, the b1ref-ext check, the cleanup record and the c3f-diag-2 command file with its maker output and the diag-1 segment view
+04fe0fc7ae5585c29869dc25cb761154cf64bc28fe18f05e6d9b8e9b631e0def  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3f-dev1/hashes.txt
+9462cbedafa8d80238c914093d6d50e2d2bd28badb289f28a606bad3b0dd5a8f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3f-dev1-devcheck.txt
+78ecc3bb3783aed408c7e3d9d98814548c9cbfa2d17c8c50d974ca44be6056b4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/dev/c3f-dev1-devcmp-c3e-dev1.txt
+d84de71d41e1fec8d0f92de449cc4c92880744facaa4405dcb694b6fcd897adc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-dev1-launch.txt
+2278f8bc820cc3e24681e734cf2b01b2047482167375359aa15403b8d812c7b4  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/b1ref-ext-check-3f.txt
+f95b5da17fff3533473fb465d4da0f2b0736f10a1815e20c189ab9d779b05b62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/cleanup-after-dev1.txt
+2506cdeb96272911b2cd6df393e4f0b693162178a5efc0faf24a86e9f93eaefe  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/diag-2-command.txt
+9370c0d72fc65be2acad0f4bb080cb5f60f8d7f6b5e906d3d1350d01930b9081  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/d2-d1-segments.txt
+0215d893eff0e47a9b1b9daee9f24c61f019c2b624e66f311dfe062e0121dd6d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag2_command.out
+# batch 2026-12-17T10:01:39Z RB-28 implementer, after c3f-diag-2 (17 of 17 at predictions-3f-c1.tsv column 6): its folder hashes, the row-by-row reading and its maker (two runs), the cleanup record and the (empty) launcher output
+303b8018d469c8c04d7807f66b4128c2d6bb3d8223abb49540bfaf4e31b99cc2  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/diag-2/hashes.txt
+ed0fd7f1f478c1e3ccb356b54da29bd726e62650a01c514056181e3bb2640256  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/diag-2-reading.md
+1db4b0e8737e26d285cebeb1f16ae03edf26d2bdc885b1e1fb224c6c8d262857  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/cleanup-after-diag-2.txt
+ef8d6329771d92fa6131912d230eabde6e7c57d2da9d10d35ffb65c42a8f8b5b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag2_reading.py
+6bfe8e0793d7a27af53ac670d8c55f35dda5ed162d69b9193f629a664458102a  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag2_reading.out
+92af9870d8b13a4d2cc1ac747017b12c84ce5c09717c621734e46d98ae52352e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag2_reading-2.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/c3f-diag-2.launcher.txt
