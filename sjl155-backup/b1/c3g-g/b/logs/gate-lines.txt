@@ -1,3 +1,0 @@
-2026-12-17T17:28:04Z lock c3g-b WAIT
-2026-12-17T17:28:04Z lock c3g-b HELD
-2026-12-17T17:28:04Z gate c3g-b PASS load1=0.48 procs=none checks=0

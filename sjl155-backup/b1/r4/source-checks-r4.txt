@@ -1,0 +1,18 @@
+R3 section joined at o3g: old 1 new 0
+R3 section joined at o3g: old 1 new 0
+R3 section joined at o3g: old 1 new 0
+paragraph 1: re-wrapped from L1617: 8 lines; equal to the paper check L431-L438: True
+paragraph 2: re-wrapped from L1626: 5 lines; equal to the paper check L442-L446: True
+added/changed lines: 299 max width 120 .cs:N hits 0 LABELS hits 0 non-ASCII 0
+records L1119 whole quote (545 chars) in the joined notes: 1
+records L1121 whole quote (370 chars) in the joined notes: 1
+records L1164 whole quote (216 chars) in the joined notes: 1
+records L1182 whole quote (473 chars) in the joined notes: 1
+chosen labels quoted: 29 each in the records: True
+README 1929 lines sha256 8803583487c995fa1edbd91a79b0b4a92fa0246f658b6a837deed58668a19f92 = predicted: True
+public-api headings: [(102, "## Public API changes, 2026-12-17 (commit 3e's compiler scop"), (108, "## Public API changes, 2026-12-17 (commit 3d's compiler scop"), (114, "## Public API changes, 2026-12-15 (commit 3b's direct-eval m"), (120, "## Public API changes, 2026-12-15 (commit 3a's compiler scop"), (126, "## Public API changes, 2026-12-14 (direct eval's caller reco")]
+public-api 952 lines sha256 2a7b787b763ca70decbb6ffab7ef426b5601972f2c17aea8df493b72673ba0f7 = predicted: True
+message body 17 lines (last blank) sha256 85048fc39a04f7e8f5dd8f781b21a2250d7fba45b4877a7819400769259cce2f max width 104
+written src/docs/evidence/sjl-15-001/README.md 8803583487c995fa1edbd91a79b0b4a92fa0246f658b6a837deed58668a19f92
+written src/docs/public-api.md 2a7b787b763ca70decbb6ffab7ef426b5601972f2c17aea8df493b72673ba0f7
+written message-r4-body.txt 85048fc39a04f7e8f5dd8f781b21a2250d7fba45b4877a7819400769259cce2f

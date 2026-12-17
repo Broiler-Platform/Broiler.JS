@@ -1,6 +1,0 @@
-# check-step-v13 step=c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3g-g/c
-# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g/c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
-# allow=- -
-# stepc-admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 3g
-SUMMARY c stop=0 note=0 rows=7552 rc=0

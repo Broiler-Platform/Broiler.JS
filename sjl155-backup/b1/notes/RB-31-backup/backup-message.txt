@@ -1,0 +1,12 @@
+SJL-15: records backup at the close of RB-31 (R4, the records commit after commit 3g), SJL-15.5 B-1 redo
+
+Records of stage RB-31: the first batch the session named (the RB-30 part B report and log as
+they finally stand, a dated copy of the notes plan, the running-stages copy, the RB-31 paper
+check and its drafts), the RB-30 part B close records the previous backup did not carry, and
+R4's sources, checks and records: the records commit after commit 3g, docs only, two files,
+made index-free over commit 3g and fast-forwarded onto the work package's branch, which is
+not pushed. The stage log is carried as dated copies with the at-sign characters of two of
+its lines removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

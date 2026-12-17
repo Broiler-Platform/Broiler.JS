@@ -1,6 +1,0 @@
-INTERRUPTED-NOTE (written 2026-12-17T18:48:58Z by the RB-30 part-B implementer, recovery under ruling (ci))
-This folder was b1/c3g-g/e-annexb-neg, the out folder of c3g-e-annexb-neg (commit 3g, o3g 0d4460883911a0fed2708ecb2187071aa5168d23; launcher 13807, run 13830; start and gate passed 2026-12-17T18:41:58Z in b1/logs-v13/launch-events.log).
-A container restart ended the run with no exit line (its last records: logs/run-step.log 'run e-annexb-neg' at 2026-12-17T18:43:09Z, logs/disk.log to 2026-12-17T18:44:53Z).
-It holds no rows.tsv, check-step.txt or hashes.txt and is NOT a step answer; it is not read by check-step or commit-candidate.
-Moved unchanged at 2026-12-17T18:48:52Z (DEPARTURE of that time in b1/notes/actions-v13.log); its 16 files are listed in b1/c3g/work/e-annexb-neg-interrupted-files.sha256 (5dabd927, relative to this folder; sha256sum -c 0 failures after the move).
-This note is the only file added. The step is taken once in full into b1/c3g-g/e-annexb-neg (its first full taking).

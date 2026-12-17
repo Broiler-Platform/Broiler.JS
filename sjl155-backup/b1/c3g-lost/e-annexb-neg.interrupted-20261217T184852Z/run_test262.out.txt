@@ -1,7 +1,0 @@
-[test262] Starting test262 run for suite ref ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e using local suite root /dev/shm/js-sjl155-suite/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e
-[test262] Selected 1051 runnable test(s) for shard 1/1 from 1051 selected file(s) and 53194 candidate path(s) using mode all-script-host-verifiable.
-[test262] Using Broiler script host at /home/user/js-sjl155-build/c3g-e-annexb-neg/Broiler.JS/Broiler.JavaScript/bin/Release/net10.0/BroilerJS.dll
-[test262] Running 1051 test(s) for shard 1/1.
-[test262] Per-test timeout is 30s; POSIX memory cap is disabled.
-[test262] Each path will run as original and terser variants (test262-safe-mangle-v2, version 5.50.0).
-[test262] A failing minified case is cross-checked against node v22.23.5 before it counts as an engine failure. It accepts --harmony-temporal --harmony-shadow-realm --harmony-intl-duration-format --js-float16array, so it can speak about those features.

@@ -1,5 +1,0 @@
-# check-step-v13 step=e-class-neg dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3g-g/e-class-neg
-# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-class-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g/e-class-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
-# allow=- -
-SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0

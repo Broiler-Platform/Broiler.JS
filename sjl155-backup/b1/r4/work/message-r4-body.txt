@@ -1,0 +1,16 @@
+SJL-15: SJL-15.5's records after commit 3g: the cut-over records of 3c to 3g, three corrections in place
+
+Records only. Bundle sjl-15-001's README records SJL-15.5's commits 3c to 3g, the last five
+of the consecutive commits commit 3 was made as: the rows each takes and leaves; the
+answer changes each listed, with the owner's answers that listed or admitted them and
+the step-d moves admitted at their observed outputs; the known answers that differ from
+the specification's on no gated input; and where every item the series leaves goes. It
+records that no commit of the series read the parse goal, that the e step's negative
+populations were read and predicted at every commit of the series, and that the deferral
+instruments' tests passed on commit 3g's candidate. docs/public-api.md gains two rows,
+for the public members commit 3d adds to the compiler's FastFunctionScope and the one
+commit 3e removes from it. The records commit after commit 3b is corrected in place, that
+commit itself unchanged: its note says that the compiler's list of a function's parameter
+bindings for its direct evals holds a parameter named arguments, arrows included, names
+the dated correction of the owner's question on 3b's step-d moves among 3b's texts, and
+says where that list goes now that no commit of the series changed Execute's parameters.

@@ -1,7 +1,0 @@
-2026-12-17T18:51:26Z start c3g-e-annexb-neg e-annexb-neg 0d4460883911a0fed2708ecb2187071aa5168d23
-2026-12-17T18:51:31Z archsize 1393 14593 1459875840; free 46224; projected low 42931
-2026-12-17T18:51:43Z build
-2026-12-17T18:53:02Z run e-annexb-neg
-SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0
-WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0
-2026-12-17T19:17:30Z END rc=0

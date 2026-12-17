@@ -318,3 +318,101 @@ No gated result depends on any item above, and no retake is proposed.
   4-9) stay open; 3g took none of them.
 - **NEXT_Q:** none pending; Q-155-129 is the next new number; Q-155-127 stays the drafted on-stop form for 3g's step c
   (not needed); Q-155-106 reserved.
+
+### 10.8 Backup and close (log L130-L142)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L43290-L43292,
+  20:25:44Z), then the message `b1/notes/RB-30-B-backup/backup-message.txt` 77018528 (19 lines; its last two lines
+  cmp-equal to trailers.txt; 0 body lines matching `b1/`, an at-sign, `c-35c`, `dev-` or `c3g-`).
+- **Step-file names compared with commit 3f's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-30-B-backup/stepfile-compare.txt` 95ea9656. 3f had 212 step-folder files; this list has 214. Absent
+  here: allow-prev.txt (no allow file at 3g) and 3f's three read/ copies. Here only: cleanup-recovery-e-annexb-neg.txt
+  and this stage's five read/ copies. Per step the counts equal 3f's (a 14, b 21, c 15, d 97, each e step 14,
+  readings 7).
+- **File list:** `files.txt` 7f05bc63, 250 paths, 0 wf-output paths: b1/c3g-g's 214, the paper check, 16 files of the
+  lost folder, four b1/c3g/work records, the eight launch outputs, this report, the stage log, plan.md, the cont list
+  and three backup records.
+- **Restaged once** (PLANNED DEPARTURE AL L43301): the first hygiene run (`hygiene-no-push-1.txt` 0c23610a) passed
+  with the warning `command substitution: ignored null byte in input`, from the lost folder's `build.log.gz` (the
+  only binary file of the first list, c43b858a, 251 paths), whose content the scan cannot read. That file was taken
+  out of the list (commit 3f's selection leaves build.log.gz out of every step folder) and the staging folder was
+  made again. The second run `hygiene-no-push-2.txt` afdf42a9 gave hygiene OK with no warning.
+- **Staged:** 250 files, each cmp-equal to its source, the path set equal to files.txt; `staged-sha256.txt` aca77d89.
+  The staged log is the stage log's lines 1-134 (3fdd0829); the staged report is 58a058a6 (sections 0-10.7); the
+  cont list 00f272a2 (10431 entries); plan.md 44dff0b5.
+- **Push:** ls-remote before it gave 062c42d0 (`lsremote-before-push.txt` a347e89b). `backup-v13.sh` rc 0
+  (`backup-push.txt`; stderr `backup-push-stderr.txt`: the remote's moved-repository notice and the push line
+  `062c42d0..b1b2c538`).
+  - Backup commit **b1b2c5385a0e819b85edd3194f5896ba9c69ae9d**, tree d18808b7. Its parents are 062c42d0 and o3g
+    0d446088 (sjl-15-5's head).
+  - A fast-forward 062c42d0..b1b2c538 (merge-base --is-ancestor OK); ls-remote afterwards was equal.
+  - The tree holds 250 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals staged-sha256.txt
+    (`tree-sha256-check.txt`, cmp 0 bytes), and the message is cmp-equal to backup-message.txt.
+  - The staging folder was removed after the checks.
+  - backup-v13.sh appended its line (20:28:00Z) to `b1/notes/plan.md`, which now reads 019a23f7 (73 lines).
+- **Close cont batch** at 2026-12-17T20:29:03Z: the ten RB-30-B-backup records, the three step-file helper lists and
+  the in-stage S-7 copy `b1/notes/RB-30-B-close-running-stages-e8b61a6f.txt`.
+  - Cont list **aa6d29c37294c4ce2e8e9d9f32343d746360c6a6675d080e028d6bf87fc5664c** (10445 entries).
+  - HASHCHECK OK 14 of 14 (AL L43311-L43359).
+- **running-stages.txt** reads `none 2026-12-17T20:29:20Z` (4f2fb731).
+- **Left for the next stage's first batch:** this report (`RB-30-report-B.md`) and the stage log as they finally
+  stand, and a dated copy of `b1/notes/plan.md` (019a23f7).
+- **Departures of the close:** AL L43295 and L43307 (two python3 calls run without a cwd under sjl-rest2; malformed
+  time forms in log L130, corrected by log L131), AL L43301 (the planned restage). The first close-batch call stopped
+  at its own count loop (a grep -c of 0 gave rc 1) after only the S-7 copy; redone (log L140). Log L136's L43305 reads
+  L43307 (corrected by log L140). None touched a gated file, the commit or the backup.
+
+### 10.9 Final state (log L143)
+
+- **sjl-15-5 = 0d4460883911a0fed2708ecb2187071aa5168d23 (commit 3g)** in `/home/user/js-sjl155`. The worktree is
+  clean, and the branch has never been pushed.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = b1b2c538. Bundle `b1/bundle/sjl-15-5.bundle`
+  8d8ccfb3, head 0d446088.
+- **Machine:** gated.txt `none 2026-12-17T20:21:40Z`; launch-events.log 405 lines. Nothing is live: no build tree,
+  suite, staging folder or process. One leftover: `b1/logs-v13/.measure-c3g-e-annexb-neg.opUeYL` (0 bytes, the lost
+  run's measure file from 18:41:58Z), left in place as RB-4 left its `.measure-refv-d` file.
+- **actions-v13.log for part B (both takings):** L42709-L43364 hold 526 V13CHECK, 118 HASHCHECK and 12 DEPARTURE
+  (L42716, L42719, L42722, L42997, L43002, L43005, L43010, L43083, L43183, L43295, L43301, L43307), with 0 FAIL or
+  REFUSED.
+- **Commit folder `b1/c3g-g`** is the commit's record: all seven steps, commit-id.txt, commit-candidate.txt and the
+  identity label map ec12c563 (listed); seven readings and the cleanup records. It is ready to be the next commit's
+  A3_PREV. The lost run's folder is `b1/c3g-lost/e-annexb-neg.interrupted-20261217T184852Z` (listed, not an answer).
+- **Owner questions:** none pending, none drafted. Q-155-129 is the next new number; Q-155-127 was not needed;
+  Q-155-106 stays reserved.
+
+### 10.10 Part B review fixer (corrections, late departures)
+
+The part B review had three lenses (moves, gate-procedure, commit-and-hygiene). Every finding holds. None moves a
+result: there is no stop, no re-run, no code change and no owner question. The text above is not edited; this section
+corrects it.
+
+- **Corrections to this report (finding G4: line citations off by two).** In the stage log, line 126 is the check
+  before commit-candidate, line 127 its PREDICTION and line 128 COMMIT 3g MADE. So:
+  - 10.0's "`b1/c3g-g/commit-candidate.txt` 054ea6b6 (log L126)" reads (log L128).
+  - The heading "10.4 commit-candidate, label map, bundle (log L124-L129)" reads (log L126-L129).
+  - "Before it (log L124)" reads (log L126).
+  - "The PREDICTION line (log L125)" reads (log L127).
+  - The stage log's own line 128 ("AS PREDICTED (line 125)") is corrected by a CORRECTION line in that log.
+- **Correction to 10.6 (finding G1).** The slip list of 10.6 and 10.8 is not complete. These slips of the recovery
+  taking are now recorded late as DEPARTURE AL L43367:
+  1. 2>&1 inside a command substitution in four calls. Two of them wrote the readings
+     `readings/e-annexb-neg-reading.txt` 5c97a254 and `e-class-neg-reading.txt` bac835ea. The other two are the
+     folder-set reading (log L112) and the rows.tsv comparison behind 10.2.
+  2. A double-bar true filler in the count loop of the redone close cont batch (log L141).
+  3. The transient file `files-2.txt` in the restage (log L136), which AL L43301 does not name.
+  4. The first close call, which stopped mid-chain after the S-7 copy and had no DEPARTURE.
+  5. The python cwd slips L43295 and L43307, recorded only after further by-hand v13 calls.
+- **No value changes.** The fixer re-read every count with no stderr redirect: at all seven steps, hashes.txt -c
+  gives 0 lines and rows.tsv cmp against b1/c3f-g gives 0 bytes. The close batch's HASHCHECKs are 14 of 14 OK.
+- **Reviewers' own slips** (read-only roles; nothing written; two calls refused by the permission system ran
+  nothing) are recorded late as AL L43370 (moves), L43373 (gate-procedure) and L43376 (commit-and-hygiene). The
+  fixer's own slips are AL L43379. AL L43382 (planned) keeps running-stages.txt at `none 2026-12-17T20:29:20Z`
+  through the fixer.
+- **AL L43365-L43382:** 12 V13CHECK OK and 6 DEPARTURE, with 0 FAIL or REFUSED.
+- **Other nits, unchanged here:**
+  - The doubled run_test262 words of readings/e-annexb-neg-reading.txt line 24 (already in 10.6; its value is rc=1).
+  - The lost run's measure dot-file `b1/logs-v13/.measure-c3g-e-annexb-neg.opUeYL` (0 bytes; made by the v13
+    launcher; left in place).
+  - This report and the stage log are not yet in the cont list at their final state (10.8).
+- **SP-1** now also covers the late departures AL L43367-L43382, with no retake.

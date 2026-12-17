@@ -1,2 +1,0 @@
-3a-41-nonsimple-var-arguments => object|function
-# exit=0

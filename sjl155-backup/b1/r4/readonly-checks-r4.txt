@@ -1,0 +1,26 @@
+readonly checks of R4 4234139bc75864900745949abe419917fef956fa over commit 3g 0d4460883911a0fed2708ecb2187071aa5168d23 at 2026-12-17T21:17:42Z (pipes only)
+diff 3g..R4 outside docs (git diff --stat, lines): 0
+step input changed paths (git diff --name-only, lines) docs/evidence/sjl-12-001/tools/parse-corpus: 0
+step input changed paths (git diff --name-only, lines) docs/evidence/sjl-15-001/probes: 0
+step input changed paths (git diff --name-only, lines) docs/evidence/sjl-15-001/corrections: 0
+step input changed paths (git diff --name-only, lines) docs/evidence/sjl-15-001/inputs/closure-suites.txt: 0
+M	docs/evidence/sjl-15-001/README.md
+M	docs/public-api.md
+blob sha256 docs/evidence/sjl-15-001/README.md 8803583487c995fa1edbd91a79b0b4a92fa0246f658b6a837deed58668a19f92 listed 8803583487c995fa1edbd91a79b0b4a92fa0246f658b6a837deed58668a19f92
+blob docs/evidence/sjl-15-001/README.md cmp against b1/r4/src (bytes printed by cmp): 0
+blob sha256 docs/public-api.md 2a7b787b763ca70decbb6ffab7ef426b5601972f2c17aea8df493b72673ba0f7 listed 2a7b787b763ca70decbb6ffab7ef426b5601972f2c17aea8df493b72673ba0f7
+blob docs/public-api.md cmp against b1/r4/src (bytes printed by cmp): 0
+README lines 1-1616 sha256 at R4 ecb9beedf0359c9a at 3g ecb9beedf0359c9a
+README lines at R4 1929, at 3g 1640; max line length L1560-L1929 at R4: 120
+README L1643 length: 1 byte(s) with its newline; L1644-L1929 cmp against work/readme-r4-wrapped.md (bytes printed by cmp): 0
+README L1631-L1640 at R4 (R3's Corrected in place, L1633-L1642 at R4) cmp against 3g's (bytes printed by cmp): 121 (cmp of the 10 lines against the read copy's first lines: nonzero expected, so the next line compares the right ranges)
+R3 Corrected-in-place paragraph: R4 L1633-L1642 sha256 32ca92322f4abc42, 3g L1631-L1640 sha256 32ca92322f4abc42
+git diff -U0 README hunks:  -1617,7 +1617,8   -1626,4 +1627,5   -1640,0 +1643,287  
+git diff -U0 public-api hunks:  -101,0 +102,12  ; removed lines 0
+public-api headings at R4: 102:## Public API changes, 2026-12-17 (commit 3e's compiler sc 108:## Public API changes, 2026-12-17 (commit 3d's compiler sc 114:## Public API changes, 2026-12-15 (commit 3b's direct-eval 120:## Public API changes, 2026-12-15 (commit 3a's compiler sc 126:## Public API changes, 2026-12-14 (direct eval's caller re 
+public-api lines at R4 952; 3b's section R4 L114-L119 = 3g L102-L107: sha256 23f73e29291b7192 / 23f73e29291b7192
+R3 section R4 L1560-L1642 joined holds once: 1 <- holds `arguments` only when a parameter is so named or a non
+R3 section R4 L1560-L1642 joined holds once: 1 <- its amendment of 2026-12-15 with corrections 1 to 4 and the 
+R3 section R4 L1560-L1642 joined holds once: 1 <- the list goes with the later commit that takes `Execute`'s s
+noted 2026-12-17 headings at R4: 6
+parents: 4234139bc75864900745949abe419917fef956fa 0d4460883911a0fed2708ecb2187071aa5168d23

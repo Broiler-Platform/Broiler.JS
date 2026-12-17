@@ -1,2 +1,0 @@
-3a-10-arrow-at-program => function|undefined
-# exit=0
