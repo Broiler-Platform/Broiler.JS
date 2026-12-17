@@ -1,5 +1,0 @@
-# rb29 allow draft for commit 3g under answer 98a, against commit 3f (A3_PREV b1/c3f-g, label map ec12c563, identity).
-# design-3g sections 9 and 10: no move against 3f is predicted at any step, so this file holds no data row.
-# Form if a row were needed: step TAB key TAB previous answer TAB new answer TAB design reference (check-step-v13.py load_allow).
-# Recommended filing: A3_ALLOW unset for 3g's gated steps (3d's precedent, spec-v13.md 2.2: unset means no allow file);
-# alternative: this header-only file filed as b1/c3g-g/allow-prev.txt; it admits nothing either way.

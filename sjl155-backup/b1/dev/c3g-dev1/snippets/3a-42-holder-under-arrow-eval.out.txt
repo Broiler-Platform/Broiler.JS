@@ -1,0 +1,2 @@
+3a-42-holder-under-arrow-eval => number|function
+# exit=0

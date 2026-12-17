@@ -1,0 +1,13 @@
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-actions.log
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/plan.md
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/running-stages.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/backup-message.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/files.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/staged-sha256.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/hygiene-no-push-1.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/lsremote-before-push.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/backup-push.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/backup-push-stderr.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-backup/tree-sha256-check.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-29-close-running-stages-efc7adb4.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/scripts/scripts-sha256-cont.txt

@@ -1,0 +1,12 @@
+SJL-15: records backup at the close of RB-30 part A (commit 3g candidate), SJL-15.5 B-1 redo
+
+Records only: the commit 3g candidate source (four compiler files), its design check,
+rescan, comment rule, line ends and message; the candidate object made from it (on no
+branch), its guards, the compile check, the development check and its comparison with
+commit 3f's, and the one filtered instrument test run with its reading (52 of 52
+passed); the stage log and report, the running-stages and plan copies, the RB-29 log as
+it finally stands, and the cont list. No gated step and no commit; the work branch is
+not pushed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

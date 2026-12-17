@@ -1,0 +1,5 @@
+Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs o3f bom=True crlf=1 lonecr=0 finalLF=True src bom=True crlf=1 lonecr=0 finalLF=True crlf-lines-equal=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs o3f bom=True crlf=31 lonecr=0 finalLF=True src bom=True crlf=31 lonecr=0 finalLF=True crlf-lines-equal=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs o3f bom=False crlf=0 lonecr=0 finalLF=True src bom=False crlf=0 lonecr=0 finalLF=True crlf-lines-equal=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs o3f bom=False crlf=0 lonecr=0 finalLF=True src bom=False crlf=0 lonecr=0 finalLF=True crlf-lines-equal=True OK
+RESULT OK

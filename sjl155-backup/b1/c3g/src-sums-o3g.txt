@@ -1,0 +1,4 @@
+1575b0ad875b6afd5fb6949060af00b81d44132ff5df1d4da965ce36d98ed877  Broiler.JS/Broiler.JavaScript.Compiler/Declarations/FastCompiler.CreateFunction.cs
+65160330c28d8787b6109b677478e3789f5b512646d3679ea6da670fb432e4a0  Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs
+72c8040ca887786c7211af852aaf5f67b48129ba042010a47693265f3c3ae605  Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+596f35dbe651141e4537c13c678be547ef697e3793009d5e17f7d75fa9f0ab99  Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs
