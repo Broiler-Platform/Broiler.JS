@@ -1,0 +1,2 @@
+3f-03-with-var => |undefined
+# exit=0

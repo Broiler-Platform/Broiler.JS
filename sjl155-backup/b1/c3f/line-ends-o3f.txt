@@ -1,0 +1,6 @@
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs o3e bom=True crlf=11 lonecr=0 finalLF=True src bom=True crlf=11 lonecr=0 finalLF=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs o3e bom=True crlf=0 lonecr=0 finalLF=True src bom=True crlf=0 lonecr=0 finalLF=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs o3e bom=True crlf=31 lonecr=0 finalLF=True src bom=True crlf=31 lonecr=0 finalLF=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitVariableDeclaration.cs o3e bom=True crlf=9 lonecr=0 finalLF=True src bom=True crlf=9 lonecr=0 finalLF=True OK
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs o3e bom=False crlf=0 lonecr=0 finalLF=True src bom=False crlf=0 lonecr=0 finalLF=True OK
+RESULT OK

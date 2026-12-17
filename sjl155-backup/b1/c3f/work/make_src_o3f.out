@@ -1,0 +1,51 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_src_o3f.py", line 454, in <module>
+    assert len(line) <= 120, (p, len(line), line)
+           ^^^^^^^^^^^^^^^^
+AssertionError: ('Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs', 124, "            // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right side")
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_src_o3f.py", line 451, in <module>
+    assert found == count, (p, found, count, old[:80])
+           ^^^^^^^^^^^^^^
+AssertionError: ('Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs', 1, 2, '                if (p.Kind is AstPropertyKind.Data or AstPropertyKind.Method or ')
+LONG FastCompiler.VisitAssignmentExpression.cs 124 // Row NE1 (commit 3f; answers 131a, 132a and 148a): the nam
+LONG FastCompiler.VisitAssignmentExpression.cs 125 // of an `=` or a logical assignment to this identifier, thr
+LONG FastCompiler.VisitAssignmentExpression.cs 125 // Row NE1 (commit 3f; answers 131a and 148a): a logical ass
+LONG FastCompiler.VisitAssignmentExpression.cs 125 // assignment is performed), in the parenthesised arm's form
+LONG FastCompiler.VisitAssignmentExpression.cs 123 // cannot be used as an ordinary assignable expression. Row 
+LONG FastCompiler.VisitAssignmentExpression.cs 122 // Row NE1 (commit 3f): named explicitly, so that the name d
+LONG FastCompiler.VisitAssignmentExpression.cs 122 // Row NE1 (commit 3f; answers 131a and 148a): namedEvaluati
+LONG FastCompiler.VisitAssignmentExpression.cs 122 // Row NE1 (commit 3f; answers 131a and 148a): a logical ass
+LONG FastCompiler.VisitObjectLiteral.cs 122 // Row NE1 (commit 3f; answers 131a, 132a and 148a): whether
+LONG FastCompiler.VisitObjectLiteral.cs 123 // Row NE1 (commit 3f; answers 131a and 148a): for a data en
+LONG FastCompiler.VisitObjectLiteral.cs 123 // the model's answer; a method, a constructor, a getter and
+LONG FastCompiler.cs 121 // The class map (milestone SJL-15.5, commit 3f; row NE1; an
+LONG FastCompiler.cs 124 // answer, the name the model passes it and whether a comput
+LONG FastCompiler.cs 125 // Row NE1 (commit 3f; answers 131a, 132a and 148a): each cl
+LONG FastCompiler.ModelFacts.cs 122 /// its <c>Function</c> scope declares a <c>var</c> named <c
+LONG FastCompiler.ModelFacts.cs 121 /// (row NE1; answers 131a, 132a and 148a) it also holds its
+LONG FastCompiler.ModelFacts.cs 121 // scope's `var arguments`, and the arrow kind. Row NE1 (com
+LONG FastCompiler.ModelFacts.cs 121 /// One class's named-evaluation answer (milestone SJL-15.5,
+LONG FastCompiler.ModelFacts.cs 123 /// once from the model: the name its named evaluation passe
+LONG FastCompiler.ModelFacts.cs 124 /// or null, and whether a computed key's value names it at 
+LONG FastCompiler.ModelFacts.cs 122 /// <see cref="NamedEvaluationAnswer"/>, read from the model
+LONG FastCompiler.ModelFacts.cs 122 /// The name the model's named evaluation passes <paramref n
+LONG FastCompiler.ModelFacts.cs 122 /// 3f; row NE1; answers 131a, 132a and 148a): for an anonym
+LONG FastCompiler.ModelFacts.cs 123 /// (a function or class with its own name, a parenthesised 
+LONG FastCompiler.ModelFacts.cs 121 /// Whether the model's named evaluation passes <paramref na
+LONG FastCompiler.ModelFacts.cs 122 // Row NE1 (commit 3f): a class the map does not hold, or tw
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_src_o3f.py", line 469, in <module>
+    assert not long_lines, len(long_lines)
+           ^^^^^^^^^^^^^^
+AssertionError: 26
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs edits 17 54ca3911acc41b9428f46daaaf5a340f25e7b08b9ba2efcccbf7e07e16f0e274
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs edits 6 e5b5ea39c857048459c26b72b5055a6690f6065ee50d13944f367ee37a263289
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs edits 2 ccc1e636a7aca201fddec8fdd9c87a0f53ae4ddebc84f1c2cb548652e7478e54
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitVariableDeclaration.cs edits 2 cd8499dcfae31b822124a1bd9f8b792d25f3fa09d7f8698c2d6660303fb7c621
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs edits 8 d8375a719f4e7096239303dca2925ef7d74b90a7dadbfc4b303b0a49c8dcbe7c
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs edits 17 54ca3911acc41b9428f46daaaf5a340f25e7b08b9ba2efcccbf7e07e16f0e274
+Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitObjectLiteral.cs edits 6 e5b5ea39c857048459c26b72b5055a6690f6065ee50d13944f367ee37a263289
+Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs edits 2 ccc1e636a7aca201fddec8fdd9c87a0f53ae4ddebc84f1c2cb548652e7478e54
+Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitVariableDeclaration.cs edits 2 cd8499dcfae31b822124a1bd9f8b792d25f3fa09d7f8698c2d6660303fb7c621
+Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs edits 8 7ecc7ee102dadaef665982e86124b714264fb379ba9608bd376ad20bc332b508

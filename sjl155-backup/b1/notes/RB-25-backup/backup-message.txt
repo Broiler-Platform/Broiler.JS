@@ -1,0 +1,14 @@
+SJL-15: records backup at RB-25's stop (commit 3f candidate), SJL-15.5 B-1 redo
+
+Records only: the source of commit 3f's candidate (named evaluation from the
+shared model, row NE1) over its five declared files, its message, design check,
+rescan and key-form records, the base diagnostic run of the 17 draft snippets on
+the 3e build and its reading, the owner question drafted at the stop, the stage
+report, a dated copy of the stage log with its at-signs removed, the
+running-stages and plan copies, and the cont list. Two draft rows read on the 3e
+build changed what the candidate's run must show, so the stage stopped before the
+candidate object was made. No candidate build, no gated step and no commit; the
+work branch is not pushed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

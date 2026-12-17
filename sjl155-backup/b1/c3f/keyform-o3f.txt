@@ -1,0 +1,8 @@
+draft /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb24/allow-prev-3f.draft.tsv f728a1771c44392eed6cc80b8cdc07d09e71fe7ed60d23a308c239bc5456e6a9
+rows /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3e-g/d/rows.tsv 820d8011b5f7176e76ccc8213530c27678b8805f18b3f59940533de77b23825b
+admit /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+data rows 3 sha256 of the data rows d32ceeb7fb72ed13019255cdbc8a496c894c26eff45cbb2a2a55595e1d217915
+ROW d|probe|V039-NE1 form OK | prev "" = rows.tsv L242 OK | new "f" = admit L2260 exact:"f" OK
+ROW d|probe|V041-NE1 form OK | prev "" = rows.tsv L244 OK | new "a" = admit L2261 exact:"a" OK
+ROW d|probe|V042-NE1 form OK | prev "" = rows.tsv L245 OK | new "x" = admit L2262 exact:"x" OK
+RESULT OK
