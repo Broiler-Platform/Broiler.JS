@@ -1,3 +1,0 @@
-2026-12-17T12:48:47Z lock c3f-e-class-neg WAIT
-2026-12-17T12:48:47Z lock c3f-e-class-neg HELD
-2026-12-17T12:48:47Z gate c3f-e-class-neg PASS load1=0.60 procs=none checks=0

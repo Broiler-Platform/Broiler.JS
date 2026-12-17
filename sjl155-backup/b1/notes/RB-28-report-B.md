@@ -401,3 +401,79 @@ No gated result depends on any item above, and no retake is proposed.
   only); 3g inherits 3e-09 and the arrow `var arguments` family (146a), R-3e-9 and the 3f carried nits (the
   AssignIdentifier double compile, the eval-shadow parenthesised clear, the VA width nit).
 - **NEXT_Q:** none pending; Q-155-124 is the next new number; Q-155-115 stays the held on-stop form; Q-155-106 reserved.
+
+### 10.7 Backup and close (log L148-L156)
+
+- **Close order ((liv) SI-2):** the pair lib+lib, then HASHCHECK of `trailers.txt` OK 46abfaae (AL L41900-L41902,
+  14:12:26Z), then the message `b1/notes/RB-28-B-backup/backup-message.txt` 30c53ea4 (18 lines; its last two lines
+  cmp-equal to trailers.txt; 0 body lines matching `b1/`, an at-sign, `c-35c`, `dev-` or `c3f-`).
+- **Step-file names compared with commit 3e's backup list before staging ((liv) SI-3):**
+  `b1/notes/RB-28-B-backup/stepfile-compare.txt`. 3e had 226 step-folder files; this list has 212. Absent here: 3e's
+  nine c-35c records, c/STEPC.txt, q-155-110-filled.md, stepc-owner.txt and its five read/ copies (none exist for 3f).
+  Here only: this stage's three read/ copies. Per step the counts equal 3e's (a 14, b 21, d 97, each e step 14,
+  readings 7) except c (15 = 16 less STEPC.txt).
+- **File list:** `files.txt`, 227 paths, 0 wf-output paths. Staged sums `staged-sha256.txt` a0c38346 (227). Every staged
+  file was cmp-equal to its source, and the staged path set equals files.txt.
+- **Hygiene and remote check:** `backup-v13.sh --no-push` gave hygiene OK (`hygiene-no-push-1.txt` afdf42a9).
+  ls-remote before the push gave 01373c65 (`lsremote-before-push.txt` 0194667e).
+- **Push:** `backup-v13.sh`, rc 0 (`backup-push.txt`; stderr `backup-push-stderr.txt`: the remote's moved-repository
+  notice and the push line `01373c65..dd123aa5`).
+  - Backup commit **dd123aa5dd121d3551eb947379fbdf10dd9603e8**, tree 18cad9e0. Its parents are 01373c65 and o3f
+    f95342dc (sjl-15-5's head).
+  - A fast-forward 01373c65..dd123aa5 (merge-base --is-ancestor OK); ls-remote afterwards was equal.
+  - The tree holds 227 files, all under `sjl155-backup/`, with 0 wf-output paths. Every blob equals staged-sha256.txt
+    (`tree-sha256-check.txt`), and the message is cmp-equal to backup-message.txt.
+  - The staging folder was removed after the checks.
+  - backup-v13.sh appended its line (14:13:58Z) to `b1/notes/plan.md`, which now reads 2a259551 (70 lines).
+- **What the backup carries:** the stage log's lines 1-150 (staged 6439e91e); this report's sections 0-10.6 (staged
+  a4d8a304); `b1/notes/plan.md` as c4a4dda4, before backup-v13.sh's append; the commit folder's records in 3e's
+  selection with this stage's read/ copies; the seven launch outputs; the paper check; the cont list fc879a26.
+- **Close cont batch** at 2026-12-17T14:14:56Z: the nine RB-28-B-backup records and the in-stage S-7 copy
+  `b1/notes/RB-28-B-close-running-stages-fddab631.txt`.
+  - Cont list **a2c636ec1e418c38114e4cd57ca51de68b060df51c05974f28db3f55a591191a** (10248 entries).
+  - HASHCHECK OK 10 of 10 (AL L41927-L41954).
+- **running-stages.txt** reads `none 2026-12-17T14:15:08Z` (ba3eaa74).
+- **Left for the next stage's first batch:** this report (`RB-28-report-B.md`) and the stage log as they finally
+  stand, and a dated copy of `b1/notes/plan.md` (2a259551).
+- **Departures of the close:** AL L41905 (a helper file written and removed in the step-file compare call), AL L41908
+  (a process substitution in the first staged-set compare, redone by a pipe), AL L41917 (a status-only rc print in the
+  push call); log L155 corrects a malformed time form in log L154. None touched a gated file, the commit or the backup.
+
+### 10.8 Final state (log L157)
+
+- **sjl-15-5 = f95342dc1617ad0c111dfcd3beb34be798c9c817 (commit 3f)** in `/home/user/js-sjl155`. The worktree is clean,
+  and the branch has never been pushed.
+- **Main checkout:** 18345e2b, porcelain 0. Broiler.VM: 731c0afc, porcelain 0.
+- **Backup branch** `claude/busy-lamport-m3yprr-sjl155-backup` = dd123aa5. Bundle `b1/bundle/sjl-15-5.bundle`
+  939bcd17, head f95342dc.
+- **Machine:** gated.txt `none 2026-12-17T14:08:23Z`; launch-events.log 377 lines. Nothing is live: no build tree,
+  suite, staging folder or stray file.
+- **actions-v13.log for part B:** L41433-L41959 hold 417 V13CHECK, 102 HASHCHECK and 8 DEPARTURE (L41440, L41443,
+  L41448, L41647, L41899, L41905, L41908, L41917), with 0 FAIL or REFUSED.
+- **Commit folder `b1/c3f-g`** is the commit's record: all seven steps, commit-id.txt, allow-prev.txt,
+  commit-candidate.txt and the identity label map ec12c563 (listed); seven readings and the cleanup records. It is
+  ready to be commit 3g's A3_PREV.
+- **Owner questions:** none pending, none drafted. Q-155-124 is the next new number; Q-155-115 stays the held on-stop
+  form; Q-155-106 stays reserved.
+
+## 10.9 Part B review fixer (appended after 10.8; the sections above are not edited)
+
+Three review lenses read part B: moves, gate-procedure and commit-and-hygiene. They found no unpredicted result and
+nothing that needs a code change, a changed prediction, a gated input or a re-run. There is no stop and no owner
+question; Q-155-124 is still unused. Every finding holds and is handled by appended lines only:
+
+- **CORRECTION to the e-class-neg row of the launch table (line 289, not edited):** the AL pair L41730-L41731 is
+  stamped 2026-12-17T12:48:41Z, not 12:48:40Z (12:48:40Z is the RUN FORM stamp). Stage log line 141 gets the same
+  correction.
+- **CORRECTION, late departures in part B:** besides the 8 DEPARTURE lines of 10.8 (L41440-L41917), part B made 17
+  status-only prints of PIPESTATUS (the 7 launches, the 8 cleanups, commit-candidate and the --no-push hygiene call),
+  one `== <step>` separator loop during the live c3f-e-class-neg run (13:18:49Z, read only, no v13 call) and one cmp -s
+  on an unset variable (line 107). All are recorded late as DEPARTURE actions-v13.log L41962. Each rc stands, since it
+  is also read from the tee outputs, launch-events, runs.tsv and check-step.rc. "No departure seen during the run" for
+  e-class-neg reads "one departure of form, recorded late".
+- **Reviewers' own slips:** DEPARTURE L41965 (moves), L41968 (commit-and-hygiene; its transient file sjl-rest2/x was
+  removed at 14:19:37Z and is absent) and L41971 (gate-procedure). The fixer's own slip is L41974, and its planned
+  departure L41977 (running-stages.txt stays none through the fixer).
+- **Backup coverage:** backup dd123aa5 holds earlier byte-prefixes of this report, the stage log, b1/notes/plan.md and
+  the cont list. No backup was made by the fixer. The next stage's first cont batch and first backup carry this report
+  and the stage log as they finally stand, the cont list a2c636ec and a dated copy of b1/notes/plan.md 2a259551 (SI-1).

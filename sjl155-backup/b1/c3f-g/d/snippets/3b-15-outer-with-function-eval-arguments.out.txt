@@ -1,2 +1,0 @@
-3b-15-outer-with-function-eval-arguments => object:object
-# exit=0

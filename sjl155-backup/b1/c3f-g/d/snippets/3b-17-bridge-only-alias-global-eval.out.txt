@@ -1,2 +1,0 @@
-3b-17-bridge-only-alias-global-eval => function:2
-# exit=0

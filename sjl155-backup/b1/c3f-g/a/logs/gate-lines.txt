@@ -1,3 +1,0 @@
-2026-12-17T10:48:29Z lock c3f-a WAIT
-2026-12-17T10:48:29Z lock c3f-a HELD
-2026-12-17T10:48:29Z gate c3f-a PASS load1=0.28 procs=none checks=0

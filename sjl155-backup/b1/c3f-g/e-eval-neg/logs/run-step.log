@@ -1,8 +1,0 @@
-2026-12-17T12:03:14Z start c3f-e-eval-neg e-eval-neg f95342dc1617ad0c111dfcd3beb34be798c9c817
-ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g/allow-prev.txt rows=3 sha256=1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
-2026-12-17T12:03:19Z archsize 1393 14593 1459865600; free 46357; projected low 43064
-2026-12-17T12:03:27Z build
-2026-12-17T12:04:43Z run e-eval-neg
-SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
-WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
-2026-12-17T12:14:19Z END rc=0

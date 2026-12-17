@@ -1,8 +1,0 @@
-commit f95342dc1617ad0c111dfcd3beb34be798c9c817
-tree f739ad6ef60b8a8cbb6a70aed02a21f7b9acffcb
-mode full (git archive of the whole commit, docs/ included)
-made 2026-12-17T12:15:24Z
-command git -C /home/user/broiler.js archive --format=tar f95342dc1617ad0c111dfcd3beb34be798c9c817 | tar -xf - -C /home/user/js-sjl155-build/c3f-e-annexb-neg
-archsize 1393 14593 1459865600 (MiB files bytes)
-du-mib 1427
-free-before 46356 free-after-archive 44930

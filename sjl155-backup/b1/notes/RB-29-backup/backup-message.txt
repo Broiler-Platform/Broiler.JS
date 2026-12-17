@@ -1,0 +1,11 @@
+SJL-15: records backup at the close of RB-29 (commit 3g paper design), SJL-15.5 B-1 redo
+
+Records only: the reviewed and fixed paper design of commit 3g (free names and their
+bindings for the two deferral instruments read from the shared model, rows RS1 and FC1),
+its session response, header-only allow draft and package manifest, the stage report
+and log, the running-stages and plan copies, the final RB-28 part B report and log, the
+RB-28 part B backup records not carried before, and the cont list. No build, run, gated
+step or commit; the work branch is not pushed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
