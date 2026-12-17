@@ -1,0 +1,1 @@
+launched c3f-e-annexb-neg (detached launcher pid 29973); wait for '<UTC> exit c3f-e-annexb-neg rc=<n>' in /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/launch-events.log

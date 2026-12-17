@@ -1,0 +1,2 @@
+removed /home/user/js-sjl155-build (1615 MiB); free now 46350 MiB
+removed /dev/shm/js-sjl155-suite (238 MiB); free now 46350 MiB

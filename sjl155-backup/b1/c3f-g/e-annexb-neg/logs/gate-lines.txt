@@ -1,0 +1,3 @@
+2026-12-17T12:15:10Z lock c3f-e-annexb-neg WAIT
+2026-12-17T12:15:10Z lock c3f-e-annexb-neg HELD
+2026-12-17T12:15:10Z gate c3f-e-annexb-neg PASS load1=0.57 procs=none checks=0

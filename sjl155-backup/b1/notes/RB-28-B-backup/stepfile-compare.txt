@@ -1,0 +1,30 @@
+RB-28 part B step-file compare, 2026-12-17T14:12:46Z: commit 3e's backup list b1/notes/RB-23-backup/files.txt (5534249f), its b1/c3e-g/ paths, against this backup's list b1/notes/RB-28-B-backup/files.txt, its b1/c3f-g/ paths (names relative to the commit folder)
+3e step-folder files: 226; this list: 212
+absent here (in 3e's list): c-35c/STEPC.txt
+absent here (in 3e's list): c-35c/archive.txt
+absent here (in 3e's list): c-35c/check-step.rc
+absent here (in 3e's list): c-35c/check-step.txt
+absent here (in 3e's list): c-35c/check-stops.tsv
+absent here (in 3e's list): c-35c/hashes.txt
+absent here (in 3e's list): c-35c/rerun-rows.tsv
+absent here (in 3e's list): c-35c/tests.rc
+absent here (in 3e's list): c-35c/timing.txt
+absent here (in 3e's list): c/STEPC.txt
+absent here (in 3e's list): q-155-110-filled.md
+absent here (in 3e's list): read/RB-22-fix-close-running-stages-175a2d3a.txt
+absent here (in 3e's list): read/RB-22-fix-notes-plan-afb309e2.md
+absent here (in 3e's list): read/RB-22-fix-running-stages-b12e797b.txt
+absent here (in 3e's list): read/RB-22-notes-plan-0c2df1c9.md
+absent here (in 3e's list): read/RB-22-running-stages-81c3a020.txt
+absent here (in 3e's list): stepc-owner.txt
+here, not in 3e's list: read/RB-28-B-actions-5f9537ac.log
+here, not in 3e's list: read/RB-28-B-notes-plan-c4a4dda4.md
+here, not in 3e's list: read/RB-28-B-running-stages-85479ea4.txt
+per folder a: 3e 14, here 14
+per folder b: 3e 21, here 21
+per folder c: 3e 16, here 15
+per folder d: 3e 97, here 97
+per folder e-eval-neg: 3e 14, here 14
+per folder e-annexb-neg: 3e 14, here 14
+per folder e-class-neg: 3e 14, here 14
+per folder readings: 3e 7, here 7

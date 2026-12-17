@@ -1,0 +1,81 @@
+reading of c3f-d (written 2026-12-17T12:02:01Z by date -u; read only)
+c3f-d	rc=0	wall=3106.4s	maxrss=821MB	started=2026-12-17T11:09:55Z	ended=2026-12-17T12:01:42Z
+2026-12-17T11:09:05Z start c3f-d launcher=6912 run=6931 B1_LIST_SHA256=a325089e7
+2026-12-17T11:09:55Z gate passed c3f-d (gate.log: gate c3f-d PASS load1=0.87 pro
+2026-12-17T12:01:42Z exit c3f-d rc=0
+hashes.txt 12647f1e lines 117 bad 0
+archive: commit f95342dc1617ad0c111dfcd3beb34be798c9c817
+check-step.rc 0
+SUMMARY d stop=0 note=200 rows=111716 rc=0
+check-step.txt 1482a36f
+# ref=ref/d prev=b1/c3e-g/d prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=b1/c3f-g/allow-prev.txt 1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
+# b1ref-list=v13/docs/b1probe-ref-2026-12-16-140a.tsv d4a690f47914466414df25538bcc20b401e69045b836a85abad5c78bf76e9a28 probes=blockargs-arrow-non-simple-after,ff2-arrow-destructured; this commit 3f (answer 105a)
+STOP 0 NOTE 200 INFO 97
+NOTE by kind:
+    125 NOTE d d|probe
+     38 NOTE d d|snippet
+     37 NOTE d d|vec
+NOTE against prev (prev=): 3
+NOTE d d|probe|V039-NE1 prev="" now="f" (against the previous commit, allowed (b1/c3f-g/allow-prev.txt:4))
+NOTE d d|probe|V041-NE1 prev="" now="a" (against the previous commit, allowed (b1/c3f-g/allow-prev.txt:5))
+NOTE d d|probe|V042-NE1 prev="" now="x" (against the previous commit, allowed (b1/c3f-g/allow-prev.txt:6))
+INFO by kind:
+     97 INFO d d|b1probe
+INFO with prev=: 0; INFO with MATCH: 97; unused-allow lines: 0
+NOTE lines not prev= 606010ae (b1/c3e-g/d NOTE lines not prev=: 8e7ddd92)
+check-stops.tsv bytes 0
+rows.tsv 8537cb72 lines 111716; b1/c3e-g/d/rows.tsv 820d8011; ref/d/rows.tsv 5f04ee36
+lines differing from b1/c3e-g/d (line number, prev, now):
+242: 	d|probe|V039-NE1	""	 -> 	d|probe|V039-NE1	"f"	
+244: 	d|probe|V041-NE1	""	 -> 	d|probe|V041-NE1	"a"	
+245: 	d|probe|V042-NE1	""	 -> 	d|probe|V042-NE1	"x"	
+lines differing from ref/d: 208
+lines differing between b1/c3e-g/d and ref/d: 205
+d|probe|V039-NE1	"f"	
+d|probe|V040-NE1	""	
+d|probe|V041-NE1	"a"	
+d|probe|V042-NE1	"x"	
+d|probe|V043-NE1	""	
+d|probe|V044-NE1	"#m"	
+d|probe|V045-NE1	"k"	
+d|vec|semantics/named-evaluation/ne1/0019	match|value: str:"f"	
+d|vec|semantics/named-evaluation/ne1/0020	match|value: str:"a"	
+d|vec|semantics/named-evaluation/ne1/0021	match|value: str:"x"	
+d|vec|syntax/lexical/asi/0005	match|value: f64:0x4000000000000000	
+vec rows 111377; snippet rows 82 (equal to 3e: yes); b1probe rows 86 (equal to 3e: yes)
+B1REF b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 in the cont list recorded at 2026-12-12T10:51:51Z, by the first launch of a commit 2026-12-1
+B1REF-140A b1ref-ext OK commit 3f: answer 140a's list v13/docs/b1probe-ref-2026-12-16-140a.tsv d4a690f47914466414df25538bcc20b401e69045b836a85abad5c78bf76e9a28 (pinned) in place of config's B1REF_LIST /tmp
+WARNINGS d now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
+frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
+frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md ba2023f7a36f4332da509cc95c083519bd850ae7
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 f95342dc1617ad0c111dfcd3beb34be798c9c817 -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+label=c3f-d step=d commit=f95342dc1617ad0c111dfcd3beb34be798c9c817 out=b1/c3f-g/d tree=/home/user/js-sjl155-build/c3f-d reference-mode=0
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=b1/c3e-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=b1/c3f-g/allow-prev.txt
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=b1/inputs/snippets-d-82
+B1_PROBES=b1/inputs/b1probes-86
+B1_COMMIT_ID=3f
+A3_ALLOW sha256 1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3f from b1/c3f-g/commit-id.txt (685661bc255c16d5f78eb8ddb7bf1601cefb1b435290d34f609cde9988a10667)
+parent 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a; previous folders taken at 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
+A3_ALLOW listed by 2026-12-17T10:48:29Z (cont-recorded), the commit's first launch 2026-12-17T10:48:29Z
+B1_PROBES b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 in the cont list recorded at 2026-12-11T16:17:15Z, by RB-4's first HELD 2026-12-11T21:15:15Z
+B1_PROBES dynamic-function probes: 9
+B1_SNIPPETS b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c in the cont list recorded at 2026-12-11T16:17:15Z, by RB-4's first HELD 2026-12-11T21:15:15Z
+vectors rc=0 (the report decides; a missing or incomplete report is a run failure)
+InvalidOperationException rows 0
+gated.txt: none 2026-12-17T12:01:42Z
+NOTE set against 3e (read at 2026-12-17T12:02:10Z): the 197 non-prev NOTE lines equal 3e's 194 non-prev NOTE lines plus exactly three, d|probe|V039-NE1 ref="" now="f" (admit-v13.tsv:2260), V041-NE1 now="a" (:2261), V042-NE1 now="x" (:2262).
+INFO set against 3e (read at 2026-12-17T12:02:17Z by one awk over both check-step.txt files): the 97 INFO lines equal 3e's 98 but for the commit id in the two MATCH lines of the 140a list (at commit 3e -> at commit 3f, ff2-arrow-destructured and blockargs-arrow-non-simple-after) and the gone ff2 prev=undefined now=5 line.
+RESULT (appended 2026-12-17T12:02:45Z by date -u): AS PREDICTED (SUMMARY d stop=0 note=200 rows=111716 rc=0; STOP 0; exactly 3 lines differ from b1/c3e-g/d, L242 V039-NE1 "" -> "f", L244 V041-NE1 "" -> "a", L245 V042-NE1 "" -> "x", each allowed once by b1/c3f-g/allow-prev.txt:4-6 and admitted by admit-v13.tsv:2260-2262; NOTE 200 = d|probe 125, d|snippet 38, d|vec 37, 3 with prev=; INFO 97 all d|b1probe MATCH, 0 prev; 0 unused-allow; vectors ne1/0019-0021 match "f" "a" "x", asi/0005 matches; V040 "" V043 "" V044 "#m" V045 "k" unchanged; 82 snippet and 86 b1probe rows equal to 3e; B1REF-140A b1ref-ext OK commit 3f; 208 lines differ from ref/d (3e: 205); WARNINGS new=0; frozen 5 and Frontend freeze OK; env as predicted; archive f95342dc). No stop.

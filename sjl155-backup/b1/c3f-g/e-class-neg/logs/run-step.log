@@ -1,0 +1,8 @@
+2026-12-17T12:48:47Z start c3f-e-class-neg e-class-neg f95342dc1617ad0c111dfcd3beb34be798c9c817
+ALLOW OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g/allow-prev.txt rows=3 sha256=1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
+2026-12-17T12:48:53Z archsize 1393 14593 1459865600; free 46354; projected low 43061
+2026-12-17T12:49:01Z build
+2026-12-17T12:50:25Z run e-class-neg
+SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-17T14:08:23Z END rc=0

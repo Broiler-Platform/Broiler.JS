@@ -1,0 +1,53 @@
+reading of c3f-c (written 2026-12-17T11:08:10Z by date -u; read only)
+c3f-c	rc=0	wall=269.7s	maxrss=1240MB	started=2026-12-17T11:03:25Z	ended=2026-12-17T11:07:55Z
+2026-12-17T11:03:25Z start c3f-c launcher=3885 run=3906 B1_LIST_SHA256=a325089e7
+2026-12-17T11:03:25Z gate passed c3f-c (gate.log: gate c3f-c PASS load1=0.58 pro
+2026-12-17T11:07:56Z exit c3f-c rc=0
+hashes.txt 0f41a026 lines 30 bad 0
+archive: commit f95342dc1617ad0c111dfcd3beb34be798c9c817
+check-step.rc 0
+SUMMARY c stop=0 note=0 rows=7552 rc=0
+check-step.txt e00e323e
+# ref=ref/c prev=b1/c3e-g/c-35c prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=b1/c3f-g/allow-prev.txt 1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
+STOP 0 NOTE 0 INFO 0
+NOTE lines e3b0c442; INFO lines e3b0c442; STOP lines e3b0c442
+check-stops.tsv bytes 0
+rows.tsv 94df923a lines 7552; b1/c3e-g/c-35c/rows.tsv 94df923a; b1/c3e-g/c/rows.tsv a44c6413; ref/c/rows.tsv 94df923a
+rows.tsv cmp with prev (c-35c): 0 bytes of cmp output; with ref: 0
+lines of rows.tsv not in prev: 0; not in ref: 0; not in b1/c3e-g/c: 1
+c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount	['Passed']	
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount outcome=Passed duration=00:00:17.6729999
+times: a pass prints no times or ratio
+Broiler.JavaScript.Compiler.Tests rc=0
+Broiler.JavaScript.Parser.Tests rc=0
+Broiler.JavaScript.Integration.Tests rc=0
+STEPC.txt present: 0; c-35c folder present: 0
+Issue966 rows 84, of them Passed 84
+WARNINGS c now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decision-rule.md 0ea0ace2a2f2a180bbf037cdc84c35a4b4c9b77e
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-11-17.md e97aa70b71cd030b74905a5fd64601aa5b7de1be
+frozen OK docs/evidence/sjl-15-001/inputs/closure-suites.txt 8a8cf6c747c3f804351d5495d388dcc11a8a69cc
+frozen OK .github/workflows/test262-evidence.yml fc38229782ee1b2e93ecca9e990d182f5e44dbf2
+frozen OK docs/evidence/sjl-15-001/decision-rule-revised-2026-12-08.md ba2023f7a36f4332da509cc95c083519bd850ae7
+frontend freeze OK (git diff --quiet 159fd811f74d0f43e7ed7327081267a96f8f1196 f95342dc1617ad0c111dfcd3beb34be798c9c817 -- Broiler.ECMAScript/Broiler.ECMAScript.Frontend*)
+label=c3f-c step=c commit=f95342dc1617ad0c111dfcd3beb34be798c9c817 out=b1/c3f-g/c tree=/home/user/js-sjl155-build/c3f-c reference-mode=0
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=b1/c3e-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=b1/c3f-g/allow-prev.txt
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=b1/inputs/snippets-d-82
+B1_PROBES=b1/inputs/b1probes-86
+B1_COMMIT_ID=3f
+A3_ALLOW sha256 1c6445e69024fa928e24f54b90b83199367ca0a4dac2409e9f61c96db4c7262d
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3f from b1/c3f-g/commit-id.txt (685661bc255c16d5f78eb8ddb7bf1601cefb1b435290d34f609cde9988a10667)
+parent 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a; previous folders taken at 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a
+A3_ALLOW listed by 2026-12-17T10:48:29Z (cont-recorded), the commit's first launch 2026-12-17T10:48:29Z
+STEPC_ADMIT b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d in the cont list recorded at 2026-12-11T16:17:15Z, by RB-4's first HELD 2026-12-11T21:15:15Z; commit 3f
+gated.txt: none 2026-12-17T11:07:56Z
+RESULT (appended 2026-12-17T11:08:24Z by date -u): AS PREDICTED, the first case (the timing test passed its first taking, outcome=Passed duration=00:00:17.6729999): SUMMARY c stop=0 note=0 rows=7552 rc=0; rows.tsv 94df923a cmp-equal to b1/c3e-g/c-35c (the label map c -> c-35c) and to ref/c; it differs from b1/c3e-g/c only at L412, the timing key (Failed at 3e first taking, Passed here), which is not a move since prev is c-35c; STOP 0 NOTE 0 INFO 0; check-stops empty; tests.rc 0 for Compiler, Parser and Integration; no STEPC.txt and no c-35c folder; Issue966 84 rows passed; WARNINGS new=0; frozen 5 and Frontend freeze OK; env as predicted; archive f95342dc. No stop; Q-155-115 not needed.
