@@ -1,4 +1,0 @@
-b1/notes/RB-31-actions-noat-27.log
-b1/notes/RB-31-report.md
-b1/scripts/scripts-sha256-cont.txt
-b1/notes/RB-31-backup/files-2.txt

@@ -1,0 +1,96 @@
+--- /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/work/pre-fix-14/spec-v13.md	2026-12-16 19:05:14.747516870 +0000
++++ /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/spec-v13.md	2026-12-17 22:12:44.682136015 +0000
+@@ -209,6 +209,20 @@
+ `commit-candidate-v13.sh` and every rule above unchanged. The fixer's list `18728330` is superseded
+ (`work/list-18728330.txt`); pre-close text `work/fix13-close/pre/spec-v13.md`.*
+ 
++*Fixed again on 2026-12-17 by v13 fix 14 (the owner's answers 160a, 161a and 162a to Q-155-129, -130 and -131; ruling
++(civ)), between runs, after 3g and its records commit R4 (4234139b, docs only, over o3g 0d446088) and before commit 4's
++first gated step; pre-fix text `work/pre-fix-14/spec-v13.md`. All three in `lib-v13.sh`; `config-v13.sh`,
++`run-step-v13.sh`, `check-step-v13.py`, `prestart-v13.sh`, `devcheck-v13.py`, the admission table and the reference are
++unchanged. 160a: `DOCS_HOP_ONE_IDS="3c 4"`: commit 4 may stand over at most one docs-only commit (R4), never a merge,
++none of `STEP_INPUT_PATHS`, nothing outside `docs/` (1.2 item 8; `docs/docs-hop-160a-2026-12-17.md`). 161a: the B-1
++commit order is held in lib, config's 12 ids then `4 5 6 7 8 9 10 11` (`B1REF_COMMIT_ORDER_161A`), set over config's
++constant at lib's load when that constant is exactly the 12 ids; `to-commit *` is now commit 11; commits 4 to 11 take
++answer 140a's list by 3e's route (2.6 item 3; `docs/b1ref-order-161a-2026-12-17.md`). 162a (fix 12 close M-1):
++`b1ref_ext_first` refuses an unresolvable base or start line by a named reason instead of skipping it (2.6 item 3,
++N-34). Self-test 19s, 28p, 28q (7 items 19 and 28; N-41). Not taken: a config edit under a named exception; one hop for
++every later commit; a warning in place of the refusal. A new v13 list follows (6.1); the list `a325089e` is superseded
++(`work/list-a325089e.txt`).*
++
+ ## 0. Conventions
+ 
+ ### 0.1 Source tags (every statement carries one or more)
+@@ -384,7 +398,10 @@
+    `STEP_INPUT_PATHS`); `DOCS_HOP_IDS` (`3a 3b`) and `DOCS_HOPS_MAX` are unchanged, and any other id (3d and later) is
+    still refused; self-test 19r.)* *(2026-12-15, close of v13 fix 10: by id and count, not pinned to R3's id; whether
+    this lib-held list carries out (lxx)'s "DOCS_HOP_IDS gains 3c" awaits the session's ruling, fix 10 report 12.3 item
+-   1.)*
++   1.)* *(2026-12-17, v13 fix 14, answer 160a "One hop for 4", ruling (civ): `DOCS_HOP_ONE_IDS="3c 4"`; commit 4
++   may stand over at most one docs-only commit (R4 4234139b over o3g 0d446088), never a merge, under the same checks;
++   the merge refusal names the id's answer (130a for 3c, 160a for 4); 5 and every later id are still refused; self-test
++   19s.)*
+ 9. **Folders that must not exist** [NEW v13]: `<out>` must be empty (bar `logs/`), and `<out>-35c`, `$BUILD/<label>`
+    and (steps a, b, e) `$SUITE` absent, all checked before the archive (rc 2 or 3); launch and prestart check them too.
+ 10. **Output confinement** [NEW v13, from RB-1's verify, check 4]: every output argument (`<out>` of `launch-v13.sh`,
+@@ -777,7 +794,15 @@
+      its form, and in a cont list recorded (`cont-recorded.txt`) by the first launch of any commit other than the
+      reference's (`launch-events.log`'s first `start` line whose `commit=` is not `REF_BASE`; this run's time if none)
+      [NEW v13: 105a's "written before commit 1", proved from the recorded list] (91 otherwise), and passes
+-     `--b1ref-list`, `--b1ref-order`, `--b1ref-probes` and `--commit-id` to check-step. There, for a listed probe at a
++     `--b1ref-list`, `--b1ref-order`, `--b1ref-probes` and `--commit-id` to check-step. *(2026-12-17, v13 fix 14, answer
++     161a "Library-held order": the order read is `lib-v13.sh`'s, config's 12 ids then `4 5 6 7 8 9 10 11`, set over
++     config's constant (unchanged) when it is exactly those 12 ids; `to-commit` `*` is now commit 11, so 105a's
++     `ff2-arrow-destructured 1 * reference` and `blockargs-arrow-non-simple-after 3a * manifest` and 140a's
++     `ff2-arrow-destructured 3e * manifest` and `blockargs-arrow-non-simple-after 3a * manifest` reach 11; from 3e on
++     140a's list is the one read, so at 4 to 11 both probes are read against their manifests; 1 to 3g read as before.
++     Answer 162a: `b1ref_ext_first` refuses, by a named reason, a base that does not resolve in `$REPO` (the log
++     present) or a start line before the first launch after the base whose commit does not resolve, where it
++     skipped them; `b1ref_ext_check` refuses with it (run-step 91).)* There, for a listed probe at a
+      commit inside one of its `reference` rows, the `probes-b1.txt` reading is not judged against the manifest: the
+      probe's answer is compared with the reference's answer in the reference folder this step is compared on (its
+      `rows.tsv`, checked at its `hashes.txt`: `d|b1probe|<id>`), equal an `INFO ... read against the reference (105a)`
+@@ -1255,6 +1280,9 @@
+ *(2026-12-15, v13 fix 10, answer 130a: and, in `lib-v13.sh` beside `docs_hops`, not among these constants,
+ `DOCS_HOP_ONE_IDS="3c"`: 3c may stand over at most one docs-only commit, never a merge (1.2 item 8). Not taken:
+ `DOCS_HOP_IDS="3a 3b 3c"` with a per-id hop count here, which would edit `config-v13.sh`.)*
++*(2026-12-17, v13 fix 14, answers 160a and 161a: `DOCS_HOP_ONE_IDS="3c 4"` in `lib-v13.sh` (4 over R4, one hop); and
++`B1REF_COMMIT_ORDER_161A` in `lib-v13.sh`, the order these constants' `B1REF_COMMIT_ORDER` extended to commit 11, set
++over it at lib's load; the constants here are unchanged.)*
+ 
+ **The procedure, `merge-v13.sh <commit-2 folder> <message file> [--plan] [--no-backup] [--resume]`** [NEW v13 for every
+ mechanism; each step mirrors commit-candidate's (5.4) or mk-tree's (5.3)]:
+@@ -1552,7 +1580,10 @@
+     merge refused.)* *(2026-12-15, close of v13 fix 10: every default run reads the real repository's object store, read
+     only, through that alternates file (6m reads it only with `--read-merged-lists`); if R3, 3b, R2 or 3a cannot be read
+     there, 19r1-19r8 each record a FAIL and the script runs on; 19r2 also checks the refusal's 130a suffix; 19r8, 3c over
+-    one commit that changes a path outside `docs/`, refused.)*
++    one commit that changes a path outside `docs/`, refused.)* *(2026-12-17, v13 fix 14, answer 160a, 19s: R4 4234139b and
++    3g 0d446088 read through the same store; 4 over R4 passes with one hop; 4 over two docs-only commits, over a merge,
++    over a commit changing a step input or a path outside `docs/` is refused; 5 over R4 is refused, the text naming 4's
++    allowance with 3c's last; 3c's merge text still names 130a.)*
+     What stays for RB-3/RB-4 with the real tools (no fake can show it): the real parse-corpus tool's, codes aid's,
+     `classify_c.py`'s, `compare_parse_corpus.py`'s and `run_test262.py`'s own argument handling and outputs (their
+     argument lists were checked on paper against 18345e2b by RB-1's verifier), step d to its end (`run_probes.sh`, the
+@@ -1660,6 +1691,13 @@
+     125a's and 129a's rows by their sources (fix 12's rows are now last). *(2026-12-16, v13 fix 13, fix 12 close R-5,
+     carried by ruling (lxxxv): 28o4, a launch of a commit not descending from the base does not count (the limit stays
+     now); 28o3, a commit after the base launched after the list was recorded sets the limit and the list passes by it.)*
++    *(2026-12-17, v13 fix 14, answer 161a, 28p: `b1ref-order` prints config's 12 ids then 4 to 11, config's constant
++    unchanged; `b1ref-list-for` over that order gives config's list to 3d and 140a's from 3e to 11; 12 refused naming
++    the order; `b1ref_ext_check` 4 and 11 pass by 3e's route; check-step under it reads 140a's `*` rows at 4 and 11 and
++    105a's `1 * reference` row at 11; both real lists keep their form; run-step's commit-4 step d passes both lists'
++    checks. Answer 162a, 28q: an unresolvable base (the log present) and an unresolvable start line before the first
++    launch after the base are each refused by their own reason, also through run-step (91); a resolvable log, and an
++    unresolvable line after that launch, read as before.)*
+ 
+ Also added to items 1-14 [NEW v13]: v13c's FAIL form, unset list and unlisted file; `hc` refusing relative and
+ non-canonical spellings; a path listed twice; `listed-by`; prestart refusing an unlisted `A3_ALLOW` and a leftover
+@@ -1757,6 +1795,7 @@
+ | N-38 | Commit 3c's timing-only step-c stop, continued [v13 fix 11, answer 136a, ruling (lxxvii); 2026-12-15] | `lib-v13.sh` `STEPC_OWNER_IDS="3c"` and the owner record `stepc-owner.txt` (four TAB lines, byte-equal to `stepc_owner_expect`, listed by step d's first launch), read by `commit-candidate-v13.sh` for `c -> c-35c`; on that route steps a-c may name the list fix 11 superseded (`STEPC_OWNER_PRIOR_LIST`); run-step unchanged (2.2, 2.5 item 3, 5.4) | a retake folder `b1/c3c-r` (all seven steps again; a new timing taking could fail again); `STEPC_90A_COMMITS` widened to 3c in `config-v13.sh` (an owner question and a config edit; 136a does not widen 90a); a run-step gate holding d until the record is filed (v13 never held d after c) *(2026-12-16, v13 fix 13, answer 147a: now one row of the per-commit owner table, N-40)* |
+ | N-39 | Commit 3e's admission [v13 fix 12, answers 140a and 141a; 2026-12-16] | six `d\|snippet` rows in the admission table from the dated text `docs/admit-3e-140a-141a-2026-12-16.md` (pinned in `mk-admit-v13.py`, `dated_140a()`), `exact:` at the reference's answer and node's, no commit id (3e's allow file is their scope, 98a); 3b-17's return to the reference needs no row (`ref_ok`); answer 140a's list held in `lib-v13.sh` (`B1REF_EXT_*`), read in place of config's `B1REF_LIST` from 3e under its own proof, run-step's step-d block checking both (2.1, 2.6 item 3, 5.1) | editing `config-v13.sh`'s `B1REF_LIST` (a config edit; owner-reserved); a list of the two ff2 rows alone (a reader of two lists in check-step and devcheck); commit-scoped admission rows (rulings (lv) R-1, (lxviii)(4)); prestart also checking the new list |
+ | N-40 | Commit 3e's timing-only step-c stop, continued; the owner route per commit [v13 fix 13, answer 147a, ruling (lxxxviii); 2026-12-16] | `lib-v13.sh`'s per-commit owner table, one `stepc_owner_row <id> <answer> <dated text> <pin> <prior list> <fix> <ruling>` per commit: 3c (136a, fix 11's values, unchanged in effect) and 3e (147a, `docs/stepc-owner-147a-2026-12-16.md`, prior list `ce7bddb5`); `stepc_owner` reads the id's row and refuses a record naming another answer by its own branch; commit-candidate's carry and step-c line read the commit's own row; ids outside the table (3d, 3f, 3g) keep 90a's end; run-step and `config-v13.sh` unchanged (2.2, 2.5 item 3, 5.4) | a second constant `STEPC_OWNER_IDS_147A` beside the first (two parallel routes, each check written twice); a retake folder `b1/c3e-r` (all seven steps again; a new timing taking could fail again); widening to 3f and 3g (147a is 3e only); a wrong answer caught by the byte compare alone (read as other figures) |
++| N-41 | Commit 4 over R4; the B-1 order past 3g; an unresolvable base or start line [v13 fix 14, answers 160a, 161a, 162a, ruling (civ); 2026-12-17] | `lib-v13.sh` only: `DOCS_HOP_ONE_IDS="3c 4"` (4 over one docs-only commit, never a merge, no step input; by id and count); `B1REF_COMMIT_ORDER_161A` (config's 12 ids then 4 to 11) set over config's unchanged constant at lib's load when it is exactly those 12 ids, `b1ref-order` printing it, `to-commit *` = 11, commits 4 to 11 on 3e's route; `b1ref_ext_first` refusing an unresolvable base or start line by name (1.2 item 8, 2.6 item 3) | a config edit under a named exception (161a's option 2); one hop for every later commit (160a's option 2); a warning in place of the refusal (162a's option 2); a second lib order read beside config's at each site (run-step and prestart edits) |
+ | N-30 | RB-4's inputs checked before the lock [RB-1b fixer] | prestart refuses a reference launch (label `ref-*`) unless `B1_PROBES`, `B1_SNIPPETS` (and `B1_DEV_SNIPPETS`) and 93a's list are hashed and of their form (4.4) | the after-the-fact checks alone (a set listed too late fails only at step d or commit 1's step c, and can never be mended since RB-4's first HELD line stays) |
+ 
+ Lost and **not** decided here (they would change what a step compares, so they are the owner's): the exact e-step

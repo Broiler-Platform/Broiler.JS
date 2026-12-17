@@ -172,3 +172,62 @@ NEXT_Q: Q-155-129 (Q-155-129/130 drafted, not asked; Q-155-127 unused; Q-155-106
     README (the bundle records the engine's cut-over, not workflow slips).
   - SI-4 (Recommended): the next stage is the next v13 change and the re-plan of B-1c3..B-10 with the owner (133a),
     asking Q-155-129 and Q-155-130 with the stage map; not taken: asking them now.
+
+## 9. Backup (log lines 21-31)
+
+- Staging part 1 (46 files, `b1/notes/RB-31-backup/files.txt` 2258c1c0) and part 2 (4 files, `files-2.txt` c146b1fe):
+  the first batch's files (the skeleton left out), the 9 RB-30 part B close records the backup b1b2c538 did not carry,
+  R4's sources, checks and records (`code-checks-r4.txt` left out), dated no-at copies of this stage's log
+  (`RB-31-actions-noat-21.log` 2b8beb83, `RB-31-actions-noat-27.log` 55536dd9, made by `noat_stage_log.py`), this report
+  as of section 8 (55c7677f), the cont list (4010f1fe, 10489), and the backup records. Staged sums
+  `staged-sha256.txt` e4e8a038 (50). Hygiene OK twice (`hygiene-no-push-1.txt`, `hygiene-no-push-2.txt` afdf42a9).
+- Push (the stage's only push): backup commit `fc7b46fbb43ab789440d163bf9fdca3d745a4ecd` (tree a01c31c3, parents
+  b1b2c538 and R4 4234139b), a fast-forward of b1b2c538; ls-remote equal after; tree 50 files, all under
+  sjl155-backup/, 0 wf-output; every blob sum equal to the staged sums (`tree-sha256-check.txt` 5633614c); message
+  cmp-equal to `backup-message.txt` 00002244. backup-v13.sh appended its line to `b1/notes/plan.md` (now f32ae69d, 74
+  lines). Staging folder removed.
+- Close batch 2026-12-17T21:23:50Z (cont L10763-L10772): the part-2 and push records, the noat-27 copy, the close S-7
+  copy `b1/r4/read/RB-31-close-running-stages-07f1a63a.txt`; cont list `f890282896246d6db8c92d40e659561e034cfbf361eeba2b0ec3737f5c24a56b`
+  (10498 entries). running-stages.txt back to `none 2026-12-17T21:24:08Z` (5ce2f57b).
+
+## 10. Final state (log line 34)
+
+sjl-15-5 = HEAD = R4 `4234139bc75864900745949abe419917fef956fa` in `/home/user/js-sjl155` (clean, never pushed);
+bundle a97c6497 (head 4234139b); backup branch `fc7b46fbb43ab789440d163bf9fdca3d745a4ecd`; main 18345e2b and Broiler.VM
+731c0afc untouched; gated.txt none 2026-12-17T20:21:40Z; nothing running. actions-v13.log L43383-L43640: 195 V13CHECK,
+57 HASHCHECK, 6 DEPARTURE, 0 FAIL or REFUSED. No build, run, launch, fetch, PR or CI; v13 unchanged. Not listed in the
+cont list: this report and the stage log as they finally stand, and `b1/notes/plan.md` f32ae69d (the next stage lists
+them, plan.md by a dated copy, the log by a no-at copy for backups; SI-1). NEXT_Q Q-155-129.
+
+## 11. Review fixer (appended 2026-12-17; log lines 36 on; sections 0-10 above are not edited)
+
+Three lenses reviewed RB-31: r4-content (2 should-fix, 6 nits), procedure (2 should-fix, 3 nits) and
+records-and-hygiene (1 nit). Every finding was checked by reading, and every one holds. The fixer made no run, build,
+commit, branch change, cont batch or push. R4 `4234139bc75864900745949abe419917fef956fa` stands as made and is not
+amended: an R4 error is corrected in place by the next records commit.
+
+- **Corrections to this report** (log lines 41-43):
+  - Section 4: the mk-tree call is R2's V13CHECK chain, but its python3 ran `-I` without `-B` and from `/home/user`.
+    That is R2's flags, not R3's `clean-env - python3 -I -B`.
+  - Section 8: the stage's DEPARTURE lines are L43390, L43393, L43396, L43451, L43558 and L43598. L43598 is the
+    stopped 21:22:41Z staging chain. Its pair is L43596-L43597.
+  - Section 8, SI-1: the close S-7 copy is already cont-listed (cont L10772), so the next first batch leaves it out.
+  - Sections 4 and 9: the batches 21:16:11Z, 21:18:10Z, 21:21:03Z and 21:23:50Z have cont headers one second later
+    (21:16:12Z, 21:18:11Z, 21:21:04Z, 21:23:51Z).
+- **Late, planned and own departures** (actions-v13.log L43649-L43669: 14 V13CHECK OK, 7 DEPARTURE):
+  - L43651: the paper check's echo separators in 13 read calls, and a 2>&1 inside a command substitution.
+  - L43654: the implementer's mk-tree python form, an unchecked wc -l of an absent file, and plain cmp in five
+    calls.
+  - L43657, L43660 and L43663: each review lens's own slips.
+  - L43666 (planned): running-stages.txt is kept at none.
+  - L43669: the fixer's own slips.
+- **R4 wording for the next records commit** (RB-31 fix SI-1, drafted): the step-c sentence (L1864-L1865); the reach of
+  149a's items (L1819-L1822); "the lowering commits 4 to 9" (L1766, L1898); "commits 3c to 3g" (L1909); commit 8's
+  design "is to take" `Execute`'s signature (L1906-L1907); 141a's label (L1742); the module default export's test set
+  apart from 149a's list (L1822); and "adds or changes" in any restatement of R4's message.
+- **Session items**: RB-31 fix SI-2 to SI-5 are drafted in log line 44 (the mk-tree form, the next first batch,
+  B1_LIST_SHA256 in every python3 call, and brief reminders). No owner question was drafted or asked. NEXT_Q is
+  Q-155-129, and Q-155-129 and Q-155-130 stay as section 7 drafts them.
+
+Correction (own, to this section's lines above, which are not edited): "log lines 41-43" reads "log lines 42-44", and
+"log line 44" reads "log line 45". The fixer's lines start at log line 36.
