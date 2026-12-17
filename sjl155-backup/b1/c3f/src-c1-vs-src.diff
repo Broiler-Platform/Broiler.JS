@@ -1,0 +1,36 @@
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitAssignmentExpression.cs
+@@ -245,8 +245,8 @@
+                     // named function expression's own name, `namedLambda = function(){}`)
+                     // rejects the write, so the setter never runs — yet the assignment's
+                     // value must still be the named function (test262
+-                    // sm/Function/function-name-assignment). For a writable binding this is
+-                    // equivalent to the setter's own inference (same target name).
++                    // sm/Function/function-name-assignment). For a writable binding named after the source
++                    // binding this equals the setter's own inference.
+                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
+                 return JSVariableBuilder.Assign(variable.Variable, initExpr);
+             }
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitVariableDeclaration.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitVariableDeclaration.cs
+@@ -82,13 +82,15 @@
+                                 ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
+                                 : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
+                             MissFor(id.Name.Value));
+-                        // Row NE1 (commit 3f; answers 131a and 148a): where the model passes no name, a pending
+-                        // name is cleared as before; where it passes one, the value is named with it explicitly, so
+-                        // that the name no longer depends on the store below inferring it (an eval code's root
+-                        // variable, a plain local, a with object's property and a for-loop temporary do not).
++                        // Row NE1 (commit 3f; answers 131a, 148a and 152a): where the model passes no name, a pending
++                        // name is cleared as before; where it passes one, a function or arrow is named with it
++                        // explicitly, so that the name no longer depends on the store below inferring it (an eval
++                        // code's root variable, a plain local, a with object's property and a for-loop temporary do
++                        // not). A class is not: the hint above named it when it was created, before its static
++                        // elements, and the runtime's placeholder test would only read its name field again.
+                         if (namedEvaluationName == null)
+                             initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
+-                        else
++                        else if (d.Init is not AstClassExpression)
+                             initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForFieldMethod, initExpr, BExpression.Constant(namedEvaluationName, typeof(string)));
+                         if (v.NumericStorage != null)
+                         {

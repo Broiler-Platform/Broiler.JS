@@ -1,0 +1,1086 @@
+    /// <summary>
+    /// One-shot hint set by a statement position (an ExpressionStatement, or a `for` update
+    /// clause) whose expression IS this assignment: its value is thrown away, so a numeric
+    /// local's store can stay an unboxed double. Read and cleared at the top of
+    /// <see cref="VisitAssignmentExpression"/>, before any subexpression is visited, so a
+    /// nested assignment (`a = (b = 1)`) never inherits it.
+    /// </summary>
+    /// <summary>
+    /// Gives a numeric local's store the type its consumer expects.
+    /// </summary>
+    /// <remarks>
+    /// A scalar-replaced numeric local lives in a raw <c>double</c>, so assigning to it
+    /// produces a <c>double</c>-typed expression. In statement position that is the whole
+    /// point — no boxing on the hot path. But an assignment is an expression, and its value
+    /// is the assigned value: `var r = (n = 5)`, `f(n = 5)`, `return (n = 5)` and
+    /// `if ((n = 5))` all consume it. Handing those a raw double produced a method the CLR
+    /// rejected outright — `System.InvalidProgramException` at the first call, or a
+    /// NullReferenceException where the mismatch reached a null local instead. Box the
+    /// result, and only the result, exactly as InternalVisitUpdateExpression does for
+    /// `++`/`--`. Non-numeric bindings already yield a JSValue and pass through untouched.
+    /// </remarks>
+        // Consume the statement-position hint first: everything below may visit a
+        // subexpression, and a nested assignment must see it cleared.
+        // A function call (or other invalid reference) used as an assignment
+        // target is a runtime ReferenceError. The target is still evaluated for
+        // its side effects, but the right-hand side is not, matching the
+        // behaviour already used for update expressions such as `f()++`.
+                // `this` is a ThisExpression, not a binding: assigning to it (`this = x`,
+                // `this += x`) is always an early SyntaxError, in sloppy mode too. The
+                // parser surfaces it as an identifier named "this", so reject it here
+                // rather than silently writing to the captured this-binding.
+        // we need to rewrite left side if it is computed expression with member assignment...
+                // `super[key] op= rhs` / `super.x op= rhs`: build a single
+                // SuperProperty Reference. GetSuperBase is resolved (and captured)
+                // before ToPropertyKey, and the captured base plus the converted
+                // key drive both the read and the write. Resolving this as an
+                // ordinary member would drop the super base and operate on `this`,
+                // reading/writing the wrong object.
+            // `obj.name op= rhs` on a constant key takes both inline caches, the same way
+            // `obj.name++` does (item 2-4). The base is already evaluated once into objectTemp
+            // above, which is the only thing the read and the write have to agree on.
+            // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right
+            // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
+            // operator, a parenthesised target and a right side that is no anonymous definition. The flag above stays
+            // only as the condition of the parenthesised logical target's clear.
+            // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
+            // writes through the binding the read takes (TryGetArgumentsRoute): the holder's own binding, or the eval shadow
+            // at an arrow's boundary, each forwarding the write outward until it is initialised. Under a `with` the base's
+            // path stays.
+            // A name that resolves outside a sloppy parameter-eval function is routed
+            // through an EvalShadowVariable: writes go through SetValue so they forward
+            // to the outer binding until the eval introduces the var.
+            // Reassigning `arguments` in a non-arrow function must target the
+            // function-local binding. Materialize it first so the assignment
+            // resolves to the static variable instead of the dynamic context name.
+                    // NamedEvaluation names the function with the model's name (row NE1) here
+                    // rather than relying on the binding setter: a read-only binding (a
+                    // named function expression's own name, `namedLambda = function(){}`)
+                    // rejects the write, so the setter never runs — yet the assignment's
+                    // value must still be the named function (test262
+                    // sm/Function/function-name-assignment). For a writable binding named after the source
+                    // binding this equals the setter's own inference.
+                // `x = <numeric>` into a numeric local: keep the right-hand side unboxed all
+                // the way into storage. Visiting it generically would box the value and then
+                // immediately unbox it again, which is one allocation per execution.
+                // Item 3-1's raw arm: a guarded tree storing into a speculative local writes the
+                // raw half and the flag itself, so no root box is minted for the very store the
+                // widening was selected to remove. Statement position only — in expression
+                // position the assignment's value is consumed and there is no JSValue to hand
+                // back, which is the same line NumericStoreResult draws.
+                // The destination may ALREADY have raw double storage: the numeric tier admitted
+                // it on the whole-function proof, and we are here only because the static prover
+                // above could not type this particular right-hand side. AssignToVariable then
+                // unboxes whatever it is handed, so a guarded tree's root box is minted and
+                // discarded in consecutive instructions — counted apart, because that is a seam
+                // to close rather than a tier to widen (item 3-1, `0106`).
+                    // NamedEvaluation with the model's name (row NE1; see the lexical branch above):
+                    // a read-only binding such as a named function expression's own name rejects
+                    // the write, so name the function here rather than via the assignment setter.
+            // A parenthesized assignment target is not an IdentifierReference, so a
+            // short-circuit assignment (`||=` / `&&=` / `??=`) of an anonymous function
+            // must NOT name it (LogicalAssignment NamedEvaluation requires IsIdentifierRef
+            // of the LHS). The JSVariable setter would otherwise infer the variable's name,
+            // so clear the placeholder to "" as part of evaluating the RHS (which only runs
+            // when the assignment is actually performed). Plain `=` is handled above.
+                // Item 3-8a: the binding is not an assignable JSValue while its raw half is live,
+                // so the slot is materialized, written in place, and the halves resynchronized.
+            // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment to an unparenthesised name passes the
+            // model's name to an anonymous right side, named explicitly as part of evaluating it (which runs only when
+            // the assignment is performed), in the parenthesised arm's form, so that a store that infers no name (an
+            // eval code's root variable, a plain local or parameter) still names it. A numeric local holds only
+            // numbers, so no definition reaches the numeric arm below.
+            // `x op= v` on a numeric local: the store targets the raw double.
+            // BinaryOperation.Assign would write through the binding's boxing read.
+        // A `super[key]` assignment target must be an assignable super-index expression.
+        // VisitMemberExpression spills the key into a temp (and returns a Block) so a READ
+        // observes the spec key-before-GetSuperBase order; a Block is not assignable, so
+        // build the index node directly here for the write path. (The write path already
+        // evaluates the key as part of the index target, so the spilling reorder is not
+        // needed to make the existing super-assignment tests pass.)
+        // Identifiers, member expressions, array/object patterns and call expressions
+        // are handled above. Any other left-hand side (a literal, `this`, a
+        // binary/conditional/sequence expression, a function/arrow, ...) has an invalid
+        // AssignmentTargetType, which is an early SyntaxError. Without this guard the
+        // target lowers to an Expression.Assign onto a non-assignable node, which the IL
+        // backend rejects with a leaked CLR NotImplementedException / InvalidProgramException.
+        // A simple `obj.name = value` goes through the store inline cache; anything the cache
+        // cannot key (a computed or private key, super, an optional chain) keeps the ordinary
+        // assignable index reference. A compound assignment never reaches here — it returned
+        // above, where the target has to stay assignable because it is read as well as written.
+        // Item 3-0's write half: `a[i] = v` with `i` held unboxed writes through the raw double
+        // instead of boxing a JSNumber to name the slot. A plain assignment only — a compound
+        // one has to keep an assignable target because it is read as well as written.
+    // Compiles an assignment whose target is an EvalShadowVariable. Reads/writes use
+    // GetValue/SetValue (the binding may forward to its outer binding), so the target
+    // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
+    // namedEvaluationName is the name the model's named evaluation passes the right side, or null; no clear is added
+    // for a parenthesised target of a logical operator here.
+            // A simple assignment resolves its target Reference once, BEFORE the RHS
+            // runs, and the write uses that same Reference even if a direct eval in
+            // the RHS introduces a more local binding (§13.15.2 / S11.13.1_A6):
+            // `x = (eval("var x"), 1)` must write to the outer binding the reference
+            // observed, not the eval-introduced local. Capture which binding the
+            // shadow forwards to first, then evaluate the RHS, then write through the
+            // captured reference.
+                // Row NE1 (commit 3f): named explicitly, so that the name does not depend on the forwarded write's
+                // store.
+        // A compound assignment resolves its target Reference once, before the RHS
+        // runs. Capture which binding the shadow's read observes so a direct eval in
+        // the RHS that introduces a local var cannot redirect the write (§13.15.2).
+                // Row NE1 (commit 3f): the right side named explicitly where the model passes a name.
+    /// <summary>
+    /// Whether this compound assignment always reads, computes and writes — as opposed to the
+    /// three logical forms, which short-circuit and may not write at all.
+    /// </summary>
+    /// <remarks>
+    /// Exactly the set <see cref="CompoundAssignmentToBinaryOperator"/> maps; it throws for
+    /// `&amp;&amp;=`, `||=` and `??=`, whose semantics are a conditional around the write rather
+    /// than an operator applied to it. Those keep the ordinary assignable reference: they are
+    /// rare in a hot loop, and the part a cache would have to preserve is the part that makes
+    /// them different.
+    /// </remarks>
+    /// <summary>
+    /// Emits `target[key] op= rhs` as a cached read, the operator, and a cached write.
+    /// </summary>
+    /// <remarks>
+    /// The order §13.15.2 requires is the order this builds: the base is already in a temp, the
+    /// old value is read, then the right-hand side is evaluated, then the operator is applied,
+    /// then the result is written. `CachedStore` takes the computed value as its last argument,
+    /// so the read stays inside it and cannot float past the right-hand side.
+    /// <para>
+    /// The `+= &lt;literal&gt;` shapes keep the specialized helpers <see cref="Assign"/> uses for
+    /// them; the only difference here is which expression supplies the old value and which
+    /// performs the write.
+    /// </para>
+    /// </remarks>
+    /// <param name="member">
+    /// The access being compounded, so both emitted sites can be described against its source
+    /// text — a nullish base fails on the READ here, before the operator or the write
+    /// (<see cref="NullishAccess"/>).
+    /// </param>
+    // Row NE1 (commit 3f; answers 131a and 148a): namedEvaluationName is the name the model's named evaluation passes
+    // the right side, which the caller gives for `=` and the logical operators only, or null.
+            // NamedEvaluation: `target = function(){}` where `target` is an
+            // IdentifierReference resolved dynamically (e.g. through a `with` scope, or a
+            // global binding with no static slot) still infers the anonymous function's
+            // name from the target identifier. The static-binding path names it via the
+            // JSVariable setter; the dynamic path has no setter to do so, so name it here
+            // (test262 sm/Function/function-name-assignment). The caller only routes a
+            // non-parenthesized anonymous RHS to this overload, with the model's name (row NE1).
+        // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment's right side, named explicitly where the
+        // model passes a name, in each of the two paths below.
+        // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before the Get (step 4),
+        // so the compound-assignment read observes its own `has` after HasBinding's
+        // @@unscopables `get` (test262 with/set-mutable-binding-idref-compound-assign-with-proxy-env).
+        // ResolveWithObject above already walked the with scopes; when it found no
+        // binding, the read and the write resolve the remaining scopes directly. Re-running
+        // the with-aware resolvers here would fire extra `has` traps on the binding object,
+        // so a compound assignment observes a single HasBinding probe like the spec.
+                // The with-object lookup above resolved the target Reference BEFORE the
+                // RHS (value) runs. When it found no with-object property, write to the
+                // lexical/global binding directly: re-running the with resolution here
+                // would observe a property the RHS added to a with object and wrongly
+                // redirect the write (S11.13.1_A6_T3).
+    /// <summary>
+    /// Builds `local op= value` for a numeric local, storing back into its raw double.
+    /// </summary>
+    /// <remarks>
+    /// Covers every operator the analysis is willing to call numeric, not just the ones with
+    /// a native form: the four that map straight onto a CLR double operator take it, and the
+    /// rest keep the ordinary JSValue operator and unbox its result on the way back into
+    /// storage. Leaving an operator uncovered here would fall through to an assignment
+    /// against the binding's boxing read, which the IL backend rejects — the short-circuit
+    /// forms (`||=`, `&amp;&amp;=`, `??=`) never arrive because the analysis refuses to call
+    /// their result numeric in the first place.
+    /// </remarks>
+    /// <param name="consumer">
+    /// What will consume a guarded arithmetic tree at the root of <paramref name="right"/>, for a
+    /// PLAIN assignment only (docs/performance-roadmap.md item 3-1, `0105`). Under a compound
+    /// operator the right-hand side is an operand of that operator rather than the value stored,
+    /// so the store is not its consumer and the default residual is the honest answer.
+    /// </param>
+                        // Row RS2 (commit 3a): a destructuring target `arguments` the model answers Dynamic, as above.
+                        // A numeric local is written through its raw storage; Expression is
+                        // a boxing read and cannot be assigned to.
+                        // Determine the member access expression `init[key]` and the key to
+                        // exclude when collecting an object rest.
+                            // A computed key (e.g. `{ ['x' + 'y']: t }`, `{ [a.b]: t }`,
+                            // `{ [fn()]: t }`, or a bare `{ [k]: t }`). Evaluate it exactly once
+                            // and normalize it to a property key so its observable side effects —
+                            // ToPropertyKey on an object key calls its toString/valueOf — occur in
+                            // spec order: the PropertyName is evaluated before the destructuring
+                            // target reference and before the value is read from the source.
+                            // (A computed *literal* key has no observable coercion, so it stays on
+                            // the lighter path below.)
+                        // §13.15.5.4 KeyedDestructuringAssignmentEvaluation: when the
+                        // DestructuringAssignmentTarget is a property reference (e.g.
+                        // `{ [k]: obj[key] = d } = src`), its reference — the base object and
+                        // the property-key *expression* — is evaluated BEFORE the value is read
+                        // from the source and before the default Initializer; only ToPropertyKey
+                        // is deferred to the PutValue. Pre-spill the base/key here so the
+                        // observable order is target-base, target-key, GetV(source), default,
+                        // ToPropertyKey, set — rather than reading the source first.
+                            // §13.15.5.4 KeyedDestructuringAssignmentEvaluation / KeyedBindingInitialization:
+                            // ResolveBinding(target) is evaluated BEFORE GetV reads the value from the
+                            // source. For a var-scoped binding or an assignment target inside a `with`,
+                            // that resolution probes the with object's [[HasProperty]] — observable via a
+                            // Proxy `has` trap — so the order is target, GetV, default (test262
+                            // destructuring/binding/keyed-...-target-evaluation-order-with-bindings). A
+                            // fresh lexical (let/const, newScope) target resolves in its own inner
+                            // declarative environment and never reaches the with object, so it is excluded;
+                            // outside a `with` this is a cheap no-op.
+                                // GetV(source) (and any default, already folded into `start`) must
+                                // be observed before the target key's ToPropertyKey, which the final
+                                // PutValue performs. Spill the value first, then assign — yielding
+                                // target-base, target-key, GetV, ToPropertyKey(target-key), set.
+                            // TODO
+                                // Spill the extracted value into a temp and apply the
+                                // default as a statement (see AssignDestructuringDefault)
+                                // so a `yield`/`await` in the default stays at a statement
+                                // boundary instead of inside a value-position coalesce.
+                                // Elision: advance iterator without assigning, track done
+                                // Per IteratorBindingInitialization for BindingRestElement
+                                // (and the analogous AssignmentRestElement runtime semantics),
+                                // the rest array is only filled while iteratorRecord.[[Done]]
+                                // is false. If a preceding element already exhausted the
+                                // iterator, the rest is the empty array and next() must NOT
+                                // be called again (test262 destructuring-array-done covers
+                                // exactly that observable).
+                                // nested array ...
+                                // nested object ...
+                    // Build a void finally body – only close iterator if NOT exhausted.
+        // CopyDataProperties with the already-destructured keys excluded. Passing the keys into
+        // the copy (rather than copying everything and deleting them afterwards) means an
+        // excluded key's descriptor/value is never read — so a Proxy source's traps and an
+        // ordinary accessor's getter do not fire for excluded keys (§7.3.25). The excluded keys
+        // are stored as the own keys of a scratch object via the ordinary indexer, which
+        // normalises every key form (string/index/symbol) exactly as the source's keys are.
+    // Apply a destructuring default ("= initializer") to a temp holding the
+    // extracted value, when that value is `undefined`. Emitted as a void IfThen
+    // statement (`if (temp === undefined) temp = default;`) rather than the
+    // value-position coalesce `temp = temp ?? default`. The two are behaviourally
+    // identical (the default is evaluated lazily, only on undefined), but the
+    // statement form keeps a `yield`/`await` inside the default at a statement
+    // boundary. The generator/async state-machine rewriter suspends by emitting a
+    // mid-stream `return`, which corrupts the IL evaluation stack if it occurs
+    // inside a value-position sub-expression (e.g. the right operand of `??`).
+            // The if-body must be void (the assigned value is discarded); leaving a
+            // value on the stack would unbalance the then/else branches.
+    // A computed PropertyName must be evaluated — including its ToPropertyKey
+    // ToPrimitive/ToString side effects — before the property value expression
+    // (PropertyDefinitionEvaluation evaluates PropertyName before the
+    // AssignmentExpression). The runtime Add* call would otherwise defer the
+    // ToPropertyKey until after the value was read, so perform it eagerly here.
+    // ClassFieldDefinitionEvaluation: if a field initializer is an anonymous
+    // function definition, NamedEvaluation names it after the field. Computed keys
+    // resolve the name from the runtime key value; everything else uses the
+    // compile-time field name (which already carries the "#" for a private field).
+    // Row NE1 (commit 3f; answers 131a, 132a and 148a): whether a name is passed, and whether the key's run-time value
+    // is it, are the model's answers for the initializer; a literal or private key's name string stays the compiler's
+    // own.
+    // A computed PropertyName whose value is an anonymous function/accessor is used
+    // both as the property key and for NamedEvaluation of the value. Returning the
+    // same key node for both emits it twice, so it is evaluated twice — a spec
+    // violation (PropertyName must be evaluated once) that, inside a generator, also
+    // suspends a `yield` key twice so the property is never added. When that double
+    // use applies (and the key is not a literal constant, which is side-effect free),
+    // rewrite the in-place key (`keyExp`) so it evaluates once into a temp and returns
+    // it, and hand back a side-effect-free read of that temp for the name. The temp is
+    // assigned by the key argument (evaluated first by the Add* call) before the value
+    // argument reads it.
+        // Row NE1 (commit 3f; answers 131a and 148a): for a data entry, whether the key's value names the entry's value
+        // is the model's answer; a method, a constructor, a getter and a setter keep the shape test (DefineMethod names
+        // them, which is no named evaluation).
+        // An accessor's value reads this temp for its NamedEvaluation ("get "/"set " name),
+        // so the temp must outlive the key assignment. Releasing it back to the pool lets a
+        // sibling computed accessor reuse the same slot; across a `yield` key in a generator
+        // the two accessors' keys then interleave on one slot and the earlier accessor is
+        // lost (test262 .../object/accessor-name-computed-yield-expr). A data key consumes
+        // its temp inline in the Add call, so it can still be pooled.
+        // NamedEvaluation for a computed-key accessor: name the function "get "/"set "
+        // followed by the property key (the function is created anonymous because the key
+        // is not known at compile time).
+        // A CoverInitializedName (`{ id = expr }`) reaching value compilation means
+        // the object literal is being used as a value rather than reinterpreted as a
+        // destructuring pattern — e.g. the `{b = 0}` base of `({a: {b = 0}.x} = {})`.
+        // That is a SyntaxError (a genuine target is compiled as an ObjectPattern).
+        // Object literal methods/accessors that reference super need a home object,
+        // so build the object into a temp and resolve super against its prototype.
+                    // there is a possibility of numeric index
+                    // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
+                    // runs before the value expression (PropertyDefinitionEvaluation order).
+                    // When the value is an anonymous function/accessor, the computed
+                    // PropertyName is consumed twice: as the property key and for
+                    // NamedEvaluation of the value. Emitting the same key expression
+                    // node twice evaluates it twice — a spec violation that, in a
+                    // generator, suspends a `yield` key twice so the property is never
+                    // added. Spill it into a temp so the key is evaluated once (in the
+                    // add) and the name reads the stored value.
+                    // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                    // constructor keep the shape test.
+                    // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                    // constructor keep the shape test.
+        // Methods/accessors that reference super capture the home object as a
+        // closure. The pooled temp above is also declared at the function level
+        // (VariableParameters), and a doubly-declared variable cannot be captured
+        // reliably, leaving super null at call time. Mirror the class compiler and
+        // capture a dedicated, block-local home-object variable instead.
+            // Home object prototype for super.x inside this object's methods/accessors.
+                // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
+                // runs before the value expression (PropertyDefinitionEvaluation order).
+                // See the fast path above: spill the computed PropertyName so it is
+                // evaluated exactly once when it is also used for NamedEvaluation.
+                // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                // constructor keep the shape test.
+                // B.3.1: `__proto__: value` mutates [[Prototype]] directly, NOT via a property
+                // assignment (which a preceding/following own "__proto__" data property would shadow).
+            // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+            // constructor keep the shape test.
+    // Detects whether any of the object literal's own methods/accessors reference
+    // super (crossing arrow functions, which inherit the home object, but not
+    // nested non-arrow functions / object / class literals, which have their own).
+    // Row FF6 (commit 3e): the function kinds are the model's (IsArrowOf), here and in the detector.
+            // super is permitted in (and scoped to) a method's parameter list as
+            // well as its body, e.g. `m(a = super.x) {}`. Both must be scanned so the
+            // home object is built; otherwise a method whose only super use is in a
+            // default-parameter initializer would resolve super against `this`.
+        // Scan a function's parameter list for super usage (default-value
+        // initializers and destructuring-pattern defaults).
+            // A direct eval may reference super at runtime (e.g. eval("super.x")),
+            // so the method needs a [[HomeObject]]. Per spec every concise method /
+            // accessor has one regardless of whether super is used syntactically;
+            // detecting the direct eval call is enough to build it here, matching
+            // class methods (which always establish a home object).
+            // Only arrow functions inherit the enclosing home object's super; a
+            // nested non-arrow function introduces its own (absent) super binding.
+    // The scope of the nearest enclosing sloppy function whose parameter list
+    // contains a direct eval. While set, identifier references that resolve OUTSIDE
+    // this function are routed through an EvalShadowVariable created in this scope,
+    // so an eval-introduced parameter `var` can shadow the outer binding for the
+    // function body and the closures it creates (FunctionDeclarationInstantiation
+    // step 20). Null when not inside such a function. Inherited by nested functions.
+    // A process-unique id for this compilation. A tagged template's object identity is
+    // per parse node (ES §13.2.8.4 GetTemplateObject), so two distinct compilations of the
+    // same source text — e.g. the same string evaluated by `eval` in a loop — must produce
+    // distinct template objects even though their source offset and raw contents match.
+    // Folded into the template-object cache key alongside the offset so it stays stable
+    // across re-executions of one compiled template yet differs between compilations.
+    // The direct-eval depth this program is compiled at (Broiler.VM's JSD-0080, decision D22): the d of
+    // its for-loop temporaries, and one less than the depth every direct eval it emits compiles its code
+    // at. 0 but for direct eval code, which DirectEvalSupport.Execute compiles at its caller's depth + 1.
+    // True when this program is compiled under the ES module goal (JSCompilationOptions.IsModule,
+    // which the parser is given as its goal for the same reason). A module has its own module
+    // environment, so its top-level let/const/class bindings are module-scoped locals, NOT entries
+    // in the realm's shared global lexical environment the way a script's top-level lexicals are.
+    // VisitProgram uses this to skip the global-lexical publishing for a module.
+    // The caller's simple CatchParameter names that lie between this direct eval and its
+    // variable environment. B.3.5 allows a `var` of the same name; its binding is created in
+    // the variable environment, but the catch parameter shadows it for the whole eval body,
+    // so those names get no compile-time binding here and resolve dynamically instead.
+    // Annex B 3.3: names handed from CreateFunction to the next VisitBlock (the
+    // function body) to create function-scope var bindings for block-nested
+    // function declarations. Consumed and cleared by the first VisitBlock so
+    // inner blocks do not pick them up. From commit 3e (row AB1) the names are the model's.
+    // Rows FF4, DE2 and FF2 (milestone SJL-15.5, commit 3c; reading (t), answer 134a): the separate bindings handed from
+    // CreateFunction to the next VisitBlock (the function body), as the Annex B names above are: each body var or top-level
+    // function declaration named like a parameter, where the model says the function's variable environment is separate,
+    // with the parameter's binding a var starts from. Consumed and cleared by that VisitBlock.
+    // The genuine top-level lexical (let/const/class) binding names of the direct
+    // eval body currently being compiled. Used to recognise when a B.3.4 `if`-clause
+    // FunctionDeclaration's name collides with such a binding so its Annex B var
+    // hoisting must be suppressed (and the outer lexical binding left untouched)
+    // rather than overwriting it. Only meaningful at the eval program's own top
+    // level (scope.Top.Function == null).
+    // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
+    // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
+    // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
+    // returns. Deferred bodies keep the compiler alive, so this map, the per-function facts map below and, from commit 3a,
+    // the reference and binding maps of the model's Dynamic answers (referenceFacts, bindingFacts), all of values copied
+    // from the model, are what lives with them.
+    // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
+    // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
+    // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
+    // of its own, and no node of the library stays reachable from the compiler. From commit 3a (rows RS2 and FF5) it also
+    // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
+    // Annex B alias facts.
+    // The class map (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
+    // named-evaluation answer, the name the model passes it and whether a computed key names it, by the end of the
+    // class's node, copied once from the same semantic model; each function's answer is held in the per-function facts
+    // map above.
+    // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
+    // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
+    // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
+    // with the maps above.
+    // Commit 3d (design-3d 3.1.5 and 3.1.6): the for-loop pass's record of this compile's tree, its per-iteration blocks and
+    // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
+    // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
+    // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
+    // Row RS2 (commit 3b; design-3b 3.4 item 3, correction-1 1.2 item 4): eval code's local #evalArgumentsPlan, the
+    // inherited-arguments plan its prologue takes; null for every compile not under the eval flag.
+    // Row RS2 (commit 3b; correction-1 1.2 item 6, the dated remake text of 2026-12-15 item 3): the eval program's own root
+    // scope, the only root at which a direct eval passes the program's plan on; null for every compile not under the eval
+    // flag.
+    // True while compiling a class field (member) initializer. A SuperCall is a
+    // Syntax Error inside a field initializer even though super property access
+    // is permitted, so a direct eval appearing here must reject `super()`.
+    // Numbers the anonymous programs above. Static and interlocked because compilation is not
+    // confined to one thread, and a repeated name would defeat the point of numbering at all.
+    /// <summary>
+    /// Compiles <paramref name="code"/> as a script without top-level <c>await</c>.
+    /// </summary>
+    /// <summary>
+    /// Compiles <paramref name="code"/> under <paramref name="options"/>: the parser parses the Module
+    /// goal when <see cref="JSCompilationOptions.IsModule"/> is set and the Script goal otherwise, with
+    /// the options' permission to await at the top level, and the program is compiled as a module or a
+    /// script to match.
+    /// </summary>
+        // Code with no script of its own — eval, and the Function constructor's body — was named
+        // "vm.js" without distinction, so every such program shared one name. A stack trace
+        // spanning several of them then could not be read: frames reading `vm.js:1,14` and
+        // `vm.js:5060,25473` give no way to tell whether that is one program or two, which is
+        // exactly what a trace through a module loader looks like. Number them, the way a
+        // browser's devtools does with VM123, so each compiled program is identifiable and its
+        // frames can be attributed to it.
+        // A frame naming vm16.js still does not say what vm16.js *is*, and a payload a loader
+        // evaluated exists nowhere on disk to go and look at. Opt-in, via
+        // BROILER_JS_DUMP_PROGRAMS - see AnonymousProgramDump for why it is not on by default.
+        // Rows PN1 and DE3 (commit 2; the owner's answer 114a): where the running eval gives no visible private names, or
+        // no caller's records, a compile under the eval flag takes the empty list of each, not none, as code no class
+        // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile made while
+        // eval code runs (the Function constructors, a host's evalScript, a tiering recompile): the library refuses there an
+        // undeclared private name (EA0009), and the empty records default is so that a direct eval in such code receives a
+        // described chain and the library refuses there a var that a caller's record binds (EA0007), as the deleted
+        // SyntaxValidation call did.
+        // Eval code's own compile has both lists already, but an indirect eval's private names; its text passed the
+        // validating parse against the same empty list first (answer 113a).
+        // add top level...
+        // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
+        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)),
+        // from commit 2 the per-function facts map (row FF2), and from commit 3a the reference and binding maps of its
+        // Dynamic answers (rows RS2 and FF5), all of values copied from it.
+        // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
+        // the library's forced strictness, and the flags, private names and caller's records of the request built once
+        // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
+        // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
+        // Rows RS2 and FF5 (commit 3a; answer 74a): the parse also walks the library's tree, on its own thread, and returns
+        // the compact facts of the model's answers the lowering reads (ParseProgram's third element).
+        // Rows DE1, DE2 and SC1 (commit 3d): the declarations the lowering hoists, read from the same model in one pass over
+        // its scopes, which also keeps the Function scopes the per-function facts map's separate bindings read (reading (t)).
+        // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
+        // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
+        // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
+        // Row NE1 (commit 3f; answers 131a, 132a and 148a): each class's named-evaluation answer, from the same model
+        // in one pass over its scopes; each function's is copied by the pass above.
+        // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
+        // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
+        // Annex B alias names, from the same walk; and the host's argument names.
+        // Row AB1 (commit 3e; answers 140a and 141a): each function's Annex B entry names and the if clauses' functions,
+        // from the same walk.
+        // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
+        // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
+        // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
+        // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
+        // by which the lowering reads their declarations from the model.
+        // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
+        // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
+        // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
+        // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
+        // them at the parse, with the model on, since commit 1.
+        // Module code is always strict code (ES2024 11.2.2), with or without a directive; so is a strict caller's eval code.
+        // Row FF1 (commit 3c; ruling (lxxiii)(2)): the directive term is the model's FunctionFacts.IsStrict of the program; the
+        // module and forced-strict terms stay, so the parse goal decides nothing here.
+        // A module body is compiled as a resumable body (see the end of this constructor), so it
+        // is suspendable exactly like a top-level-await program even when it has no `await`.
+        // Direct eval inside a method/initializer that has a [[HomeObject]] super:
+        // expose that super to the eval body so super.x resolves. Capture the
+        // pushed super value into a local at eval entry (like `this`) so nested
+        // arrows close over a stable value instead of re-reading the context.
+        // A direct eval inside a derived constructor (before super()) shares that
+        // constructor's superclass constructor and `this` binding: a `super(...)` in the
+        // eval body must run the superclass [[Construct]] and bind the SAME `this` the
+        // constructor sees afterwards. #evalThis holds the shared JSVariable directly
+        // (CreateVariable assigns the JSVariable rather than wrapping a value), so `this`
+        // reads resolve through it and the eval's super() binds it via its target.
+        // A base class's constructor shares its own, initialised binding the same way, with no super-call grant
+        // (window W2 of milestone SJL-14, row R24), so the innermost shared binding is the running constructor's.
+        // A direct eval shares the calling context's [[NewTarget]] (PerformEval). Capture
+        // it into a local at eval entry — like #evalSuper/#evalThis — and expose it as the
+        // eval body's new.target. An arrow created in the eval body then closes over this
+        // stable local rather than reading the context's DirectEvalNewTarget lazily, which
+        // is only valid while the eval runs: `eval('()=>new.target')()` calls the arrow
+        // AFTER eval returns, when the context value has been popped to undefined.
+        // (A non-arrow function declared in the eval still gets its own new.target cell,
+        // since CreateFunction only inherits NewTargetExpression for arrows.)
+            // Row RS2 (commit 3b; correction-1 1.2 item 4, correction-2 2.3): the inherited-arguments plan the direct eval that
+            // runs this program handed it, taken into a local at eval entry, like #evalNewTarget, so that an arrow made here
+            // and called after the eval returns, or inside another eval's run, reads its own eval run's plan. Both branches
+            // clear the slot; a program the scan finds writing or binding `arguments` takes none.
+        // Rows DE1 and DE2 (commit 3d): the host's argument names are left out of the program's declarations, which the model
+        // gave; the tree's hoisting list is no longer read or written here.
+                // global arguments are set here for FunctionConstructor
+        // Commit 3a (second amendment of 2026-12-14, 4.3; ruling (li)): eval code's own top-level Annex B `arguments` var
+        // (the model's alias of an eval-level block function `arguments`) is made on the eval root before any of the code is
+        // compiled, as the block would make it lazily, so that an arrow's `arguments` chain or a holder's own binding at the
+        // eval's top level forwards to it whatever the order of compilation (case (iii)), as the model binds the name.
+        // A top-level-await program is rewritten into a state machine below, so its frame
+        // suspends just like a generator body's and must pin whatever it was pushed under.
+        // GlobalDeclarationInstantiation step 8: every top-level FunctionDeclaration of a
+        // Script (or an eval whose VariableEnvironment is the global environment) must
+        // satisfy CanDeclareGlobalFunction BEFORE any binding is instantiated. The
+        // per-declaration DeclareGlobalFunction calls run as part of fx.InitList below, so a
+        // later non-declarable name (e.g. `function NaN(){}`, NaN being a non-configurable
+        // global) would otherwise throw only after an earlier function
+        // (`function shouldNotBeDefined(){}`) had already been defined on the global object.
+        // Emit all the checks first so the instantiation is rejected atomically and no
+        // earlier function leaks. A Function-constructor body (argsList != null), a strict
+        // eval, and a non-strict eval nested in a function bind their functions in their own
+        // variable environment, not the global object, so they are excluded.
+        // register globals.. A module registers nothing: its top-level declarations live in its
+        // own module environment, never on the global object (ES2024 16.2.1.6.4).
+        // Snapshot the function scope's variable parameters into the body block AFTER the
+        // whole body has been visited AND the trailing register/return statements above have
+        // been built (script.ToJSValue() and JSContext.Register can still mint pooled #Temp
+        // scratch locals via GetTempVariable). Capturing at the former position — right after
+        // Visit(jScript) — left any temp minted afterwards in the function scope but in NO
+        // block's variable list, so no local was declared for it up front: the
+        // "#TempJSValue… was not present in the dictionary" compile crash (#1419) and, once
+        // patches/0013+0014 declare it on demand mid-method instead, the desynchronised
+        // `body-:0,0 — Index was outside the bounds of the array.` runtime crash (#1422/#1425).
+        // VariableParameters here is a superset of the earlier snapshot, so a currently
+        // succeeding compilation is unchanged; only a would-be-dropped temp is now declared
+        // up front in the body block, in visit order.
+            // A module body is instantiated and evaluated in two steps (ES2024 16.2.1.6.4
+            // InitializeEnvironment, then ExecuteModule), and a linker drives both. It is compiled
+            // as a generator whose first suspension follows the prologue — the hoisted bindings,
+            // the function declarations and the published exports — so the linker instantiates
+            // every module of a graph before any body runs, which is what lets a cycle call a
+            // hoisted function of a module that has not been evaluated yet. Every later
+            // suspension is an `await`, which the linker drives the way an async function's
+            // driver does. Calling the compiled delegate only creates the generator.
+            // Pre-rewrite the top-level-await body only; nested lambdas are threaded
+            // by the later full rewrite. See LambdaRewriter.rewriteNestedLambdas.
+    // Records a value-bearing statement's value in every completion variable up to the nearest
+    // null boundary (a function body, a finally block). Only a statement that produces a value
+    // itself calls it — an expression statement (VisitExpressionStatement). A compound statement
+    // (if, a loop, switch, try, with) owns a `#cv` that its body's statements write through this,
+    // and propagates it outwards; it must never track its body's COMPILED value as well. A block
+    // compiles to its last expression's value, and a trailing declaration compiles to a value too,
+    // so `do { 1; var x = 2; } while (false)` would complete with 2 where the spec gives the last
+    // value-bearing statement's 1. VisitProgram and VisitBlock rely on the same contract.
+    // A statement the for-loop pass added to a loop it rewrites (AstStatement.IsLoopBookkeeping) takes no
+    // part in the completion value. Where one is tracked it is compiled above a null boundary, so that
+    // TrackCompletion and PropagateCompletion reach no completion variable from inside it, and typed void,
+    // so that it yields no value either (no statement tracks its body's compiled value; see TrackCompletion).
+    // The try that runs the copy back on a `continue` holds the body itself: it is built without a completion
+    // variable of its own, which would turn a body that completed empty into undefined, and the body's
+    // statements set the value as they would without it. In a function's body nothing is tracked, and the
+    // statement compiles as any other.
+            // `continue <label>` jumps to the labelled loop's CONTINUE target (next
+            // iteration), not its Break target — otherwise it exits the loop entirely.
+        // An unlabeled `continue` targets the innermost loop, skipping any enclosing
+        // switch or labelled block (`while (…) L: { continue; }`).
+    // True when <paramref name="top"/> is the program scope of a sloppy function-local
+    // direct eval (its own variable environment) sitting directly below the eval root —
+    // i.e. the scope a top-level FunctionDeclaration of the eval body is compiled in.
+    // Such a declaration is fully instantiated at eval entry (program hoisting seed +
+    // PostInit), so its textual statement is a runtime no-op: no binding re-read in
+    // CreateFunction and no Annex B var copy-out in VisitExpressionStatement.
+        // A FunctionDeclaration and a ClassDeclaration complete with an empty value
+        // (per spec), so they must NOT update the script/eval completion value —
+        // e.g. `eval('1; function f(){}')` is 1, not the function. Visit them
+        // without TrackCompletion. (Empty statements already compile to a void
+        // expression that TrackCompletion ignores.)
+        // A block-scoped FunctionDeclaration in direct eval is handled by the normal
+        // path below: VisitBlock gives it a block-scoped binding (CollectBlockFunction-
+        // DeclarationNames) whose value is hoisted to the block top via PostInit, and the
+        // Annex B var copy-out to the eval's var environment is emitted here at the
+        // declaration site (AppendAnnexBOuterBindingAssignments, gated to skip generator/
+        // async so they stay purely block-scoped and do not leak — `eval("{ function* g(){} }");
+        // typeof g` is "undefined"). The block binding is mutable and distinct from the var
+        // binding, so a self-reassignment (`function f(){ f = 1; }`) stays block-local. This
+        // also hoists the value so a call BEFORE the textual declaration resolves (#912).
+        // `n = 5;` as a statement throws its value away, so a numeric local's store stays an
+        // unboxed double (see NumericStoreResult). The hint is set only when the statement's
+        // expression IS the assignment — never for one nested inside a call or operand, where
+        // the value really is consumed — and VisitAssignmentExpression clears it on entry.
+        // Only the eval's VAR-environment binding is configurable: EvalDeclarationInstantiation
+        // creates it with CreateMutableBinding(N, true), so `delete f` removes it. A BLOCK-nested
+        // declaration's own binding is the block's lexical one (BlockDeclarationInstantiation →
+        // CreateMutableBinding(N, false)); `delete` of that returns false and removes nothing.
+        // Marking it deletable made `eval("{ function q(){} delete q; }")` answer true and actually
+        // tear the binding down (test262
+        // staging/sm/lexical-environment/block-scoped-functions-annex-b-eval). The eval program's
+        // own scope is the one directly under the compiler root — anything deeper is a block or
+        // switch scope.
+        // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
+        // applies only to plain FunctionDeclarations; generator and async
+        // declarations nested in a block stay purely block-scoped.
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        // Annex B.3.4: an `if`-clause FunctionDeclaration is wrapped in an implicit
+        // block. Outside of direct eval (which manages its own var environment via
+        // the direct-eval root/program bindings), materialise that block so the
+        // function's own binding is block-scoped and distinct from the Annex B
+        // var-scoped binding it copies its value out to. Without this, a body that
+        // reassigns its own name (`function f(){ f = 1; }`) would clobber the outer
+        // var/global binding instead of mutating only the block-scoped one.
+        // Direct eval, B.3.4 `if`-clause FunctionDeclaration whose name is also a
+        // genuine top-level lexical (let/const/class) binding of the eval body:
+        // Annex B var hoisting is suppressed (B.3.3.3 step ii), so the function is
+        // purely block-scoped within its implicit block and must NOT be copied to
+        // (and clobber) the lexical binding. Materialise the implicit block; its
+        // copy-out is in turn suppressed by IsAnnexBHoistingBlocked. A name that is
+        // not a genuine lexical (e.g. a sibling block-scoped function's Annex B var
+        // binding) still flows through the normal path below so it updates the var
+        // binding as required.
+        // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
+        // applies only to plain FunctionDeclarations; generator and async
+        // declarations stay purely block-scoped.
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+    // Materialise the implicit B.3.4 block of an `if`-clause FunctionDeclaration:
+    // a fresh block-scoped binding (distinct from any outer var/global binding) is
+    // created, the function body resolves its own name to it, and the function
+    // value is then copied out to the Annex B var-scoped binding (unless blocked).
+        // newScope:true forces a binding local to this implicit block even when an
+        // outer binding of the same name exists. IsLexical is cleared so the
+        // function's own binding is not treated as a lexical blocker of its own
+        // Annex B var-hoisting (see IsAnnexBHoistingBlocked).
+        // Annex B 3.3 var copy-out is for plain FunctionDeclarations only.
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        // Commit 3a (AB1's `arguments` alias by answer 53b; K14 / RS2 BlockFunction; design-3a 3.5 items 3 and 4, amendment
+        // A-14): where a function is being compiled, a block function named `arguments` reads the model's alias answer, kept
+        // per declaration. A BlockFunctionAlias whose variable scope is a function's or an arrow's (a holder) sets that
+        // holder's own binding and nothing else (B.3.2.1: fenv.SetMutableBinding creates it); a plain declaration the
+        // model admits no alias for (a parameter binds the name, a lexical conflict)
+        // makes no copy-out, in place of the parameter-name test. Every other answer keeps the base's whole path: the
+        // arguments binding and an existing var or function declaration the copy-out below, and a generator's or an async
+        // function's (which reaches here only from a switch case) the parameter-name test with it.
+            // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+            // Row AB1 (commit 3e; answer 141a): in a function whose variable environment is separate from its parameters'
+            // (FunctionFacts.HasSeparateVariableEnvironment), an alias the model gives as an existing var of the body
+            // (VarOrFunction) is the body's own binding of the name, which the body's hoisting made from the parameters'
+            // object; the declaration sets it, not that object. A function with one environment keeps the path below.
+        // Rows AB1 and FF4 (commit 3e; answer 140a): a block function named `arguments` or `eval` in an arrow with
+        // parameter expressions takes the path below as in any function: an `eval` alias is the arrow's own
+        // BlockFunctionAlias binding, and `arguments` is decided above or by the arrow's entry list.
+        // `arguments` is NOT one of the function's parameter names. 10.2.11 appends it to
+        // paramBindings — the list the var-initialisation steps consult — while the Annex B
+        // condition tests paramNames, so a block-level `function arguments(){}` reaches the
+        // copy-out and overwrites the arguments object in the variable environment. (What the
+        // gap in the wording does suppress is the *binding creation* one step in: "and funcName
+        // is not 'arguments'". The binding already exists, holding the arguments object, so
+        // there is nothing to create — see RegisterAnnexBFunctionHoisting, which is where that
+        // half lives.) A parameter really spelled `arguments` is in paramNames and does block
+        // the whole thing.
+        //
+        // test262 annexB/language/function-code/block-decl-func-skip-arguments quotes the
+        // pre-2021 wording ("Append "arguments" to parameterNames") and now contradicts the
+        // spec it cites; SpiderMonkey and V8 both answer the way this does, and the two
+        // staging/sm tests that assert it are the ones that agree with current 10.2.11.
+            // The copy-out can be the only mention of the name in the whole function, in which
+            // case the outer-binding search below would mint an uninitialised var in the
+            // function root rather than find the arguments object's binding.
+        // Per B.3.3.3 step ii: skip Annex B hoisting when replacing the
+        // FunctionDeclaration with a VariableStatement would produce an
+        // early error (e.g. name conflicts with a destructured CatchParameter
+        // per B.3.5, or with an enclosing lexical binding).
+                // The compile-time cell above is what reads inside this eval were compiled
+                // against; the store the spec asks for is varEnv.SetMutableBinding(F, funcObj,
+                // false), which a declarative record answers by RE-CREATING a binding that
+                // `delete` removed. Assigning only the cell left the name unresolvable, so the
+                // enclosing function's `return q` threw after `eval("(delete q); { function q(){} }")`
+                // (test262 staging/sm/lexical-environment/block-scoped-functions-annex-b-eval).
+    // A direct eval's top-level `var` whose name is shadowed by one of the caller's simple
+    // catch parameters (B.3.5). The binding still has to be created in the variable
+    // environment — it is what the name means once the catch block is left — but nothing
+    // inside the eval can see it, so the compiler must leave the name unbound and let
+    // ResolveIdentifier / AssignIdentifier walk the running environment to the parameter.
+        // Per B.3.3.3 step ii and B.3.5: Annex B var-hoisting is blocked when a
+        // lexical binding with the same name exists in the current or an enclosing
+        // scope (e.g. a destructured CatchParameter or a let/const/class binding).
+        // The current scope is included so that, for an `if`-clause function whose
+        // implicit block sits inside a switch/block CaseBlock, a sibling `let`/
+        // `const` of the same name in that CaseBlock blocks the hoist. A function's
+        // own (non-lexical) binding never blocks itself.
+            // Skip a simple CatchParameter binding: per B.3.5 it does not block
+            // Annex B hoisting, and the var-scoped binding targets the enclosing
+            // function/program var environment, not the catch parameter. Returning
+            // it here would assign the (discarded) catch binding and short-circuit
+            // creation of the real outer binding, leaving the name undefined.
+        // This is the eval var-environment's Annex B var binding, NOT a lexical
+        // one. CreateVariable(newScope: true) defaults IsLexical to true; leaving
+        // it set makes IsAnnexBHoistingBlocked treat the binding as a lexical
+        // blocker, so a second block declaring the same function name would have
+        // its Annex B copy-out suppressed (only the first block's value reached the
+        // var binding). Clearing it lets every block update the shared var binding.
+    // Row RS2 (commit 3b): the prologue's two members of the plan's run-time half, in DirectEvalSupport.
+    /// <summary>
+    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (milestone
+    /// SJL-15.5, commit 3b; row RS2; correction-2 2.3 with correction-3 1 and 2 and correction-4 1), read over the eval
+    /// program's prepared tree: such a program takes no inherited-arguments plan.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Rule (i): the program's own var scope holds <c>arguments</c>, or a function declaration statement named
+    /// <c>arguments</c> stands outside a non-arrow function. Rule (ii): outside a non-arrow function (the top level, its
+    /// blocks, arrows at any depth and their parameters), an assignment whose target names <c>arguments</c>, an increment,
+    /// a decrement or a <c>delete</c> of it, a for-in or for-of head that names it, or a binding of it: a declarator, a catch
+    /// parameter or a class named <c>arguments</c>.
+    /// </para>
+    /// <para>
+    /// The scan descends what <see cref="AstReduce"/> leaves undescended (a variable declarator, a switch case, an object
+    /// pattern's property, a try statement's catch parameter); an arrow's parameters reach the declarator hook through the
+    /// base's visit; a non-arrow function is not entered, since it binds its own <c>arguments</c>. Every override returns
+    /// its input, never null. Targets are read by <see cref="NamesArguments"/>, recursively; a for-in or for-of head is its
+    /// <c>Init</c>, never its <c>Target</c>.
+    /// </para>
+    /// </remarks>
+            // Rule (i)'s var scope is the program's declarations, the model's from commit 3d (rows DE1 and DE2).
+        // The target-name test: an identifier named `arguments`, or a pattern whose target, at any depth, is one. An object
+        // pattern's non-computed identifier key named `arguments` counts too (conservative); a null key, or a key that is no
+        // identifier (a rest's), is no key. A member target writes a property, not the binding.
+        // Arrow functions have no super binding of their own; they inherit the
+        // lexical [[HomeObject]] super of the enclosing method/initializer.
+        // Record that this scope's disposal must be awaited (an `await using` resource).
+        // A sync-only `using` scope disposes synchronously and must not be Yield-wrapped.
+                    // Only the eval program's OWN top-level `var` belongs to the eval
+                    // var environment. A `var` inside a function the eval code declares
+                    // is an ordinary function local, and routing it to the eval root
+                    // binding broke it twice over: the hoisted local (VisitBlock) is what
+                    // reads resolve to, so the initializer store went to a *different*
+                    // binding — leaving `eval("(function(){ var x = 42; return x; })()")`
+                    // 0 (numeric local) or undefined — and that binding is indexed off the
+                    // global object, so the value leaked out as a global `x`. Every other
+                    // direct-eval root-hoisting site guards on the same `Function == null`
+                    // (VisitBlock, VisitSwitchStatement, VisitProgram); this one did not.
+                        // A fresh lexical binding (let/const) is initialized to undefined. A
+                        // bare, already-hoisted `var x;` initializes nothing and produces no
+                        // value, so its read is NOT evaluated here: for a direct-eval var whose
+                        // name is an existing global accessor that read would fire the getter
+                        // (test262 staging/sm/global/bug-320887).
+                        // A numeric local never reaches here: the analysis rejects a declarator
+                        // with no initializer, since the binding would be observably undefined.
+                        // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation
+                        // passes the initializer at this declarator, through its parentheses, or null where it passes
+                        // none (a named function or class, a comma, any other expression). It is the source binding's
+                        // name, also where the for-loop pass put a temporary in the declarator's place.
+                        // NamedEvaluation: an anonymous class adopts the binding name
+                        // during ClassDefinitionEvaluation (before static initializers
+                        // run), so thread the name in via the hint consumed by CreateClass.
+                        // Item 3-1's raw arm, on the declarator that produces most of the
+                        // population: `var t = a[0] * b + i` inside a loop. The initializer's
+                        // value is never consumed here, so the tree can store directly.
+                        // Row NE1 (commit 3f; answers 131a, 148a and 152a): where the model passes no name, a pending
+                        // name is cleared as before; where it passes one, a function or arrow is named with it
+                        // explicitly, so that the name no longer depends on the store below inferring it (an eval
+                        // code's root variable, a plain local, a with object's property and a for-loop temporary do
+                        // not). A class is not: the hint above named it when it was created, before its static
+                        // elements, and the runtime's placeholder test would only read its name field again.
+                            // Tested BEFORE the lexical branch below, not after. A numeric
+                            // local's Expression is a BOXING READ of its raw double, so
+                            // assigning through it is an assignment to a method call — which
+                            // the IL backend rejects with a NotImplementedException that kills
+                            // compilation of the whole script. A numeric local also exists only
+                            // in a function with no `with` and no direct eval, so neither the
+                            // lexical spill nor the with-object resolution below can apply to
+                            // it (docs/performance-roadmap.md item 3-3).
+                            // The initializer may lower to a value-producing try/finally —
+                            // e.g. an array-destructuring assignment `let z = [a] = [5]`,
+                            // whose iterator-close runs in a finally. Assigning such a value
+                            // directly into the lexical binding's value setter (a method call)
+                            // emits invalid IL, since no value can cross the finally to the
+                            // call. Spill into a plain local first (which the backend assigns
+                            // inside the try), then store that into the binding.
+                            // The name statically resolves to a local declared inside the
+                            // active `with` boundary, so the local shadows any same-named
+                            // with-object property. Reads resolve to this local
+                            // (TryGetStaticIdentifierVariable), so the initializer must too —
+                            // otherwise a `var x = init` whose name collides with a
+                            // with-object property would store into the object and leave the
+                            // local undefined.
+                            // Inside a `with`, ResolveBinding (which with-object, if any, holds
+                            // the name) happens BEFORE the Initializer runs, per VariableDeclaration
+                            // semantics: the reference is resolved, then the Initializer runs, then
+                            // PutValue stores into that already-resolved reference. So
+                            // `with (o) { var x = delete o.x; }` resolves the target to o.x first,
+                            // and the later assignment re-creates o.x even though the initializer
+                            // deleted it. Outside any `with` (the common global/function-scope var),
+                            // keep the original init-then-resolve order — ResolveWithObject only
+                            // matters at global scope there, and reordering it is a needless change.
+                    // Read-only is a property of the JSVariable cell, and a numeric local has
+                    // none. It needs none either: NumericLocalAnalysis rejects a const that is
+                    // written anywhere, so a name that reached a raw double has no assignment
+                    // whose TypeError could go missing.
+    /// <summary>
+    /// What the caller's model gives one direct-<c>eval</c> candidate's eval code (milestone SJL-15.5, commit 1; rows
+    /// DE3, FF6 and PN1): the caller's records as <see cref="EvalContextEncoding"/> writes them (null where the call is in
+    /// sloppy eval code whose own request gave none), the four inherited flags, described, and the private names visible
+    /// at the call, an empty list where no class holds it.
+    /// </summary>
+    /// <summary>
+    /// The direct-eval map of one compile (reading (i)): the model is read once, here, and dropped when the constructor
+    /// returns, so that the map, with the per-function facts map (<see cref="MapFunctionFacts"/>, commit 2) and the
+    /// reference and binding maps of the model's Dynamic answers (<see cref="MapResolutions"/>, commit 3a), is all a
+    /// compiler, and the deferred bodies that keep it alive, holds of it, each of values copied from the model. Keyed by the
+    /// offset of the call's <c>eval</c> IdentifierReference: on the library's side the <see cref="Lib.Identifier"/>
+    /// reached by unwrapping every <see cref="Lib.ParenthesizedExpression"/> around the candidate's callee (a candidate's
+    /// callee is such an identifier through any number of them), on the compiler's the callee identifier's own token,
+    /// which the bridge keeps at its offset with the parentheses dropped; one base offset for both.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>One pass</b> over <see cref="Sem.SemanticModel.DirectEvalCalls"/>, in the order of the key, beside one
+    /// offset-ordered sweep over <see cref="Sem.SemanticModel.Functions"/>: no per-call scan of the functions.
+    /// </para>
+    /// <para>
+    /// <b>The flags</b> (row FF6; PerformEval steps 7 and 11.e to 11.h, through GetThisEnvironment) are those of the
+    /// innermost non-arrow function holding the call. "Holding" is containment in the function's own code, not in its
+    /// node's span: a method's node begins at its element, key included, and a field initialiser's node is the field
+    /// definition, key and value; so the sweep reads, for a function, the span from its first parameter (or its body
+    /// where it has none) to its end, and for a field initialiser the span of its value alone. An eval in a computed key
+    /// is thereby in the context around the class, as ClassDefinitionEvaluation evaluates the key. Any such function sets
+    /// <c>InFunction</c>; a method, a getter, a setter, either constructor, a field initialiser and a static block set
+    /// <c>InMethod</c>; a derived constructor <c>InDerivedConstructor</c>; a field initialiser
+    /// <c>InClassFieldInitializer</c>. With none found, eval code takes its own request's flags, and a script's or a
+    /// module's top level none.
+    /// </para>
+    /// <para>
+    /// <b>The private names</b> (row PN1) are the names of each class environment from the call's scope outwards, a class's
+    /// own environment skipped where the call lies in its heritage (which is resolved in the environment around the
+    /// class); in eval code the request's own names follow.
+    /// </para>
+    /// <para>
+    /// <b>The records</b> (row DE3) are <see cref="Sem.SemanticModel.CallerScopesOf"/>'s answer.
+    /// </para>
+    /// <para>
+    /// A second candidate at one offset throws, as does a miss in <see cref="DirectEvalEntryFor"/>: a fault of the key is
+    /// an internal error, never a silent request that describes nothing.
+    /// </para>
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    /// <param name="evalContext">The inherited context of the eval code compiled; null for a script or a module.</param>
+        // The candidates in the order of their key.
+        // The non-arrow functions' own code, in the order of its start, an outer one before the ones it holds.
+    /// <summary>The offset of the <c>eval</c> identifier a candidate's callee is, through its parentheses.</summary>
+    /// <summary>
+    /// The span of a non-arrow function's own code, from its first parameter (or its body where it has none) to its end; a
+    /// field initialiser's value; a static block's body. Null for an arrow, for a function with no parameter and an empty
+    /// body (nothing can be held there), and for the program.
+    /// </summary>
+    /// <summary>
+    /// The private names visible at <paramref name="call"/> (row PN1): each class environment's names from the call's scope
+    /// outwards, a class's own skipped where the call lies in its heritage; then, in eval code, the request's own names.
+    /// </summary>
+    /// <summary>
+    /// The caller's-model entry of the direct-eval call whose callee is <paramref name="callee"/>: the map's entry at the
+    /// identifier's offset. Every <c>eval</c> identifier callee the compiler meets outside an optional chain is a model
+    /// candidate, so a miss is an internal error, not a <see cref="Broiler.JavaScript.Ast.Misc.FastParseException"/>.
+    /// </summary>
+    /// <summary>
+    /// What the per-function facts map holds of one function (milestone SJL-15.5, commit 2; row FF2): the two parameter
+    /// facts the lowering reads, copied once from its <see cref="Sem.FunctionFacts"/>, so that, as with
+    /// <see cref="DirectEvalEntry"/>, no node of the library stays reachable from the compiler (reading (i)). From commit 3a
+    /// (rows RS2 and FF5; answers 53b and 59b) it also holds three of its <see cref="Sem.EnvironmentFacts"/>, whether it is
+    /// a holder (a function or arrow whose own <c>arguments</c> binding a block function's evaluation creates), and, for a
+    /// block function named <c>arguments</c>, its Annex B alias's kind and holder (<see cref="ArgumentsAliasKind"/>). From
+    /// commit 3c (rows FF1, FF4 and FF6) it also holds its strictness, whether its variable environment is separate and
+    /// whether it is async or a generator, and (reading (t), answer 134a) the body declarations named like a parameter
+    /// that get a binding of their own (<c>SeparateVariableName</c>). From commit 3e (rows FF3 and FF6; answers 140a and
+    /// 141a) it also holds whether it has an arguments binding, whether its arguments object is needed and mapped, whether
+    /// its <c>Function</c> scope declares a <c>var</c> named <c>arguments</c>, and whether it is an arrow. From commit
+    /// 3f (row NE1; answers 131a, 132a and 148a) it also holds its named-evaluation answer: the name the model passes
+    /// it at its site, or null, and whether a computed key names it at run time.
+    /// </summary>
+        // EnvironmentFacts.DirectEvalInParameters, DirectEvalInBody and DirectEvalOrWithWithin (commit 3a: M2, M3, M5).
+        // A holder (commit 3a, design-3a 3.2's clause 2): a block function named `arguments` has this function or arrow as
+        // its variable scope by answer 59b's walk, and the model's alias for it is a BlockFunctionAlias.
+        // For a block function named `arguments` (amendment A-14): its alias kind, and its holder's node offset where the
+        // kind is BlockFunctionAlias and the variable scope is a function's or an arrow's (-1 otherwise).
+        // Rows FF1, FF4 and FF6 (commit 3c; design-3c 3.1 to 3.3): the function's FunctionFacts.IsStrict,
+        // HasSeparateVariableEnvironment, IsAsync and IsGenerator, copied once.
+        // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where HasSeparateVariableEnvironment holds, the body
+        // var and top-level function declarations named like a parameter, each to get a binding of its own; empty otherwise.
+        // Row FF3 (commit 3e; answer 141a): EnvironmentFacts.Arguments is not null (the function has the arguments binding
+        // FunctionDeclarationInstantiation creates; an arrow never has one), ArgumentsNeeded and ArgumentsMapped, copied once.
+        // Row FF3 (commit 3e): whether the function's Function scope declares a `var` named `arguments` (BindingKind.Var,
+        // not lexical), read from the model's declarations as SeparateVariableNamesOf reads that scope.
+        // Row FF3 (commit 3e; answer 141a): a `var arguments` of a sloppy function with a simple parameter list and an
+        // arguments binding is that binding, which the body's hoisting initialises to the arguments object, so its
+        // parameters keep their cells as for a mapped object (the scalar-parameter refusal).
+        // Row FF6 (commit 3e): FunctionFacts.Kind is Arrow, copied once; the lowering's function-kind tests read it.
+        // Row NE1 (commit 3f; answers 131a, 132a and 148a): the model's NamedEvaluationName of the function's node, the
+        // name its named evaluation passes it, and whether its NamedEvaluationKey is not null (a computed key's value
+        // names it at run time), copied once; neither for a function no named evaluation reaches (a method, a getter, a
+        // setter, a function with its own name, a function at no named-evaluation site).
+    /// <summary>
+    /// A body <c>var</c> or top-level function declaration named like a parameter, in a function whose variable
+    /// environment the model says is separate (milestone SJL-15.5, commit 3c; rows FF4, DE2 and FF2, reading (t), answer
+    /// 134a): its binding is one of its own in the body, a <c>var</c>'s starting from the parameter's value and a function
+    /// declaration's from undefined, then its function object (<c>IsFunction</c>: a function declaration of the name stands
+    /// among them).
+    /// </summary>
+    /// <summary>
+    /// The model's Annex B alias answer for a block function named <c>arguments</c> (milestone SJL-15.5, commit 3a;
+    /// amendment A-14; answer 53b): the binding its evaluation sets. From commit 3e (row AB1) also the kind of every block
+    /// function's alias, of any name, which answers <c>Arguments</c> only for <c>arguments</c>.
+    /// </summary>
+        /// <summary>Not a block function named <c>arguments</c>.</summary>
+        /// <summary>A binding of its own (<c>BindingKind.BlockFunctionAlias</c>), which a holder's evaluation creates.</summary>
+        /// <summary>The function's arguments binding (<c>BindingKind.Arguments</c>).</summary>
+        /// <summary>An existing <c>var</c> or top-level function declaration of the name (<c>BindingKind.Var</c> or <c>Function</c>).</summary>
+        /// <summary>No alias: Annex B does not admit the declaration (a parameter binds the name, a lexical conflict, a generator or async function, strict code).</summary>
+    /// <summary>
+    /// The per-function facts map of one compile (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts
+    /// (<see cref="FunctionParameterFacts"/>, copied from its <see cref="Sem.FunctionFacts"/> and, from commit 3a, its
+    /// <see cref="Sem.EnvironmentFacts"/> and the parse's compact facts, <paramref name="resolutions"/>) by the offset of its
+    /// node, read once from the model beside the direct-eval map (the part J note's "map of the per-function facts"). A
+    /// function here is a <see cref="Lib.FunctionNode"/> or a class's
+    /// <see cref="Lib.StaticBlock"/>, the two nodes the bridge builds a compiled function of, at its node's offset; the
+    /// program and a field initialiser, which the lowering compiles as no function of their own, are not held.
+    /// </summary>
+    /// <remarks>
+    /// One pass over <see cref="Sem.SemanticModel.Functions"/>, and each read one lookup. A second function at one offset
+    /// throws, as a function the map does not hold does in <see cref="FunctionFactsOf"/>: one function must never read
+    /// another's facts. From commit 3c (row FF1) the same pass takes the program's strictness from its one
+    /// <c>ProgramNode</c> entry (none, or a second, throws); and (rows FF4, DE2 and FF2, reading (t), answer 134a), where a
+    /// function's variable environment is separate, its body declarations named like a parameter, read from its
+    /// <c>Function</c> scope, which from commit 3d the one pass over the model's scopes (<see cref="MapScopeDeclarations"/>)
+    /// keeps where it declares a name. From commit 3f (row NE1) the same pass copies each function's named-evaluation
+    /// answer, two lookups per function.
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
+    /// <param name="functionScopes">The <c>Function</c> scopes that declare a name, by their function's offset (commit 3d).</param>
+    /// <param name="programIsStrict">The program's <c>FunctionFacts.IsStrict</c> (commit 3c, row FF1).</param>
+            // Row FF1 (commit 3c): the program's strictness, from its one entry.
+            // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body declarations named like a parameter, read
+            // from the model's Function scope only where the variable environment is separate; from commit 3d the scope the one
+            // pass over the model's scopes kept, so that DE2's names are read once per compile.
+            // Rows FF3 and FF6 (commit 3e; answer 141a): the arguments binding's existence, need and mapping, the Function
+            // scope's `var arguments`, and the arrow kind. Row NE1 (commit 3f; answers 131a, 132a and 148a): the
+            // model's named-evaluation answer for the function's node.
+    /// <summary>
+    /// One class's named-evaluation answer (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a),
+    /// copied once from the model: the name its named evaluation passes it
+    /// (<see cref="Sem.SemanticModel.NamedEvaluationName"/>), or null, and whether a computed key's value names it at
+    /// run time (<see cref="Sem.SemanticModel.NamedEvaluationKey"/> is not null). A function's answer is held in its
+    /// <see cref="FunctionParameterFacts"/>.
+    /// </summary>
+    /// <summary>
+    /// The class map of one compile (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
+    /// <see cref="NamedEvaluationAnswer"/>, read from the model once, beside the per-function facts map, which holds
+    /// each function's. A class is no function of the model, so the map is made in one pass over
+    /// <see cref="Sem.SemanticModel.Scopes"/>: the model makes one <c>ClassBody</c> scope per class, whose node is the
+    /// <see cref="Lib.ClassNode"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Keyed by the class's end</b>, the offset after its node's last character: the bridge starts a class after its
+    /// last decorator but ends it at the class node's end, so the end is the one offset both sides share.
+    /// </para>
+    /// <para>
+    /// A second class at one end throws, as a class the map does not hold does in <see cref="ClassNamedEvaluationOf"/>:
+    /// one class must never read another's answer.
+    /// </para>
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the var and top-level function declarations of a
+    // function's Function scope (its var-scoped declarations, not lexical) whose name is one of its parameter names, one
+    // per name in source order, IsFunction where any of them is a function declaration. From commit 3d the scopes are the
+    // ones the one pass over the model's scopes kept, which declare a name (decision B8's rule), so a function whose
+    // Function scope is not among them has none of these.
+    // Row FF3 (commit 3e; answer 141a): whether a function's Function scope, as the one pass over the model's scopes kept
+    // it, declares a `var` named `arguments` (BindingKind.Var, not lexical); a function whose scope declares no name has none.
+    /// <summary>
+    /// The declared names of one compile's scopes, as the lowering hoists them (milestone SJL-15.5, commit 3d; rows DE1, DE2
+    /// and SC1): for each function body and class static block, each block (an <c>if</c> clause's implicit block among
+    /// them) and each <c>switch</c> whose scope of the model declares a name, its list, by the offset of the scope's node, in
+    /// one map per kind, so that offset alone is the key within a map. Values copied from the model (reading (i)).
+    /// </summary>
+        // The Function scopes of functions and the StaticBlock scopes, by the node's offset, a compiled function's key.
+        // The Block scopes: a block statement's, at its opening brace, and an if clause's function declaration's.
+        // The Switch scopes, by the switch statement's offset.
+    /// <summary>
+    /// The declarations the lowering hoists, read from the model once per compile (milestone SJL-15.5, commit 3d; rows DE1,
+    /// DE2 and SC1), in place of the parser bridge's hoisting lists: one pass over <see cref="Sem.SemanticModel.Scopes"/>,
+    /// taking by <see cref="Sem.Scope.Kind"/> the program's <c>Script</c> or <c>Module</c> scope, the <c>Function</c> scope
+    /// of each function, and each <c>StaticBlock</c>, <c>Block</c> and <c>Switch</c> scope; the other kinds have no list.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, made as the bridge makes its
+    /// list from the same scope, so that the two are equal: an import binding and a module's <c>*default*</c> are left out;
+    /// in a non-arrow function's <c>Function</c> scope a <c>var</c> or a top-level function named like a parameter, which
+    /// is that parameter's binding, is left out, and from commit 3e (answer 140a) in any function's whose variable
+    /// environment is not separate, an arrow's included; each name is kept once, at its first declaration; and a name is the
+    /// source's span where the source spells it so there, the cooked name where it is escaped.
+    /// </para>
+    /// <para>
+    /// <b>The keys.</b> A scope that declares no name has no entry (decision B8's rule), and a lookup that misses answers
+    /// the empty list. One offset can hold scopes of several kinds (a function's name, parameter and body scopes; an
+    /// <c>if</c> clause's block and its function's), so each kind has a map of its own. A second scope at one key of a
+    /// map, a second program scope or none, and a <c>Function</c> or <c>StaticBlock</c> scope on another node than a
+    /// function or a static block throw: one site must never read another's declarations.
+    /// </para>
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    /// <param name="code">The compiled source, in whose string the model's offsets are.</param>
+    /// <param name="programDeclarations">The program's list.</param>
+    /// <param name="functionScopes">
+    /// The <c>Function</c> scopes of functions that declare a name, by the function's offset, for the separate bindings
+    /// (<see cref="MapFunctionFacts"/>, reading (t)); dropped when the constructor returns.
+    /// </param>
+                    // A var or top-level function named like a parameter is that parameter's binding where the function's
+                    // variable environment is not separate, an arrow's included (rows DE2 and FF4, commit 3e; answer 140a).
+    // Rows DE1 and DE2 (commit 3d): a second scope of one kind at one key throws: one site must never read another's
+    // declarations.
+    // Rows DE1 and DE2 (commit 3d): one scope's list. Its declarations in source order, an import binding and a module's
+    // *default* left out, a var or top-level function named like one of parameterNames (from commit 3e a function's whose
+    // variable environment is not separate, else null) left out, each name once, at its first declaration; a name is the
+    // source's span where the source spells it so there,
+    // the cooked name where it is escaped. The empty list where none is left.
+    // Rows DE1 and DE2 (commit 3d; design-3d 3.1.5): the declarations a block hoists, read from the model, tested in this
+    // order: a block the for-loop pass rebuilt when it renamed a head's binding has none, as before; the body of `function`
+    // (the function whose scope is on top in VisitBlock, the walked arrow's, the function being created) has its function's
+    // Function or StaticBlock scope's, by the function's offset; a per-iteration block of the pass has the loop's names with
+    // its source body's Block scope's, composed as the pass composes them; any other block has its Block scope's, by its
+    // offset. Null where a per-iteration block has no name, as its list was.
+    // Rows DE1 and DE2 (commit 3d): a compiled function's body list, by the function's offset, the per-function facts map's
+    // key; the empty list where its scope declares no name.
+    // Rows DE1 and DE2 (commit 3d): a Block scope's list, by its node's offset.
+    // Rows DE1 and SC1 (commit 3d): a Switch scope's list, by its node's offset.
+    // Commit 3d (design-3d 3.1.5): whether the for-loop pass rebuilt this block or switch statement when it renamed a head's
+    // binding in a test or an update; such a node carries no list, so the lowering gives it none.
+    // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
+    // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
+    // so: what the deleted walk over the parameter list collected.
+    // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.5 as amended, A-13 and A-14): the Script's Annex B alias names,
+    // copied by the constructor from the parse's compact facts; read only outside the eval flag.
+    // Row RS3 (commit 3b; design-3b 3.5): whether `identifier` names an Annex B alias the model gives a Script's block
+    // function (row AB1). From commit 3e (answer 141a) VisitProgram makes each such alias's binding, as the global object's
+    // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
+    // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
+    // compile made while eval code runs) makes such a binding.
+    // Row AB1 (commit 3e; answers 140a and 141a): each function's or arrow's Annex B entry names, by its node's offset
+    // (MapAnnexBEntryNames), and the offsets of the functions that are the whole of an if clause, copied by the constructor
+    // from the parse's compact facts.
+    // Row FF6 (commit 3e): whether a function is an arrow, read from its facts (FunctionFacts.Kind); false for none.
+    // Row AB1 (commit 3e; answers 140a and 141a): the names whose var binding a function's body makes at entry for its
+    // block functions, from the model's aliases: each BlockFunctionAlias of its variable scope, and in an arrow `arguments`
+    // where its alias is an existing var or function of the arrow; null where it has none.
+    // Row AB1 (commit 3e): the entry names as the lowering enumerates them, made once per compile.
+    /// <summary>
+    /// The name the model's named evaluation passes <paramref name="expression"/> at its site (milestone SJL-15.5,
+    /// commit 3f; row NE1; answers 131a, 132a and 148a): for an anonymous function expression, arrow or class, the
+    /// model's name, read from the per-function facts map or the class map; null for every other node and where the
+    /// model passes none (a function or class with its own name, a parenthesised or compound target, a method, a
+    /// getter, a setter). The site that holds the expression asks; one lookup, no scan of the model.
+    /// </summary>
+    /// <summary>
+    /// Whether the model's named evaluation passes <paramref name="expression"/> a name at its site (commit 3f; row
+    /// NE1; answers 131a, 132a and 148a), by a name the source fixes or by a computed key's run-time value
+    /// (<paramref name="byKey"/>); false, with <paramref name="byKey"/> false, for every node the model passes none.
+    /// </summary>
+    // Row NE1 (commit 3f): a class the map does not hold, or two classes at one end, throws, as FunctionFactsOf does:
+    // one class must never read another's answer. The key is the end of the class's End token, the class node's end.
+    // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.

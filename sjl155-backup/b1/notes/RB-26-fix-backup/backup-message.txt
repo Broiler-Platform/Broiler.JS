@@ -1,0 +1,16 @@
+SJL-15: records backup of the addendum stop of SJL-15.5 B-1 redo stage RB-26
+
+Stage RB-26 traced two test rows of commit 3f on paper, wrote a dated addendum
+to the frozen 3f design with a restated diag prediction file, and remade one
+compiler source file so that a class at a declarator keeps the old naming path.
+Three addendum lenses read the work. The fixer checked each finding against the
+files: two hold that need the owner, because the remade source still adds the
+naming call for a class at the eval shadow's assignment and at logical
+assignments, which the restated away item does not fully list. One owner
+question is drafted, not asked. A second dated addendum revision holds that
+item open and takes the lenses' smaller corrections. Unrecorded slips were
+recorded late as departures. Nothing was built, run or committed; the work
+branch stays at commit 3e, not pushed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
