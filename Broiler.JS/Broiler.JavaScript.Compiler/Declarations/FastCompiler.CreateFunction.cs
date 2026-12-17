@@ -184,7 +184,7 @@ partial class FastCompiler
             // asked before anything of this function is emitted so the answer describes the site
             // rather than the compilation. Compile-time counter, off by default.
             if (DeferrableFunctions.Counting)
-                RecordDeferrability(functionDeclaration, previousScope);
+                RecordDeferrability(facts, previousScope);
 
             if (ImportedOuterNumerics.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordImportedOuterNumericCandidates(
@@ -590,13 +590,15 @@ partial class FastCompiler
                     // A body that can reach bindings its text never names has no layout to be
                     // right about, and the mechanism refuses to defer it — so it is EXCLUDED
                     // rather than given an empty prediction, which would report every one of its
-                    // captures as a miss.
-                    if (FreeNameScan.Of(functionDeclaration).Dynamic)
+                    // captures as a miss. Rows RS1 and FC1 (commit 3g; answers 131a and 132a): such a
+                    // body is the model's DirectEvalOrWithWithin, the fact the scalar-replacement plan
+                    // above reads.
+                    if (facts.DirectEvalOrWithWithin)
                         ExpressionCompiler.DeferredCaptureLayout.Undeferrable(lambda);
                     else
                         ExpressionCompiler.DeferredCaptureLayout.Predict(
                             lambda,
-                            PredictCaptures(functionDeclaration, previousScope, cs));
+                            PredictCaptures(functionDeclaration, facts, previousScope, cs));
                 }
                 jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
@@ -741,9 +743,12 @@ partial class FastCompiler
     /// <remarks>
     /// <para>
     /// <b>The whole content of this is the resolution step</b>, and it is why the existing scanners
-    /// cannot answer the question. <see cref="FreeNameScan"/> gives the names the body references
-    /// and does not bind; whether each of them <em>costs</em> anything depends on where it
-    /// resolves, and only the enclosing compiler scope knows that. A name that resolves to nothing
+    /// cannot answer the question. The model's free names (<see cref="FunctionParameterFacts.FreeNames"/>;
+    /// rows RS1 and FC1, commit 3g, answers 131a and 132a) give the names the body references and
+    /// does not bind; whether each of them <em>costs</em> anything depends on where it resolves: the
+    /// model's kind of each says whether this compilation holds its binding
+    /// (<see cref="TryResolveFreeName"/>), and the enclosing compiler scope, asked by name, which
+    /// binding that is. A name that resolves to nothing
     /// this compilation holds is looked up dynamically at run time, from a body compiled whenever
     /// — so <c>function () { return jQuery; }</c> at program top level is free, and the identical
     /// text inside an IIFE that declares <c>jQuery</c> needs a box whose index only
@@ -755,24 +760,28 @@ partial class FastCompiler
     /// one — which may or may not turn out to need a box — so <see cref="DeferralRefusal.CaptureFree"/>
     /// is a lower bound on the population and never an over-claim. The
     /// <c>functionOwned</c> count is carried separately precisely so the two can be told apart
-    /// afterwards rather than argued about now.
+    /// afterwards rather than argued about now. Two shapes fall outside that bound since commit 3g
+    /// (answer 157a): an arrow's use of <c>this</c>, which is no name of the model's, is not charged
+    /// as a capture of the enclosing <c>this</c>; and a closure in the test or update of a
+    /// <c>const</c> or <c>using</c> loop head is looked up by its source name, which the loop
+    /// rewrite has renamed.
     /// </para>
     /// </remarks>
-    private static void RecordDeferrability(AstFunctionExpression function, FastFunctionScope enclosing)
+    private void RecordDeferrability(FunctionParameterFacts facts, FastFunctionScope enclosing)
     {
-        var scan = FreeNameScan.Of(function);
-        if (scan.Dynamic)
+        var names = facts.FreeNames;
+        if (facts.DirectEvalOrWithWithin)
         {
-            CompilerSpecializationDiagnostics.RecordDeferralDecision(DeferralRefusal.Dynamic, scan.Free.Count, 0, 0, 0);
+            CompilerSpecializationDiagnostics.RecordDeferralDecision(DeferralRefusal.Dynamic, names.Length, 0, 0, 0);
             return;
         }
 
         var bound = 0;
         var functionOwned = 0;
         var cellBacked = 0;
-        foreach (var name in scan.Free)
+        for (var i = 0; i < names.Length; i++)
         {
-            if (enclosing == null || !enclosing.TryResolveBinding(name, out var binding))
+            if (!TryResolveFreeName(enclosing, names[i], facts.FreeNameKinds[i], out var binding))
                 continue;
 
             bound++;
@@ -790,7 +799,7 @@ partial class FastCompiler
 
         CompilerSpecializationDiagnostics.RecordDeferralDecision(
             cellBacked == 0 ? DeferralRefusal.CaptureFree : DeferralRefusal.CapturesEnclosingBinding,
-            scan.Free.Count,
+            names.Length,
             bound,
             functionOwned,
             cellBacked);
@@ -802,21 +811,24 @@ partial class FastCompiler
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The same two steps the deferral itself would run</b>, and no others:
-    /// <see cref="FreeNameScan"/> for the names the body references and does not bind, then the
-    /// enclosing scope for where each resolves. A name that resolves to nothing this compilation
+    /// <b>The same two steps the deferral itself would run</b>, and no others: the model's free
+    /// names (<see cref="FunctionParameterFacts.FreeNames"/>; rows RS1 and FC1, commit 3g, answers
+    /// 131a and 132a) for the names the body references and does not bind, then, for each the
+    /// model's kind says this compilation holds a binding for (<see cref="TryResolveFreeName"/>), the
+    /// enclosing scope for where it resolves. A name that resolves to nothing this compilation
     /// holds is looked up dynamically at run time and needs no box; a name whose binding has no CLR
     /// local of its own has no box to point at. What is left is exactly the set an addressable
     /// <c>Box[]</c> has to cover.
     /// </para>
     /// <para>
-    /// <b>A <see cref="FreeNameScan.Dynamic"/> body predicts nothing and is not counted</b>, because
-    /// the mechanism refuses to defer it — a direct <c>eval</c>, a <c>with</c> or a <c>debugger</c>
-    /// can reach a binding the text never names, so there is no set to be right about.
+    /// <b>A body whose <see cref="FunctionParameterFacts.DirectEvalOrWithWithin"/> holds predicts nothing and is
+    /// not counted</b>, because the mechanism refuses to defer it — a direct <c>eval</c> or a <c>with</c> can
+    /// reach a binding the text never names, so there is no set to be right about.
     /// </para>
     /// </remarks>
-    private static List<BParameterExpression> PredictCaptures(
+    private List<BParameterExpression> PredictCaptures(
         AstFunctionExpression function,
+        FunctionParameterFacts facts,
         FastFunctionScope enclosing,
         FastFunctionScope own)
     {
@@ -830,13 +842,14 @@ partial class FastCompiler
         if (enclosing == null)
             return captures;
 
-        var scan = FreeNameScan.Of(function);
-        if (scan.Dynamic)
+        if (facts.DirectEvalOrWithWithin)
             return captures;
 
-        foreach (var name in scan.FreeInOrder)
+        var names = facts.FreeNames;
+        for (var i = 0; i < names.Length; i++)
         {
-            if (!enclosing.TryResolveBinding(name, out var binding))
+            var name = names[i];
+            if (!TryResolveFreeName(enclosing, name, facts.FreeNameKinds[i], out var binding))
             {
                 ExpressionCompiler.DeferredCaptureLayout.NoteUnresolved(name);
                 continue;
@@ -858,22 +871,23 @@ partial class FastCompiler
         }
 
         // **A named function EXPRESSION's own name, which is not free and is still handed in.**
-        // The specification binds it inside the function, so FreeNameScan is right to leave it out
+        // The specification binds it inside the function, so the model is right to leave it out
         // of the free set — and this engine gives it a JSVariable parameter in the ENCLOSING scope
         // that the body captures, so the layout has to carry it anyway. The binding is registered
         // on this function's own scope with a deliberately null Variable, exposed through
         // EvalCaptureExpression alone, which is what the first attempt at this missed.
         //
-        // Gated on SelfNameReferenced rather than on "has a name", because adding it
+        // Gated on the model's FunctionNameReferenced (rows RS1 and FC1; commit 3g, answers 131a
+        // and 132a) rather than on "has a name", because adding it
         // unconditionally over-approximated 126 sites — a named function expression that never
-        // mentions its own name is handed no cell for it. FreeNameScan gives the self-name its own
+        // mentions its own name is handed no cell for it. The model gives the self-name its own
         // scope precisely so that a reference reaching it can be told from one reaching a
         // parameter of the same spelling.
         //
         // Item 0097's rule, deciding a mechanism rather than a measurement for the first time:
         // ask what the compiler BUILT, not what the analysis PROVED.
         if (own != null
-            && scan.SelfNameReferenced
+            && facts.FunctionNameReferenced
             && function.Id != null
             && own.TryGetOwnVariable(function.Id.Name.Value, out var self)
             && (self.Variable ?? self.EvalCaptureExpression as BParameterExpression) is { } selfCell)
@@ -884,6 +898,29 @@ partial class FastCompiler
 
         return captures;
     }
+
+    // Row RS1 (commit 3g; answers 131a and 132a): whether this compile holds a binding for a free name, by the model's
+    // kind, as the lowering routes a reference: a Static or Inherited answer's binding is held, a Global answer's only
+    // where the compiler keeps the name's storage (a host's argument name, a Script's Annex B alias), and `arguments`
+    // always takes the lookup, as the lowering's own walk does. The binding is the lowering's (storage stays the
+    // lowering's): the side-effect free lookup by name, never GetVariable, which would turn the tiering gate off for a
+    // function it only asks about.
+    private bool TryResolveFreeName(FastFunctionScope enclosing, string name, FreeNameKind kind, out FastFunctionScope.VariableScope binding)
+    {
+        binding = null;
+        if (enclosing == null)
+            return false;
+
+        if (kind == FreeNameKind.Global && name != "arguments" && !GlobalNameHasStorage(name))
+            return false;
+
+        return enclosing.TryResolveBinding(name, out binding);
+    }
+
+    // Row RS1 (commit 3g): the Global answers whose storage this compiler keeps, by name, as GlobalAnswerHasStorage
+    // tests a reference: a host's argument name and a Script's Annex B alias.
+    private bool GlobalNameHasStorage(string name)
+        => (hostArgumentNames != null && hostArgumentNames.Contains(name)) || IsScriptAnnexBAliasName(name);
 
     private static int GetExpectedArgumentCount(IFastEnumerable<VariableDeclarator> parameters)
     {

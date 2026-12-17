@@ -17,8 +17,9 @@ partial class FastCompiler
 
     // Rows RS1, RS2 and RS3 (milestone SJL-15.5, commit 3b; design-3b 3.1 and its amendment of 2026-12-15, A-1 and A-2): every
     // IdentifierReference's answer, of every kind, read by the same walk inside the parse and kept by the identifier's
-    // offset, sorted once. A miss, or a name that differs from the entry's, reads "no answer" (NameReferenceOf).
-    private readonly NameReference[] nameReferences;
+    // offset; from commit 3g (row RS1; answer 132a) one entry per offset in a dictionary, made once. A miss, or a name
+    // that differs from the entry's, reads "no answer" (NameReferenceOf).
+    private readonly Dictionary<int, NameReference> nameReferences;
 
     /// <summary>
     /// One entry of a Dynamic answer (milestone SJL-15.5, commit 3a): the scope's kind, the offset of its node (the function
@@ -111,9 +112,10 @@ partial class FastCompiler
         internal bool EvalLevelArgumentsAlias { get; set; }
 
         // Commit 3b (A-1, A-2): every reference's answer, appended by the walk and sorted by offset after it.
+        // From commit 3g (row RS1; answer 132a) they are kept by offset in a dictionary after it, not sorted.
         internal List<NameReference> NameReferenceList { get; } = new();
 
-        internal NameReference[] NameReferences { get; set; } = [];
+        internal Dictionary<int, NameReference> NameReferences { get; set; } = new();
 
         // Commit 3b (design-3b 3.5; A-13): the name of each block function whose Annex B alias the model gives as a
         // BlockFunctionAlias of the Script's scope (59b's walk), the Script's alias names.
@@ -133,6 +135,11 @@ partial class FastCompiler
         // Commit 3e (row AB1; answer 141a): the offset of the function of each if clause that is a function declaration
         // (Declaration.IsIfClauseFunction).
         internal HashSet<int> IfClauseFunctions { get; } = new();
+
+        // Rows RS1 and FC1 (commit 3g; answers 131a and 132a): each name some reference of which the model answers
+        // Inherited, directly or as a Dynamic answer's fallback (eval code's names its caller binds), so that a free
+        // name's kind is the model's answer, never a reading of the goal.
+        internal HashSet<string> InheritedNames { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -143,7 +150,9 @@ partial class FastCompiler
     /// RS1 to RS3; design-3b 3.1 and 3.5 as amended, A-1, A-2 and A-13) every IdentifierReference's answer is also kept
     /// (<see cref="NameReference"/>), and the name of each block function the model gives the Script's Annex B alias. From
     /// commit 3e (row AB1) every block function's alias kind, each function's and arrow's Annex B entry names and the if
-    /// clauses' functions are kept too (<see cref="MapAnnexBAlias"/>).
+    /// clauses' functions are kept too (<see cref="MapAnnexBAlias"/>). From commit 3g (rows RS1 and FC1; answers 131a
+    /// and 132a) so are the names the model answers Inherited (<see cref="ParseResolutions.InheritedNames"/>), and the
+    /// references' answers are kept in a dictionary by offset.
     /// </summary>
     /// <remarks>
     /// The walk throws, refusing the compile, where the model and the lowering would disagree: two Dynamic answers at one
@@ -162,12 +171,17 @@ partial class FastCompiler
                 var resolution = model.Resolve(reference);
                 Keep(resolutions.References, reference.Span.Offset, reference.Name, model, resolution);
                 resolutions.NameReferenceList.Add(NameReferenceFor(reference.Span.Offset, reference.Name, resolution));
+                // Rows RS1 and FC1 (commit 3g; answers 131a and 132a): a name the model answers Inherited, directly
+                // or as a Dynamic answer's fallback.
+                if (resolution.Kind == Sem.ResolutionKind.Inherited
+                    || (resolution.Kind == Sem.ResolutionKind.Dynamic && resolution.Fallback?.Kind == Sem.ResolutionKind.Inherited))
+                    resolutions.InheritedNames.Add(reference.Name);
             },
             binding => Keep(resolutions.Bindings, binding.Span.Offset, binding.Name, model, model.Resolve(binding)),
             declaration => MapAnnexBAlias(resolutions, model, declaration));
         CheckBlockFunctionEntries(resolutions.References, resolutions.Holders);
         CheckBlockFunctionEntries(resolutions.Bindings, resolutions.Holders);
-        resolutions.NameReferences = SortNameReferences(resolutions.NameReferenceList);
+        resolutions.NameReferences = MapNameReferences(resolutions.NameReferenceList);
         return resolutions;
     }
 
@@ -201,52 +215,36 @@ partial class FastCompiler
 
     // Commit 3b (A-1, A-3): the answers sorted by offset once; a second answer at one offset throws, as 3a's map does for
     // its Dynamic answers (answer 74a).
-    private static NameReference[] SortNameReferences(List<NameReference> list)
+    // From commit 3g (row RS1; answer 132a) the answers are kept in a dictionary by offset in place of the sorted
+    // array, made once after the walk, with the same refusal and the same message.
+    private static Dictionary<int, NameReference> MapNameReferences(List<NameReference> list)
     {
-        var sorted = list.ToArray();
-        Array.Sort(sorted, static (a, b) => a.Offset.CompareTo(b.Offset));
-        for (var i = 1; i < sorted.Length; i++)
+        var map = new Dictionary<int, NameReference>(list.Count);
+        foreach (var reference in list)
         {
-            if (sorted[i].Offset == sorted[i - 1].Offset)
+            if (!map.TryAdd(reference.Offset, reference))
                 throw new InvalidOperationException("Two answers at one offset of the source: the name-reference map is keyed by the offset of the identifier.");
         }
 
-        return sorted;
+        return map;
     }
 
     /// <summary>
     /// The answer kept for <paramref name="identifier"/> (milestone SJL-15.5, commit 3b; design-3b 3.1 as amended, A-2): a
-    /// binary search by its offset. A miss, or a name that differs from the entry's (a for-loop temporary at a real token's
-    /// offset, an identifier no model reference holds), reads "no answer", and the caller keeps the base's behaviour; unlike
-    /// 3a's lookup this never throws.
+    /// lookup by its offset, from commit 3g (row RS1; answer 132a) one dictionary read in place of a binary search. A
+    /// miss, or a name that differs from the entry's (a for-loop temporary at a real token's offset, an identifier no
+    /// model reference holds), reads "no answer", and the caller keeps the base's behaviour; unlike 3a's lookup this
+    /// never throws. The name test stays ordinal.
     /// </summary>
     private bool NameReferenceOf(AstIdentifier identifier, out NameReference reference)
     {
         var references = nameReferences;
-        if (references != null)
+        if (references != null
+            && references.TryGetValue(identifier.Start.Span.Offset, out var candidate)
+            && identifier.Name.Equals(candidate.Name))
         {
-            var offset = identifier.Start.Span.Offset;
-            int low = 0, high = references.Length - 1;
-            while (low <= high)
-            {
-                var middle = low + ((high - low) >> 1);
-                var candidate = references[middle];
-                if (candidate.Offset == offset)
-                {
-                    if (string.Equals(candidate.Name, identifier.Name.Value, StringComparison.Ordinal))
-                    {
-                        reference = candidate;
-                        return true;
-                    }
-
-                    break;
-                }
-
-                if (candidate.Offset < offset)
-                    low = middle + 1;
-                else
-                    high = middle - 1;
-            }
+            reference = candidate;
+            return true;
         }
 
         reference = default;

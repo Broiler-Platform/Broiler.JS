@@ -101,7 +101,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
     // of its own, and no node of the library stays reachable from the compiler. From commit 3a (rows RS2 and FF5) it also
     // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
-    // Annex B alias facts.
+    // Annex B alias facts. From commit 3g (rows RS1 and FC1; answers 131a and 132a) it also holds each function's free
+    // names, the kind of each one's binding and whether its own name is used, which the two off-by-default instruments
+    // read.
     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
     // The class map (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
@@ -247,6 +249,11 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B alias names, from the same walk; and the host's argument names.
         nameReferences = resolutions.NameReferences;
         programAnnexBAliasNames = resolutions.ScriptAnnexBAliasNames.ToArray();
+        // Row RS1 (commit 3g; answer 132a): the same names in a set, which only the alias test reads; the list keeps
+        // their source order for the bindings the program makes.
+        programAnnexBAliasNameSet = new HashSet<StringSpan>(resolutions.ScriptAnnexBAliasNames.Count);
+        foreach (var aliasName in resolutions.ScriptAnnexBAliasNames)
+            programAnnexBAliasNameSet.Add(aliasName);
         hostArgumentNames = argsList;
         // Row AB1 (commit 3e; answers 140a and 141a): each function's Annex B entry names and the if clauses' functions,
         // from the same walk.

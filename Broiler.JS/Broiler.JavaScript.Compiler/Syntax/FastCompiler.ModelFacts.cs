@@ -241,13 +241,17 @@ partial class FastCompiler
     /// 141a) it also holds whether it has an arguments binding, whether its arguments object is needed and mapped, whether
     /// its <c>Function</c> scope declares a <c>var</c> named <c>arguments</c>, and whether it is an arrow. From commit
     /// 3f (row NE1; answers 131a, 132a and 148a) it also holds its named-evaluation answer: the name the model passes
-    /// it at its site, or null, and whether a computed key names it at run time.
+    /// it at its site, or null, and whether a computed key names it at run time. From commit 3g (rows RS1 and FC1;
+    /// answers 131a and 132a) it also holds its free names, each with the kind of its binding
+    /// (<see cref="FreeNameKind"/>), and whether a named function expression's own name is used in its code, which the
+    /// two off-by-default instruments read.
     /// </summary>
     internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames, bool directEvalInParameters, bool directEvalInBody,
         bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder,
         bool isStrict, bool hasSeparateVariableEnvironment, bool isAsync, bool isGenerator, SeparateVariableName[] separateVariableNames,
         bool hasArgumentsBinding, bool argumentsNeeded, bool argumentsMapped, bool declaresVarArguments, bool isArrow,
-        string namedEvaluationName, bool namedEvaluationByKey)
+        string namedEvaluationName, bool namedEvaluationByKey, string[] freeNames, FreeNameKind[] freeNameKinds,
+        bool functionNameReferenced)
     {
         internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
 
@@ -311,6 +315,16 @@ partial class FastCompiler
         internal string NamedEvaluationName { get; } = namedEvaluationName;
 
         internal bool NamedEvaluationByKey { get; } = namedEvaluationByKey;
+
+        // Rows RS1 and FC1 (commit 3g; answers 131a and 132a): the model's FreeNames of the function's node, once each
+        // in the source order of their first reference, each with the kind of its binding (FreeNamesOf), and its
+        // EnvironmentFacts.FunctionNameReferenced (a named function expression's own name used in its code or nested
+        // code), copied once; the deferral count and the capture check read them in place of a scan of their own.
+        internal string[] FreeNames { get; } = freeNames;
+
+        internal FreeNameKind[] FreeNameKinds { get; } = freeNameKinds;
+
+        internal bool FunctionNameReferenced { get; } = functionNameReferenced;
     }
 
     /// <summary>
@@ -346,6 +360,29 @@ partial class FastCompiler
     }
 
     /// <summary>
+    /// The kind of a free name's binding (milestone SJL-15.5, commit 3g; rows RS1 and FC1; answers 131a and 132a), read
+    /// from the model's answers: whether this compile holds a binding for the name is decided by it, as the lowering
+    /// decides for a reference by its answer's kind.
+    /// </summary>
+    internal enum FreeNameKind : byte
+    {
+        /// <summary>
+        /// The model's <c>Captured</c> holds the name's declaration: a binding of a scope of this compile.
+        /// </summary>
+        Static,
+
+        /// <summary>
+        /// No binding the unit declares: the run-time lookup, unless this compiler keeps the name's storage.
+        /// </summary>
+        Global,
+
+        /// <summary>
+        /// A binding eval code's caller holds: the model answers some reference of the name Inherited.
+        /// </summary>
+        Inherited,
+    }
+
+    /// <summary>
     /// The per-function facts map of one compile (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts
     /// (<see cref="FunctionParameterFacts"/>, copied from its <see cref="Sem.FunctionFacts"/> and, from commit 3a, its
     /// <see cref="Sem.EnvironmentFacts"/> and the parse's compact facts, <paramref name="resolutions"/>) by the offset of its
@@ -362,7 +399,9 @@ partial class FastCompiler
     /// function's variable environment is separate, its body declarations named like a parameter, read from its
     /// <c>Function</c> scope, which from commit 3d the one pass over the model's scopes (<see cref="MapScopeDeclarations"/>)
     /// keeps where it declares a name. From commit 3f (row NE1) the same pass copies each function's named-evaluation
-    /// answer, two lookups per function.
+    /// answer, two lookups per function. From commit 3g (rows RS1 and FC1; answers 131a and 132a) it copies each
+    /// function's free names, each with the kind of its binding (<see cref="FreeNamesOf"/>), and whether a named
+    /// function expression's own name is used, two more lookups and a property read per function.
     /// </remarks>
     /// <param name="model">The compile's semantic model.</param>
     /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
@@ -404,6 +443,10 @@ partial class FastCompiler
             if (facts.HasSeparateVariableEnvironment && facts.Node is Lib.FunctionNode)
                 separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
 
+            // Rows RS1 and FC1 (commit 3g; answers 131a and 132a): the function's free names, each with the kind of its
+            // binding, copied once; the two instruments read them in place of their own scan.
+            var (freeNames, freeNameKinds) = FreeNamesOf(model, facts.Node, resolutions.InheritedNames);
+
             // Rows FF3 and FF6 (commit 3e; answer 141a): the arguments binding's existence, need and mapping, the Function
             // scope's `var arguments`, and the arrow kind. Row NE1 (commit 3f; answers 131a, 132a and 148a): the
             // model's named-evaluation answer for the function's node.
@@ -412,13 +455,53 @@ partial class FastCompiler
                 facts.IsStrict, facts.HasSeparateVariableEnvironment, facts.IsAsync, facts.IsGenerator, separateVariableNames,
                 environment.Arguments != null, environment.ArgumentsNeeded, environment.ArgumentsMapped,
                 DeclaresVarArgumentsOf(functionScopes, offset), facts.Kind == Sem.FunctionKind.Arrow,
-                model.NamedEvaluationName(facts.Node), model.NamedEvaluationKey(facts.Node) != null);
+                model.NamedEvaluationName(facts.Node), model.NamedEvaluationKey(facts.Node) != null,
+                freeNames, freeNameKinds, environment.FunctionNameReferenced);
             if (!map.TryAdd(offset, functionFacts))
                 throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
         }
 
         programIsStrict = programStrictness ?? throw new InvalidOperationException("No program in the semantic model: the program's strictness is read from its one entry.");
         return map;
+    }
+
+    // Rows RS1 and FC1 (commit 3g): FreeNames in their order, each Static where Captured holds its declaration (one per
+    // name, in FreeNames' order), else Inherited where the model answers some reference of the name Inherited (eval
+    // code), else Global. Names only: no declaration of the library is kept. Never throws: the instruments must not
+    // change an answer.
+    private static (string[] Names, FreeNameKind[] Kinds) FreeNamesOf(Sem.SemanticModel model, Lib.SyntaxNode node, HashSet<string> inheritedNames)
+    {
+        var names = model.FreeNames(node);
+        if (names.Count == 0)
+            return (Array.Empty<string>(), Array.Empty<FreeNameKind>());
+
+        var captured = model.Captured(node);
+        var copy = new string[names.Count];
+        var kinds = new FreeNameKind[names.Count];
+        var next = 0;
+        for (var i = 0; i < copy.Length; i++)
+        {
+            copy[i] = names[i];
+            if (next < captured.Count && string.Equals(captured[next].Name, names[i], StringComparison.Ordinal))
+            {
+                kinds[i] = FreeNameKind.Static;
+                next++;
+            }
+            else
+            {
+                kinds[i] = inheritedNames.Contains(names[i]) ? FreeNameKind.Inherited : FreeNameKind.Global;
+            }
+        }
+
+        // Outside the model's documented order (never expected): mark each captured name Static by search.
+        for (; next < captured.Count; next++)
+        {
+            var index = Array.IndexOf(copy, captured[next].Name);
+            if (index >= 0)
+                kinds[index] = FreeNameKind.Static;
+        }
+
+        return (copy, kinds);
     }
 
     /// <summary>
@@ -736,23 +819,27 @@ partial class FastCompiler
     // copied by the constructor from the parse's compact facts; read only outside the eval flag.
     private readonly string[] programAnnexBAliasNames;
 
+    // Row RS1 (commit 3g; answer 132a): the same names in a set, built once beside the list and read only by
+    // IsScriptAnnexBAliasName, so that a Global answer's test is one lookup; the list keeps their source order for the
+    // bindings VisitProgram makes.
+    private readonly HashSet<StringSpan> programAnnexBAliasNameSet;
+
     // Row RS3 (commit 3b; design-3b 3.5): whether `identifier` names an Annex B alias the model gives a Script's block
     // function (row AB1). From commit 3e (answer 141a) VisitProgram makes each such alias's binding, as the global object's
     // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
     // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
     // compile made while eval code runs) makes such a binding.
-    private bool IsScriptAnnexBAliasName(AstIdentifier identifier)
+    private bool IsScriptAnnexBAliasName(AstIdentifier identifier) => IsScriptAnnexBAliasName(identifier.Name);
+
+    // Row RS1 (commit 3g; answer 132a): the same test for a name, one lookup in the set in place of a scan of the list
+    // (ordinal, as the scan's comparison was); the eval-flag guard first, as before. The instruments' lookup rule asks
+    // it for a free name the model answers Global.
+    private bool IsScriptAnnexBAliasName(in StringSpan name)
     {
-        if (isDirectEvalCompilation || programAnnexBAliasNames == null)
+        if (isDirectEvalCompilation || programAnnexBAliasNameSet == null)
             return false;
 
-        foreach (var name in programAnnexBAliasNames)
-        {
-            if (identifier.Name.Equals(name))
-                return true;
-        }
-
-        return false;
+        return programAnnexBAliasNameSet.Contains(name);
     }
 
     // Row AB1 (commit 3e; answers 140a and 141a): each function's or arrow's Annex B entry names, by its node's offset
