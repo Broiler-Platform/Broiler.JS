@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
+using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
@@ -238,12 +239,15 @@ partial class FastCompiler
     /// whether it is async or a generator, and (reading (t), answer 134a) the body declarations named like a parameter
     /// that get a binding of their own (<c>SeparateVariableName</c>). From commit 3e (rows FF3 and FF6; answers 140a and
     /// 141a) it also holds whether it has an arguments binding, whether its arguments object is needed and mapped, whether
-    /// its <c>Function</c> scope declares a <c>var</c> named <c>arguments</c>, and whether it is an arrow.
+    /// its <c>Function</c> scope declares a <c>var</c> named <c>arguments</c>, and whether it is an arrow. From commit
+    /// 3f (row NE1; answers 131a, 132a and 148a) it also holds its named-evaluation answer: the name the model passes
+    /// it at its site, or null, and whether a computed key names it at run time.
     /// </summary>
     internal sealed class FunctionParameterFacts(bool hasSimpleParameterList, string[] parameterNames, bool directEvalInParameters, bool directEvalInBody,
         bool directEvalOrWithWithin, bool createsArguments, ArgumentsAliasKind argumentsAlias, int argumentsAliasHolder,
         bool isStrict, bool hasSeparateVariableEnvironment, bool isAsync, bool isGenerator, SeparateVariableName[] separateVariableNames,
-        bool hasArgumentsBinding, bool argumentsNeeded, bool argumentsMapped, bool declaresVarArguments, bool isArrow)
+        bool hasArgumentsBinding, bool argumentsNeeded, bool argumentsMapped, bool declaresVarArguments, bool isArrow,
+        string namedEvaluationName, bool namedEvaluationByKey)
     {
         internal bool HasSimpleParameterList { get; } = hasSimpleParameterList;
 
@@ -299,6 +303,14 @@ partial class FastCompiler
 
         // Row FF6 (commit 3e): FunctionFacts.Kind is Arrow, copied once; the lowering's function-kind tests read it.
         internal bool IsArrow { get; } = isArrow;
+
+        // Row NE1 (commit 3f; answers 131a, 132a and 148a): the model's NamedEvaluationName of the function's node, the
+        // name its named evaluation passes it, and whether its NamedEvaluationKey is not null (a computed key's value
+        // names it at run time), copied once; neither for a function no named evaluation reaches (a method, a getter, a
+        // setter, a function with its own name, a function at no named-evaluation site).
+        internal string NamedEvaluationName { get; } = namedEvaluationName;
+
+        internal bool NamedEvaluationByKey { get; } = namedEvaluationByKey;
     }
 
     /// <summary>
@@ -349,7 +361,8 @@ partial class FastCompiler
     /// <c>ProgramNode</c> entry (none, or a second, throws); and (rows FF4, DE2 and FF2, reading (t), answer 134a), where a
     /// function's variable environment is separate, its body declarations named like a parameter, read from its
     /// <c>Function</c> scope, which from commit 3d the one pass over the model's scopes (<see cref="MapScopeDeclarations"/>)
-    /// keeps where it declares a name.
+    /// keeps where it declares a name. From commit 3f (row NE1) the same pass copies each function's named-evaluation
+    /// answer, two lookups per function.
     /// </remarks>
     /// <param name="model">The compile's semantic model.</param>
     /// <param name="resolutions">The parse's compact facts: the holders and the alias facts (commit 3a).</param>
@@ -392,17 +405,63 @@ partial class FastCompiler
                 separateVariableNames = SeparateVariableNamesOf(functionScopes, offset, parameterNames);
 
             // Rows FF3 and FF6 (commit 3e; answer 141a): the arguments binding's existence, need and mapping, the Function
-            // scope's `var arguments`, and the arrow kind.
+            // scope's `var arguments`, and the arrow kind. Row NE1 (commit 3f; answers 131a, 132a and 148a): the
+            // model's named-evaluation answer for the function's node.
             var functionFacts = new FunctionParameterFacts(facts.HasSimpleParameterList, parameterNames, environment.DirectEvalInParameters,
                 environment.DirectEvalInBody, environment.DirectEvalOrWithWithin, resolutions.Holders.Contains(offset), alias.Kind, alias.Holder,
                 facts.IsStrict, facts.HasSeparateVariableEnvironment, facts.IsAsync, facts.IsGenerator, separateVariableNames,
                 environment.Arguments != null, environment.ArgumentsNeeded, environment.ArgumentsMapped,
-                DeclaresVarArgumentsOf(functionScopes, offset), facts.Kind == Sem.FunctionKind.Arrow);
+                DeclaresVarArgumentsOf(functionScopes, offset), facts.Kind == Sem.FunctionKind.Arrow,
+                model.NamedEvaluationName(facts.Node), model.NamedEvaluationKey(facts.Node) != null);
             if (!map.TryAdd(offset, functionFacts))
                 throw new InvalidOperationException("Two functions at one offset of the source: the per-function facts map is keyed by the offset of the function's node.");
         }
 
         programIsStrict = programStrictness ?? throw new InvalidOperationException("No program in the semantic model: the program's strictness is read from its one entry.");
+        return map;
+    }
+
+    /// <summary>
+    /// One class's named-evaluation answer (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a),
+    /// copied once from the model: the name its named evaluation passes it
+    /// (<see cref="Sem.SemanticModel.NamedEvaluationName"/>), or null, and whether a computed key's value names it at
+    /// run time (<see cref="Sem.SemanticModel.NamedEvaluationKey"/> is not null). A function's answer is held in its
+    /// <see cref="FunctionParameterFacts"/>.
+    /// </summary>
+    internal readonly record struct NamedEvaluationAnswer(string Name, bool ByKey);
+
+    /// <summary>
+    /// The class map of one compile (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
+    /// <see cref="NamedEvaluationAnswer"/>, read from the model once, beside the per-function facts map, which holds
+    /// each function's. A class is no function of the model, so the map is made in one pass over
+    /// <see cref="Sem.SemanticModel.Scopes"/>: the model makes one <c>ClassBody</c> scope per class, whose node is the
+    /// <see cref="Lib.ClassNode"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Keyed by the class's end</b>, the offset after its node's last character: the bridge starts a class after its
+    /// last decorator but ends it at the class node's end, so the end is the one offset both sides share.
+    /// </para>
+    /// <para>
+    /// A second class at one end throws, as a class the map does not hold does in <see cref="ClassNamedEvaluationOf"/>:
+    /// one class must never read another's answer.
+    /// </para>
+    /// </remarks>
+    /// <param name="model">The compile's semantic model.</param>
+    private static Dictionary<int, NamedEvaluationAnswer> MapClassNamedEvaluations(Sem.SemanticModel model)
+    {
+        var map = new Dictionary<int, NamedEvaluationAnswer>();
+        foreach (var scope in model.Scopes)
+        {
+            if (scope.Kind != Sem.ScopeKind.ClassBody || scope.Node is not Lib.ClassNode @class)
+                continue;
+
+            var end = @class.Span.Offset + @class.Span.Length;
+            var answer = new NamedEvaluationAnswer(model.NamedEvaluationName(@class), model.NamedEvaluationKey(@class) != null);
+            if (!map.TryAdd(end, answer))
+                throw new InvalidOperationException("Two classes at one end of the source: the class map is keyed by the end of the class's node.");
+        }
+
         return map;
     }
 
@@ -726,6 +785,56 @@ partial class FastCompiler
         }
 
         return map;
+    }
+
+    /// <summary>
+    /// The name the model's named evaluation passes <paramref name="expression"/> at its site (milestone SJL-15.5,
+    /// commit 3f; row NE1; answers 131a, 132a and 148a): for an anonymous function expression, arrow or class, the
+    /// model's name, read from the per-function facts map or the class map; null for every other node and where the
+    /// model passes none (a function or class with its own name, a parenthesised or compound target, a method, a
+    /// getter, a setter). The site that holds the expression asks; one lookup, no scan of the model.
+    /// </summary>
+    private string NamedEvaluationNameOf(AstExpression expression) => expression switch
+    {
+        AstFunctionExpression { IsStatement: false } function => FunctionFactsOf(function).NamedEvaluationName,
+        AstClassExpression @class => ClassNamedEvaluationOf(@class).Name,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether the model's named evaluation passes <paramref name="expression"/> a name at its site (commit 3f; row
+    /// NE1; answers 131a, 132a and 148a), by a name the source fixes or by a computed key's run-time value
+    /// (<paramref name="byKey"/>); false, with <paramref name="byKey"/> false, for every node the model passes none.
+    /// </summary>
+    private bool IsNamedEvaluation(AstExpression expression, out bool byKey)
+    {
+        switch (expression)
+        {
+            case AstFunctionExpression { IsStatement: false } function:
+                var facts = FunctionFactsOf(function);
+                byKey = facts.NamedEvaluationByKey;
+                return byKey || facts.NamedEvaluationName != null;
+
+            case AstClassExpression @class:
+                var answer = ClassNamedEvaluationOf(@class);
+                byKey = answer.ByKey;
+                return byKey || answer.Name != null;
+
+            default:
+                byKey = false;
+                return false;
+        }
+    }
+
+    // Row NE1 (commit 3f): a class the map does not hold, or two classes at one end, throws, as FunctionFactsOf does:
+    // one class must never read another's answer. The key is the end of the class's End token, the class node's end.
+    private NamedEvaluationAnswer ClassNamedEvaluationOf(AstClassExpression @class)
+    {
+        var key = @class.End.Span.Offset + @class.End.Span.Length;
+        if (classNamedEvaluations != null && classNamedEvaluations.TryGetValue(key, out var answer))
+            return answer;
+
+        throw new InvalidOperationException("No class of the semantic model at the end of this class: the class map is keyed by the end of the class's node.");
     }
 
     // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.

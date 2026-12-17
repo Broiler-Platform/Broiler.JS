@@ -104,6 +104,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Annex B alias facts.
     private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
 
+    // The class map (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
+    // named-evaluation answer, the name the model passes it and whether a computed key names it, by the end of the
+    // class's node, copied once from the same semantic model; each function's answer is held in the per-function facts
+    // map above.
+    private readonly Dictionary<int, NamedEvaluationAnswer> classNamedEvaluations;
+
     // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
     // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
     // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
@@ -231,6 +237,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
         // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
         functionFactsByOffset = MapFunctionFacts(model, resolutions, functionScopes, out var programIsStrict);
+        // Row NE1 (commit 3f; answers 131a, 132a and 148a): each class's named-evaluation answer, from the same model
+        // in one pass over its scopes; each function's is copied by the pass above.
+        classNamedEvaluations = MapClassNamedEvaluations(model);
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
