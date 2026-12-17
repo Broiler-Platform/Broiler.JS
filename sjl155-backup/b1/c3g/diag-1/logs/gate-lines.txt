@@ -1,3 +1,0 @@
-2026-12-17T16:47:16Z lock c3g-diag-1 WAIT
-2026-12-17T16:47:16Z lock c3g-diag-1 HELD
-2026-12-17T16:47:16Z gate c3g-diag-1 PASS load1=0.09 procs=none checks=0

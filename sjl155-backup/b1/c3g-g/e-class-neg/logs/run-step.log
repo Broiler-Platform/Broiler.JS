@@ -1,0 +1,7 @@
+2026-12-17T19:18:39Z start c3g-e-class-neg e-class-neg 0d4460883911a0fed2708ecb2187071aa5168d23
+2026-12-17T19:18:44Z archsize 1393 14593 1459875840; free 46222; projected low 42929
+2026-12-17T19:18:51Z build
+2026-12-17T19:19:56Z run e-class-neg
+SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+WARNINGS e-class-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-17T20:21:40Z END rc=0

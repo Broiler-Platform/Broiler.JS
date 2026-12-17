@@ -1,1 +1,0 @@
-c3g-diag-1 build=0 test=0 shutdown=0 warnings=0 errors=0 summary=Passed!  - Failed:     0, Passed:    52, Skipped:     0, Total:    52, Duration: 1 s - Broiler.JavaScript.Compiler.Tests.dll (net10.0) 

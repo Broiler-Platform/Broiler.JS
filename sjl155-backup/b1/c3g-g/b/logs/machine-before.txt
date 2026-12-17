@@ -1,0 +1,10 @@
+=== c3g-b before
+time: 2026-12-17T17:28:10Z
+loadavg: 0.61 0.99 0.69 1/166 17086
+nproc: 4
+sdk: 10.0.405
+os: Ubuntu 24.04.5 LTS
+kernel: Linux 6.18.44-fc-v2771 x86_64
+disk-home: 46273 MiB free (/home/user)
+disk-shm: 16088 MiB free (/dev/shm)
+procs-matching: wrap-v13.sh

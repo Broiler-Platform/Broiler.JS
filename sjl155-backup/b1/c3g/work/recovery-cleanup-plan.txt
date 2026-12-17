@@ -1,0 +1,12 @@
+would remove /home/user/js-sjl155-build (1615 MiB)
+would remove /dev/shm/js-sjl155-suite (0 MiB)
+plan only: nothing removed
+recovery order (spec 4.6; PR-155-27), each step only between runs, each re-measured before the next:
+  1. cleanup-v13.sh: $BUILD and $SUITE (/home/user/js-sjl155-build, /dev/shm/js-sjl155-suite)
+  2. cleanup-v13.sh --plan --kept .pin-c3g-e-annexb-neg, then cleanup-v13.sh --kept .pin-c3g-e-annexb-neg (1 MiB)
+  2. cleanup-v13.sh --plan --kept .tmp-c3g-e-annexb-neg, then cleanup-v13.sh --kept .tmp-c3g-e-annexb-neg (1 MiB)
+  2. cleanup-v13.sh --plan --kept c3g-e-annexb-neg, then cleanup-v13.sh --kept c3g-e-annexb-neg (1615 MiB)
+  3. completed step folders compressed (PR-W2-15's 'compressed next'): only folders of commits older than the next
+     launch's A3_PREV, never $REF; each after its hashes.txt checks: tar -czf <folder>.tar.gz, its sha256 into the
+     cont list, the folder removed only after the tar lists every file of its hashes.txt
+  4. still under the floor: a stop to the session (exit 88 at the next launch), nothing else removed

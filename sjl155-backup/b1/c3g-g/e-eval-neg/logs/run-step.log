@@ -1,0 +1,7 @@
+2026-12-17T18:32:30Z start c3g-e-eval-neg e-eval-neg 0d4460883911a0fed2708ecb2187071aa5168d23
+2026-12-17T18:32:35Z archsize 1393 14593 1459875840; free 46219; projected low 42926
+2026-12-17T18:32:41Z build
+2026-12-17T18:33:47Z run e-eval-neg
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
+WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
+2026-12-17T18:41:06Z END rc=0

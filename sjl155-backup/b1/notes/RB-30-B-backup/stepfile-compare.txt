@@ -1,0 +1,21 @@
+RB-30 part B step-file compare, 2026-12-17T20:25:59Z: commit 3f's backup list b1/notes/RB-28-B-backup/files.txt (70762e04), its b1/c3f-g/ paths (b1/c3g/work/stepfiles-3f.txt), against this backup's list b1/notes/RB-30-B-backup/files.txt, its b1/c3g-g/ paths (b1/c3g/work/stepfiles-3g-backup.txt; names relative to the commit folder)
+3f step-folder files: 212; this list: 214
+absent here (in 3f's list): allow-prev.txt
+absent here (in 3f's list): read/RB-28-B-actions-5f9537ac.log
+absent here (in 3f's list): read/RB-28-B-notes-plan-c4a4dda4.md
+absent here (in 3f's list): read/RB-28-B-running-stages-85479ea4.txt
+here, not in 3f's list: cleanup-recovery-e-annexb-neg.txt
+here, not in 3f's list: read/RB-30-B-actions-52d0f2e6.log
+here, not in 3f's list: read/RB-30-B-actions-bfb623ba.log
+here, not in 3f's list: read/RB-30-B-actions-v13-L42708-noat.log
+here, not in 3f's list: read/RB-30-B-notes-plan-44dff0b5.md
+here, not in 3f's list: read/RB-30-B-running-stages-6f6a1d22.txt
+per folder a: 3f 14, here 14
+per folder b: 3f 21, here 21
+per folder c: 3f 15, here 15
+per folder d: 3f 97, here 97
+per folder e-eval-neg: 3f 14, here 14
+per folder e-annexb-neg: 3f 14, here 14
+per folder e-class-neg: 3f 14, here 14
+per folder readings: 3f 7, here 7
+outside b1/c3g-g in this list: 36 (the paper check, 16 files (all but build.log.gz, a binary file the hygiene scan cannot read) of b1/c3g-lost/e-annexb-neg.interrupted-20261217T184852Z, four b1/c3g/work records, eight launch outputs, the report, the stage log, plan.md, the cont list and three RB-30-B-backup records)

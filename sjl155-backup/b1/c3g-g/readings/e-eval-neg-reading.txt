@@ -1,0 +1,43 @@
+reading of c3g-e-eval-neg (written 2026-12-17T18:41:21Z by date -u; read only)
+c3g-e-eval-neg	rc=0	wall=516.1s	maxrss=902MB	started=2026-12-17T18:32:29Z	ended=2026-12-17T18:41:06Z
+2026-12-17T18:32:29Z start c3g-e-eval-neg launcher=5153 run=5174 B1_LIST_SHA256=
+2026-12-17T18:32:29Z gate passed c3g-e-eval-neg (gate.log: gate c3g-e-eval-neg P
+2026-12-17T18:41:06Z exit c3g-e-eval-neg rc=0
+hashes.txt 0ec7948f lines 26 bad 0
+archive: commit 0d4460883911a0fed2708ecb2187071aa5168d23 tree 788173acf89c6eb3f9dee20442cf55b77a904d2c 
+check-step.rc 0
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
+check-step.txt 671dfdf2
+# ref=ref/e-eval-neg prev=b1/c3f-g/e-eval-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+# allow=- -
+STOP 0 NOTE 0 INFO 0
+check-stops.tsv bytes 0
+rows.tsv 5321421e lines 694; b1/c3f-g/e-eval-neg/rows.tsv 5321421e; ref/e-eval-neg/rows.tsv 5321421e
+rows.tsv cmp with prev: 0 bytes; with ref: 0 bytes
+status counts:     660 passed      34 skipped 
+failed keys e3b0c442 (b1/c3f-g: e3b0c442)
+run_test262 rc=0 (0 all passed, 1 failures among the verdicts; anything else a runner failure)
+WARNINGS e-eval-neg now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decis
+frozen OK docs/evidence/sjl-15-001/decis
+frozen OK docs/evidence/sjl-15-001/input
+frozen OK .github/workflows/test262-evid
+frozen OK docs/evidence/sjl-15-001/decis
+frontend freeze OK (git diff --quiet 159
+label=c3g-e-eval-neg step=e-eval-neg commit=0d4460883911a0fed2708ecb2187071aa5168d23 out=b1/c3g-g/e-eval-neg tree=/home/user/js-sjl155-build/c3g-e-eval-neg reference-mode=0
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=b1/c3f-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=unset
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=b1/inputs/snippets-d-82
+B1_PROBES=b1/inputs/b1probes-86
+B1_COMMIT_ID=3g
+PREV_RULE=admitted-and-predicted B1PROBE_RULE=manifest SNIPPETS_RULE=dev-and-d WORK_BASE_RULE=ref-783e5759 MERGE_RULE=after-commit-2 CONSUMPTION_MIB=1600 STEPC_90A_COMMITS=1 1a 1b 1c 2 3a 3b
+commit id 3g from b1/c3g-g/commit-id.txt (23f031b61df91ab59850576da1ae4feb13bd9dae193057faeaf1959a863b5e71)
+parent f95342dc1617ad0c111dfcd3beb34be798c9c817; previous folders taken at f95342dc1617ad0c111dfcd3beb34be798c9c817
+gated.txt: none 2026-12-17T18:41:06Z
+RESULT (appended 2026-12-17T18:41:33Z by date -u): AS PREDICTED (SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0; rows.tsv 5321421e cmp-equal to b1/c3f-g/e-eval-neg and ref; 660 passed, 34 skipped; STOP 0, NOTE 0, INFO 0; check-stops empty; allow=- -; run_test262 rc=0; WARNINGS new=0; frozen 5 and Frontend freeze OK; env as predicted; archive 0d446088). No stop.

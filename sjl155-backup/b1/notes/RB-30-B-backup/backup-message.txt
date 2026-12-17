@@ -1,0 +1,19 @@
+SJL-15: records backup at the close of SJL-15.5 B-1 redo stage RB-30 (commit 3g)
+
+Stage RB-30 part B ran commit 3g's seven gated steps on the verified
+candidate, one at a time, with no allow file, after filing the commit id
+and listing it before the first launch. A container restart ended the
+annex B step's first run with no exit line; the recovery reset the stale
+gate record, cleaned the build tree and moved the partial folder aside
+with a note, each under a departure written at the time, and then took
+that step once in full. Every step came out exactly as predicted: equal
+row for row to commit 3f at every step, step c passing its timing test at
+the first taking. The commit candidate step then wrote the identity label
+map and fast-forwarded the local branch to the gated object, which is not
+pushed, and made its bundle anew. This backup carries the commit folder's
+records in commit 3f's selection, the readings, the interrupted folder,
+the stage log and the part B report as they stand, the paper check, the
+plan and the cont list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

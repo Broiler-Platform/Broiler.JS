@@ -1,0 +1,48 @@
+reading of c3g-e-annexb-neg, its first full taking after the lost run (written 2026-12-17T19:17:51Z by date -u; read only)
+c3g-e-annexb-neg	rc=0	wall=1563.8s	maxrss=792MB	started=2026-12-17T18:51:26Z	ended=2026-12-17T19:17:30Z
+2026-12-17T18:51:26Z start c3g-e-annexb-neg launcher=3683 run=3704 B1_LIST_SHA25
+2026-12-17T18:51:26Z gate passed c3g-e-annexb-neg (gate.log: gate c3g-e-annexb-n
+2026-12-17T19:17:30Z exit c3g-e-annexb-neg rc=0
+hashes.txt 59788f9b lines 26 bad 0
+archive: commit 0d4460883911a0fed2708ecb2187071aa5168d23 tree 788173acf89c6eb3f9dee20442cf55b77a904d2c mode full (git archive of 
+check-step.rc 0
+SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0
+check-step.txt 99627904
+# check-step-v13 step=e-annexb-neg dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3g-g/e-annexb-neg
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/e-annexb-neg prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g/e-annexb-neg prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 57368f73b3abb2d94215c2b570cf1ef60cc8a9f3d35bcff12773c0ff9176ae18
+STOP 0 NOTE 0 INFO 0
+check-stops.tsv bytes 0
+rows.tsv b4c9c12e lines 2102; b1/c3f-g/e-annexb-neg/rows.tsv b4c9c12e; ref/e-annexb-neg/rows.tsv b4c9c12e
+rows.tsv cmp with prev: 0 bytes; with ref: 0 bytes
+status counts:       4 failed    1999 passed      99 skipped 
+failed keys 8fc076d8 (b1/c3f-g: 8fc076d8)
+e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|original
+e|test/annexB/language/function-code/block-decl-func-skip-arguments.js|terser
+e|test/annexB/language/global-code/script-decl-lex-collision.js|original
+e|test/annexB/language/global-code/script-decl-lex-collision.js|terser
+run_test262 rc=run_test262 rc=1 (0 all passed, 1 failures among the verdicts; anything else a runner failure) (0 all passed, 1 failures among the verdicts; anything else a runner failure)
+WARNINGS e-annexb-neg now=0 ref=0 new=0 gone=0 rc=0
+frozen OK docs/evidence/sjl-15-001/decis
+frozen OK docs/evidence/sjl-15-001/decis
+frozen OK docs/evidence/sjl-15-001/input
+frozen OK .github/workflows/test262-evid
+frozen OK docs/evidence/sjl-15-001/decis
+frontend freeze OK (git diff --quiet 159
+label=c3g-e-annexb-neg step=e-annexb-neg commit=0d4460883911a0fed2708ecb2187071aa5168d23 out=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3g-g/e-annexb-neg tree=/home/user/js-sjl155-buil
+B1_LIST_SHA256=a325089e7e7966b0e2bcd7fcdc468951ad61a3a2ab0550a15457a6a9b3e51ec6
+A3_PREV=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f-g
+A3_PREV_LABEL=unset
+A3_A_LABEL=unset
+A3_ALLOW=unset
+B1_LABEL=unset
+B1_DEV_SNIPPETS=unset
+B1_SNIPPETS=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82
+B1_PROBES=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86
+B1_COMMIT_ID=3g
+commit id 3g from /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3g-g/commit-id.txt (23f031b61df91ab59850576da1ae4feb13bd9dae193057faeaf1959a863b5e71)
+parent f95342dc1617ad0c111dfcd3beb34be798c9c817; previous folders taken at f95342dc1617ad0c111dfcd3beb34be798c9c817
+build-warnings.txt bytes 0
+gated.txt: none 2026-12-17T19:17:30Z
+# allow=- -
+RESULT (appended 2026-12-17T19:17:57Z by date -u): AS PREDICTED (SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0; rows.tsv b4c9c12e cmp-equal to b1/c3f-g/e-annexb-neg and ref; 4 failed (the same 4 keys, 8fc076d8), 1999 passed, 99 skipped; STOP 0, NOTE 0, INFO 0; check-stops empty; allow=- -; run_test262 rc=1 as at 3f (the run_test262 line above doubles its words because run_test262.rc holds the whole sentence; the value is rc=1); WARNINGS new=0; frozen 5 and Frontend freeze OK; env as predicted; archive 0d446088). No stop.
