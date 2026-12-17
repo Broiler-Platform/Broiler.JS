@@ -1,1 +1,0 @@
-c3f-diag-1 build=0 snippets=17 shutdown=0 warnings=0 errors=0

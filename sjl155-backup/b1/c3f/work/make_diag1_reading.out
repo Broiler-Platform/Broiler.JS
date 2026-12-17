@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag1_reading.py", line 122, in <module>
-    assert cnt == {"yes": 13, "NO": 2, "open": 2} or cnt == {"yes": 11, "NO": 2, "open": 4}, cnt
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: {'yes': 11, 'NO': 1, 'open': 5}
-100 lines c52829e575563c7d303491a49d9287baaf4de23b589e982a25daf312f9dda9cc
-counts {'yes': 11, 'NO': 2, 'open': 4} at-node 6

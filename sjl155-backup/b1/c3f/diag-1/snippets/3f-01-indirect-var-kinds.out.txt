@@ -1,2 +1,0 @@
-3f-01-indirect-var-kinds => ,,,
-# exit=0

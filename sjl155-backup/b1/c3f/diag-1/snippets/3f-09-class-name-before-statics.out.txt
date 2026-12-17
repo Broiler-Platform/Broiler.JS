@@ -1,2 +1,0 @@
-3f-09-class-name-before-statics => |||D10
-# exit=0

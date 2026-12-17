@@ -10229,3 +10229,20 @@ b638afe0689a4484ac46e1e30eeb9f33c2c8e290b8eb4d7392ae52643bf0d00a  /tmp/claude-0/
 8b04b57013cd5f4b94f3b84600342fc0f8c075ae6eaddb3dd4d511da6c4e1ca5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag1_reading.py
 c7479341f23e45199cfcd2187f84acc24268ae41854ed780f8856edfdff44537  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/make_diag1_reading.out
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/logs-v13/c3f-diag-1.launcher.txt
+# batch 2026-12-17T06:31:10Z RB-25 implementer, the close after the push (the stage stopped at c3f-diag-1): the six records of its backup 6084a53c (message, list, staged sums, hygiene, ls-remote before the push, push output), the in-stage running-stages copy e55d2b77 before none, the dated no-at-sign copy of the stage log the backup carries and the script that made it, and the drafted owner question Q-155-119
+7fbd36c6e4c9cd68d7fd02e1ae18c157561e0ef70e2f66c01d6291e37203575f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/backup-message.txt
+d855c139253a8dce609a41e44d44145724cf499891c3818eab14195867d14547  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/files.txt
+6959d0c779a902db7efac9e2316e91dc4871e17eeaf8179024708c057a9d2f06  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/hygiene-no-push-1.txt
+39a28374b9598b7e63e3a2ba8341d6c5765c16237690daedccb924f0f46d83c6  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/lsremote-before-push.txt
+9afb860019d9084303431e281736ce407ccff4c2afdffa98ced33f222b7643e3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-backup/backup-push.txt
+e55d2b77a9f69711cfe338b3f1e71c82c626a273f43edc1b7032af2446d5c274  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/read/RB-25-close-running-stages-e55d2b77.txt
+a4bce7c476329eb57bbd1f6587009960e9599ab2401b4a896c88f363ade7a221  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/RB-25-actions-2026-12-17-noat-40.log
+80524959458cafafc5c99e8856141fa166683c34a5042eb6577ae8800e4d63cd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/work/noat_stage_log.py
+44555e6f855945be946240f7b259e239879f2f5da81c267372380298c4bf867f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/q-155-119-draft.md
+# batch 2026-12-17T06:46:09Z RB-25 review fixer, its first: its S-7 copy of running-stages.txt (none 2026-12-17T06:31:23Z, 8012bc4f) before the rewrite, and a dated copy of b1/notes/plan.md as found (62f433bf; its last line backup-v13.sh's RB-25 push of 6084a53c)
+8012bc4fc79eb13fd38e88c04c4deb8e601e6b0f9bc7c4266124ed09d993c837  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-fix-running-stages-8012bc4f.txt
+62f433bf67701f1992c23d811a89af906fde98e9c94395f6cd36d89b97d0e558  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-25-fix-notes-plan-62f433bf.md
+# batch 2026-12-17T06:50:18Z RB-25 review fixer, before its backup: Q-155-119 revision 2 and Q-155-120, drafted at RB-25's stop from the review lenses' findings (not asked)
+4bbda7b0e6bd4906d5507c4fa43c7ae13dd3637f1f3708c484746fa214c3f9b1  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/q-155-119-draft-r2.md
+e8de3c2433157c404b389b71e40fe9be377d559e13d9d9be43128004064dc35b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/q-155-120-draft.md

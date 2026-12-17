@@ -156,3 +156,72 @@ script's first run stopped at its own assertion before writing (line 33), record
   copy of `b1/notes/plan.md` (backup-v13.sh appends to it), its own S-7 copy, and `s155/rb25-wf-output*.md` if it
   exists (out of backups). RB-25-actions.log stays out of backups (lines 14 and 16 hold at-signs, one an at-sign token
   in its wording); its dated no-at-sign copies go in.
+
+## 9. Backup and close (appended after the push; log lines 39-48)
+
+- **Backup:** `backup-v13.sh`, a fast-forward from eeead114 to **6084a53c4f530b731679b4b37f45a2f103bb1588** (tree
+  ad361736; parents eeead114 and o3e 9c7a5dda, the sjl-15-5 head).
+  - Message: `b1/notes/RB-25-backup/backup-message.txt` 7fbd36c6 (14 lines, longest 81).
+  - Contents: 78 files under `sjl155-backup/` only (list `files.txt` d855c139; staged sums `staged-sha256.txt`
+    6959d0c7), with 0 wf-output files: `b1/c3f` whole (69 files), this report (sections 0-8), the dated no-at-sign copy
+    of the stage log `b1/notes/dated/RB-25-actions-2026-12-17-noat-40.log` a4bce7c4 (lines 1-40, the 3 at-signs of
+    lines 14 and 16 removed), the dated plan copy, the S-7 copy e6630415, the RB-24 no-at-sign log copy fe34b445, the
+    c3f-diag-1 launcher output, this backup's message and list, and the cont list. Every blob equals its staged sum.
+  - Hygiene: OK with --no-push first (`hygiene-no-push-1.txt` afdf42a9), then the push (`backup-push.txt` 9afb8600).
+  - ls-remote before the push: eeead114 (`lsremote-before-push.txt` 39a28374). ls-remote after: 6084a53c.
+  - backup-v13.sh appended its line to `b1/notes/plan.md` (now 62f433bf, 63 lines). The staging folder was removed.
+- **Close batch** 2026-12-17T06:31:10Z: the six RB-25-backup records, the close S-7 copy
+  `b1/c3f/read/RB-25-close-running-stages-e55d2b77.txt`, the dated log copy and its script, and the Q-155-119 draft.
+  Cont list after: **e473aebeb240546f2e5c8a9748d43fb39010509713754966e311b7b1bfdbba22, 10014 entries**. HASHCHECK OK
+  10 of 10.
+- **running-stages.txt** is 'none 2026-12-17T06:31:23Z' (8012bc4f).
+- **Final state** (log line 47): sjl-15-5 = o3e 9c7a5dda, clean, never pushed; no o3f object; broiler.js and Broiler.VM
+  clean; no process left; no transient file.
+- **actions-v13.log L39896-L40161** (this implementer step's): 209 V13CHECK OK, 52 HASHCHECK OK, 5 DEPARTURE, 0 FAIL
+  or REFUSED. Two more own DEPARTUREs after section 5 was written: L40116 (two status-only printf words in the backup
+  verification call) and L40161 (a process substitution of true with a head -0 filler and a 2>&1 into it, in the
+  final-state call; read only, nothing written). Section 8's SI-3 covers them.
+- **Not cont-listed:** this report and RB-25-actions.log as they finally stand, and plan.md 62f433bf. The next stage's
+  first batch lists them (SI-4).
+
+## 10. Review fixer (appended after the review; log lines 50 on)
+
+Three read-only lenses reviewed RB-25: design-fidelity, code-soundness and checks-and-procedure. The fixer checked
+each finding against the files, the design, the source, o3e (git show and git grep at 9c7a5dda), actions-v13.log
+and the agents' transcripts. Every finding holds. No output, hash, object, commit, branch or gated file changed; no
+build, run, mk-tree or check ran. The STOP before mk-tree stands. Log: findings line 56 and its own correction line
+57; corrections lines 58-61; session items lines 62-68; NEXT_Q line 69; drafts batch line 70; backup from line 73.
+
+- **Q-155-119 revised** (design-fidelity should-fix 1, with code-soundness should-fix 2; CORRECTION 1).
+  - Under design 3.2's own mechanism, and in the source as written, the candidate names 3f-13's form at 3f: o3e
+    `|` moves to `f14|a14`, toward node. o3e's route for a var new to the Script in a Script-level direct eval is a
+    context index that infers nothing (o3e VisitProgram.cs L455-L468). The open point is therefore the listing
+    (131a): design 3.9's L1 and L3 do not cover this form. The 3f answer itself is not in doubt.
+  - Revision 1's option 2 ("3f-13 unchanged") predicted a c3f-diag-2 answer the code will not give, so it is
+    replaced. The question to send is `b1/c3f/q-155-119-draft-r2.md` (4bbda7b0). Revision 1 (44555e6f) is kept,
+    not edited.
+- **Q-155-120 new** (code-soundness should-fix 1): `b1/c3f/q-155-120-draft.md` (e8de3c24).
+  - At 3f the declarator's explicit wrapper also runs on an anonymous class that the hint has already named.
+    HasPlaceholderName calls the static name's ToString before the pending test. Where o3e's store infers nothing,
+    that call is new, and a throwing toString now throws from a plain declaration (by code reading).
+  - Recommended: "Functions only at declarators", a remake inside the declared path (fix SI-5). By the reading it
+    also gives 3f-17 `["a18",""]|2|object`, column 6 as written.
+- **3f-17** (checks-and-procedure nit 4; CORRECTION 4): o3e's 2 calls conflict with A1's text, not with column 6.
+  The addendum settles which holds; the stop rests on 3f-13 alone.
+- **Departures** (checks-and-procedure should-fix 1-3; CORRECTIONS 2-3): recorded late by lib dep at AL
+  L40180-L40200. They cover:
+  - the implementer's '; echo' separators in three read calls (L40182);
+  - cd inside a compound command in seven more of its calls (L40185; widened from the one call the lens named);
+  - its READING (log line 45) in the same second as the rewrite (L40188);
+  - the design-fidelity lens's process substitution (L40191);
+  - the code-soundness and checks-and-procedure lenses' cd in compound commands (L40194, L40197);
+  - the fixer's own read slips (L40200).
+  Section 5's table and section 9's departure lists are not complete without them; '5 DEPARTURE' stands for
+  L39896-L40161.
+- **Session items:** fix SI-1 (send r2 with Q-155-120; replaces SI-1). Fix SI-2 (a static block's plain var under
+  L4 in the addendum and the message, not only R4). Fix SI-3 (accept the late departures, no retake). Fix SI-4
+  (carried: the src VA comment at L248-L249, AssignIdentifier's double compile, the eval-shadow parenthesised clear).
+  Fix SI-5 (the remake under Q-155-120 option 1, drafted with diagnosis and prediction, not made). Fix SI-6
+  (replaces SI-4: the next stage's first batch).
+- **NEXT_Q:** Q-155-121 (Q-155-119 r2 and Q-155-120 drafted, not asked; Q-155-115 held; Q-155-106 reserved).
+- **Budgets for 3f** unchanged: compile 6, development 3, diag 1, modules 0.
