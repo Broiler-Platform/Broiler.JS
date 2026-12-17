@@ -1,0 +1,9 @@
+30,32c30,33
+< only: an anonymous class whose static name field is an empty string now takes the
+< assigned name where the store does not itself name it, and an object-valued static
+< name field is converted to a string once more there.
+---
+> and at an eval shadow's or an arguments write by plain assignment, not at a declarator:
+> an anonymous class whose static name field is an empty string now takes the assigned
+> name where the store does not itself name it, and an object-valued static name field
+> has its toString called once more there, so a toString that throws now throws.

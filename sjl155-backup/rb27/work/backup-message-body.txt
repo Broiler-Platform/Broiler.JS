@@ -1,0 +1,15 @@
+SJL-15: records backup of the addendum stop of SJL-15.5 B-1 redo stage RB-27
+
+Stage RB-27 carried out the owner's answer on commit 3f's away item: a third
+dated addendum revision restates it for the logical assignments and the eval
+shadow's plain assignment, with the commit message and design check rewritten
+to match; the remade compiler source and the diag predictions stay as they
+were. Three addendum lenses read the work. The fixer checked each finding
+against the files: two hold that need the owner, because the source's naming
+call also reaches a logical assignment to a read-only binding (a move toward
+the specification that no line lists) and the runtime's placeholder test also
+renames a class whose static name is "native" or a symbol, which the restated
+item does not list. One owner question is drafted, not asked. The smaller
+points are recorded without text changes, and the unrecorded slips were
+recorded late as departures. Nothing was built, run or committed; the work
+branch stays at commit 3e, not pushed.

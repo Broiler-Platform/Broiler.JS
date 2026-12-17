@@ -1,0 +1,56 @@
+Expressions/FastCompiler.VisitAssignmentExpression.cs:27:    private static readonly MethodInfo PrepareAnonymousFunctionNameForDestructuringMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitAssignmentExpression.cs:28:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForDestructuring), [typeof(JSValue), typeof(string), typeof(bool)])
+Expressions/FastCompiler.VisitAssignmentExpression.cs:29:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForDestructuring(JSValue, string, bool) not found");
+Expressions/FastCompiler.VisitAssignmentExpression.cs:224:                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:234:                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:243:                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(true));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:283:                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:288:                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(true));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:303:                var suppressedRight = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+Expressions/FastCompiler.VisitAssignmentExpression.cs:397:                initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:552:                value = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+Expressions/FastCompiler.VisitAssignmentExpression.cs:708:                            init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:724:                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:732:                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:741:                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:750:                            init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:772:                        init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+Expressions/FastCompiler.VisitAssignmentExpression.cs:1223:            PrepareAnonymousFunctionNameForDestructuringMethod,
+Expressions/FastCompiler.VisitObjectLiteral.cs:16:    private static readonly MethodInfo PrepareAnonymousFunctionNameForPropertyUIntMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:17:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForProperty), [typeof(JSValue), typeof(uint)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:18:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForProperty(JSValue, uint) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:19:    private static readonly MethodInfo PrepareAnonymousFunctionNameForPropertyKeyStringMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:20:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForProperty), [typeof(JSValue), typeof(KeyString)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:21:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForProperty(JSValue, KeyString) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:22:    private static readonly MethodInfo PrepareAnonymousFunctionNameForPropertyJSValueMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:23:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForProperty), [typeof(JSValue), typeof(JSValue)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:24:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForProperty(JSValue, JSValue) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:25:    private static readonly MethodInfo PrepareAnonymousFunctionNameForGetterMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:26:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForGetter), [typeof(JSValue), typeof(JSValue)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:27:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForGetter(JSValue, JSValue) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:28:    private static readonly MethodInfo PrepareAnonymousFunctionNameForSetterMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:29:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForSetter), [typeof(JSValue), typeof(JSValue)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:30:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForSetter(JSValue, JSValue) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:31:    private static readonly MethodInfo PrepareAnonymousFunctionNameForGetterUIntMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:32:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForGetter), [typeof(JSValue), typeof(uint)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:33:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForGetter(JSValue, uint) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:34:    private static readonly MethodInfo PrepareAnonymousFunctionNameForSetterUIntMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:35:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForSetter), [typeof(JSValue), typeof(uint)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:36:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForSetter(JSValue, uint) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:37:    private static readonly MethodInfo PrepareAnonymousFunctionNameForFieldMethod = typeof(JSVariable)
+Expressions/FastCompiler.VisitObjectLiteral.cs:38:        .GetMethod(nameof(JSVariable.PrepareAnonymousFunctionNameForField), [typeof(JSValue), typeof(string)])
+Expressions/FastCompiler.VisitObjectLiteral.cs:39:        ?? throw new InvalidOperationException("JSVariable.PrepareAnonymousFunctionNameForField(JSValue, string) not found");
+Expressions/FastCompiler.VisitObjectLiteral.cs:62:            return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, nameExpr);
+Expressions/FastCompiler.VisitObjectLiteral.cs:68:        return BExpression.Call(null, PrepareAnonymousFunctionNameForFieldMethod, value, BExpression.Constant(fieldName, typeof(string)));
+Expressions/FastCompiler.VisitObjectLiteral.cs:119:        static BExpression PrepareAnonymousFunctionName(BExpression value, BExpression key)
+Expressions/FastCompiler.VisitObjectLiteral.cs:122:                return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyUIntMethod, value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:125:                return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:127:            return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyKeyStringMethod, value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:136:                return BExpression.Call(null, isGetter ? PrepareAnonymousFunctionNameForGetterUIntMethod : PrepareAnonymousFunctionNameForSetterUIntMethod, value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:138:            return BExpression.Call(null, isGetter ? PrepareAnonymousFunctionNameForGetterMethod : PrepareAnonymousFunctionNameForSetterMethod, value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:230:                        value = PrepareAnonymousFunctionName(value, keyForName);
+Expressions/FastCompiler.VisitObjectLiteral.cs:277:                        value = PrepareAnonymousFunctionName(value, key);
+Expressions/FastCompiler.VisitObjectLiteral.cs:374:                    value = PrepareAnonymousFunctionName(value, keyForName);
+Expressions/FastCompiler.VisitObjectLiteral.cs:422:                value = PrepareAnonymousFunctionName(value, key);
+Statements/FastCompiler.VisitVariableDeclaration.cs:64:                            anonymousClassNameHint = id.Name.Value;
+Statements/FastCompiler.VisitVariableDeclaration.cs:81:                            initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
