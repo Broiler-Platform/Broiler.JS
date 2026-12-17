@@ -1,2 +1,0 @@
-3f-15-function-locals => f16,g16,a16|b16|e16|c16
-# exit=0

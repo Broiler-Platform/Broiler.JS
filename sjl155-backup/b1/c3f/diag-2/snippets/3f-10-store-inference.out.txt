@@ -1,2 +1,0 @@
-3f-10-store-inference => |a11|
-# exit=0

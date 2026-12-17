@@ -1,3 +1,0 @@
-2026-12-17T09:58:20Z lock c3f-diag-2 WAIT
-2026-12-17T09:58:20Z lock c3f-diag-2 HELD
-2026-12-17T09:58:20Z gate c3f-diag-2 PASS load1=0.18 procs=none checks=0

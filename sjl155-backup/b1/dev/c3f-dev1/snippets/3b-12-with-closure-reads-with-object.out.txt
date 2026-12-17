@@ -1,2 +1,0 @@
-3b-12-with-closure-reads-with-object => 9010
-# exit=0
