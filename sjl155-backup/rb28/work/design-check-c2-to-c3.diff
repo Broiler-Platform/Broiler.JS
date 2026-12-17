@@ -1,0 +1,35 @@
+106c106,107
+< | **A1** (restated under 153a, addendum c3 C.3) | at the logical arms (L2-L5, L7, L8) and at L7's `=` write (the eval shadow's and the arguments route's writes in ShadowAssign): an anonymous class whose static `name` field holds `""` is renamed where the store does not itself name it, and a class's object-valued static `name` field has its `toString` called once more than at o3e (Script code included), so a throwing `toString` throws where the store names nothing; a declarator adds no call | VA L321-L335 (the static-slot logical arm: L2, L3, L4, L8), L592-L597 used at L610 and L619 (AssignIdentifier's logical arm: L5), L455-L466 (ShadowAssign's logical arm: L7), L421-L426 (ShadowAssign's `=` write: L7); JV's `HasPlaceholderName` (L24-L45, read only) decides; **not** VD (L93: no wrapper for a class) | "One away from it, at a logical assignment and at an eval shadow's or an arguments write by plain assignment, not at a declarator: ..." (`message-3f-c2.txt`) |
+---
+> | **L9** (addendum c4 B.2, 154a) | a logical assignment, or an L7 `=` write, of an anonymous function, arrow or class to a read-only binding (a sloppy named function expression's own name, a `const`, a class's inner name; a module's import bindings, c4 H.4 (1)): o3e's setter names nothing there (JV L217-L229), 3f names the value before the write | VA L321-L335 (S2), L421-L426 (S3), L455-L466 (S4), L592-L597 used at L610 and L619 (S5) | "and a logical assignment, or such a write, to a read-only binding (a function expression's own name, a const, a class's inner name or an import), which named nothing before" (`message-3f-c3.txt`) |
+> | **A1** (restated under 153a and 154a, addendum c4 C.3) | at the logical arms (L2-L5, L7, L8, L9) and at L7's `=` write (L9's included): an anonymous class whose static `name` element's runtime string is `""` or `"native"` (a string; a Symbol with no, an empty or a `"native"` description; an object or array whose string is one of them) is renamed where the store does not itself name it, a read-only binding included, and an object-valued static `name` has its `toString` called at least once more than at o3e (Script code included), so a throwing `toString` throws where the store names nothing (at a read-only binding, before the write's TypeError); the carve-out is a writable `JSVariable` only; a declarator adds no call | VA L321-L335 (the static-slot logical arm: L2, L3, L4, L8, L9), L592-L597 used at L610 and L619 (AssignIdentifier's logical arm: L5, L9), L455-L466 (ShadowAssign's logical arm: L7, L9), L421-L426 (ShadowAssign's `=` write: L7, L9); JV's `HasPlaceholderName` (L24-L45, read only: L29-L31 a data property only, L33 the runtime string, L36-L37 `"native"`, L43-L44 `""` while pending) and JSSymbol.ToString (L91) decide; **not** VD (L93: no wrapper for a class) | "One away from it, at a logical assignment and at an eval shadow's or an arguments write by plain assignment, not at a declarator: an anonymous class whose static name field's string is empty or "native" ..." (`message-3f-c3.txt`) |
+136,146c137,153
+< - O-4 (rewritten at -c2 under 153a, "List both under A1 (Recommended)"; addendum c3 C.3): at the logical arms (VA
+<   L321-L335, L455-L466, and AssignIdentifier's `NamedRight` L592-L597 at L610 and L619) and at ShadowAssign's `=`
+<   write (VA L421-L426), the wrapper's `HasPlaceholderName` call (JV L24-L45, read only) runs a class's object-valued
+<   static `name` field's user `toString` once more than o3e, so a throwing `toString` throws where the store names
+<   nothing at o3e (an eval code's root variable, a plain local or parameter, a with object's or the global object's
+<   property, an eval shadow's or arguments write whose forwarded target is not a `JSVariable`); at a `JSVariable` store
+<   o3e's setter makes the same call, so only the count moves there. A class whose static `name` field holds `""` is
+<   renamed at the same sites where the store does not itself name it. 153a lists both under A1 with no code change; a
+<   declarator adds no call (VD L93, 152a). Reach 0 (STATICNAME 0 and SHADOW_ASG 0 on every gated population; addendum
+<   c3 C.3.2). This -c2 file differs from `design-check-o3f-c1.md` (269b5043, not edited) only in section 7's A1 row and
+<   this O-4; the candidate's message is `message-3f-c2.txt`.
+---
+> - O-4 (rewritten at -c3 under 154a, "List them, no code (Recommended)"; addendum c4 C.3, H.1, H.2): at the logical
+>   arms (VA L321-L335, L455-L466, and AssignIdentifier's `NamedRight` L592-L597 at L610 and L619) and at ShadowAssign's
+>   `=` write (VA L421-L426), the wrapper's `HasPlaceholderName` call (JV L24-L45, read only) reads a class's own `name`
+>   data property and takes its runtime string (L33: a Symbol's description or `""`, JSSymbol L91; an object's user
+>   `toString`), so an object-valued static `name`'s `toString` runs at least once more than at o3e, and a throwing one
+>   throws where the store names nothing at o3e: an eval code's root variable, a plain local or parameter, a with
+>   object's or the global object's property, an eval shadow's or arguments write whose forwarded target is not a
+>   `JSVariable`, and a read-only binding (a sloppy named function expression's own name, a `const`, a class's inner
+>   name, an import), where o3e's setter names nothing and makes no call (JV L217-L229), so the throw comes before the
+>   write's TypeError. Only at a writable `JSVariable` does o3e's setter make the same call, so only the count moves
+>   there. A class whose static `name` has the string `""` while pending (L43-L44) or `"native"` (L36-L37) is renamed at
+>   the same sites where the store does not itself name it. At a read-only binding a function, arrow or class with no
+>   static `name` element now takes the name (L9, toward). 153a and 154a list these under A1 and L9 with no code change;
+>   a declarator adds no call (VD L93, 152a). Reach 0 (LOGDEF and ARGSDEF 0 at read-only targets, STATICNAME 0 and
+>   SHADOW_ASG 0 on every gated population; addendum c4 C.3.2). This -c3 file differs from `design-check-o3f-c2.md`
+>   (3af81771, not edited) only in section 7's L9 and A1 rows and this O-4; the candidate's message is
+>   `message-3f-c3.txt`.

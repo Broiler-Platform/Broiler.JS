@@ -1,0 +1,34 @@
+24,37c24,41
+< plain local var or parameter, or a class static block's plain var, by a declarator or a
+< logical assignment; a var inside with stored to the object, and a logical assignment
+< to a with object's or the global object's property; a const for-loop head's binding,
+< and a class assigned in a let head's test or update, which took a temporary's name;
+< and an eval shadow's write, and a write to arguments through its holder's binding,
+< where the forwarded store does not name; and a logical assignment, or such a write, to
+< a read-only binding (a function expression's own name, a const, a class's inner name
+< or an import), which named nothing before. One away from it, at a logical assignment
+< and at an eval shadow's or an arguments write by plain assignment, not at a declarator:
+< an anonymous class whose static name field's string is empty or "native" (a Symbol
+< with no, an empty or a "native" description included) now takes the assigned name
+< where the store does not itself name it, a read-only binding included, and an
+< object-valued static name field has its toString called at least once more there, so
+< a toString that throws now throws.
+---
+> plain local var, parameter or function declaration's binding, or a class static
+> block's plain var, by a declarator or a logical assignment; a var inside with stored
+> to the object, and a logical assignment to a with object's or the global object's
+> property; a const for-loop head's binding, a function, arrow or class assigned or
+> logically assigned to it in the head's test or update, and a class so assigned in a
+> let head's update, which took a temporary's name or none; and an eval shadow's write,
+> and a write to arguments through its holder's binding, where the forwarded store does
+> not name; and a logical assignment, or such a write, to a read-only binding (a
+> function expression's own name, a const, a class's inner name or an import), which
+> named nothing before. One away from it, at a logical assignment and at an eval
+> shadow's or an arguments write by plain assignment, not at a declarator: an anonymous
+> class whose own name property, set by a static element or a static block, has the
+> string empty or "native" (a Symbol with no, an empty or a "native" description, or an
+> object converting to one of them, included) now takes the assigned name where the
+> store does not itself name it, a read-only binding included, and an object held there
+> is converted to a string at least once more, which can run user code (its toString,
+> an array's elements, an error's name and message), so a conversion that throws now
+> throws, and a cyclic one recurses without end.

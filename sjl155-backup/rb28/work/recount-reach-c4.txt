@@ -1,0 +1,40 @@
+e-eval-neg	files 347	missing 0	LOGDEF 0	ARGSDEF 0	STATICNAME_WIDE 0	NATIVE_STR 0
+e-annexb-neg	files 1051	missing 0	LOGDEF 0	ARGSDEF 0	STATICNAME_WIDE 0	NATIVE_STR 0
+e-class-neg	files 2962	missing 0	LOGDEF 0	ARGSDEF 0	STATICNAME_WIDE 23	NATIVE_STR 0
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/fields-computed-name-static-propname-prototype.js:24	static [x] = 42;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/fields-computed-name-static-propname-prototype.js:30	static [x];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/intercalated-static-non-static-computed-fields.js:44	static [i++] = i++;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/nested-static-comp-name-init-err-contains-arguments.js:33	static [x] = () => arguments;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/nested-static-comp-name-init-err-contains-super.js:26	static [x] = () => super();
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/static-comp-name-init-err-contains-arguments.js:34	static [x] = arguments;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/static-comp-name-init-err-contains-super.js:27	static [x] = super();
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/expressions/class/elements/static-field-declaration.js:77	static [computed];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/computed-property-abrupt-completition.js:39	static [abruptCompletion()];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-computed-var-propname-constructor.js:61	static [x];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-computed-var-propname-constructor.js:72	static [x] = 42;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-computed-var-propname-prototype.js:24	static [x] = 42;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-computed-var-propname-prototype.js:30	static [x];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-propname-constructor.js:60	static ['constructor'];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-propname-constructor.js:71	static ['constructor'] = 42;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-propname-prototype.js:22	static ['prototype'] = 42;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/fields-computed-name-static-propname-prototype.js:28	static ['prototype'];
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/intercalated-static-non-static-computed-fields.js:44	static [i++] = i++;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/nested-static-comp-name-init-err-contains-arguments.js:33	static [x] = () => arguments;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/nested-static-comp-name-init-err-contains-super.js:26	static [x] = () => super();
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/static-comp-name-init-err-contains-arguments.js:34	static [x] = arguments;
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/static-comp-name-init-err-contains-super.js:27	static [x] = super();
+  STATICNAME_WIDE	rb24/work/t262/test262-ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e/test/language/statements/class/elements/static-field-declaration.js:77	static [computed];
+snippets-d-82	files 82	missing 0	LOGDEF 0	ARGSDEF 0	STATICNAME_WIDE 1	NATIVE_STR 0
+  STATICNAME_WIDE	b1/inputs/snippets-d-82/3b-09-function-ctor-params-static.js:1	// SJL-15.5 B-1 redo, commit 3b snippet 3b-09-function-ctor-params-static [S], written 2026-12-11 at RB-2c (paper), after the lost runs were seen.
+b1probes-86	files 1	missing 0	LOGDEF 0	ARGSDEF 0	STATICNAME_WIDE 2	NATIVE_STR 0
+  STATICNAME_WIDE	b1/inputs/b1probes-86/probes-b1.js:42	tt("ff6-key-static-field-top-newtarget", "__reached = true; var r; try { class C { static [eval('if (0) new.target; \"k\"')] = 1; } r = 'ok'; } catch (e) { r = 
+  STATICNAME_WIDE	b1/inputs/b1probes-86/probes-b1.js:43	tt("ff6-key-static-field-in-function-newtarget", "__reached = true; function f() { try { class C { static [eval('if (0) new.target; \"k\"')] = 1; } return 'ok';
+bundle	files 1	missing 0	LOGDEF 1	ARGSDEF 0	STATICNAME_WIDE 0	NATIVE_STR 0
+  LOGDEF	rb24/work/review-model-soundness/bundle-program.js:214	tt("V041-NE1", "__reached = true; var a; a ??= function () {}; a.name");
+vectors	files 94	missing 0	LOGDEF 6	ARGSDEF 0	STATICNAME_WIDE 0	NATIVE_STR 0
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:78	in: str:"var a; a ??= function () {}; a.name"
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:82	script: var a; a ??= function () {}; a.name
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:89	in: str:"var b = 0; b ||= () => 1; b.name"
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:93	script: var b = 0; b ||= () => 1; b.name
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:221	in: str:"eval('var a; a ??= function () {}; a.name')"
+  LOGDEF	rb24/work/design/vec/semantics__named-evaluation.vectors:225	script: eval('var a; a ??= function () {}; a.name')

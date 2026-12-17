@@ -10329,3 +10329,51 @@ b343457a756a538d8b85cfab656d2e64fa419f11bb43697c6ba861d7326b6969  /tmp/claude-0/
 # batch 2026-12-17T08:30:36Z RB-27 addendum fixer: the owner question draft b1/c3f/q-155-122-draft.md (the stop) and the S-7 copy of running-stages before its close rewrite
 d3a88d05cc80ed1f38cb9aae502757abb230b76169b141b8428c442844f04d03  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/q-155-122-draft.md
 68a118247df272f1f76919940b493ab550f8571b1515ecc9dc2090c44bee4b59  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-close-running-stages-68a11824.txt
+# batch 2026-12-17T08:32:18Z RB-27 addendum fixer close: the backup records of b1/notes/RB-27-fix-backup (message, file list, staged sums, hygiene, ls-remote, push output) and rb27/work/backup-message-body.txt
+77488e88a451decb81ff29bd4c26ff98821483255afdec6d6f1bd4096b2283f8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/backup-message.txt
+97ec231cf114d2fc97dddba5d70e41a366741ee23eacc29bcf6fc7100616ad9c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/files.txt
+5d4ae7fd9b0dd1f9cdeeb257cff0068565a3991661693af2b7eddc8b5bdb1f0f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/staged-sha256.txt
+afdf42a9b235428cd22309e668f26a00dbfd5c9159e792299dc8d79892cd1db3  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/hygiene-no-push-1.txt
+6948ff36f86af6232bb96596990cac26c77392924d8023c3661c8a549f2d0b50  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/lsremote-before-push.txt
+4b82700fd485e8fc7e40a5837c5f90c5dc05710bfbe65fd6630a47004be956b8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-fix-backup/backup-push.txt
+90dc047587b786672715ef916838e8985f6c1cb3522a35f5a8ab9986e9531b6c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb27/work/backup-message-body.txt
+# batch 2026-12-17T08:51:12Z RB-28 addendum c4 writer, the stage first ((xcvii), the brief): RB-27-actions.log as it stands (0 at-signs, for backups as itself), a dated copy of b1/notes/plan.md, the S-7 copy of running-stages before the RB-28 rewrite, and s155/rb27-wf-output.md (out of backups)
+19bfbb5c47914915456216b3c8176b7bd40c0b3f67b19fe0945466b3b3989d11  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-27-actions.log
+e6f6fe424c5cd43f86e10ea23e13d5d2bf0f4e4ee0c79f2f36ef617544c0b895  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-notes-plan-e6f6fe42.md
+2823cebf9cc9f011aad3ec49d2aa97280663d9ed7646385c3c9efda062678e6e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/RB-28-running-stages-2823cebf.txt
+350b68d375f3a1a94bb32efbc475ff30c07a06e03e1420720ace0220fc12ba4f  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb27-wf-output.md
+# batch 2026-12-17T09:03:56Z RB-28 addendum c4 writer, part A0 close: the dated addendum rb26/design-3f-addendum-2026-12-17-c4.md (154a, 155a), b1/c3f/message-3f-c3.txt and b1/c3f/design-check-o3f-c3.md, and their rb28/work makers, outputs, diffs and the reach recount
+c3e56458d7c17419312c2f86cb8f7425e03730c47eff50f4c7e50014595ddcbf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb26/design-3f-addendum-2026-12-17-c4.md
+72221cc1743d03f5a0871fea4372460015d6ddb7fd9333a10bb00b2e8143f09d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/message-3f-c3.txt
+37a5149bfdb49d34903ba8497ea9ef240a325aee4d72d40cbb5d020509beff64  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/design-check-o3f-c3.md
+f231772be2f83ac2b48a6880c0396fa7ef371029291683dbbd793e98975062cf  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount_reach_c4.py
+6c0d3ef4988670fac9dc10a22f42d4832775522a5f44e33eaf2aa065e982ccd8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount-reach-c4.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount_reach_c4.run
+8086301fa94c97fbfa7a13e35a6f4758865d51ae0b12b22e6ae42f69451897af  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c4.py
+63dda76b9d4d1cdd8322964f8d42b0c559c3ea5790fbe980bd33980d4e60debc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c4.out
+c7a1547eccef40bbf0ce670e4fbf0b4091280715f96de443a4c7d47ea62bec39  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/addendum-c3-to-c4.diff
+089621daa6d3c0f95d75bf4c8e43a31c9f963330f389f6f6f73541bc8c09e4b8  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_message_c3_body.py
+e5b9e9d00376f5baacc210a42a7c240276ecf9d9e03a0b387f09aebd9ee78872  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_message_c3_body.out
+3d8d7705eba7bbc6093560193ee4b5a53f430ed09f6819cce673ce6b22aa2cff  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/message-3f-c3-body.txt
+df5e27d68367adcd8e2d5f8b75f7c12b0fb938b6cdd55aee6c43b61ee53aaa48  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/message-c2-to-c3.diff
+7d8228e351ef439b4e92b81917933ae6f6456c0b7f7a100bf509afc0ba96186c  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_design_check_c3.py
+921e3b39442160d64f3a954f7ec3d0cb64258a70e8a39c1822e20495384a22a5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_design_check_c3.out
+5505e90e6814888118ccd43faff3df0254a08fb8e936dd6a0e403f8bc808252b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/design-check-c2-to-c3.diff
+# batch 2026-12-17T09:28:16Z RB-28 addendum fixer, part A0 close: the dated addendum rb26/design-3f-addendum-2026-12-17-c5.md (155a), b1/c3f/message-3f-c4.txt and b1/c3f/design-check-o3f-c4.md, the operator-only recount and their rb28/work makers
+4ee94516d359bf5e75137d2dfb5c13db31ce395a73715b801fb38d7abe898ae5  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb26/design-3f-addendum-2026-12-17-c5.md
+973117f85733cbb835646f49f56af2118f3a40145b735b56ac7b63ce4c3b1aa7  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/message-3f-c4.txt
+33dc5e9c3cd2035bd72bc018ecb7988384d26544649e12cbd0f995d233bac1cc  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3f/design-check-o3f-c4.md
+b9952184652724ae01bbe5429fea5d3e350944baa0514edcdcbb3365c9652e6e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount_reach_c5.py
+540ce4d11c2aa4329be5facd55191a39a8244f1f0e2fb5c3f27cc5a8cd3fc601  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount-reach-c5.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/recount_reach_c5.run
+037c169b0d261a0ebefd870c5d5a6f38e74ea5c584b523671e803b9ce9778b3e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_message_c4_body.py
+7c73e5ccca6fb5823db9107e885a73cf9eb099b95f471ee806ffe8f3fb1d5eeb  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_message_c4_body.out
+270c4864562ff60e39ce18292b461e67afc00c6d56a208d631346421f0a8585e  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/message-3f-c4-body.txt
+dc7730b69ae2f9607d2b6d553c317a7ff229fbf6f61f8bf7474d0069bbf061ed  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/message-c3-to-c4.diff
+e2fa4f568f13a38e7a2c84b8d18e3785b35bcb7e8a0877c918fcecbe81e93c41  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_design_check_c4.py
+1877e302087211483f279f4e0db732549e95dc91e3d0b72e8fd1a3a341bab292  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_design_check_c4.out
+4ff582449f13e5fa92daa714486234ab13f7e0197534137a5c51f2c16448a86b  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/design-check-c3-to-c4.diff
+c5cb1da2f2e54ad2d1626381a6ce83983cecacddd96c3d74ef21f8f730350e75  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5.py
+94f883c67b408f9ffae62deaa0087d1d1873e29d9ff8dd06a466aa3e599d36bd  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5.out
+a891b51000d628a548e4f2fcd7f39b56060fc5df9005afe200765939fbf44f62  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/make_addendum_c5-2.out
+aed8d1fa04cb3f21121206e3a73f3416b17c0afe265f48ded040cb7b1bc9388d  /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/rb28/work/addendum-c4-to-c5.diff
