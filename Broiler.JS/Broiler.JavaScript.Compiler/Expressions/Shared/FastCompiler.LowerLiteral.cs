@@ -62,14 +62,11 @@ partial class FastCompiler
         }
     }
 
-    // A literal substitution is joined to the template's text as it is written, not as the string of its value: `${0x10}`
-    // gives "0x10" where the specification gives "16", and `${/a/g}` gives "a". The bridged visitor does so, its tree holding
-    // a substituted literal and a piece of text as the same node; it is kept here because this commit changes no answer.
+    // The text of a substituted literal that is known without evaluating it, or null (TemplateTextOf's rule).
     private string TextOfLiteralSubstitution(Lib.Expression substitution) => substitution switch
     {
         Lib.StringLiteral @string => @string.Value,
-        Lib.RegularExpressionLiteral regex => regex.Pattern,
-        Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral => Written(substitution).Value,
+        Lib.NullLiteral or Lib.BooleanLiteral => Written(substitution).Value,
         _ => null,
     };
 }
