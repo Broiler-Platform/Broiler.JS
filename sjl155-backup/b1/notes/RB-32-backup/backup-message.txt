@@ -1,0 +1,11 @@
+SJL-15: records backup at the close of RB-32 (commit 4 paper design), SJL-15.5 B-1 redo
+
+Records only: the reviewed and fixed paper design of commit 4 (the expressions family
+lowered on the shared tree, rows SC1 and RS1), its session response, header-only allow
+draft and package manifest, the stage report and log, the running-stages and plan
+copies, the fix-14 log as it finally stands and its backup records not carried before,
+the fix-14 verifier's quote file, and the cont list. No build, run, gated step or
+commit; the work branch is not pushed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

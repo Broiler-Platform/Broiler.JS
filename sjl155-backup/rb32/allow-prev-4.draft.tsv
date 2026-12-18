@@ -1,0 +1,7 @@
+# rb32 allow draft for commit 4 under answer 98a, against commit 3g (A3_PREV b1/c3g-g, label map ec12c563, identity).
+# design-4 sections 9 and 10: no move against 3g is predicted at any step, so this file holds no data row.
+# Under Q-155-134 option 1 (lettered commits 4a-4d) each lettered commit gets its own copy against the commit before it,
+# also header only (no part predicts a move).
+# Form if a row were needed: step TAB key TAB previous answer TAB new answer TAB design reference (check-step-v13.py load_allow).
+# Recommended filing: A3_ALLOW unset for commit 4's gated steps (3d's and 3g's precedent, spec-v13.md 2.2: unset means no
+# allow file); alternative: this header-only file filed as b1/c4-g/allow-prev.txt; it admits nothing either way.
