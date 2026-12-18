@@ -14,6 +14,9 @@ partial class FastCompiler
 
     protected override BExpression VisitTemplateExpression(AstTemplateExpression templateExpression)
     {
+        if (TryLowerShared(templateExpression, out var lowered))
+            return lowered;
+
         var items = new Sequence<BExpression>(templateExpression.Parts.Count);
         var e = templateExpression.Parts.GetFastEnumerator();
         int size = 0;
@@ -37,17 +40,17 @@ partial class FastCompiler
             }
             else
             {
-                // §13.2.8.6 TemplateLiteral evaluation coerces each substitution with
-                // ToString — which throws a TypeError for a Symbol and converts an object
-                // through its toString with the "string" hint. Read the substitution's
-                // StringValue (the spec ToString) here rather than letting the lenient CLR
-                // ToString of the runtime template builder stringify a Symbol (test262
-                // sm/object/toPrimitive: `` `${Symbol()}` `` must throw).
-                var substitution = VisitExpression(item);
-                items.Add(JSStringBuilder.New(BExpression.Property(substitution, TemplateSubstitutionStringValueProperty)));
+                items.Add(TemplateSubstitution(VisitExpression(item)));
             }
         }
 
         return JSTemplateStringBuilder.New(items, size);
     }
+
+    // §13.2.8.6 TemplateLiteral evaluation coerces each substitution with ToString — which throws a TypeError for a Symbol
+    // and converts an object through its toString with the "string" hint. Read the substitution's StringValue (the spec
+    // ToString) here rather than letting the lenient CLR ToString of the runtime template builder stringify a Symbol
+    // (test262 sm/object/toPrimitive: `` `${Symbol()}` `` must throw).
+    private static BExpression TemplateSubstitution(BExpression substitution)
+        => JSStringBuilder.New(BExpression.Property(substitution, TemplateSubstitutionStringValueProperty));
 }

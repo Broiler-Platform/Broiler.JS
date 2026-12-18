@@ -1,0 +1,47 @@
+using System.Reflection;
+using Broiler.JavaScript.Ast.Misc;
+using Broiler.JavaScript.Engine;
+using Broiler.JavaScript.Runtime;
+
+namespace Broiler.JavaScript.Compiler.Tests;
+
+/// <summary>
+/// The join of the compiler's two trees (milestone SJL-15.5, commit 4a; row SC1). A compile whose join is dropped gives the
+/// same answers from the bridged tree, so nothing else shows that the expressions are lowered from the shared one.
+/// </summary>
+public class SharedJoinTests
+{
+    private static readonly FieldInfo Join = typeof(FastCompiler).GetField("sharedJoin", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("FastCompiler.sharedJoin not found");
+
+    [Theory]
+    // Each shape the bridge does not build one node for one node.
+    [InlineData(";{};;{ ; {} }\n'use strict';;1")]
+    [InlineData("function f(a, [b, , c = 1], { d, e: g = 2, ['h']: i, ...j }, ...[k]) { ; } var { l, m: [n], ...o } = { m: [] };")]
+    [InlineData("({ p, q = 1, r: s[0], t: { u }, ...v } = {}); [w, , x.y = 2, [z], ...a[0]] = [];")]
+    [InlineData("var f = a => a, g = (a) => ({ a, b: a }), h = async ({ a }, [b] = []) => { await a; }, i = (a = 1, ...b) => { };")]
+    [InlineData("if (a) function b() { } else function c() { } function d(b) { if (b) function b() { } }")]
+    [InlineData("class A extends (0, B) { static #a = 1; b = 2; 'c'; 3 = 4; static { ; var d; } get e() { return #a in this; } set e(f) { } constructor() { super(); super.x; } [g]() { } async *h() { yield; yield* 1; } }")]
+    [InlineData("var o = { a, 'b': 1, 2: 3, [c]: 4, d() { }, get e() { return 1; }, set e(f) { }, async *g() { }, ...h, if: 5 };")]
+    [InlineData("a?.b.c?.[d](e)?.f; new (g()).h(...i); new j; k`l${m}n${`o`}p`; `q`; r.if; (s, t); ((u)); -(1); delete (v).w;")]
+    [InlineData("for (let i = 0, f = () => i; i < 2; i++) f(i); for (var [a, b = 1] of []) ; for (c.d in e) { } for ({ g, h: [i] } of j) ; for (k = 1; ;) break;")]
+    [InlineData("l: for (;;) { switch (a) { case b: ; c; default: { } } do ; while (d); while (e) continue l; }")]
+    [InlineData("try { a; } catch ({ b, c: [d] }) { b; } finally { } try { } catch { } with (e) f; throw function g() { return new.target; };")]
+    [InlineData("x ||= y &&= z ?? 1; a **= 2; b = 1n + 0x10;")]
+    [InlineData("\\u0061bc; var \\u{62} = { \\u0063: 1 }; this; null; /a[/]b/gi; '\\x41'; 1_0; import('a');")]
+    public void A_Script_Is_Joined(string source) => AssertJoined(source, isModule: false);
+
+    [Theory]
+    [InlineData("import a, { b as c, default as d } from 'x'; import * as e from 'y'; export { c as 'f', e }; export * from 'z'; export * as g from 'z'; a;")]
+    [InlineData("export default function () { } export const { a, b: [c] } = {}; export function d() { } export class E { } await a;")]
+    [InlineData("export default class { static a = 1 }")]
+    [InlineData("export default (1, 2);")]
+    public void A_Module_Is_Joined(string source) => AssertJoined(source, isModule: true);
+
+    private static void AssertJoined(string source, bool isModule)
+    {
+        using var context = new JSContext();
+        var compiler = new FastCompiler(new StringSpan(source), new JSCompilationOptions { IsModule = isModule, AllowTopLevelAwait = isModule }, "test.js");
+        Assert.NotNull(Join.GetValue(compiler));
+    }
+}

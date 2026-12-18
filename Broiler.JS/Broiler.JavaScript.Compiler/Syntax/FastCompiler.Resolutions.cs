@@ -97,7 +97,8 @@ partial class FastCompiler
     /// commit 3a; ParseProgram's third element): the reference and binding maps of the Dynamic answers, the holders (each
     /// function or arrow whose own <c>arguments</c> binding a block function's evaluation creates) by the offset of their
     /// node, each block function named <c>arguments</c>'s alias kind and holder by the offset of its node, and whether eval
-    /// code's own top level has such an alias. Nothing here keeps a node, a scope or a declaration of the library.
+    /// code's own top level has such an alias. But for the join (<see cref="SharedJoin"/>), nothing here keeps a node, a scope
+    /// or a declaration of the library.
     /// </summary>
     internal sealed class ParseResolutions
     {
@@ -140,6 +141,10 @@ partial class FastCompiler
         // Inherited, directly or as a Dynamic answer's fallback (eval code's names its caller binds), so that a free
         // name's kind is the model's answer, never a reading of the goal.
         internal HashSet<string> InheritedNames { get; } = new(StringComparer.Ordinal);
+
+        // Row SC1 (commit 4a; answers 132a and 164a): the join of the library's tree and the program the bridge built from it;
+        // null where the two differ.
+        internal SharedJoin SharedJoin { get; set; }
     }
 
     /// <summary>
@@ -236,11 +241,11 @@ partial class FastCompiler
     /// model reference holds), reads "no answer", and the caller keeps the base's behaviour; unlike 3a's lookup this
     /// never throws. The name test stays ordinal.
     /// </summary>
-    private bool NameReferenceOf(AstIdentifier identifier, out NameReference reference)
+    private bool NameReferenceOf(NameUse identifier, out NameReference reference)
     {
         var references = nameReferences;
         if (references != null
-            && references.TryGetValue(identifier.Start.Span.Offset, out var candidate)
+            && references.TryGetValue(identifier.Offset, out var candidate)
             && identifier.Name.Equals(candidate.Name))
         {
             reference = candidate;
@@ -448,9 +453,9 @@ partial class FastCompiler
     /// temporary, whose name holds a ':' no identifier can, at a real token's offset is the lowering's own and misses; any
     /// other name that differs throws.
     /// </summary>
-    private bool TryGetReferenceFacts(AstIdentifier identifier, out ReferenceFacts facts)
+    private bool TryGetReferenceFacts(NameUse identifier, out ReferenceFacts facts)
     {
-        var offset = identifier.Start.Span.Offset;
+        var offset = identifier.Offset;
         var name = identifier.Name.Value;
         return TryGetFacts(referenceFacts, offset, name, out facts) || TryGetFacts(bindingFacts, offset, name, out facts);
     }
@@ -511,7 +516,7 @@ partial class FastCompiler
     // chosen by the first entry 3a lowers: a BlockFunction entry's holder's own binding, or for an arrow's SloppyDirectEval
     // entry the eval shadow at that boundary, chained outward. False where the answer is not Dynamic, has no such entry, or
     // the chain has no outer binding to forward to: the base's lowering then stays.
-    private bool TryGetArgumentsRoute(AstIdentifier identifier, out ReferenceFacts facts, out FastFunctionScope.VariableScope binding)
+    private bool TryGetArgumentsRoute(NameUse identifier, out ReferenceFacts facts, out FastFunctionScope.VariableScope binding)
     {
         binding = null;
         if (!TryGetReferenceFacts(identifier, out facts) || facts.FirstLowered is not { } first)

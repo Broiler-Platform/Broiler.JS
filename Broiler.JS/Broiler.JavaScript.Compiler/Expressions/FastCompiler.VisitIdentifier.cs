@@ -30,7 +30,7 @@ partial class FastCompiler
     // has no reference answer at its offset, so the gate below misses it, `super` is no identifier, and `eval` and
     // `undefined` take the model's answer like any name. Where the model's fallback is Global, the shadow forwards to a
     // binding outside the boundary only when this compiler holds that name's binding (M8, design-3b 3.5 site (b)).
-    private bool TryResolveEvalShadow(AstIdentifier reference, out FastFunctionScope.VariableScope shadow)
+    private bool TryResolveEvalShadow(NameUse reference, out FastFunctionScope.VariableScope shadow)
     {
         shadow = null;
         var boundary = evalShadowBoundary;
@@ -155,7 +155,8 @@ partial class FastCompiler
         return true;
     }
 
-    protected override BExpression VisitIdentifier(AstIdentifier identifier) => VisitIdentifier(identifier, true);
+    protected override BExpression VisitIdentifier(AstIdentifier identifier)
+        => TryLowerShared(identifier, out var lowered) ? lowered : VisitIdentifier(identifier, true);
 
     // Row RS2 (commit 3b): the plan's read, the run-time half in DirectEvalSupport.
     private static readonly System.Reflection.MethodInfo ResolveInheritedArgumentsMethod = typeof(DirectEvalSupport)
@@ -181,7 +182,7 @@ partial class FastCompiler
     // 3a's routes for it run first and its other reads and writes stay as 3a left them; so does a reference with no answer.
     // A Dynamic answer with a With entry takes the base's walk and with lookup (design-3b 3.4 item 1); any other Dynamic
     // answer takes its fallback's route.
-    private bool TryGetStaticIdentifierVariable(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStaticIdentifierVariable(NameUse identifier, out FastFunctionScope.VariableScope variable)
     {
         if (identifier.Name.Equals("arguments") || !NameReferenceOf(identifier, out var reference))
             return TryGetStaticByWalk(identifier, out variable);
@@ -200,7 +201,7 @@ partial class FastCompiler
     // Commit 3b (design-3b 3.1 and 3.5 site (a)): Static and Inherited take the walk's binding, the base's. Global takes the
     // run-time lookup (no binding), unless this compiler holds the name's binding (GlobalAnswerHasStorage); then the walk,
     // which finds it, and a walk that finds nothing gives no binding, the run-time lookup, never a throw.
-    private bool TryGetStorageByKind(AstIdentifier identifier, NameReferenceKind kind, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStorageByKind(NameUse identifier, NameReferenceKind kind, out FastFunctionScope.VariableScope variable)
     {
         if (kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
         {
@@ -214,16 +215,16 @@ partial class FastCompiler
     // Row RS3 (commit 3b; design-3b 3.1): a host's argument name, a parameter of the wrapper the module loader compiles (a
     // CommonJS module's exports, require, module, __filename, __dirname and import; an ES module's import and #module),
     // whose binding the constructor makes from its argsList while the model, reading a Script, answers Global.
-    private bool IsHostArgumentName(AstIdentifier identifier)
+    private bool IsHostArgumentName(NameUse identifier)
         => hostArgumentNames != null && hostArgumentNames.Contains(identifier.Name.Value);
 
     // Row RS3 (commit 3b; design-3b 3.5): the Global answers whose binding this compiler holds: a host's argument name, and
     // a Script's Annex B alias the model lists.
-    private bool GlobalAnswerHasStorage(AstIdentifier identifier)
-        => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier);
+    private bool GlobalAnswerHasStorage(NameUse identifier)
+        => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier.Name);
 
     // The base's walk (TryGetStaticIdentifierVariable's body until commit 3b, unchanged).
-    private bool TryGetStaticByWalk(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStaticByWalk(NameUse identifier, out FastFunctionScope.VariableScope variable)
     {
         variable = null;
         if (withBoundaries.Count == 0)
@@ -270,7 +271,7 @@ partial class FastCompiler
         return JSContextBuilder.Index(KeyOfName(identifier.Name));
     }
 
-    private BExpression VisitIdentifier(AstIdentifier identifier, bool throwIfMissing)
+    private BExpression VisitIdentifier(NameUse identifier, bool throwIfMissing)
     {
         if (identifier.Name.Equals("undefined"))
         {
@@ -448,7 +449,7 @@ partial class FastCompiler
     // The resolution of a name the branches above leave (every name but `this`, a folded `undefined` and an `arguments`
     // the branch keeps; from commit 3e a Script's top-level `arguments` too): an eval shadow, the static binding, else the
     // run-time lookup.
-    private BExpression VisitIdentifierByResolution(AstIdentifier identifier, bool throwIfMissing)
+    private BExpression VisitIdentifierByResolution(NameUse identifier, bool throwIfMissing)
     {
         if (TryResolveEvalShadow(identifier, out var shadow))
             // Same split as the static path below: a throwing read takes the dedicated read
@@ -475,7 +476,7 @@ partial class FastCompiler
 
     // The base's with-aware read of `arguments` (an unqualified `arguments` first resolves against the with-object, whose
     // own `arguments` property shadows the binding) with its fallback passed in: commit 3a's binding (design-3a 3.3).
-    private BExpression WithObjectLookupOr(AstIdentifier identifier, BExpression fallback)
+    private BExpression WithObjectLookupOr(NameUse identifier, BExpression fallback)
     {
         var argumentsKey = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
