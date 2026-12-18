@@ -69,8 +69,6 @@ partial class FastCompiler
                     ? GetOrCreateDirectEvalRootVariable(name)
                     : switchLexicalScope.CreateVariable(name, null, true, initialize: isLexical == false);
                 variable.IsLexical = isLexical;
-                if (hoistToDirectEvalRoot && directEvalBindingNames != null && Array.IndexOf(directEvalBindingNames, name.Value) >= 0)
-                    variable.Expression = JSContextBuilder.Index(KeyOfName(name));
             }
         }
 

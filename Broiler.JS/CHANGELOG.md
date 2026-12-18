@@ -10,6 +10,34 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A function a direct eval declares stays in the calling function (2026-12-18)
+
+A function that a sloppy direct eval declares inside a function, at the top level of the eval code or in a block of it
+(Annex B), is now a binding of that function alone (ECMA-262 19.2.1.3 and B.3.2.3). It was also written, when the eval
+returned, to a binding of the same name outside the function: a local, a parameter, a `let`, or a `const`, where the write
+threw. With `var x = 1` outside the function that calls the eval:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('function x(){}')` | the function in the outer `x` | `1` in the outer `x` |
+| `eval('{ function x(){} }')` | the function in the outer `x` | `1` in the outer `x` |
+| `eval('if (0) function x(){}')` | `undefined` in the outer `x` | `1` in the outer `x` |
+| the first, with `const x = 1` outside | a `TypeError` | `1` in the outer `x` |
+
+What an eval declares, a `var` as well as a function, now goes to the environment of the function that calls it in these
+cases too:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function (x) { eval('var x=2'); return x })(1)` | `1` | `2` |
+| `(function () { var x=1; eval("1; eval('var x=2')"); return x })()` | `1` | `2` |
+| `(function () { eval('var x=2'); (function () { eval('var x=3') })(); return x })()` | `3` | `2` |
+| `(function () { var x=1; return eval('var b=x; { function x(){} } b') })()` | `undefined` | `1` |
+| `(function () { try { throw 2 } catch (x) { eval('function x(){}'); return typeof x } })()` | `undefined` | `number` |
+
+Of test262, `language/eval-code` and `annexB/language/eval-code` passed before and pass now: no path of theirs has a binding
+of the name outside the calling function. `EvalFunctionDeclarationTests` covers it.
+
 ### `++` and `--` on a name a direct eval introduces (2026-12-18)
 
 `++` and `--`, prefix and postfix, on a name that a sloppy direct eval may introduce over a binding outside its function now

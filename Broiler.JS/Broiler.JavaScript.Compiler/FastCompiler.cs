@@ -745,10 +745,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // not a genuine lexical (e.g. a sibling block-scoped function's Annex B var
         // binding) still flows through the normal path below so it updates the var
         // binding as required.
+        // A name that is the caller's simple catch parameter is block-scoped here for the same reason.
         if (implicitBlockScoped
             && isDirectEvalCompilation
             && scope.Top.Function == null
-            && directEvalProgramLexicalNames?.Contains(functionName.Value) == true)
+            && (directEvalProgramLexicalNames?.Contains(functionName.Value) == true
+                || (usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(functionName))))
         {
             return VisitImplicitBlockFunctionDeclaration(functionDeclaration, functionName);
         }
@@ -915,6 +917,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (IsAnnexBHoistingBlocked(name))
             return;
 
+        // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
+        // cell of the name here is the parameter's, which the declaration must not touch (B.3.4).
+        if (scope.Top.Function == null && usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(name))
+        {
+            statements.Add(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value));
+            return;
+        }
+
         if (scope.Top != scope.Top.RootScope)
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
@@ -1011,19 +1021,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         while (current.Parent != null && current.Parent != current.RootScope)
             current = current.Parent;
 
-        if (current.TryGetOwnVariable(name, out var variable))
-            return variable;
-
-        variable = current.CreateVariable(name, null, true);
-        variable.IsDeletable = true;
-        // This is the eval var-environment's Annex B var binding, NOT a lexical
-        // one. CreateVariable(newScope: true) defaults IsLexical to true; leaving
-        // it set makes IsAnnexBHoistingBlocked treat the binding as a lexical
-        // blocker, so a second block declaring the same function name would have
-        // its Annex B copy-out suppressed (only the first block's value reached the
-        // var binding). Clearing it lets every block update the shared var binding.
-        variable.IsLexical = false;
-        return variable;
+        return current.TryGetOwnVariable(name, out var variable) ? variable : GetOrCreateDirectEvalRootVariable(name);
     }
 
     // Row RS2 (commit 3b): the prologue's two members of the plan's run-time half, in DirectEvalSupport.

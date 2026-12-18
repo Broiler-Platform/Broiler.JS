@@ -172,6 +172,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         public bool IsTemp { get; internal set; }
         public bool SkipRegistration { get; internal set; }
 
+        /// <summary>A formal parameter: a name of the function's variable environment, though <see cref="IsLexical"/> is set.</summary>
+        public bool IsParameter { get; internal set; }
+
         // A parameter-environment shadow binding created for a name that resolves
         // outside a sloppy function whose parameter list contains a direct eval (see
         // EvalShadowVariable). Reads/writes of such a binding go through
@@ -256,6 +259,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
             PostInit = BExpression.Assign(Expression, exp);
         }
+
+        /// <summary>Sets <see cref="PostInit"/> to <paramref name="store"/> as it stands: it stores the value itself, elsewhere.</summary>
+        internal void SetPostInitStore(BExpression store) => PostInit = store;
 
         public void SetInit(BExpression exp, bool initialize = true)
         {
@@ -808,7 +814,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             while (variables.MoveNext(out var entry))
             {
                 var variable = entry.Value;
-                if (variable.IsLexical
+                if ((variable.IsLexical && !variable.IsParameter)
                     || variable.IsTemp
                     || variable.IsEvalShadow
                     || string.IsNullOrEmpty(variable.Name)

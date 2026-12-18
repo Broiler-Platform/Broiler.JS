@@ -1103,9 +1103,20 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         }
     }
 
-    public IDisposable PushDirectEvalVarEnvNames(string[] names)
+    public IDisposable PushDirectEvalVarEnvNames(string[] names) => PushDirectEvalVarEnvNames(names, sharesVarEnvironment: false);
+
+    /// <param name="names">The names of the variable environment the call's own compilation holds.</param>
+    /// <param name="sharesVarEnvironment">
+    /// Whether the call stands in eval code outside any function: it then declares into the variable environment of the
+    /// eval around it, whose names its compilation does not hold.
+    /// </param>
+    internal IDisposable PushDirectEvalVarEnvNames(string[] names, bool sharesVarEnvironment)
     {
-        directEvalVarEnvNameScopes.Add(names ?? []);
+        names ??= [];
+        if (sharesVarEnvironment && directEvalVarEnvNameScopes.Count > 0 && directEvalVarEnvNameScopes[^1] is { Length: > 0 } outer)
+            names = [.. names, .. outer];
+
+        directEvalVarEnvNameScopes.Add(names);
         return new DirectEvalVarEnvNameScope(this);
     }
 
@@ -1275,7 +1286,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     public JSValue SetDirectEvalVarBinding(in KeyString name, JSValue value)
     {
-        if (TryResolveDirectEvalBinding(name, out var binding) && !binding.IsDeleted)
+        if (TryGetDirectEvalVarBinding(name, out var binding))
         {
             binding.Value = value;
             return value;
@@ -1291,6 +1302,22 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             Frames.RegisterDirectEvalBinding(in owner, new JSVariable(value, name.Value));
 
         return value;
+    }
+
+    // The binding of a name in the variable environment the running direct eval declares into, and in no other: the calling
+    // function's own parameter or var, else what an eval has made in its frame, the function's eval shadow included (an
+    // uninitialised one is the place an eval's declaration of the name goes). A name bound only around that function, by
+    // its declaration or by an eval of its own, is not found: EvalDeclarationInstantiation asks varEnv.HasBinding.
+    private bool TryGetDirectEvalVarBinding(in KeyString name, out JSVariable binding)
+    {
+        if (IsImmediateEvalVarEnvName(name) && globalVars.TryGetValue(name.Key, out binding) && !binding.IsDeleted)
+            return true;
+
+        if (TryGetCurrentDirectEvalActivationOwner(out var owner) && Frames.TryGetDirectEvalBinding(in owner, name, out binding))
+            return !binding.IsDeleted;
+
+        binding = null;
+        return false;
     }
 
     // Keep any registered global variable slot in sync with the global-object
@@ -1311,49 +1338,21 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     }
 
     /// <summary>
-    /// The storage binding a direct eval should use for a <c>var</c> it declares
-    /// while running inside a function's local var environment. When a
-    /// parameter-environment shadow (or any other activation binding) for the name
-    /// already exists, the eval reuses it so that assignments inside the eval body
-    /// reach the same binding the surrounding closures capture; otherwise a fresh
-    /// binding is created and registered into the activation. <paramref name="fallback"/>
-    /// is the value to seed a freshly created binding with.
+    /// EvalDeclarationInstantiation's binding of a name a direct eval declares, as a <c>var</c>, a function or an Annex B
+    /// block function, in a function's variable environment: the one that environment has already, whose value stays, or a
+    /// new one holding <paramref name="fallback"/>. Where the function has an eval shadow for the name, the shadow is the
+    /// place of the new one, so that the function and its closures, compiled against the shadow, see it.
     /// </summary>
     public JSVariable GetOrCreateDirectEvalLocalBinding(in KeyString name, JSValue fallback)
     {
-        if (TryResolveDirectEvalBinding(name, out var existing, includeUninitializedShadows: true))
+        if (TryGetDirectEvalVarBinding(name, out var existing))
         {
-            // A direct eval's `var` declaration instantiates (CreateMutableBinding +
-            // InitializeBinding to undefined) the binding in the function's variable
-            // environment. When the storage reused here is an as-yet-unowned
-            // EvalShadowVariable (it has been forwarding reads/writes to the outer
-            // binding it shadows), declaring the var makes the shadow own its value:
-            // initialize it to undefined so subsequent reads observe the new local
-            // binding rather than continuing to forward to the outer one. An
-            // already-initialized binding keeps its value (`var x = 1; var x;`).
-            //
-            // EvalDeclarationInstantiation creates NO new binding — and performs no
-            // re-initialization — when one already exists in the calling function's own
-            // variable environment (HasBinding is true). So when the name is the
-            // immediate function's var-env binding (e.g. a parameter or pre-existing
-            // var), the declaration is a no-op that must preserve the current value:
-            // `(function(f){ eval("init=f; { function f(){} }"); }(123))` must read the
-            // parameter (123), not undefined. Only a name that genuinely shadows an
-            // ENCLOSING-function / global binding becomes a fresh undefined local.
-            if (existing is EvalShadowVariable { IsInitialized: false } && !IsImmediateEvalVarEnvName(name))
-                existing.Value = JSUndefined.Value;
+            // An uninitialised shadow forwards to the binding around the function; initialising it makes the function's own.
+            if (existing is EvalShadowVariable { IsInitialized: false })
+                existing.Value = fallback;
 
             return existing;
         }
-
-        // EvalDeclarationInstantiation does not create a new binding when one already exists in the
-        // calling function's variable environment. Such a function-local was captured for the eval
-        // and published into globalVars; reuse it (so `eval('var v; v')` / `eval('var v = 5')` read
-        // and write the function's own `v`) — but only when the name is genuinely the IMMEDIATE
-        // function's var-env binding, not a captured enclosing-function / global of the same name
-        // (the eval's `var` must shadow those with a fresh local).
-        if (IsImmediateEvalVarEnvName(name) && globalVars.TryGetValue(name.Key, out var captured))
-            return captured;
 
         var variable = new JSVariable(fallback, name.Value);
         if (directEvalLocalVarEnvironmentDepth > 0 && TryGetCurrentDirectEvalActivationOwner(out var owner))
@@ -1413,7 +1412,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     // Only the innermost (current) direct eval's var-env names apply: a var the running eval declares
     // belongs to its own calling function's var environment, not an enclosing eval's. A scope is
-    // pushed for every direct eval (possibly empty), so the top always corresponds to this eval.
+    // pushed for every direct eval (possibly empty), so the top always corresponds to this eval. One that eval
+    // code itself calls has the names of the eval around it too: they declare into the same environment.
     private bool IsImmediateEvalVarEnvName(in KeyString name)
         => directEvalVarEnvNameScopes.Count > 0
            && directEvalVarEnvNameScopes[^1] is { } names
@@ -1980,7 +1980,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                     continue;
                 }
 
-                Frames.DeleteDirectEvalBinding(i, name);
+                // A shadow stays in the frame's table, uninitialised and so looked through: it is what the function's
+                // own code was compiled against, and where a later declaration of the name must go.
+                if (directEvalBinding is not EvalShadowVariable)
+                    Frames.DeleteDirectEvalBinding(i, name);
                 // A closure created in the same direct eval may still hold this binding object;
                 // tear it down so a later read through it throws a ReferenceError rather than
                 // observing the now-removed local's stale value (test262 eval-code/direct/
