@@ -1,0 +1,15 @@
+SJL-15: final save 3 of 3 (ruling (cix))
+
+The final save of the SJL-15.5 B-1 redo at the owner's stop (2026-12-18), part 3 of 3:
+FINAL-SAVE-MANIFEST.txt (every file of the redo folder and the workflow scripts with
+its class: saved now in part 1, 2 or 3, already saved, masked, or left out with the
+reason; the three branches and what each holds) and its three left-out lists; the
+state and roadmap document as it stood at the stop; the records file, the session
+plan, running-stages, the notes plan, the actions log and the cont list as they stand
+now; the final save's own records (inventory, programs, masked-copy list, the records
+of parts 1 and 2) and dated copies of the workflow scripts. The state document with
+its final tips filled in goes to the session's branch of Broiler.VM. The work branch
+is not pushed; it is this commit's second parent.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

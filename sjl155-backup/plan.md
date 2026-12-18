@@ -175,3 +175,4 @@
 - 2026-12-18T06:47:26Z RB-33 launched as w4vzczeip (wf_5fb78afd-962) under (cviii): part A commit 4a candidate over R4 (source, pre-build review, mk-tree, docs_hops 4a, compile, dev, c4a-diag-1 167a run); part B (if ready) paper check, seven gated steps b1/c4a-g (170a step-c route), commit R4->o4a, bundle, backup.
 - 2026-12-18T07:14:49Z STOP at owner's request: RB-33 stopped in its source-writer step (no build/run). State and roadmap written.
 - 2026-12-18T07:19:23Z Owner asked to save and commit all stuff; ruling (cix): final save (cont-list, backup-v13.sh final backup with manifest, state doc to Broiler.VM claude/busy-lamport-m3yprr).
+- 2026-12-18T08:05:33Z FINAL-SAVE done: backups up to f73801de, Broiler.VM 936fab6a. Ruling (cx): backup 4 for the closing records.

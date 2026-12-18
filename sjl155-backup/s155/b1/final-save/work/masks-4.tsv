@@ -1,0 +1,2 @@
+#original (relative to sjl-rest2; workflow-scripts/<name> for a workflow script)	original sha256	lines	masked copy (relative to the masked root)	masked sha256	lines	email tokens	distinct	model matches	distinct token sha256 prefixes (sorted by token)	inventory reason
+s155/final-save-wf-output.md	d8c79b7915c68eeac34c2abccf62b700b8392279678834755b814278c6d30685	162	s155/final-save-wf-output.masked-2026-12-18.md	e351eeaa9201e0ba02cf76fbee87dcbdc61583cbfc31a1d77dafbca293c23e5e	162	0	0	3	-	workflow output (model-named; ruling (cx))

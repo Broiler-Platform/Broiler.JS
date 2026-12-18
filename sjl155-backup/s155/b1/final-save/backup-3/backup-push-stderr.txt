@@ -1,0 +1,5 @@
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/backup-v13.sh: line 40: warning: command substitution: ignored null byte in input
+remote: This repository moved. Please use the new location:        
+remote:   https://github.com/Broiler-Platform/Broiler.JS.git        
+To https://github.com/Broiler-Platform/broiler.js
+   5ce1b37f..f73801de  f73801ded8f48c26709c63427c54af84971efcb7 -> claude/busy-lamport-m3yprr-sjl155-backup

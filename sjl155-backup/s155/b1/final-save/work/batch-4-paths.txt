@@ -1,0 +1,15 @@
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/masked/s155/final-save-wf-output.masked-2026-12-18.md
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/copies/common-rules-1118-reconstructed-2026-12-18-20a9f849.md
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/copies/plan-2026-12-18-033e5287.md
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/copies/running-stages-2026-12-18-caf31070.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/copies/FINAL-SAVE-report-2026-12-18-5d61e59d.md
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/FINAL-SAVE-actions-snapshot-backup4.log
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/actions-v13-snapshot-backup4.log
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/to-mask-4.tsv
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/mask-4.sh
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/masks-4.tsv
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/backup-4-objects.txt
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/backup-4-select.py
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/backup-4-candidates.tsv
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/backup-4-extra.tsv
+/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/final-save/work/batch-4-paths.txt
