@@ -17,25 +17,25 @@ Broiler.JS `33d3093b` and Broiler.VM `c5bde2b`, each repository's default branch
 | [`decision-rule.md`](decision-rule.md) | The rule: eleven predeclared parts, A to K, filed before any change it judges (no bridge, no switch, no adapter package, no deletion); it holds no figure |
 | [`decision-rule-revised-2026-11-23.md`](decision-rule-revised-2026-11-23.md) | The rule's dated revision, filed by the owner's answers 10 and 11 of 2026-11-23 after part C's base runs were seen, and so weaker evidence: part C admits the differences of groups 1 to 5, 7, 8 and 9 those answers name, and part D those of groups 1 to 3, 8 and 9, each class naming its entries, and nothing wider; it quotes the rule whole *(added 2026-11-23, records part 5)* *(Changed the same day, after review, before this record merged: the cell read "parts C and D admit the differences those answers name", wider than the revision, which admits groups 4, 5 and 7 in part C alone.)* |
 | [`corrections.md`](corrections.md) and [`corrections/`](corrections/k-rows.tsv) | The corrections K1 to K10, each with its rows and test262 paths; the classes E and T with their rows and sites; finding S14-F1; the probes' rows *(Noted 2026-11-23, after review: finding S14-F2, against the correspondence, is recorded in "W2's base, records part 5" below, not in `corrections.md`, which the rule's revision of 2026-11-23 leaves unedited.)* |
-| [`dispositions.md`](dispositions.md), [`dispositions.tsv`](dispositions.tsv) and [`api/`](api/) | Every public type and member of `Ast` and `Parser` with its disposition (decision D50), from a PublicApiGenerator listing at `33d3093b`; the non-tree types' new home; SJL-14.5's deletion list member by member |
+| [`dispositions.md`](dispositions.md), [`dispositions.tsv`](dispositions.tsv) and `api/` | Every public type and member of `Ast` and `Parser` with its disposition (decision D50), from a PublicApiGenerator listing at `33d3093b`; the non-tree types' new home; SJL-14.5's deletion list member by member |
 | [`inherited-context/`](inherited-context/README.md) | The inherited-context probes of decision D44, run on both engines with every answer recorded |
 | [`inputs/`](inputs/README.md) | Part I's workloads (the real corpora, named by revision and SHA-256) and part J's seeds |
 | [`tools/records/`](tools/records/write_records.py) | The script that writes `corrections/`'s generated tables and `dispositions.tsv`, with a `check` mode |
 | [`tools/side-by-side/`](tools/side-by-side/README.md) | Part C's tool, with entry points P, B, K and K-on and sjl-12-001's canonical dump; `compare.py` (outcome pairs, part B's identity, class M's message table) and `spancheck.py` (class S's span check); landed with W1 (SJL-14.2) |
-| [`bridge/`](bridge/README.md) | Part B's runs: W1's CI run of every test project, imported from GitHub Actions with its run ids and digests; the identity runs with the switch off at W1 and its first parent and at each library merge since W1 and its first parent; the switch-on outputs at the library merges and their first parents, read; the comparisons; a read at the default branch's head, outside part B *(added 2026-11-15, at SJL-14.2's tail)* |
-| [`side-by-side/w1/`](side-by-side/w1/README.md) | Part C's tool run at W1, every entry point with the dumps, and its readings (outcome pairs, the generated message tables, the outcome moves against the corrections' listing, the span check), read and not judged *(added 2026-11-15, at SJL-14.2's tail)* |
+| `bridge/` | Part B's runs: W1's CI run of every test project, imported from GitHub Actions with its run ids and digests; the identity runs with the switch off at W1 and its first parent and at each library merge since W1 and its first parent; the switch-on outputs at the library merges and their first parents, read; the comparisons; a read at the default branch's head, outside part B *(added 2026-11-15, at SJL-14.2's tail)* |
+| `side-by-side/w1/` | Part C's tool run at W1, every entry point with the dumps, and its readings (outcome pairs, the generated message tables, the outcome moves against the corrections' listing, the span check), read and not judged *(added 2026-11-15, at SJL-14.2's tail)* |
 | [`collect-part-i.py`](collect-part-i.py) | Part I's collector for a controlled lane, drafted before any part I run, modelled on bundle `sjl-3-001`'s `collect-lane.py` *(added 2026-11-19, on W2's branch)* |
 | [`tools/obsolete-reader/`](tools/obsolete-reader/README.md) | Part F's metadata reader, drafted before any part F run *(added 2026-11-19, on W2's branch)* |
 | [`tools/fuzz/`](tools/fuzz/README.md) | Part J's seeded mutation session, committed with W2's change *(added 2026-11-19, on W2's branch)* |
 | [`tools/deletion-search/`](tools/deletion-search/README.md) | Part K's deletion search, with its control, committed with W2's change *(added 2026-11-19, on W2's branch)* |
-| [`base/part-a/`](base/part-a/imported.txt) | Part A's base run, `.github/workflows/test262-evidence.yml` run 44639106095 at `69a8a13b`, its artifact's entries imported unchanged (the one over 2 MB by its digest), with its run's artifacts and digests, the jobs' runner images and `hashes.txt`; read, not judged *(added 2026-11-22, during W2's base runs)* |
-| [`side-by-side/w1/tests-and-test262/`](side-by-side/w1/tests-and-test262/README.md) | Part C's other runs at W1, the test projects and test262 with the switch off and on, taken during W2's base phase, with their logs, machine records, scripts and `hashes.txt` (the files over 2 MB by digest), and a reading of them that classifies nothing; read, not judged *(added 2026-11-22, during W2's base runs)* |
-| [`base/local/`](base/local/README.md) | The base commit's local runs at `69a8a13b`: part C's side-by-side tool, test projects and test262 with the switch off and on; part D's tool; part E's collector; part G's base candidate feed with Broiler.JSeal's and Broiler.HtmlBridge's suites against it; part H's API lister; with the chain's logs, machine records, scripts and `hashes.txt` (the files over 2 MB by digest) *(added 2026-11-23, during W2's hold)* *(Noted 2026-11-23, records part 4: the three of those files the after comparisons read, part C's side-by-side report, part D's dump report and Broiler.HtmlBridge's TRX, are now kept whole there; "the files over 2 MB by digest" is left as written)* |
-| [`base/part-c/`](base/part-c/README.md) | Part C at the base commit: every difference of those runs with its class, or unclassified with its reading, the generated message tables of class M, and the scripts that wrote them; part C read NOT MET on the retained runs *(added 2026-11-23, during W2's hold)* *(Noted 2026-11-23, records part 5: the cell before reads "part C read NOT MET on the retained runs"; part C is read again there under the rule's revision of 2026-11-23, read NOT MET on the retained runs for `test/staging/sm/regress/regress-610026.js` alone, which the revision does not admit; "W2's base, records part 5" below)* |
-| [`after/part-a/`](after/part-a/imported.txt) | Part A's after run, `.github/workflows/test262-evidence.yml` run 45264304825 at the after commit `83a9bd82`, retained as `base/part-a/` retains the base run, with the rule's comparison of it with the base in `comparison/` *(added 2026-11-24)* |
-| [`after/local/`](after/local/README.md) | The after commit's local runs of parts D, E, F, G, H, J and K, retained by `base/local/`'s convention, with the driver's scripts, logs and machine records *(added 2026-11-24)* |
-| [`after/owed-runs/`](after/owed-runs/README.md) | The runs the after readings owed, taken 2026-11-24 after the after runs: the base commit's dump text (part D), Broiler.JSeal's base side per test (part G), single-case compiles (part J) *(added 2026-11-24)* |
-| [`after/part-d/`](after/part-d/README.md), [`after/part-f/`](after/part-f/reading.txt), [`after/part-g/`](after/part-g/per-test.txt), [`after/part-h/`](after/part-h/reading.txt), [`after/part-j/`](after/part-j/findings.txt), [`after/part-k/`](after/part-k/hits.tsv) | The after comparisons and reading aids of parts D, F, G, H, J and K, each with its script; the parts are read in "W2's after commit, recorded on 2026-11-24" below *(added 2026-11-24)* |
+| `base/part-a/` | Part A's base run, `.github/workflows/test262-evidence.yml` run 44639106095 at `69a8a13b`, its artifact's entries imported unchanged (the one over 2 MB by its digest), with its run's artifacts and digests, the jobs' runner images and `hashes.txt`; read, not judged *(added 2026-11-22, during W2's base runs)* |
+| `side-by-side/w1/tests-and-test262/` | Part C's other runs at W1, the test projects and test262 with the switch off and on, taken during W2's base phase, with their logs, machine records, scripts and `hashes.txt` (the files over 2 MB by digest), and a reading of them that classifies nothing; read, not judged *(added 2026-11-22, during W2's base runs)* |
+| `base/local/` | The base commit's local runs at `69a8a13b`: part C's side-by-side tool, test projects and test262 with the switch off and on; part D's tool; part E's collector; part G's base candidate feed with Broiler.JSeal's and Broiler.HtmlBridge's suites against it; part H's API lister; with the chain's logs, machine records, scripts and `hashes.txt` (the files over 2 MB by digest) *(added 2026-11-23, during W2's hold)* *(Noted 2026-11-23, records part 4: the three of those files the after comparisons read, part C's side-by-side report, part D's dump report and Broiler.HtmlBridge's TRX, are now kept whole there; "the files over 2 MB by digest" is left as written)* |
+| `base/part-c/` | Part C at the base commit: every difference of those runs with its class, or unclassified with its reading, the generated message tables of class M, and the scripts that wrote them; part C read NOT MET on the retained runs *(added 2026-11-23, during W2's hold)* *(Noted 2026-11-23, records part 5: the cell before reads "part C read NOT MET on the retained runs"; part C is read again there under the rule's revision of 2026-11-23, read NOT MET on the retained runs for `test/staging/sm/regress/regress-610026.js` alone, which the revision does not admit; "W2's base, records part 5" below)* |
+| `after/part-a/` | Part A's after run, `.github/workflows/test262-evidence.yml` run 45264304825 at the after commit `83a9bd82`, retained as `base/part-a/` retains the base run, with the rule's comparison of it with the base in `comparison/` *(added 2026-11-24)* |
+| `after/local/` | The after commit's local runs of parts D, E, F, G, H, J and K, retained by `base/local/`'s convention, with the driver's scripts, logs and machine records *(added 2026-11-24)* |
+| `after/owed-runs/` | The runs the after readings owed, taken 2026-11-24 after the after runs: the base commit's dump text (part D), Broiler.JSeal's base side per test (part G), single-case compiles (part J) *(added 2026-11-24)* |
+| `after/part-d/`, `after/part-f/`, `after/part-g/`, `after/part-h/`, `after/part-j/`, `after/part-k/` | The after comparisons and reading aids of parts D, F, G, H, J and K, each with its script; the parts are read in "W2's after commit, recorded on 2026-11-24" below *(added 2026-11-24)* |
 
 ## W2's code, written on 2026-11-19 (on branch `sjl-14-w2`, not merged)
 
@@ -192,18 +192,18 @@ Each named by the rule, retained when its run is taken, with the commit it ran a
   *(Noted 2026-11-15: `side-by-side/w1/` is taken, the tool's run, read and not judged, with no difference classified,
   since the rule classifies only at the base commit; `side-by-side/w2-base/` waits for the base commit.)*
   *(Noted 2026-11-22, during W2's base runs: the note before this one reads "`side-by-side/w1/` is taken, the tool's
-  run". Part C's other runs at W1 are taken too and retained in [`side-by-side/w1/tests-and-test262/`](side-by-side/w1/tests-and-test262/README.md), read and not
+  run". Part C's other runs at W1 are taken too and retained in `side-by-side/w1/tests-and-test262/`, read and not
   judged ("W1's owed part C runs, retained" below). `side-by-side/w2-base/` still waits: the base commit's part C runs
   are being taken and are not finished.)* *(Noted 2026-11-23, during W2's hold: the note before this one reads
   "`side-by-side/w2-base/` still waits". The base commit's part C runs are taken and retained in
-  [`base/local/`](base/local/README.md), beside the other base runs, and their differences are classified in
-  [`base/part-c/`](base/part-c/README.md), with the generated message tables of class M; the folder this line names
+  `base/local/`, beside the other base runs, and their differences are classified in
+  `base/part-c/`, with the generated message tables of class M; the folder this line names
   `side-by-side/w2-base/` is not made. See "W2's base, recorded on 2026-11-23" below.)*
 - `base/` and `after/` - part A's hosted runs (UTC, negative tests), imported unchanged with their digests, and the
   comparison; parts D, E, F, G, H and K's local runs; *(Noted 2026-11-22: part A's base run is taken and retained in
   `base/part-a/`, "Part A's base run, retained" below; this line's other runs are not yet in `base/`.)* *(Noted
   2026-11-23: the note before this one reads "this line's other runs are not yet in `base/`". The base runs of parts
-  D, E, G and H are taken and retained in [`base/local/`](base/local/README.md); parts F and K have no base run, as
+  D, E, G and H are taken and retained in `base/local/`; parts F and K have no base run, as
   each is taken at the after commit alone. Nothing is in `after/`.)* *(Noted 2026-11-24: the note before this one reads "Nothing is in `after/`." Part A's after run
   and the after commit's local runs of parts D, E, F, G, H, J and K are retained in `after/`, with the comparisons; see
   "W2's after commit, recorded on 2026-11-24" below.)*
@@ -271,12 +271,12 @@ Each named by the rule, retained when its run is taken, with the commit it ran a
       `.Portable` and `.Runtime`.
 
     Every other first-parent merge since W1 changes no product path (#1103, #1106, #1109, #1111, #1112, #1113, #1116).
-    Each merge's paths are in [`bridge/merges-since-w1-paths.txt`](bridge/merges-since-w1-paths.txt), each marked
+    Each merge's paths are in `bridge/merges-since-w1-paths.txt`, each marked
     `product` or `other` by the rule's list of the product paths (decision D42) as written: that list leaves out
     `Broiler.JS/CHANGELOG.md` and keeps all of `Broiler.ECMAScript/` outside its `docs/`, so `Broiler.ECMAScript/CHANGELOG.md`
     is marked `product` and `Broiler.JS/CHANGELOG.md` `other`, and the lists above follow the same marks. A read at the
     default branch's head, `e4b6b49e`, outside part B and not judged, finds the switch-off rows of part B's runs the same
-    as W1's ([`bridge/README.md`](bridge/README.md)).
+    as W1's (`bridge/README.md`).
 
     *(Noted 2026-11-19, after SJL-11.5's merge and before W2's base: the lists above stop at the default branch's head
     of 2026-11-15, and read "Every other first-parent merge since W1 changes no product path (#1103, #1106, #1109,
@@ -306,7 +306,7 @@ Each named by the rule, retained when its run is taken, with the commit it ran a
         below.*
     - *No product path: #1117, #1120, #1121, #1123, #1124, #1125 and #1127.*
 
-    *Each is in [`bridge/merges-since-w1-paths.txt`](bridge/merges-since-w1-paths.txt), extended to `fefb4f9c` by the
+    *Each is in `bridge/merges-since-w1-paths.txt`, extended to `fefb4f9c` by the
     same command form as its first lines (each first-parent commit's paths against its first parent, renames as git
     detects them), whose lines through #1116 are unchanged; the direct commit's header names it `direct` where a
     merge's names its pull request. No first-parent commit after `e4b6b49e` changes, in a product path, a line that
@@ -337,7 +337,7 @@ Each named by the rule, retained when its run is taken, with the commit it ran a
 
 ## Part B, judged on 2026-11-15
 
-**Written:** 2026-11-15, at SJL-14.2's tail, after part B's runs ([`bridge/`](bridge/README.md)) were taken and read.
+**Written:** 2026-11-15, at SJL-14.2's tail, after part B's runs (`bridge/`) were taken and read.
 The rule, [`decision-rule.md`](decision-rule.md), is not edited.
 
 **The question the library merges put.** The rule defines "A dark commit" as "any default-branch merge between W1
@@ -365,7 +365,7 @@ choice, taken under the same direction, and its alternative is below.
 **Under these readings, part B is MET at the commits taken**: at W1 against `e2ed7fae`, at #1104 against `6f7284da` and
 at #1105 against `29061d65`, both runs are complete and identical in every field (P's and K's outcome, exception type
 and message, and P's and the for-loop pass's dump hashes), and W1's CI run of every test project of `Broiler.JS.slnx`
-passed, on Linux and on Windows ([`bridge/identity/`](bridge/identity/), [`bridge/w1-ci/`](bridge/w1-ci/commands.txt)).
+passed, on Linux and on Windows (`bridge/identity/`, `bridge/w1-ci/`).
 The verdict is limited to those commits. The rule's dark commits run to the base commit, which does not exist yet:
 under this reading, each later merge to `Frontend*/` before the base commit (a library fix that part C's reading sends
 to a dark merge, or any other) is a dark commit, part B is read again at each against its own first parent, and a
@@ -405,7 +405,7 @@ outcome, message or tree over the corpus.
 
 ## The side-by-side run at W1, read on 2026-11-15
 
-[`side-by-side/w1/`](side-by-side/w1/README.md) holds the side-by-side tool's run at W1, at P, B, K and K-on with the
+`side-by-side/w1/` holds the side-by-side tool's run at W1, at P, B, K and K-on with the
 dumps, as the tool's README and the rule's part C say, read and not judged: nothing in it is classified, and it makes
 no claim about library defects. What it shows, in words (each count is in the folder): every outcome move the
 corrections list goes to the outcome they expect. The moves they do not list are each in `outcome-moves.tsv.gz`; most
@@ -427,7 +427,7 @@ of 2026-10-18, is to leave them to a later stage, before or with part C's runs a
 taken is to take them in this stage. Part C's verdict reads only the runs at the base commit, so none waits on them.
 *(Noted 2026-11-22, during W2's base runs: the paragraph above reads "they are still to be taken". They were taken at
 W1 from 2026-11-19 to 2026-11-22, before part C's runs at the base commit began, as the choice above has it, and are
-retained in [`side-by-side/w1/tests-and-test262/`](side-by-side/w1/tests-and-test262/README.md); see "W1's owed part C runs, retained" in "W2's base, recorded on
+retained in `side-by-side/w1/tests-and-test262/`; see "W1's owed part C runs, retained" in "W2's base, recorded on
 2026-11-22" below. They are read, not judged.)*
 
 ## Before W2's base, read on 2026-11-19
@@ -694,7 +694,7 @@ accepted here.
   `w1/driver.log`, with `w1/logs/runs.tsv` and `w1/logs/commands.log`, in its run folder outside this repository until
   those runs are retained). *(Noted 2026-11-22, later: the parenthesis before this note reads "in its run folder outside
   this repository until those runs are retained". They are retained now, and those logs with them, at the same paths
-  under [`side-by-side/w1/tests-and-test262/`](side-by-side/w1/tests-and-test262/driver.log).)* Part A's base run, the first run at `69a8a13b` itself, was dispatched under the same hold at
+  under `side-by-side/w1/tests-and-test262/`.)* Part A's base run, the first run at `69a8a13b` itself, was dispatched under the same hold at
   2026-11-19T23:36:38Z ("Part A's base run, retained" below).
 - **The commit the base runs are taken at** is `69a8a13bc446a1714d3c8be9be3cfd742aebee6e`, the merge of
   Broiler-Platform/Broiler.JS#1128 (its first parent `fefb4f9c`, the merge of Broiler-Platform/Broiler.JS#1127), the
@@ -745,13 +745,13 @@ accepted here.
   (7) 135965325802 and collect 135993015562, whose step "Require a complete run" is among them (GitHub's record of the
   run and its jobs, read 2026-11-22).
 - **The artifacts.** Every artifact of the run was downloaded, and each zip's SHA-256 equals the digest GitHub records
-  for it ([`part-a-artifacts.txt`](base/part-a/part-a-artifacts.txt), each with its id and digest). The evidence
+  for it (`part-a-artifacts.txt`, each with its id and digest). The evidence
   artifact `test262-evidence`, id 14588573558, is
   `sha256:12163b9df6e680ddfbd50b3f9356d9bae2f2e2c1cb417ace2045ca7223c647c1`; the zip is named by that digest and not
   committed.
-- **Retained** in [`base/part-a/`](base/part-a/imported.txt) as bundle `sjl-11-001` retained its base part A: every
-  entry of the evidence artifact unchanged, with [`imported.txt`](base/part-a/imported.txt), `runner-images.txt` (each
-  job's runner image, from its own log), `part-a-artifacts.txt` and [`hashes.txt`](base/part-a/hashes.txt) added, and
+- **Retained** in `base/part-a/` as bundle `sjl-11-001` retained its base part A: every
+  entry of the evidence artifact unchanged, with `imported.txt`, `runner-images.txt` (each
+  job's runner image, from its own log), `part-a-artifacts.txt` and `hashes.txt` added, and
   a `.gitattributes` so the bytes stay as committed. One entry differs from that bundle's way: `test262-results.json.gz`,
   over 2 MB, is retained by its digest only,
   `20b632f9ebeb49ff926201ca436a86a3b22747cfd3d5cc69bc332610e99480e1`, as `imported.txt` records; it is the entry of
@@ -775,34 +775,34 @@ project with the switch on through its internal options member" and "scripts/com
 programme's machine through the shell built at that commit with its hidden switch off and on, in UTC, with negative
 tests, one worker per core", and then "the same runs at W1, retained and read, not judged"; its comparison reads "per
 test, its result off and on; per test262 path and variant, its verdict off and on". The tool's run at W1 was taken on
-2026-11-15 ([`side-by-side/w1/`](side-by-side/w1/README.md)); "The side-by-side run at W1, read on 2026-11-15" above
+2026-11-15 (`side-by-side/w1/`); "The side-by-side run at W1, read on 2026-11-15" above
 left the others "to a later stage, before or with part C's runs at the base commit". So these runs were owed at W1:
 every test project with the switch on, and test262 with the shell's hidden switch off and on. The test projects were
 also run with the switch off, the other side of the comparison's "per test, its result off and on". Each matches its
 outputs as follows.
 
 **Where, and how.** All at W1, `8e5519d8cf81808856e32f2275fcb4d3b98a73f3`, from a clean `git archive` of it on disk, on
-the programme's machine (Linux; its processors in [`archive.txt`](side-by-side/w1/tests-and-test262/archive.txt)), each
+the programme's machine (Linux; its processors in `archive.txt`), each
 step by `step.sh <commit> w1 <step>` through the machine-wide lock and idle gate, with the default branch's head read
 before every step, and every test and test262 run under `env -i` with `TZ=UTC` and no `LANG`, `LC_*` or `BROILER_*`
-variable. Retained in [`side-by-side/w1/tests-and-test262/`](side-by-side/w1/tests-and-test262/README.md), every file of
+variable. Retained in `side-by-side/w1/tests-and-test262/`, every file of
 the run folder at the same path, but the files over 2 MB, retained by digest only
-([`retained.txt`](side-by-side/w1/tests-and-test262/retained.txt),
-[`not-retained.sha256.txt`](side-by-side/w1/tests-and-test262/not-retained.sha256.txt)), with the drivers and scripts as
+(`retained.txt`,
+`not-retained.sha256.txt`), with the drivers and scripts as
 they were on disk (the retained `drive.sh` is the file as it was from 2026-11-19T18:45:47Z, which the chain ran; the
 version the first driver started with at 17:51:58Z is not on disk), a `.gitattributes`, and
-[`hashes.txt`](side-by-side/w1/tests-and-test262/hashes.txt), SHA-256
+`hashes.txt`, SHA-256
 `a05692a69063410597387b158bd960685ed879276fe4f7a8f6b3a92bd59a50b5`. The bundle's `manifest.json` (decision D56) is still
 written at the evidence step, so the folder is named by its `hashes.txt`, as part B's and the tool's are; the tool's,
-[`side-by-side/w1/hashes.txt`](side-by-side/w1/hashes.txt), names the tool run's files and not this folder's, and is
+`side-by-side/w1/hashes.txt`, names the tool run's files and not this folder's, and is
 left as written but for its line for that folder's README, which now has dated notes on it. Each step's command line is
-in [`logs/commands.log`](side-by-side/w1/tests-and-test262/logs/commands.log), its exit in `logs/runs.tsv`, and its
+in `logs/commands.log`, its exit in `logs/runs.tsv`, and its
 machine records before and after in `logs/<label>.machine.txt` and `logs/<label>.machine-sh.txt`. Every step's exit
 is 0.
 - **Every test project, the switch off** (step `tests-off`, 2026-11-19): `dotnet test <project> -c Release --no-build
   --logger trx` for each test project of `Broiler.JS.slnx` under `Broiler.JS/`, on the Release build of the solution
   with the compiler's test-only switch at its default (step `build-off`);
-  [`tests-off/`](side-by-side/w1/tests-and-test262/tests-off/summary.txt), its projects' exits in `exits.tsv`, SHA-256
+  `tests-off/`, its projects' exits in `exits.tsv`, SHA-256
   `90f06972957a31343804cd090a47a596d8ed330da739743e5f9af45798b6b49a`.
 - **Every test project, the switch on** (step `tests-on`, begun 2026-11-20 and taken again from its start and completed
   on 2026-11-22): the same, on the Release build with `-p:BroilerParseThroughBridge=true` (step `build-on`), which
@@ -810,27 +810,27 @@ is 0.
   compile: the switch-on pass over the test projects that decision D43's note in
   [`docs/roadmap/SharedLibraries.md`](../../roadmap/SharedLibraries.md) records "in addition" to the internal
   `JSCompilationOptions.ParseThroughBridge`, which tests and the shell's hidden flag set;
-  [`tests-on/`](side-by-side/w1/tests-and-test262/tests-on/summary.txt), `exits.tsv` SHA-256
+  `tests-on/`, `exits.tsv` SHA-256
   `3dd7731b63c7707f53f86906d13bcfc60792d94c6781593b27b04cb86e31f207`.
 - **test262, the shell's hidden switch off** (steps `t262-off 0` to `7`, `t262merge-off`, `t262rerun-off`, 2026-11-19):
   `run_test262.py` in shards over the whole selection part A takes, with `--include-negative`, the original and
   Terser variants and one worker per processor (the shards, the runner's options and its timeout are in
-  [`retained.txt`](side-by-side/w1/tests-and-test262/retained.txt)), through the shell of the switch-off build, each
+  `retained.txt`), through the shell of the switch-off build, each
   shard after the runner's self-check; merged by `merge_test262_shards.py`; each timed-out path run again alone with one
   worker. The merged report, `t262-off/test262-results.json`, over 2 MB, is retained by digest,
   `f698d6d58ff6b8cc4d88a61e7b3c629f0d82cfe537a71d1d720dbbcd6c6e6231`; its re-run,
-  [`rerun-timeouts.json`](side-by-side/w1/tests-and-test262/t262-off/rerun-timeouts.json), is
+  `rerun-timeouts.json`, is
   `8f7b57fd31779b123d47f5f1d972da578fbe763b600f8fa2678afdb701af1682`.
 - **test262, the hidden switch on** (steps `t262-on 0` to `7`, `t262merge-on`, `t262rerun-on`, 2026-11-19 and
   2026-11-20, shard 1 taken again from its start): the same with `--shell-arg=--parse-through-bridge`, through the same
   shell (each shard's shell binaries are the switch-off build's). Merged report `t262-on/test262-results.json`, by
   digest, `305ccd70310137342eb2523ed80d26cb573ac63a6b98f917634c838b0dcca3e7`; re-run
-  [`rerun-timeouts.json`](side-by-side/w1/tests-and-test262/t262-on/rerun-timeouts.json),
+  `rerun-timeouts.json`,
   `25669463928d5e11f0413cf4bcdd2839cc5265effda699ea25679ce6cc05cb66`.
 
 **What each shows**, read and not judged, in words (the counts are in the folder's
-[`counts.txt`](side-by-side/w1/tests-and-test262/counts.txt), written with the per-test and per-case tables by
-[`read_local.py`](side-by-side/w1/tests-and-test262/scripts/read_local.py), which classifies nothing):
+`counts.txt`, written with the per-test and per-case tables by
+`read_local.py`, which classifies nothing):
 - **The test projects, off and on.** The same tests run in both. With the switch off, a timing test of the compiler's,
   `DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount`, fails, and passes with it on.
   With the switch on, the architecture test that the switch is off in the build,
@@ -838,13 +838,13 @@ is 0.
   compiler's deep-nesting tests `DeeplyNestedSourceTests.DeepBinaryExpressionChain_Compiles`,
   `DeepConditionalExpressionNesting_Compiles` and `DeepConditionalExpressionNesting_PastTheCompilationStack_Compiles`,
   refused with the library's nesting messages, and `DeepBinaryExpressionChain_OnAOneMebibyteThread_Compiles`, failing
-  its assertion ([`tests-differ.tsv`](side-by-side/w1/tests-and-test262/tests-differ.tsv)).
+  its assertion (`tests-differ.tsv`).
 - **test262, off and on.** The same paths and variants run in both. Most cases whose status moves go from failing off to
   passing on, and a corrections table names every such path; both variants of `test/staging/sm/regress/regress-610026.js`
   pass off and fail on, and the Terser variant of
   `test/language/expressions/dynamic-import/syntax/valid/new-covered-expression-is-valid.js` passes off and is skipped
   on, and no corrections table names either path
-  ([`t262-differ.tsv.gz`](side-by-side/w1/tests-and-test262/t262-differ.tsv.gz)).
+  (`t262-differ.tsv.gz`).
   `test/staging/sm/regress/regress-1507322-deep-weakmap.js` times out in both, and again in its re-run.
 - Which of these moves part C would admit is read only at the base commit, from its own runs. These runs were read on
   2026-11-22, after the base commit's part C runs had begun (the base driver's first step, at 2026-11-22T14:51:15Z).
@@ -872,8 +872,8 @@ head was read as `69a8a13b`, and no step ran between an interruption and its res
   here.
 
 The chain's log as it stood on 2026-11-22T21:59Z is retained as
-[`chain.log`](side-by-side/w1/tests-and-test262/chain.log), and W1's driver log as it stood then as
-[`driver.log`](side-by-side/w1/tests-and-test262/driver.log): the chain runs W1's driver again first at each of its
+`chain.log`, and W1's driver log as it stood then as
+`driver.log`: the chain runs W1's driver again first at each of its
 starts, so its lines after W1's last step's exit at 2026-11-22T14:51:14Z are that driver's "all given steps done" and
 its skips of W1's finished steps after the restarts, and any later lines are not here.
 
@@ -888,14 +888,14 @@ in the rule's words.
 ### The base commit's local runs, retained
 
 **Where, and how.** All at the base commit `69a8a13bc446a1714d3c8be9be3cfd742aebee6e`, from a clean `git archive` of it
-on disk, on the programme's machine (Linux; its processors in [`archive.txt`](base/local/archive.txt)), from
+on disk, on the programme's machine (Linux; its processors in `archive.txt`), from
 2026-11-22T14:51:15Z to 2026-11-23T11:54:38Z, each step by `step.sh <commit> base <step>` or `bstep.sh <commit> base
 <step>` through the machine-wide lock and idle gate, with the default branch's head read as `69a8a13b` before every
-step ([`driver.log`](base/local/driver.log)), every test, test262 and tool run under `env -i` with `TZ=UTC` and no
-`LANG`, `LC_*` or `BROILER_*` variable. Retained in [`base/local/`](base/local/README.md), every file of the run folder
-at the same path, but the files over 2 MB, retained by digest only ([`retained.txt`](base/local/retained.txt),
-[`not-retained.sha256.txt`](base/local/not-retained.sha256.txt)), with the chain's log, the memory log, the drivers and
-scripts as they were on disk, a `.gitattributes`, and [`hashes.txt`](base/local/hashes.txt), SHA-256
+step (`driver.log`), every test, test262 and tool run under `env -i` with `TZ=UTC` and no
+`LANG`, `LC_*` or `BROILER_*` variable. Retained in `base/local/`, every file of the run folder
+at the same path, but the files over 2 MB, retained by digest only (`retained.txt`,
+`not-retained.sha256.txt`), with the chain's log, the memory log, the drivers and
+scripts as they were on disk, a `.gitattributes`, and `hashes.txt`, SHA-256
 `f9819e16d86651ed3dead2c3ca1f9b829a8f523161b2554a243eac7f8d634628`. *(Changed the same day, after review, before this
 record merged: the digest read `f49f3ac48270313364641378dec6f8ce1f1c2bff852bef41f9b9b01edc34f21c`, before
 `retained.txt` and the folder's README added the records below on Broiler.JSeal's per-test results, the files kept
@@ -904,25 +904,25 @@ sentence above reads "but the files over 2 MB, retained by digest only"; three o
 part D's dump report and Broiler.HtmlBridge's TRX, are now kept whole in `base/local/` at their paths, and the
 folder's `hashes.txt` digest is the one "W2's base, records part 4" below gives. The sentence and the digest above
 are left as written.)* Each step's command line is in
-[`logs/commands.log`](base/local/logs/commands.log) and in its own `logs-<step>/commands.log`, its exit in
+`logs/commands.log` and in its own `logs-<step>/commands.log`, its exit in
 `logs/runs.tsv`, and its machine records before and after in `logs/<label>.machine.txt` and `.machine-sh.txt`.
 - **Part C, the side-by-side tool** (step `tools`, 2026-11-23): the tool built in Release outside the tree and run
   over every input and variant of `conformance/parse/corpus.manifest` at P, B, K and K-on with `--dump`, exit 0; the
   report, over 2 MB, by digest, `443fbdbf08d0e4f778b91a174f0b8ba1c384fd3df0bf046a02364aabc2808e72`; then at P and B
   with `--text`, whose rows are the first run's byte for byte, and `spancheck.py` over the dumps' text, exit 0
-  ([`spancheck-counts.txt`](base/local/part-c-tool/spancheck-counts.txt);
-  [`spans-not-s.tsv.gz`](base/local/part-c-tool/spans-not-s.tsv.gz),
+  (`spancheck-counts.txt`;
+  `spans-not-s.tsv.gz`,
   `f01006426d3636fad7b8f4a0033381148c2fa8c946b0cb4f8be2d4aaaa91fd0f`; the text and the whole listing by digest in
-  [`part-c-tool/not-retained.sha256.txt`](base/local/part-c-tool/not-retained.sha256.txt)). A reading aid in the same
+  `part-c-tool/not-retained.sha256.txt`). A reading aid in the same
   step, meant to give the library's code for each variant B refuses where P accepts, exited 134 on a type it looked up
   in the wrong assembly and wrote nothing; it is no run the rule names.
 - **Part C, every test project, the switch off and on** (steps `tests-off`, 2026-11-22, and `tests-on`, 2026-11-23):
   `dotnet test <project> -c Release --no-build --logger trx` for each test project of `Broiler.JS.slnx` under
   `Broiler.JS/`, on the Release build with the switch at its default (`build-off`) and with
   `-p:BroilerParseThroughBridge=true` (`build-on`), both builds with no warning; step exits 0;
-  [`tests-off/exits.tsv`](base/local/tests-off/exits.tsv),
+  `tests-off/exits.tsv`,
   `d64e064512eaf42531fac669082bbc4653e774fa1e639e552bab0527eb8cec9b`, and
-  [`tests-on/exits.tsv`](base/local/tests-on/exits.tsv),
+  `tests-on/exits.tsv`,
   `3dd7731b63c7707f53f86906d13bcfc60792d94c6781593b27b04cb86e31f207`.
 - **Part C, test262, the shell's hidden switch off and on** (steps `t262-off 0` to `7`, `t262merge-off` and
   `t262rerun-off`, 2026-11-22; `t262-on 0` to `7`, `t262merge-on` and `t262rerun-on`, 2026-11-22 and 2026-11-23):
@@ -933,47 +933,47 @@ are left as written.)* Each step's command line is in
   reports, over 2 MB, by digest: `t262-off/test262-results.json`,
   `93204e75d1973a873dff3bb08b2aa9b8a093094a98c1030f1837c62d8b60c8b4`, and `t262-on/test262-results.json`,
   `3bc1b4f04600a1f84be60b190279347e7b537432a8e6dbbada2e286bc7ebd3f2`; their re-runs
-  [`t262-off/rerun-timeouts.json`](base/local/t262-off/rerun-timeouts.json),
+  `t262-off/rerun-timeouts.json`,
   `9fd0a9732f75accb3213e4a5c303119644c6003fa78330d93149b1f13f2a78f8`, and
-  [`t262-on/rerun-timeouts.json`](base/local/t262-on/rerun-timeouts.json),
+  `t262-on/rerun-timeouts.json`,
   `4c423acdb0fdfbc45d126a3c23137b7f36905ce5fd4b734c30885f320f2683a2`.
 - **Part D** (step `tools`): bundle `sjl-12-001`'s tool, byte-unchanged, built in Release outside the tree and run in
   its default mode (entries P and K) and with `--dump --order manifest`, exit 0 each:
-  [`part-d/parse-corpus-c.tsv.gz`](base/local/part-d/parse-corpus-c.tsv.gz),
+  `part-d/parse-corpus-c.tsv.gz`,
   `defb09e1824091f81ebbd6142a5ff365792864421bf4ccac954ffc25354ab3cb`, and, over 2 MB, by digest,
   `part-d/parse-corpus-d1.tsv.gz`, `d0a7be4b79f65cdd70942362dfd9db8cbd153b08062f630b63d4d1c17188a4f4`, as part B's runs
   were taken.
 - **Part E** (step `phase5`, 2026-11-23): `scripts/performance/collect_phase5.py --configuration Release --rid
-  linux-x64`, exit 1; [`part-e/phase5-report.json`](base/local/part-e/phase5-report.json),
+  linux-x64`, exit 1; `part-e/phase5-report.json`,
   `1bbaec44dadcc3befb83499c7ef7a3110622fd7076f74d921249dfb6ca4b745c`; the regenerated program
-  [`part-e/FibonacciProgram.generated.g.cs`](base/local/part-e/FibonacciProgram.generated.g.cs),
+  `part-e/FibonacciProgram.generated.g.cs`,
   `1e7e5565f4bbee3624149f6883e3c7ecadb2c52817755cea52b7a8896441e3f0`, beside the checked-in copy's digest
-  ([`checked-in.sha256.txt`](base/local/part-e/checked-in.sha256.txt)); kept as taken and not run again.
+  (`checked-in.sha256.txt`); kept as taken and not run again.
 - **Part G, the base candidate** (step `pack`, 2026-11-23): `eng/pack.ps1 -Configuration Release -ProjectSet Engine
   -Version 0.1.0-preview.1401` and `-ProjectSet Shared` into a local feed, and `eng/verify-feed.ps1` on each, exit 0
-  each; the packages' digests in [`part-g/candidate-feed.sha256.txt`](base/local/part-g/candidate-feed.sha256.txt),
+  each; the packages' digests in `part-g/candidate-feed.sha256.txt`,
   `e2dd33e1f2f975d9b560410993ae7ecbdbe2d9b3e494a900d3c30cbe5187d63e`.
 - **Part G, Broiler.JSeal** (step `jseal`, 2026-11-23) at `a1216a80034e185d69d0d76d9ef855105698c00b`, named on
   2026-11-19: `eng/test-package-consumer.ps1 -CandidateFeed <dir> -CandidateVersion Broiler.JavaScript=0.1.0-preview.1401`,
-  its pins unchanged. Its first attempts exited 1 and are kept ([`part-g/jseal-attempt-1/`](base/local/part-g/jseal-attempt-1/report.json),
-  "Restore Broiler.JSeal before a candidate run."; [`part-g/jseal-attempt-2/`](base/local/part-g/jseal-attempt-2/report.json),
+  its pins unchanged. Its first attempts exited 1 and are kept (`part-g/jseal-attempt-1/`,
+  "Restore Broiler.JSeal before a candidate run."; `part-g/jseal-attempt-2/`,
   NU1102 on Broiler.Regex 0.1.0-preview.6); each stopped on an omission of the session's harness, not of the product:
   Broiler.JSeal's `eng/package-consumer/README.md` requires the shipping projects restored in Release-VM before a
   candidate run, and the candidate directory to "contain every package it introduces, at the versions they declare".
   The attempt taken with both, restored first and with a candidate directory of the feed's packages and the published
   Broiler.Regex, Broiler.Unicode.Algorithms and Broiler.Unicode.Segmentation 0.1.0-preview.6 archives, each checked
-  against its recorded SHA-512 ([`jseal-candidate-external.txt`](base/local/part-g/jseal-candidate-external.txt)),
-  exited 0: [`part-g/jseal/report.json`](base/local/part-g/jseal/report.json),
+  against its recorded SHA-512 (`jseal-candidate-external.txt`),
+  exited 0: `part-g/jseal/report.json`,
   `24f87e1dbe1527b8271156df5f8938d48734db7556c94dd93f6a0f3bf19d9b6f`. The step script's earlier texts are kept with
-  it ([`scripts/`](base/local/scripts/bstep.sh)).
+  it (`scripts/`).
 - **Part G, Broiler.HtmlBridge** (step `html`, 2026-11-23) at `334974f90c655181bba2ea6587ebb65336154c5a`, named on
   2026-11-19, in a scratch copy whose package source and Broiler.JavaScript versions are overridden for the candidate
-  ([`scratch-overrides.diff`](base/local/part-g/htmlbridge/scratch-overrides.diff)), never committed: `dotnet
+  (`scratch-overrides.diff`), never committed: `dotnet
   restore`, `build` and `test` of its solution, exit 0 each; the TRX, over 2 MB, by digest,
   `0ffa01cb166919951163075ec18b9c059907bf569c88dba902b89524c504ba31`, and the Broiler.JavaScript packages it resolved
-  ([`resolved-broiler-javascript.txt`](base/local/part-g/htmlbridge/resolved-broiler-javascript.txt)).
+  (`resolved-broiler-javascript.txt`).
 - **Part H** (step `api`, 2026-11-23): the API lister of `docs/evidence/sjl-0-001/api/` over every assembly the packages
-  of `eng/pack.ps1`'s two sets carry, exit 0; one listing per assembly in [`part-h/api/`](base/local/part-h/projects.txt).
+  of `eng/pack.ps1`'s two sets carry, exit 0; one listing per assembly in `part-h/api/`.
 
 **What each shows**, in words (the counts are in the files):
 - **Part E's collector** reports "offline compiler output differs from the checked-in program". The regenerated program
@@ -998,13 +998,13 @@ are left as written.)* Each step's command line is in
 
 **The restarts.** Container restarts interrupted the chain's base steps; each interrupted step was taken again from its
 start, after the default branch's head was read as `69a8a13b`, and no step ran between an interruption and its
-resumption. As [`chain.log`](base/local/chain.log) states them: during the switch-off test262 shard 6, "a container
+resumption. As `chain.log` states them: during the switch-off test262 shard 6, "a container
 restart between 2026-11-22T20:09Z and 21:21Z" and "between 2026-11-22T21:21Z and 21:52Z" (recorded already in "The
 restarts that interrupted the runs" above); during the switch-on test262 shard 5, "a container restart between
 2026-11-23T02:49Z and 05:06Z", "between 2026-11-23T05:12Z and 06:30Z" and "between 2026-11-23T06:35Z and 07:04Z";
 and during `pack`, "a container restart between 2026-11-23T10:46Z and 11:10Z", whose first start the gate log shows
 waiting at the idle gate on build-server processes left by part E's publish, none of its commands begun. From
-2026-11-23T07:07Z `scripts/memwatch.sh` logged memory beside the chain ([`memwatch.log`](base/local/memwatch.log)), and
+2026-11-23T07:07Z `scripts/memwatch.sh` logged memory beside the chain (`memwatch.log`), and
 the chain's log reads its lines up to the last one before the restart of about 10:46Z as showing that restart was not
 memory exhaustion; recorded as read, not judged. The chain stopped by design at part E's exit 1;
 `scripts/chain2.sh` took `pack`, `api`, `jseal` and `html`, stopped at `jseal`'s first exit 1, and `scripts/chain3.sh`
@@ -1019,17 +1019,17 @@ differences", belongs to the comparison with the after commit and is not taken. 
 each is taken at the after commit (part I on the owner's lane, with the base commit's build as its arm B).
 *(Added the same day, after review, before this record merged:)* Not taken either: every test's result of
 Broiler.JSeal's suites, which part G asks retained and compares per test. The consumer's test commands ran with no test
-logger, so [`report.json`](base/local/part-g/jseal/report.json) keeps each suite's summary and its skipped tests' names,
+logger, so `report.json` keeps each suite's summary and its skipped tests' names,
 not each passed test; whether the base run is taken again with per-test output or read by summary and skipped names is
 the orchestrator's to decide, and either way the after run's harness should keep a TRX for the same suites. Three files
 kept by digest only are read by the after comparisons, and their only copy is in the run folder in the session's
 scratch space, which is not durable: part C's report, part D's dump report and Broiler.HtmlBridge's TRX
-([`retained.txt`](base/local/retained.txt)); the run folder is to be kept until those comparisons are taken, unless the
+(`retained.txt`); the run folder is to be kept until those comparisons are taken, unless the
 orchestrator has them kept whole in the bundle, as `side-by-side/w1/` and `bridge/` kept such files. *(Noted
 2026-11-23, records part 4: the sentence before reads "Three files kept by digest only are read by the after
 comparisons, and their only copy is in the run folder in the session's scratch space, which is not durable" and "the
 run folder is to be kept until those comparisons are taken, unless the orchestrator has them kept whole in the
-bundle". They are now kept whole in [`base/local/`](base/local/README.md) at their paths, unchanged, by a decision
+bundle". They are now kept whole in `base/local/` at their paths, unchanged, by a decision
 taken under the owner's direction ("W2's base, records part 4" below), so the run folder no longer holds their only
 copy. The sentence is left as written.)* And, a departure
 from this stage's brief: the `bin` and `obj` trees of the base build and of W1's build, outside the bundle, were deleted
@@ -1040,9 +1040,9 @@ build of the base commit behind the gate.
 
 ### Part C at the base commit, classified
 
-[`base/part-c/`](base/part-c/README.md) holds every difference of the runs above that part C's comparison names, each
+`base/part-c/` holds every difference of the runs above that part C's comparison names, each
 with its class or found unclassified, the generated message tables of class M, and the scripts that wrote them, run
-twice with the same bytes, from the retained runs alone; [`hashes.txt`](base/part-c/hashes.txt), SHA-256
+twice with the same bytes, from the retained runs alone; `hashes.txt`, SHA-256
 `b9a8fd92c477cb64d7ee91695ba7dc7700b336501bd6acb07cec989dc4660c47`. The corrections it reads are K1 to K10 as the base commit holds them,
 unchanged since `232230dc` (`232230dcd2160803a3d97123abfb7e856441b442`, 2026-11-03), before the first part C base step;
 this branch adds no row of K10, as reading B9's "before the first part C base run" has passed. How each class is read
@@ -1103,7 +1103,7 @@ README's forty-digit id: the digest read `ce3b2ba550b0a4080f567ff75ce753e98f6235
 ### Parts A, D, E, G and H at the base
 
 Each compares the base with the after commit, and the after commit does not exist: their base runs are retained (part
-A's in [`base/part-a/`](base/part-a/imported.txt), the others in [`base/local/`](base/local/README.md)) and read, not
+A's in `base/part-a/`, the others in `base/local/`) and read, not
 judged.
 
 ## W2's base, records part 4, recorded on 2026-11-23
@@ -1114,11 +1114,11 @@ judged.
 runs of the rule**: none replaces a retained run, each is recorded as a reading aid, as W1's records name theirs, and
 nothing here is a verdict. Part C's reading stands as taken: read NOT MET on the retained runs.
 [`decision-rule.md`](decision-rule.md) is not edited, nothing here revises a line of it, and no row is added to
-[`corrections.md`](corrections.md) or its tables. Every file is in [`base/part-c/aids/`](base/part-c/aids/logs/runs.tsv)
-and [`base/part-c/scripts/`](base/part-c/scripts/read_base.sh), described in [`base/part-c/README.md`](base/part-c/README.md)'s
-"Records part 4"; that folder's [`hashes.txt`](base/part-c/hashes.txt) now reads SHA-256
-`992e87c1e547fe4b97e1e4a1b49cb9baa182296a120c186703ddf7a05c2c806c`, and [`base/local/`](base/local/README.md)'s
-[`hashes.txt`](base/local/hashes.txt) `8952bf24ab404e788d6975cb19261166125eef0795ffcb528092e6730048145e`. *(The two
+[`corrections.md`](corrections.md) or its tables. Every file is in `base/part-c/aids/`
+and `base/part-c/scripts/`, described in `base/part-c/README.md`'s
+"Records part 4"; that folder's `hashes.txt` now reads SHA-256
+`992e87c1e547fe4b97e1e4a1b49cb9baa182296a120c186703ddf7a05c2c806c`, and `base/local/`'s
+`hashes.txt` `8952bf24ab404e788d6975cb19261166125eef0795ffcb528092e6730048145e`. *(The two
 digests the section "W2's base, recorded on 2026-11-23" names for those files, base/local's
 `f9819e16d86651ed3dead2c3ca1f9b829a8f523161b2554a243eac7f8d634628` and base/part-c's
 `b9a8fd92c477cb64d7ee91695ba7dc7700b336501bd6acb07cec989dc4660c47`, are of the folders before this record; they are
@@ -1128,33 +1128,33 @@ review's corrections; and the parenthesis named the two earlier digests "`f9819e
 folders.)*
 
 **Each aid and re-run**, every step by `stepD.sh` through the machine-wide lock and idle gate, its command line, exit
-and machine records in [`base/part-c/aids/logs/`](base/part-c/aids/logs/commands.log), every engine run under `env -i`
+and machine records in `base/part-c/aids/logs/`, every engine run under `env -i`
 with `TZ=UTC` and no `LANG`, `LC_*` or `BROILER_*` variable *(changed the same day, after review, before this record
 merged: of these, the table re-runs `d-read-*` were taken by `readD.sh`, not `stepD.sh`, under the same `run.sh`, as
-[`base/part-c/aids/logs/commands.log`](base/part-c/aids/logs/commands.log) shows; the sentence read "every step by
+`base/part-c/aids/logs/commands.log` shows; the sentence read "every step by
 `stepD.sh`" alone)*:
 - **A build of the base commit** `69a8a13bc446a1714d3c8be9be3cfd742aebee6e` (steps `d-base-archive`, `d-base-build`,
   `d-base-terser`, 2026-11-23): a clean `git archive` on disk outside every working tree, `dotnet build Broiler.JS.slnx
   -c Release --disable-build-servers` as the base runs' `build-off` took it, exit 0 with no warning
-  ([`build.log`](base/part-c/aids/base/build.log), [`archive.txt`](base/part-c/aids/base/archive.txt), the shell's
-  binaries' digests in [`shell-binaries.sha256`](base/part-c/aids/base/shell-binaries.sha256)); its trees were removed
+  (`build.log`, `archive.txt`, the shell's
+  binaries' digests in `shell-binaries.sha256`); its trees were removed
   when the runs ended. *(Added the same day, after review, before this record merged:)* Built the same way, but not
   the same bytes: every assembly of the rebuilt shell built from the repository's sources differs by digest from those
-  of the shell the retained runs used ([`shell-binaries-off.sha256`](base/local/shell-binaries-off.sha256)); only the
+  of the shell the retained runs used (`shell-binaries-off.sha256`); only the
   package assemblies match. The likely cause, not confirmed, is the build tree's path compiled into them
   (`/home/user/js-w2baseD-build/69a8a13b/tree` here, `/home/user/js-w2base-build/69a8a13b/tree` for the retained
   runs). The bridge-codes and parse-time aids ran on their own builds of the library from the same sources
-  ([`codes-binaries.sha256`](base/part-c/aids/base/codes-binaries.sha256),
-  [`ptime-binaries.sha256`](base/part-c/aids/base/ptime-binaries.sha256)), whose library assembly's digests differ
+  (`codes-binaries.sha256`,
+  `ptime-binaries.sha256`), whose library assembly's digests differ
   again. The re-runs and the aids' outputs are read as from the same commit's sources, not from the same bytes.
 - **The bridge-codes reading aid, corrected** (step `d-base-codes`): the `tools` step's aid with the bridge's types
-  looked up in `Broiler.JavaScript.Parser`, where they are ([`base/part-c/scripts/bridge-codes/`](base/part-c/scripts/bridge-codes/Program.cs);
-  the aid as it ran at the base step is kept in [`base/local/scripts/bridge-codes/`](base/local/scripts/bridge-codes/Program.cs)),
+  looked up in `Broiler.JavaScript.Parser`, where they are (`base/part-c/scripts/bridge-codes/`;
+  the aid as it ran at the base step is kept in `base/local/scripts/bridge-codes/`),
   over every input variant P or B refused in the base commit's side-by-side report, exit 0, every variant answered:
-  [`bridge-codes.tsv`](base/part-c/aids/base/bridge-codes.tsv),
+  `bridge-codes.tsv`,
   `48c299af425bda5a104f74ab84ef1940778afe0a2425b5b7a07a16b2a15c3f43`.
 - **Part C's tables, written again** with class E read by that code (runs `d-read-nocodes` and `d-read-codes-1` to
-  `d-read-codes-4` of [`base/part-c/scripts/read_base.sh`](base/part-c/scripts/read_base.sh), exit 0 each): without
+  `d-read-codes-4` of `base/part-c/scripts/read_base.sh`, exit 0 each): without
   the code the scripts write every earlier table byte for byte; with it, the same bytes in each run (runs
   `d-read-codes-1` and `-2` read the code file at `base/part-c/aids/bridge-codes/bridge-codes.tsv`, from where it was
   moved to `base/part-c/aids/base/` before `d-read-codes-3`; its digest there was not recorded, the four runs' outputs
@@ -1169,25 +1169,25 @@ merged: of these, the table re-runs `d-read-*` were taken by `readD.sh`, not `st
   `1622df7102aa57fa94730542b05df91843f5c2f8099feeefc8dc26166820194f`).
 - **A parse-time reading aid** (step `d-base-ptime`, exit 0): `regress-610026.js`'s eval sources parsed at the old
   parser, the library alone and the bridge, each in its own process
-  ([`ptime.tsv`](base/part-c/aids/base/ptime.tsv), `054bec53d5bd1cb7a79d08463c79a235d9d72504176cfea271d3734813ca4ff3`).
+  (`ptime.tsv`, `054bec53d5bd1cb7a79d08463c79a235d9d72504176cfea271d3734813ca4ff3`).
 - **`test/staging/sm/regress/regress-610026.js`, one case, both variants** (steps `d-base-case-off` and
   `d-base-case-on`, exit 0 each): `scripts/compliance/run_test262.py` restricted to that path, with the shards' options
   otherwise, through the base build's shell with the hidden switch off and on, a recording shim giving each shell
   process's end, processor time and peak memory: the runner's records
-  [`case-off/result.json`](base/part-c/aids/base/case-off/result.json),
+  `case-off/result.json`,
   `63b7724fb6d0ad791a5240dc108cfe33c19133f3ff42414debd0ad7a884e068f`, and
-  [`case-on/result.json`](base/part-c/aids/base/case-on/result.json),
+  `case-on/result.json`,
   `7d01f624cd9c3b1bdb4c31ceb223822ca09a8f041db4bc79b01b5794a6afb0d1`, and the shim's
-  [`case-off/shim.log`](base/part-c/aids/base/case-off/shim.log) and [`case-on/shim.log`](base/part-c/aids/base/case-on/shim.log).
+  `case-off/shim.log` and `case-on/shim.log`.
 - **The same case at W2's head** `029bab4c4f2457fed1896ab6c4d224350d809b40` (branch `sjl-14-w2`, read-only; steps
   `d-w2-archive`, `d-w2-build`, `d-w2-terser`, `d-w2-case-w2`, exit 0 each), built the same way, run with no switch
-  argument as W2 has no switch: [`case-w2/result.json`](base/part-c/aids/w2/case-w2/result.json),
+  argument as W2 has no switch: `case-w2/result.json`,
   `409f96180839aabb702f8233a5b94167e3143282fe8f967220e999ac73f6638f`, and its
-  [`shim.log`](base/part-c/aids/w2/case-w2/shim.log).
+  `shim.log`.
 - **Readings at their sites**, from the base commit's sources and the retained dumps, with nothing run: the
   `B-short-bracket` spans, the `for`-`of` case, and bundle `sjl-12-001`'s canonical dump for `P-eof-same-text`.
 - **Three files kept whole**: part C's side-by-side report, part D's dump report and Broiler.HtmlBridge's TRX, the
-  files the after comparisons read that were kept by digest only, are now in [`base/local/`](base/local/README.md) at
+  files the after comparisons read that were kept by digest only, are now in `base/local/` at
   their paths, unchanged, each matching its recorded digest; `not-retained.sha256.txt`, `hashes.txt`,
   `retained.txt` and `.gitattributes` there say so by dated notes. A decision taken under the owner's direction; the
   alternative not taken was to keep them only in the run folder, which the session's container does not keep.
@@ -1270,7 +1270,7 @@ is added to [`corrections.md`](corrections.md) or its tables.
   computed member's span in the after tree (part D would read those as class S). Needs the parse-corpus check and the
   tests re-run."
 
-The question's groups are part C's unclassified items 1 to 9 ([`base/part-c/README.md`](base/part-c/README.md)), by
+The question's groups are part C's unclassified items 1 to 9 (`base/part-c/README.md`), by
 their numbers; group 6 is not in it. The question's count for group 8 is of input variants, one row each of
 `base/part-c/unclassified.tsv`, not of dump lines.
 
@@ -1292,12 +1292,12 @@ unclassified at the base commit is fixed inside W2, on this branch, and part C r
 class admits it.") sends inside W2, which fixes it by `e0b2d17bda6e578c0a8213f5263374f0fdb13ded` and its review fix
 `80b04d26fca6138c4337b000bc621876ec78cd7e`. Part A is not revised.
 
-**Part C, read again** on the same retained runs by [`base/part-c/scripts/read_base.sh`](base/part-c/scripts/read_base.sh)
+**Part C, read again** on the same retained runs by `base/part-c/scripts/read_base.sh`
 with the scripts taught the revision's classes, through the machine-wide lock and idle gate, the same bytes twice;
 without the revision the scripts write the earlier tables byte for byte. Each run, the tables that changed with their
 digests before and after, and the check of the new classes against the earlier `unclassified.tsv`, are in
-[`base/part-c/README.md`](base/part-c/README.md)'s "Records part 5", with the runs' logs in
-[`base/part-c/logs-revised/`](base/part-c/logs-revised/runs.tsv). That folder's [`hashes.txt`](base/part-c/hashes.txt)
+`base/part-c/README.md`'s "Records part 5", with the runs' logs in
+`base/part-c/logs-revised/`. That folder's `hashes.txt`
 now reads SHA-256 `0e898cfaaae7185b1d8d8c95a88a64b53e5ec755ccf3be0162f01b4b9dec7927`. *(The section "W2's base, records part 4" names that file's digest as
 `992e87c1e547fe4b97e1e4a1b49cb9baa182296a120c186703ddf7a05c2c806c`, of the folder before this record; it is left as
 written there.)*
@@ -1315,7 +1315,7 @@ written there.)*
   for an `await using` head, which K7's D35 ("Lexical redeclarations Broiler.JS misses (async functions and generators in blocks, catch and
   others)"; cut after "misses" before review, as the revision's quote is) describes, and the library's
   row table calls the `using` heads, this test by name, EP rows. Recorded here, for the correspondence's owner;
-  [`base/part-c/README.md`](base/part-c/README.md)'s "Records part 5" gives the sites. Part A's lines are not
+  `base/part-c/README.md`'s "Records part 5" gives the sites. Part A's lines are not
   revised, so part A's after comparison reads this path as part A's C1 line reads it.
 - **What part D's after reading will admit**, under the revision: part C's C1, C3, E, T, M and S as the rule words them,
   and rev-code, rev-eof and rev-bracket for the inputs and input variants the revision names, each read at entry point
@@ -1324,15 +1324,15 @@ written there.)*
 
 **After review, 2026-11-23**, before this record merged, with the default branch's head read as
 `69a8a13bc446a1714d3c8be9be3cfd742aebee6e` by `git ls-remote` before each review-fix commit (each read, with its time,
-is kept in the session's notes). [`base/part-c/scripts/classify_c.py`](base/part-c/scripts/classify_c.py) read
+is kept in the session's notes). `base/part-c/scripts/classify_c.py` read
 rev-eof for any input variant whose differing lines were all S or the `eof` reading, without testing that the variant
 is one the revision names by the earlier `unclassified.tsv` (git blob `4cb883804fcea72f29621a05d8476dc0168f5b47`); it
 now reads that blob by its digest and admits by rev-eof only the input variants it lists, so that a part D reader built
 from it admits no other. Read again on the same retained runs through the same lock and gate, the tables are the same
-bytes; [`base/part-c/README.md`](base/part-c/README.md)'s "Records part 5" gives the runs, with their logs in
-[`base/part-c/logs-fix/`](base/part-c/logs-fix/runs.tsv), and how this record reads the revision's quoted reason
+bytes; `base/part-c/README.md`'s "Records part 5" gives the runs, with their logs in
+`base/part-c/logs-fix/`, and how this record reads the revision's quoted reason
 (which in the blob goes on with a count) and its D35 quote (the row's opening words). Finding S14-F2 is recorded in
-this section, not in [`corrections.md`](corrections.md). That folder's [`hashes.txt`](base/part-c/hashes.txt) now
+this section, not in [`corrections.md`](corrections.md). That folder's `hashes.txt` now
 reads SHA-256 `52b87e74d8fc5d921378fc3833eac6508dfd1eb72f7b9102bf59f0591765964c`; the paragraph "Part C, read again"
 above names its digest of before this change, and is left as written. Part C's reading under the revision is
 unchanged.
@@ -1343,7 +1343,7 @@ unchanged.
 `83a9bd82a5d258d3001468095ebf43f9efc3e9a7` by `git ls-remote` before each of this record's commits.
 [`decision-rule.md`](decision-rule.md) and [`decision-rule-revised-2026-11-23.md`](decision-rule-revised-2026-11-23.md)
 are not edited, no row is added to [`corrections.md`](corrections.md) or its tables, and nothing retained in
-[`base/`](base/local/README.md) changes. Each part is read in the rule's words, under the revision where the revision
+`base/` changes. Each part is read in the rule's words, under the revision where the revision
 changes the part (parts C and D), on the files named with it; nothing is judged beyond the reading, and nothing is
 accepted (EX-30).
 
@@ -1367,29 +1367,29 @@ accepted (EX-30).
   and `run.txt`'s inputs line reads the inputs part A fixes (time_zone empty is not echoed there). Between the two
   commits `scripts/compliance/run_test262.py` changes in two comments only, and the comparison and merge scripts not at
   all.
-- **Retained** in [`after/part-a/`](after/part-a/imported.txt) as [`base/part-a/`](base/part-a/imported.txt) retains
+- **Retained** in `after/part-a/` as `base/part-a/` retains
   the base run: every entry of the evidence artifact unchanged, but `test262-results.json.gz`, over 2 MB, by its digest
   only, as the base's; every artifact of the run downloaded and its zip's SHA-256 equal to the digest GitHub records
-  ([`part-a-artifacts.txt`](after/part-a/part-a-artifacts.txt)); the evidence artifact is
+  (`part-a-artifacts.txt`); the evidence artifact is
   `sha256:84f74d007d7376eccd96c14a9831c430095cf54bf3406b07544d94ddd3ab8c8e`. The base run's evidence zip was downloaded
   again for the comparison and matches the digest the base records give it,
   `sha256:12163b9df6e680ddfbd50b3f9356d9bae2f2e2c1cb417ace2045ca7223c647c1`. The folder's
-  [`hashes.txt`](after/part-a/hashes.txt) names every file by its SHA-256.
+  `hashes.txt` names every file by its SHA-256.
 
 ### Part A, read
 
 The comparison is the rule's, `scripts/compliance/compare_test262_paths.py` as committed at SJL-0.9 (unchanged at the
 after commit), with each run's re-run of its timed-out path, and its classification file
-([`after/part-a/comparison/`](after/part-a/comparison/comparison.log): `classifications.json`, `comparison.json`,
+(`after/part-a/comparison/`: `classifications.json`, `comparison.json`,
 `comparison.log`, `compare-checks.log`, `completeness.log`, `zone-records.log` and `named-rows.log`).
 - **Complete and comparable:** every expected shard reported in both runs, no configuration failure, one suite revision,
   one shell in each run (and in each re-run), every shard in the zone, `includeNegative` true in both
-  ([`completeness.log`](after/part-a/comparison/completeness.log)); the two runs' host-zone records read alike, and are
-  one file byte for byte ([`zone-records.log`](after/part-a/comparison/zone-records.log)); the script finds the runs
+  (`completeness.log`); the two runs' host-zone records read alike, and are
+  one file byte for byte (`zone-records.log`); the script finds the runs
   comparable (it exits 1, for rows it does not admit, not 2). The same RID, linux-x64; the runner image versions
-  differ, which the rule does not fix ([`imported.txt`](after/part-a/imported.txt)). The script's two checks pass: the
+  differ, which the rule does not fix (`imported.txt`). The script's two checks pass: the
   after run against itself changes nothing, and a copy with one row flipped reports that row
-  ([`compare-checks.log`](after/part-a/comparison/compare-checks.log)).
+  (`compare-checks.log`).
 - **Every changed row but two** fails at the base and passes after on a path `corrections/k-paths.tsv` lists for a row
   of K1 to K10, and is C1, listed in `classifications.json` with its path, its variant and its correction (part C's
   reading of a test262 case, `base/part-c/scripts/classify_local.py`); and each such path is listed by name, in
@@ -1410,9 +1410,9 @@ after commit), with each run's re-run of its timed-out path, and its classificat
     skipped after outside C3"; it is not C3. A regression. The revision's rev-minifier admits it at part C alone.
 - **`test/staging/sm/regress/regress-610026.js`** (decision B8, group 6), both variants, passes at the base and passes
   after, within the per-test timeout in each, so it is no changed row
-  ([`named-rows.log`](after/part-a/comparison/named-rows.log)); B8's fix in W2 holds in part A's runs.
+  (`named-rows.log`); B8's fix in W2 holds in part A's runs.
 - **Part A: read NOT MET on the retained runs**, for those two rows (the files above;
-  [`after/part-a/hashes.txt`](after/part-a/hashes.txt) names each by digest). Not judged beyond that (EX-30). *(Noted
+  `after/part-a/hashes.txt` names each by digest). Not judged beyond that (EX-30). *(Noted
   2026-11-24, later: the owner's answer 12 of 2026-11-24 filed the revision
   [`decision-rule-revised-2026-11-24.md`](decision-rule-revised-2026-11-24.md); part A is read again under it in
   "W2's after commit, records part 2, recorded on 2026-11-24" below. This reading stays as taken.)*
@@ -1421,40 +1421,40 @@ after commit), with each run's re-run of its timed-out path, and its classificat
 
 The after driver's runs at the after commit, taken 2026-11-23 from 21:21Z to 22:59Z behind the machine's lock and idle
 gate with the default branch's head read as the after commit before every step, are retained in
-[`after/local/`](after/local/README.md) by [`base/local/`](base/local/README.md)'s convention: every file unchanged at
+`after/local/` by `base/local/`'s convention: every file unchanged at
 its path, the one over 2 MB the comparisons do not read whole by digest, the two they read whole kept whole
 (`partd/parse-corpus-d1.tsv.gz`, `html/htmlbridge/trx/htmlbridge.trx`), the scripts as they ran and as they were
-started, and the machine records; [`after/local/retained.txt`](after/local/retained.txt) names every step, its
+started, and the machine records; `after/local/retained.txt` names every step, its
 command, its outputs, its exit (every step exited 0) and every departure from the base's harness. The runs owed to the
-readings, taken 2026-11-24 after every after run, are in [`after/owed-runs/`](after/owed-runs/README.md): the base
+readings, taken 2026-11-24 after every after run, are in `after/owed-runs/`: the base
 commit's dump text for part D, Broiler.JSeal's base side per test for part G, and single-case compiles for part J.
 
 ### Part D, read
 
-[`after/part-d/`](after/part-d/README.md) classifies every difference of the comparison the rule names ("per input,
+`after/part-d/` classifies every difference of the comparison the rule names ("per input,
 variant and entry point: outcome, exception type and message; per input, the dump hashes") with part C's own
 classifier, unchanged, the base commit's P read against the after commit's P (the adapter's `FastParser` facade) and
 the base's K against the after's K, under the revision's part D classes; its
-[`cross-check.txt`](after/part-d/cross-check.txt) finds the classifier's rows and `compare_parse_corpus.py
+`cross-check.txt` finds the classifier's rows and `compare_parse_corpus.py
 acceptance`'s list to be one set, and the dump rows to be every input variant whose dump hash differs.
 - **Complete:** every input and variant at both entry points at both commits, the manifest's digest equal
   (`acceptance.log`). **The control is reported:** the copy of the base report with one outcome flipped and one message
-  changed is reported as exactly those two differences ([`control.log`](after/part-d/control.log), from
+  changed is reported as exactly those two differences (`control.log`, from
   `after/local/dcontrol/`).
-- **Outcomes and messages:** every difference is in C1, C3, E, M or rev-code ([`parser/classes.txt`](after/part-d/parser/classes.txt));
+- **Outcomes and messages:** every difference is in C1, C3, E, M or rev-code (`parser/classes.txt`);
   class E and rev-code are read by the after commit's codes (`after/local/dcodes/bridge-codes.tsv`), rev-code's inputs
   each with the code the revision names.
 - **The parser trees' dumps:** every difference is in C1, S, rev-eof or rev-bracket, each listed with its lines
-  ([`parser/`](after/part-d/parser/unclassified.tsv) lists none unclassified). These are the base's part C classes of
+  (`parser/` lists none unclassified). These are the base's part C classes of
   the same input variants: the base commit's P and K rows and parser dump hashes are, field for field, the base
   side-by-side run's P and K, and the after commit's its B and K-on
-  ([`identity-with-part-c.txt`](after/part-d/identity-with-part-c.txt)).
+  (`identity-with-part-c.txt`).
 - **The dumps after the compiler's for-loop pass:** the dump report hashes each accepted variant's tree twice, as the
   parser built it (`parser-sha256`) and after the compiler's for-loop pass (`pass-sha256`), the "--dump mode (before and
   after the compiler's for-loop pass)" part B's configuration names and part D's configuration takes. Part C compared
   parser trees only, so these differences were never read before. Most are in S, rev-eof, rev-bracket or C1, but a set
-  of input variants ([`pass/unclassified.tsv`](after/part-d/pass/unclassified.tsv)) differ in span lines no class
-  admits ([`pass/unclassified-lines.txt`](after/part-d/pass/unclassified-lines.txt)): spans of nodes the pass builds or
+  of input variants (`pass/unclassified.tsv`) differ in span lines no class
+  admits (`pass/unclassified-lines.txt`): spans of nodes the pass builds or
   copies from the parser tree, such as a `for` head's declaration moved into the loop's body (read there as a
   declaration in statement position, whose after span leaves out a `;` the base's takes), a temporary's identifier that
   takes its span from a destructuring pattern's edge, and the blocks and expressions the pass synthesises, whose spans
@@ -1462,52 +1462,52 @@ acceptance`'s list to be one set, and the dump rows to be every input variant wh
   of their differing lines is outside spans; the rule has no class for a pass-tree span that follows an admitted
   parser-tree span.
 - **Part D: read NOT MET on the retained runs**, for those pass-tree differences (the files above;
-  [`after/part-d/hashes.txt`](after/part-d/hashes.txt)). The base commit's pass text, which the reading needs, was not
+  `after/part-d/hashes.txt`). The base commit's pass text, which the reading needs, was not
   in the base records (part C's base text holds parser trees only); it was taken at the base commit after the after
   runs by the rule's own tool, its report identical line by line to the base's retained dump report
-  ([`after/owed-runs/dtextbase/`](after/owed-runs/dtextbase/identity-with-base-d1.txt)), so it describes the base run's
+  (`after/owed-runs/dtextbase/`), so it describes the base run's
   trees and weakens nothing. Not judged beyond that (EX-30). *(Noted 2026-11-24, later: the owner's answer 13 of
   2026-11-24 filed the revision [`decision-rule-revised-2026-11-24.md`](decision-rule-revised-2026-11-24.md); part D
   is read again under it in "W2's after commit, records part 2, recorded on 2026-11-24" below. This reading stays as
   taken.)*
 - *(Noted 2026-11-24, after the comparison, in review of this record.)* The paragraphs above and
-  [`after/part-d/README.md`](after/part-d/README.md) name the two commits' dump texts as "kept outside the repository,
-  by digest" ([`after/part-d/texts.sha256.txt`](after/part-d/texts.sha256.txt)). On 2026-11-24, once the comparison was
+  `after/part-d/README.md` name the two commits' dump texts as "kept outside the repository,
+  by digest" (`after/part-d/texts.sha256.txt`). On 2026-11-24, once the comparison was
   done, both texts (`/home/user/js-w2read-build/69a8a13b/text/dumps-p.txt.gz` and
   `/home/user/js-w2after-build/83a9bd82/text/dumps-p.txt.gz`), `read_d.sh`'s work files
-  ([`after/part-d/work.sha256.txt`](after/part-d/work.sha256.txt)) and the after commit's candidate feed were removed
+  (`after/part-d/work.sha256.txt`) and the after commit's candidate feed were removed
   with the build folders that held them; they remain named by digest only. So `parser/`'s and `pass/`'s tables
   regenerate only after the after driver's `dtext` step and the owed `dtextbase` step are taken again (through
   `run.sh`, a build at each commit) and `read_d.sh` is run on their texts; the parts that need no text
   (`acceptance.log`, `acceptance.json.gz`) regenerate from the retained reports. And the texts' own bytes were not
   shown reproducible: `identity-with-partd.txt` and `identity-with-base-d1.txt` compare the dump reports' rows, with
   the `#` lines (among them each assembly's identifier) left out, not the texts. *(Noted 2026-11-24, later: the
-  review's re-take of both texts, retained in [`after/owed-runs/verifier-retake/`](after/owed-runs/verifier-retake/runs/logs/runs.tsv),
+  review's re-take of both texts, retained in `after/owed-runs/verifier-retake/`,
   reproduced their digests; "W2's after commit, records part 2, recorded on 2026-11-24" below records it. This sentence is left as written.)*
 
 ### Part E, read
 
 - **The tests** of `Broiler.JS/Broiler.JavaScript.Portable.Tests` in Release at the after commit all pass
-  ([`after/local/ptests/`](after/local/ptests/trx/Broiler.JavaScript.Portable.Tests.trx)).
+  (`after/local/ptests/`).
 - **The collector**, `scripts/performance/collect_phase5.py --rid linux-x64` at the after commit: the regenerated
   program is identical to the checked-in `FibonacciProgram.g.cs` (`matchesCheckedInProgram` true, the two digests
-  equal, [`after/local/phase5/`](after/local/phase5/phase5-report.json)), the sample publishes with Native AOT, runs and
+  equal, `after/local/phase5/`), the sample publishes with Native AOT, runs and
   answers as the collector requires (no validation error), with no dynamic code (`dynamicCodeSupported` and
   `dynamicCodeCompiled` false). At the base the program differed in the form of its constants
-  ([`base/local/README.md`](base/local/README.md)); W2's `8133ea0c` regenerates the checked-in copy, and the rule
+  (`base/local/README.md`); W2's `8133ea0c` regenerates the checked-in copy, and the rule
   judges the after commit alone.
 - **The closure** of `Broiler.JavaScript.Portable.Compiler` at the after commit (its project and package references,
   transitive, and its publish output) names no `Broiler.JavaScript.Runtime` and no `Broiler.JavaScript.Storage`
-  ([`after/local/closure/`](after/local/closure/runtime-storage-lines.txt)).
-- **Part E: read MET on the retained runs** (the files above; [`after/local/hashes.txt`](after/local/hashes.txt)).
+  (`after/local/closure/`).
+- **Part E: read MET on the retained runs** (the files above; `after/local/hashes.txt`).
 
 ### Part F, read
 
-- **Packing and feed verification pass** for both sets at the after commit ([`after/local/pack/`](after/local/pack/logs/runs.tsv));
+- **Packing and feed verification pass** for both sets at the after commit (`after/local/pack/`);
   the Shared set packs at the source's own `0.1.0-preview.12` (decision B5).
 - **The pristine consumer passes** against that feed (`after/local/pristine/`), and **its control fails as stated**:
   with `Broiler.ECMAScript.Frontend` removed, the restore fails `NU1101` naming that package (`after/local/pcontrol/`).
-- **The marks.** [`after/part-f/reading.txt`](after/part-f/reading.txt) reads the metadata reader's every row
+- **The marks.** `after/part-f/reading.txt` reads the metadata reader's every row
   (`after/local/obsolete/obsolete-marks.tsv`, the after packages of `Ast` and `Parser`) against `dispositions.tsv`'s
   type lines: every type `dispositions.md` marks obsolete (`obsolete`, `facade-obsolete`) carries `[Obsolete]` with
   `BJS0002` and a message naming `1.0.0`, the removal version decision D50 names, and none is missing; the non-tree
@@ -1522,30 +1522,30 @@ acceptance`'s list to be one set, and the dump rows to be every input variant wh
 
 - **Broiler.HtmlBridge**, per test, against the base candidate (`base/local/part-g/htmlbridge/trx/`) and the after
   candidate (`after/local/html/htmlbridge/trx/`): the same tests on both sides, and every test that passes against the
-  base candidate passes against the after candidate ([`after/part-g/per-test.txt`](after/part-g/per-test.txt)).
+  base candidate passes against the after candidate (`after/part-g/per-test.txt`).
 - **Broiler.JSeal**, per test. The base run of 2026-11-23 kept summaries and skipped names but no passed test by name
   (`base/local/retained.txt`, "Owed"), and part G's comparison is "per test, its result against the base candidate and
   against the after candidate", with "every test's result retained". The base side is therefore taken again here, after
   the after runs: the base's own harness (`base/local/scripts/bstep.sh`'s `jseal` step as its attempt 3 ran it) against
   the kept base candidate feed, whose every file matches the base's digests, with the candidate directory the base
   run's byte for byte, and the after run's one addition, a TRX of each test project
-  ([`after/owed-runs/jsealbase/`](after/owed-runs/jsealbase/jseal-trx.tsv)). Its report equals the base run's in every
+  (`after/owed-runs/jsealbase/`). Its report equals the base run's in every
   leaf but times, paths and the digests of Broiler.JSeal's own projects, which the consumer builds again in a fresh
-  folder ([`report-against-base-run.txt`](after/owed-runs/jsealbase/report-against-base-run.txt)). Against it, in both
+  folder (`report-against-base-run.txt`). Against it, in both
   configurations, the same tests on both sides, and every test that passes against the base candidate passes against
-  the after candidate ([`after/part-g/per-test.txt`](after/part-g/per-test.txt)). **What it weakens:** JSeal's base
+  the after candidate (`after/part-g/per-test.txt`). **What it weakens:** JSeal's base
   side is a second run of the base's harness on the base's bytes, taken after the after runs were seen, not the run of
   2026-11-23 itself; the inputs it ran on are those of that run, checked by digest, and it ran no choice of this
   stage's.
-- **Part G: read MET on the retained runs** (the files above; [`after/owed-runs/hashes.txt`](after/owed-runs/hashes.txt)).
+- **Part G: read MET on the retained runs** (the files above; `after/owed-runs/hashes.txt`).
 
 ### Part H, read
 
-[`after/part-h/read_h.py`](after/part-h/read_h.py) compares the API lister's listings at the base commit
+`after/part-h/read_h.py` compares the API lister's listings at the base commit
 (`base/local/part-h/api/`) and at the after commit (`after/local/api/api/`), every assembly of both pack sets, per
 member, and reads every member removed, changed or newly obsolete against `docs/public-api.md`'s rows at the after
 commit (its section "Public API changes, 2026-11-19 (window W2 ...)"), row by row, and against `dispositions.tsv`
-([`after/part-h/members.tsv`](after/part-h/members.tsv), [`after/part-h/reading.txt`](after/part-h/reading.txt)):
+(`after/part-h/members.tsv`, `after/part-h/reading.txt`):
 - **Only `Ast`, `Compiler`, `Expressions` and `Parser` differ**; every other listing is the same at both commits.
 - **`Parser`:** every member newly obsolete, by its type's mark, which names `BJS0002` and `1.0.0`: public-api.md's row
   "Every public type of `Broiler.JavaScript.Parser` ... and every member of each", (b) obsolete, removal `1.0.0`;
@@ -1574,7 +1574,7 @@ owner's lane.**
 
 ### Part J, read
 
-[`after/part-j/findings.txt`](after/part-j/findings.txt) lists the session's findings and the control's by seed, type
+`after/part-j/findings.txt` lists the session's findings and the control's by seed, type
 and message, from the after run's sessions (`after/local/fuzz/session/`, `after/local/fcontrol/session/`):
 - **The control is reported:** in the scratch copy whose bridge throws on a template literal, the session reports
   `System.InvalidOperationException` findings for the seeds that hold template literals; the revert is checked by
@@ -1582,7 +1582,7 @@ and message, from the after run's sessions (`after/local/fuzz/session/`, `after/
 - **The session reports findings**, of two seeds alone, every one also in the control:
   - **T037823** (`test/language/expressions/import.meta/distinct-for-each-module.js`, goal module): mutants that compile
     throw `Broiler.JavaScript.Runtime.JSException` "import.meta is not available: this module has no module record".
-    The seed itself throws it, alone and unloaded ([`after/owed-runs/jsingle/cases.tsv`](after/owed-runs/jsingle/cases.tsv)).
+    The seed itself throws it, alone and unloaded (`after/owed-runs/jsingle/cases.tsv`).
     It is the compiler's ReferenceError for `import.meta` in module code compiled without a module record
     (`Broiler.JS/Broiler.JavaScript.Compiler/Expressions/FastCompiler.VisitMeta.cs`, unchanged since `68f9a87a`, before
     W1), which its documentation calls deliberate ("a deterministic ReferenceError naming that rather than a silent
@@ -1598,7 +1598,7 @@ and message, from the after run's sessions (`after/local/fuzz/session/`, `after/
   - **V000002** (`inputs/broiler-vm/generated/refuse-more-locals-than-the-frame-admits.js`, goal script, a generated
     program of very many declarations): mutants that the frontend accepts compile past the session's bound per compile.
     The seed itself, and each of its timed-out mutants, compiled alone with nothing else running, takes longer than the
-    bound ([`cases.tsv`](after/owed-runs/jsingle/cases.tsv), each `within-bound` "no"): the timeouts reproduce unloaded;
+    bound (`cases.tsv`, each `within-bound` "no"): the timeouts reproduce unloaded;
     they are the seed's compile cost against the header's bound, not the machine's load. Part J's rule asks no base-side
     run, so whether the base compiles it within the bound is not read.
 - **Part J: read NOT MET on the retained runs**, for those findings (the files above). Not judged beyond that (EX-30).
@@ -1608,12 +1608,12 @@ and message, from the after run's sessions (`after/local/fuzz/session/`, `after/
 
 ### Part K, read
 
-[`after/part-k/hits.tsv`](after/part-k/hits.tsv) reads every hit of the after run's search
+`after/part-k/hits.tsv` reads every hit of the after run's search
 (`after/local/delsearch/search.txt`) again from the after commit's tree and sorts it as the search's README says the
 reading does: facade members, the compiler's own `ContainsLegacyOctalLiteral` (and its helper) that `dispositions.md`
 keeps until SJL-15.5, other types' members of the same name (the bridge's, the library's, a token's), and text (code
 comments, and lines of changelogs, assurance records and manifests). **The sort is by file and by the line's own
-text** ([`read_k.py`](after/part-k/read_k.py)'s docstring): a code line of a facade file is sorted a facade member, a
+text** (`read_k.py`'s docstring): a code line of a facade file is sorted a facade member, a
 code line under the bridge's folder the bridge's own member, and a code line under `Broiler.ECMAScript/` the library's
 own; only the lines it names one by one are read singly. It does not read each hit's declaration: the bridge's and the
 library's hits are not listed with the declaration that shows them another type's member, and a facade file's hit is
@@ -1631,7 +1631,7 @@ not checked against `dispositions.tsv`'s member lines.
   FastTokenStream's scanning code, in its `FastTokenStream.cs`; FastKeywordMap's table, in its `FastKeywordMap.cs`;
   CharExtensions' scanner members, in the parser's folder; the parser's half of FastScope, in its `FastScope*.cs`; and
   the direct-eval prefix's text, in `Broiler.JS/Broiler.JavaScript.Compiler`. That is a departure from the rule's
-  configuration. [`after/part-k/scope.txt`](after/part-k/scope.txt), by [`scope_k.py`](after/part-k/scope_k.py) at the
+  configuration. `after/part-k/scope.txt`, by `scope_k.py` at the
   after commit, reads it against the rule's scope: every file of the rule's scope that declares one of the listed
   types, at `33d3093b` and at the after commit, lies inside the narrowed scope that type's names were searched in, and
   the parser's project compiles no file from outside its folder, so the narrowing hides no declaration of a listed
@@ -1660,8 +1660,8 @@ not checked against `dispositions.tsv`'s member lines.
   E-1 search", needed explicit words for exactly these hits: E-1 searches "over Broiler.JS/ but CHANGELOG.md" and
   excepts "a hit the bundle lists with the declaration that shows it is another type's member of the same name"
   ([`../sjl-11-001/decision-rule.md`](../sjl-11-001/decision-rule.md), part E). Part K restates the scope with neither
-  carve-out. The files: `after/local/delsearch/` ([`after/local/hashes.txt`](after/local/hashes.txt)) and
-  `after/part-k/` ([`after/part-k/hashes.txt`](after/part-k/hashes.txt)). Not judged beyond that (EX-30). *(Noted
+  carve-out. The files: `after/local/delsearch/` (`after/local/hashes.txt`) and
+  `after/part-k/` (`after/part-k/hashes.txt`). Not judged beyond that (EX-30). *(Noted
   2026-11-24, later: the owner's answer 15 of 2026-11-24 filed the revision
   [`decision-rule-revised-2026-11-24.md`](decision-rule-revised-2026-11-24.md), worded on E-1's exceptions, and
   reading K1 was not taken; part K is read again under the revision in "W2's after commit, records part 2, recorded on 2026-11-24" below. This reading stays as
@@ -1698,8 +1698,8 @@ dated revision they file; part J's corrected session at the after commit, which 
 aid, which answer 15 asks for first; reading aids taken by others after the after runs, retained; quotes of the
 section above corrected; and parts A, D, J and K read again. [`decision-rule.md`](decision-rule.md) and
 [`decision-rule-revised-2026-11-23.md`](decision-rule-revised-2026-11-23.md) are not edited, no row is added to
-[`corrections.md`](corrections.md) or its tables, and nothing retained in [`base/`](base/local/README.md) or in the
-after runs' folders changes but [`after/owed-runs/README.md`](after/owed-runs/README.md), by a dated note, and the
+[`corrections.md`](corrections.md) or its tables, and nothing retained in `base/` or in the
+after runs' folders changes but `after/owed-runs/README.md`, by a dated note, and the
 `hashes.txt` of `after/owed-runs/` and of `after/part-k/`, which name the files added there; the first readings of the
 section above stay on record, each with a dated note beside it that points here. Nothing is judged beyond the readings, and nothing is accepted (EX-30).
 
@@ -1758,7 +1758,7 @@ these: part A admits `test/language/statements/for-of/head-await-using-bound-nam
 rev-for-of and `test/language/expressions/dynamic-import/syntax/valid/new-covered-expression-is-valid.js` [terser] by
 rev-minifier, each for that one path and variant, and its MET line reads with them (answer 12); part D admits, by
 rev-pass, a difference of the dump after the compiler's for-loop pass of an input variant
-[`after/part-d/pass/unclassified.tsv`](after/part-d/pass/unclassified.tsv) lists (blob
+`after/part-d/pass/unclassified.tsv` lists (blob
 `c7339ab407b3c7a8aecb92b8faa221103f8bcf5a`), whose parser-tree difference is in an admitted class and whose every
 differing pass-tree line is a span line, and its MET line and "How it is read" read with it (answer 13); part J's
 reading takes a compile past the bound of the seed V000002
@@ -1766,7 +1766,7 @@ reading takes a compile past the bound of the seed V000002
 `12412cacaebf9c23753e3f2045227abf30a793c4`), or of a mutant of it the frontend accepts, as no finding (answer 14, its
 second half); part K's MET line admits, as bundle `sjl-11-001`'s E-1 does, lines of the changelogs, code comments and
 records, and hits listed with the declaration that shows them another type's member of the same name, and its
-configuration takes the narrowed scopes as [`after/part-k/scope.txt`](after/part-k/scope.txt) reads them (blob
+configuration takes the narrowed scopes as `after/part-k/scope.txt` reads them (blob
 `61cb2509849e28829225ce077f50790c954408a4`) (answer 15). Answer 14's first half, the corrected session, needs no rule
 change: the revision records in one sentence that it runs under the rule's unchanged words, corrected after the
 findings were seen. **What it does not admit**, among others, as it says: the first session's T037823 findings, which
@@ -1779,14 +1779,14 @@ as written and made exact here; the revision is not edited.
   `01a2ca527a7668811dfc81d1388e5fd8e711337d`. `a07031092ed4beef8937739eb60f2eb7f45d032e` ("SJL-14: the revision of
   2026-11-24 names part K's message-string hits by their lines alone") then replaced its entry "Part K's message
   strings", which read: "**Part K's message strings.** Seven hits that
-  [`after/part-k/listing.tsv`](after/part-k/listing.tsv) lists are words of message strings of the bridge's
+  `after/part-k/listing.tsv` lists are words of message strings of the bridge's
   `BridgeMessages.Text` (its lines 90, 100, 113 and 120 to 123); a message string is not a line of a changelog, a code
   comment or a record, and the word names no member of another type. Answer 15 names no such kind, and this file
   admits none: they are read as part K's MET line, as revised, reads them." The result is blob
   `13aa6dadcbfe34057be15e6b69b3027ee032c53c`, whose SHA-256 is the one named above; nothing else of the file changed.
   That commit's message says "Made before any reading under the revision is recorded"; that is not so. Between the
   two commits, `eda2e899dd6a47366a21a97981f178090389e448` retained
-  [`after/part-j-corrected/findings.txt`](after/part-j-corrected/findings.txt) and its script `read_jc.py`, which
+  `after/part-j-corrected/findings.txt` and its script `read_jc.py`, which
   read the corrected session under the revision's part J, as blob `01a2ca52` had it. That reading stands: the two
   blobs differ in that entry alone, and every line of part J (item 6 of "What changed" and the entry "Part J's first
   session's T037823 findings") is the same in both. The second readings below were written against blob `13aa6dad`.
@@ -1800,7 +1800,7 @@ as written and made exact here; the revision is not edited.
   revision's part J admits only the compiles past the bound of V000002 and of its accepted mutants.
 - **When it was written, against the corrected session's runs.** The revision's first commit (06:23:17Z) came after
   the corrected session's step ended (06:14:59Z) and while its control was still running (06:15:41Z to 06:27:16Z,
-  [`after/part-j-corrected/logs/runs.tsv`](after/part-j-corrected/logs/runs.tsv)); its one later change (06:28:24Z)
+  `after/part-j-corrected/logs/runs.tsv`); its one later change (06:28:24Z)
   came after the control ended. So the revision's "It is written **after every after run was seen and read**" and
   "and part J's corrected session had been seen", this section's "written after every after run and its first reading
   were seen, and after the reading aids below and part J's corrected session", and "Part J, read again"'s "the
@@ -1818,29 +1818,29 @@ commit), `#module` being the module record the compiler's module prologue and `i
 (the tool's README, by a dated note). The session and its control were then taken at the after commit exactly as the
 after driver's `fuzz` and `fcontrol` steps took the first, from a clean archive of `83a9bd82` with the corrected tool's
 files written over their paths from their blobs, and are retained in
-[`after/part-j-corrected/`](after/part-j-corrected/README.md), which names each blob, the one departure of order (the
+`after/part-j-corrected/`, which names each blob, the one departure of order (the
 control's clean comparison archive taken after the session, for the disk rule) and every file by its SHA-256
-([`hashes.txt`](after/part-j-corrected/hashes.txt)). **Recorded as corrected after the findings were seen**, and so
+(`hashes.txt`). **Recorded as corrected after the findings were seen**, and so
 weaker evidence: the tool was changed knowing what its first session found. The first session's records in
 `after/local/fuzz/` and `after/local/fcontrol/`, and part J's first reading above, stay as they are.
-[`after/part-j-corrected/findings.txt`](after/part-j-corrected/findings.txt), by
-[`read_jc.py`](after/part-j-corrected/read_jc.py), reads both sessions:
+`after/part-j-corrected/findings.txt`, by
+`read_jc.py`, reads both sessions:
 - **The corrected session** compiles the same mutants as the first (the same seeds, indices, operators and mutant
   SHA-256s), and every process exits 0. The mutants of T037823 that were findings of the first session now compile,
   accepted; no other mutant's outcome moves. Its findings are V000002's alone, each a compile past the bound per
   compile, of the same mutants as the first session's, each of which
-  [`after/owed-runs/jsingle/cases.tsv`](after/owed-runs/jsingle/cases.tsv) shows the frontend accepts when it is
+  `after/owed-runs/jsingle/cases.tsv` shows the frontend accepts when it is
   compiled alone.
 - **Its control** compiles the same mutants. In the scratch copy whose bridge throws on a template literal it reports
   `System.InvalidOperationException` findings ("part J control: the bridge throws on a template literal") for the seeds
   that hold template literals, as the first control did, besides V000002's compiles past the bound; the revert is
-  checked by digest and against a clean archive ([`revert-check.txt`](after/part-j-corrected/fcontrol/revert-check.txt)).
+  checked by digest and against a clean archive (`revert-check.txt`).
   Its T037823 mutants move as the session's do.
 
 ### Part K's listing aid
 
-[`after/part-k/listing.tsv`](after/part-k/listing.tsv), by [`list_k.py`](after/part-k/list_k.py), lists every hit of
-[`after/part-k/hits.tsv`](after/part-k/hits.tsv) that `hits.tsv` does not sort a facade member, each with the line at
+`after/part-k/listing.tsv`, by `list_k.py`, lists every hit of
+`after/part-k/hits.tsv` that `hits.tsv` does not sort a facade member, each with the line at
 the after commit that shows what it is: for a code line, the declaration of each occurrence of the hit's name (the
 bridge's own methods, the library's syntax tree's types and members, the old tree's and the engine's members, the
 library's own methods, the compiler's `FastCompiler` members `dispositions.md` keeps until SJL-15.5, and
@@ -1852,19 +1852,19 @@ which `dispositions.md`'s row for `FastScanner` keeps ("the public `FastScanner`
 `State` and its members)"); and it finds hits that are no declaration or reference of any member: the words
 "Class", "Decorators", "Function" and "Import" in message strings of the bridge's `BridgeMessages.Text`
 (`Broiler.JS/Broiler.JavaScript.Parser/Bridge/BridgeMessages.cs`, lines 90, 100, 113 and 120 to 123), which
-`hits.tsv` had sorted, by their folder, as the bridge's own members. [`after/part-k/hashes.txt`](after/part-k/hashes.txt)
+`hits.tsv` had sorted, by their folder, as the bridge's own members. `after/part-k/hashes.txt`
 names both new files.
 
 ### Reading aids taken after the after runs, retained
 
-In [`after/owed-runs/`](after/owed-runs/README.md), by its dated note of 2026-11-24, each copied unchanged from the
+In `after/owed-runs/`, by its dated note of 2026-11-24, each copied unchanged from the
 session's notes:
-- [`after/owed-runs/verifier-retake/`](after/owed-runs/verifier-retake/runs/logs/runs.tsv): the review of the section
+- `after/owed-runs/verifier-retake/`: the review of the section
   above took both commits' dump texts again from clean archives through the same `run.sh` and found their SHA-256
   `7343c06232cd45b2efa4b91d601fb3e512016c0344fd2992a357eefa3127c50d` (the base commit's) and
   `0db1abaf25b28b9224a2187aae79d87f3f40b7f4023acb4781ed5ba88afb65f4` (the after commit's), the digests part D's tables
   were read from; and it took `jsingle` again, with the same outcomes.
-- [`after/owed-runs/jbase/`](after/owed-runs/jbase/README.md): the seed V000002 and its findings compiled one per
+- `after/owed-runs/jbase/`: the seed V000002 and its findings compiled one per
   process at the **base** commit with the single-case aid, bound and cap of `jsingle`, taken for the owner's question
   14: the seed and every mutant but one accepted and past the bound at the base as after; `V000002-47.js` refused at the base by
   the old parser ("Unexpected token Identifier: var at 40284, 1") and accepted after.
@@ -1890,8 +1890,8 @@ left as written and corrected here.
 ### Part A, read again
 
 Under the rule and both revisions, on the same retained runs and comparison, with nothing re-run
-([`after/second-reading/reading.txt`](after/second-reading/reading.txt), by
-[`read_2.py`](after/second-reading/read_2.py), from `after/part-a/comparison/comparison.json` and
+(`after/second-reading/reading.txt`, by
+`read_2.py`, from `after/part-a/comparison/comparison.json` and
 `classifications.json`):
 - **Complete and comparable**, as the first reading reads them: every shard reported in both runs, one suite revision,
   one shell, every shard in the zone, `includeNegative` true in both; the host-zone records alike; the script finds the
@@ -1902,49 +1902,49 @@ Under the rule and both revisions, on the same retained runs and comparison, wit
   [original], failing at the base and passing after, in rev-for-of, listed with K7 and its row D35, the library's row
   table's note on EE0056, `JSE1417`, and finding S14-F2; and
   `test/language/expressions/dynamic-import/syntax/valid/new-covered-expression-is-valid.js` [terser], passing at the
-  base and skipped after with `skipKind=minifier-invalid-output` ([`named-rows.log`](after/part-a/comparison/named-rows.log)),
+  base and skipped after with `skipKind=minifier-invalid-output` (`named-rows.log`),
   in rev-minifier. No row is C3 or T, and no other row is changed.
 - **Part A: read MET on the retained runs**, under the revision of 2026-11-24 (weaker evidence; the files above and
-  [`after/part-a/hashes.txt`](after/part-a/hashes.txt)). The first reading, "read NOT MET on the retained runs", stays
+  `after/part-a/hashes.txt`). The first reading, "read NOT MET on the retained runs", stays
   on record. Not judged beyond that (EX-30).
 
 ### Part D, read again
 
-Under the rule and both revisions, on the same retained tables ([`after/second-reading/reading.txt`](after/second-reading/reading.txt)):
+Under the rule and both revisions, on the same retained tables (`after/second-reading/reading.txt`):
 - **Complete, and the control is reported**, as the first reading reads them.
 - **Outcomes, messages and the parser trees' dumps:** every difference is in C1, C3, E, M, S, rev-code, rev-eof or
   rev-bracket and is listed, as the first reading found.
 - **The dumps after the compiler's for-loop pass:** every difference is in C1, S, rev-eof or rev-bracket, or is one of
-  the input variants [`after/part-d/pass/unclassified.tsv`](after/part-d/pass/unclassified.tsv) lists (its SHA-256 the
+  the input variants `after/part-d/pass/unclassified.tsv` lists (its SHA-256 the
   one the revision names), each of which has a parser-tree difference in S or rev-eof and no outcome or message row
   outside part D's classes, and whose differing pass-tree lines are all span lines
-  ([`pass/unclassified-lines.txt`](after/part-d/pass/unclassified-lines.txt): none is not a span line): rev-pass,
+  (`pass/unclassified-lines.txt`: none is not a span line): rev-pass,
   listed there with its lines. That count was taken from `read_d.sh`'s work file `pass-spans.tsv`, kept by digest
-  ([`after/part-d/work.sha256.txt`](after/part-d/work.sha256.txt)), written from the two dump texts whose bytes the
+  (`after/part-d/work.sha256.txt`), written from the two dump texts whose bytes the
   verifier's re-take above reproduced.
 - **Part D: read MET on the retained runs**, under the revision of 2026-11-24 (weaker evidence; the files above and
-  [`after/part-d/hashes.txt`](after/part-d/hashes.txt)). The first reading stays on record. Not judged beyond that
+  `after/part-d/hashes.txt`). The first reading stays on record. Not judged beyond that
   (EX-30).
 
 ### Part J, read again
 
-On the corrected session ([`after/part-j-corrected/`](after/part-j-corrected/README.md)), under the rule's unchanged
+On the corrected session (`after/part-j-corrected/`), under the rule's unchanged
 configuration and the revision's part J:
 - **The control is reported:** the control's session reports findings, `System.InvalidOperationException` for the
   seeds that hold template literals, which the revision leaves findings
-  ([`findings.txt`](after/part-j-corrected/findings.txt)).
+  (`findings.txt`).
 - **No finding is reported:** the corrected session's findings are compiles past the bound of mutants of the seed
   V000002 (`conformance/parse/inputs/broiler-vm/generated/refuse-more-locals-than-the-frame-admits.js`, blob
   `12412cacaebf9c23753e3f2045227abf30a793c4`), each a mutant the frontend accepts, which the revision's part J reads as
   no finding; there is no other exception type, no lost process and no compile past the bound of another seed.
 - **Part J: read MET on the retained runs** of the corrected session, under the revision of 2026-11-24. It is weaker
   evidence twice over: the session was corrected after the first session's findings were seen, and the revision was
-  written after both were seen (the files above; [`after/part-j-corrected/hashes.txt`](after/part-j-corrected/hashes.txt)).
+  written after both were seen (the files above; `after/part-j-corrected/hashes.txt`).
   The first reading, on the first session, stays on record. Not judged beyond that (EX-30).
 
 ### Part K, read again
 
-Under the rule and both revisions, on the same retained search and its tables ([`after/second-reading/reading.txt`](after/second-reading/reading.txt),
+Under the rule and both revisions, on the same retained search and its tables (`after/second-reading/reading.txt`,
 from `hits.tsv` and `listing.tsv`):
 - **No listed implementation is found**, as the first reading reads it, and **the control is reported**.
 - **The scopes:** the search's narrowed scopes are taken as the configuration's scope, as `scope.txt` reads them.
@@ -1958,7 +1958,7 @@ from `hits.tsv` and `listing.tsv`):
   `Decorators`, members FastParser's partial files declared) that is neither a facade member, a relocation, a line of a
   changelog, comment or record, nor another type's member of the same name.
 - **Part K: read NOT MET on the retained runs**, under the revision of 2026-11-24, for those message-string hits (the files
-  above; [`after/part-k/hashes.txt`](after/part-k/hashes.txt)). The revision admits only the kinds answer 15 names,
+  above; `after/part-k/hashes.txt`). The revision admits only the kinds answer 15 names,
   and the owner's question did not name message strings; they go to the owner. The first reading stays on record. Not
   judged beyond that (EX-30).
 
@@ -1996,9 +1996,9 @@ its time, is kept in the session's notes). **What it records:** the owner's answ
 aid, extended; the rule's dated revision answer 16 files; and part K read a third time.
 [`decision-rule.md`](decision-rule.md), [`decision-rule-revised-2026-11-23.md`](decision-rule-revised-2026-11-23.md)
 and [`decision-rule-revised-2026-11-24.md`](decision-rule-revised-2026-11-24.md) are not edited, no row is added to
-[`corrections.md`](corrections.md) or its tables, and nothing retained in [`base/`](base/local/README.md) or in the
-after runs' folders changes but [`after/part-k/hashes.txt`](after/part-k/hashes.txt), which names the two files added
-there; [`after/second-reading/`](after/second-reading/README.md) is not changed. The first and second readings of part
+[`corrections.md`](corrections.md) or its tables, and nothing retained in `base/` or in the
+after runs' folders changes but `after/part-k/hashes.txt`, which names the two files added
+there; `after/second-reading/` is not changed. The first and second readings of part
 K stay on record, each with a dated note beside it that points here. Nothing is judged beyond the reading, and nothing
 is accepted (EX-30).
 
@@ -2019,8 +2019,8 @@ The owner's own, not one taken under the owner's direction of 2026-10-18, quoted
 
 ### Part K's listing aid, extended
 
-[`after/part-k/listing-2.tsv`](after/part-k/listing-2.tsv), by [`list_k2.py`](after/part-k/list_k2.py), beside
-[`listing.tsv`](after/part-k/listing.tsv), which is not changed. `listing.tsv` already gave each message-string hit the
+`after/part-k/listing-2.tsv`, by `list_k2.py`, beside
+`listing.tsv`, which is not changed. `listing.tsv` already gave each message-string hit the
 member whose table holds it, `BridgeMessages.Text`, with its declaration's file and line; the extension lists each such
 hit again with the message identifier of its arm and its literal, and lists the hit `Combine` with its type and that
 type's assembly, which `listing.tsv` did not name: `System.HashCode`, in the reference assembly `System.Runtime`. It
@@ -2074,8 +2074,8 @@ exact here; the revision is not edited.
 ### Part K, read a third time
 
 Under the rule and its three revisions, on the same retained search and its tables
-([`after/third-reading/reading.txt`](after/third-reading/reading.txt), by
-[`read_3.py`](after/third-reading/read_3.py), from `hits.tsv`, `listing.tsv` and `listing-2.tsv`, each checked by its
+(`after/third-reading/reading.txt`, by
+`read_3.py`, from `hits.tsv`, `listing.tsv` and `listing-2.tsv`, each checked by its
 SHA-256, and the control's record):
 - **No listed implementation is found**, as the first reading reads it, and **the control is reported**
   (`after/local/delsearch/control.txt`: the deleted member declared again is found, and the revert equals the commit's
@@ -2091,8 +2091,8 @@ SHA-256, and the control's record):
   reflection or lookup. `read_3.py` reads no hit as admitted by none of these.
 - **Part K: read MET on the retained runs**, under the revision of 2026-11-24-k with the revisions of 2026-11-23 and
   2026-11-24 (weaker evidence: written after the runs and the first and second readings were seen; the files above,
-  [`after/part-k/hashes.txt`](after/part-k/hashes.txt) and
-  [`after/third-reading/hashes.txt`](after/third-reading/hashes.txt)). The first reading (NOT MET as the rule is
+  `after/part-k/hashes.txt` and
+  `after/third-reading/hashes.txt`). The first reading (NOT MET as the rule is
   written) and the second (NOT MET under the revision of 2026-11-24, for the message-string hits) stay on record. Not
   judged beyond that (EX-30).
 

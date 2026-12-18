@@ -108,9 +108,9 @@ Runs before SJL-10.2 (format 1) were all bundle `sjl-8-001`'s, and `compare` rea
 
 **The harness decides nothing.** It counts equal and differing lines. Bundle `sjl-8-001`'s classes D1, D2
 and D3 are assigned by a person, and its base run, retained in
-[`docs/evidence/sjl-8-001/datasets/base/`](../../../docs/evidence/sjl-8-001/datasets/base/), is read but not
+`docs/evidence/sjl-8-001/datasets/base/`, is read but not
 judged. Bundle `sjl-10-001`'s rule admits no class: its base run, retained in
-[`docs/evidence/sjl-10-001/datasets/base/`](../../../docs/evidence/sjl-10-001/datasets/base/), is read but not
+`docs/evidence/sjl-10-001/datasets/base/`, is read but not
 judged, and its after run is judged line by line.
 
 ## Licence

@@ -10,7 +10,7 @@ invariant globalization, and SJL-17.6's "the `orderings` reference dataset in bo
   SJL-17.2 copies it into `conformance/datasets/intl/` under a new `source-commit` block, and the harness
   `scripts/conformance/run_reference_datasets.py` gains the bundle `sjl-17-001`;
 - part C is [`invariant-probe.js`](invariant-probe.js) under invariant globalization, against
-  [`invariant-probe.expected.txt`](invariant-probe.expected.txt).
+  `invariant-probe.expected.txt`.
 
 The home clauses 1 and 2 are judged by the tests SJL-17.3 commits. Clauses 3 and 5 are read from the tree and from
 `Broiler.JS/CHANGELOG.md`. The rule names them and does not decide them.
@@ -39,7 +39,7 @@ UCA 17's implicit weights, and the tailorings of JSD-0084's decision E3's list, 
   covered locales of decision E3 (`en`, `de`, German phonebook and search, `sv`, `es`, `th`), locales the host lacks
   (`ja`, `zh`, `tr`, `xx` and the default) and the four options, and through `localeCompare`. Each line names the
   locale the collator resolved (risk K5). It writes only with `print`.
-- **[`invariant-probe.expected.txt`](invariant-probe.expected.txt)** is the reference's answer for the locale this
+- **`invariant-probe.expected.txt`** is the reference's answer for the locale this
   engine's available-locale policy resolves under invariant globalization (JSD-0082 decision D7): the available
   locales are `en-US` and `en`, so a request whose language is `en` keeps its tag and every other request resolves to
   the default, `en-US`, and is answered by the root collation. It was written on 2026-11-01 by the reference bundle
@@ -100,15 +100,15 @@ was written require:
   `scripts/conformance/collation-divergences.txt`, under rows of Broiler.VM's correspondence: this engine's
   differences under rows O2, O3, O5a, O5b, O7 and O8, two of them read past their probes by the owner's decisions
   E-o5b and E-o3j of 2026-11-02; Broiler.VM's run has no difference on the area.
-- **The runs retained under [`engine/`](engine/)**, as [`engine/commands.txt`](engine/commands.txt) says how each was
+- **The runs retained under `engine/`**, as `engine/commands.txt` says how each was
   taken: this engine's runs at `d85da200` (revision 33) and `60fc3a5b` (revision 34), under `TZ=UTC` with the
   invariant culture, each with its negative control
-  ([`run-revision-33-utc.log`](engine/run-revision-33-utc.log), [`run-revision-34-utc.log`](engine/run-revision-34-utc.log)
+  (`run-revision-33-utc.log`, `run-revision-34-utc.log`
   and their reports); Broiler.VM's runs at its `b43d0bb` from scratch archives of the same two commits, with their
-  negative controls and scratch pins ([`broiler-vm-run-revision-33.log`](engine/broiler-vm-run-revision-33.log),
-  [`broiler-vm-run-revision-34.log`](engine/broiler-vm-run-revision-34.log)); and the host's ICU 74.2, asked the pairs
-  the reasons assign between rows through its C API ([`host_icu_pairs.py`](engine/host_icu_pairs.py),
-  [`host-icu-pairs-revision-33.txt`](engine/host-icu-pairs-revision-33.txt)), a witness of the host's data and never an
+  negative controls and scratch pins (`broiler-vm-run-revision-33.log`,
+  `broiler-vm-run-revision-34.log`); and the host's ICU 74.2, asked the pairs
+  the reasons assign between rows through its C API (`host_icu_pairs.py`,
+  `host-icu-pairs-revision-33.txt`), a witness of the host's data and never an
   expected value. On revision 34 neither engine has an unclassified difference. *(2026-11-02, at the change's
   review: after these runs, the texts of reasons `js-o2` and `js-o5b` were corrected in revision 34 (`f3bb5588`),
   which rewrote those reasons' 19 `divergence.broiler-js` fields and nothing else. A runner's verdict reads whether
@@ -138,8 +138,8 @@ was written require:
   applies none of German phonebook, German search and root search under `en`, and orders as `de` and `en` do without
   them. The reference with the tailoring dropped gives each of the 35 answers, and the answer of every vector asking
   for those tailorings that matches there, but three under `und` with `usage: "search"`: under `und` that host applies
-  root search ([`engine/tailoring_dropped.mjs`](engine/tailoring_dropped.mjs),
-  [`engine/tailoring-dropped-revision-34.txt`](engine/tailoring-dropped-revision-34.txt)). As revision 28 classified
+  root search (`engine/tailoring_dropped.mjs`,
+  `engine/tailoring-dropped-revision-34.txt`). As revision 28 classified
   that host's Intl differences in place, before its merge (bundle `sjl-9-001`'s README records that correction),
   revision 34 classifies the 35 in place, before the merge: each as data policy (C5), answered by SJL-17.5. 34 are under
   row O16, which their notes name (reason `js-o16-ci-windows`): German phonebook, by keyword, by option and through
@@ -151,8 +151,8 @@ was written require:
   differs from this engine's run on revision 34 above only in the 35 and in two classified divergences,
   `options/case-first/0122` and `0133` (German phonebook and German search with `caseFirst: "upper"`, row O8), which
   render otherwise there and stay classified; the Han vectors holding Extension I, which the item above named, match
-  there. The run's report and log and the job's log are retained in [`engine/`](engine/) (`ci-windows-*`), as
-  [`engine/commands.txt`](engine/commands.txt) says. No run above was taken again: the correction adds
+  there. The run's report and log and the job's log are retained in `engine/` (`ci-windows-*`), as
+  `engine/commands.txt` says. No run above was taken again: the correction adds
   `divergence.broiler-js` fields and changes no engine code and no expected value, and a runner's verdict reads
   whether a vector has the field, so on the host above each of the 35 reports its divergence as no longer holding,
   and Broiler.VM's verdicts are as its runs give them.
@@ -160,7 +160,7 @@ was written require:
   `orderings` program and its retained answer from Broiler.VM `4e6a41e9`, under the second `source-commit` block of
   its `datasets.pin`, and `scripts/conformance/run_reference_datasets.py --bundle sjl-17-001` runs part B's
   population. Its first run, at revision 34's tree before any cut-over, is retained in
-  [`datasets/sjl-17-2/`](datasets/sjl-17-2/): the shell built in Release by the harness, `TZ=UTC`, no `LANG`. The
+  `datasets/sjl-17-2/`: the shell built in Release by the harness, `TZ=UTC`, no `LANG`. The
   program completes, its lines differ from the retained answer exactly on the lines the correspondence's row O18 names
   (those that ask for `numeric` or `caseFirst`, rows O7 and O8), and the harness's negative control shows. It is not
   part B's base run, which the rule takes at the first parent of SJL-17.5's merge; its `identity.txt` names no commit,
@@ -396,7 +396,7 @@ first-parent successor that changes named paths, leaves that answer as it was.
 
 ### The commits, the files and the machine
 
-[`identity.txt`](identity.txt), written by [`collect.py`](collect.py), records:
+`identity.txt`, written by `collect.py`, records:
 - the after commit's parents, and the base as its first parent;
 - the rule's three conditions on the base under each rule-commit candidate (reading 1) and under reading 4: all hold;
 - every file the rule fixes, by blob at the rule commit, the base and the after commit.
@@ -437,7 +437,7 @@ for the program.
 Each run's `harness.log` or `probe.log` names the archive's SHA-256 and the shell's digest. The shells are
 `09d1dabc…` at the base and `120f6e16…` after.
 
-**The hashes.** [`hashes.txt`](hashes.txt) records the SHA-256 of every file the bundle retains, except this README and itself, and `sha256sum -c hashes.txt` in this directory verifies it. The bundle has no `manifest.json`: the rule asks for none, and decision D56, which asks one of every bundle of SJL-14 and SJL-15, does not reach SJL-17.
+**The hashes.** `hashes.txt` records the SHA-256 of every file the bundle retains, except this README and itself, and `sha256sum -c hashes.txt` in this directory verifies it. The bundle has no `manifest.json`: the rule asks for none, and decision D56, which asks one of every bundle of SJL-14 and SJL-15, does not reach SJL-17.
 
 ### Part A - test262 per path, in UTC
 
@@ -449,14 +449,14 @@ commit, one at a time, the second after the first completed. The inputs are the 
 - `suite_ref` `ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e`;
 - `max_workers` 4, `test_timeout_seconds` 30, `rerun_timeouts` true, `time_zone` empty, `include_negative` true.
 
-Each concluded success. [`collect.py`](collect.py)'s `test262` step imported each run's artifact `test262-evidence`
+Each concluded success. `collect.py`'s `test262` step imported each run's artifact `test262-evidence`
 unchanged. Its `imported.txt` names the run, the artifact, the runner images its jobs' logs name, and the SHA-256 of
 the zip as downloaded, which is the digest GitHub records for the artifact:
 
 | Side | Run | Tested commit (`run.txt`) | Dispatched, completed | SDK (`run.txt`) | Zip SHA-256 | Folder |
 |---|---|---|---|---|---|---|
-| base | [43813306518](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/43813306518) | `5669f2bd` | 05:55:03Z, 07:01:02Z | 11.0.100 | `2e7d1f4f3bfe4928293b9d38b249e7185eaebf724338ac511350bd16086eb62e` | [`test262/base/`](test262/base/) |
-| after | [43821044505](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/43821044505) | `2f012739` | 07:03:10Z, 08:10:12Z | 11.0.100 | `3a941249fc81fb2547131271fdaffe9fcffec42e6453c5493a0861db3a4670fc` | [`test262/after/`](test262/after/) |
+| base | [43813306518](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/43813306518) | `5669f2bd` | 05:55:03Z, 07:01:02Z | 11.0.100 | `2e7d1f4f3bfe4928293b9d38b249e7185eaebf724338ac511350bd16086eb62e` | `test262/base/` |
+| after | [43821044505](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/43821044505) | `2f012739` | 07:03:10Z, 08:10:12Z | 11.0.100 | `3a941249fc81fb2547131271fdaffe9fcffec42e6453c5493a0861db3a4670fc` | `test262/after/` |
 
 **SDK and images** (reading 3):
 - Both runs built with the .NET SDK 11.0.100, the runner image's, not the `10.0.x` the shard action asks for.
@@ -466,10 +466,10 @@ the zip as downloaded, which is the digest GitHub records for the artifact:
 
 | Part A's condition | This run |
 |---|---|
-| Both runs complete | Each run reports eight of eight shards, none incomplete or retried, every status file of phase `full`. There is no configuration failure, one suite revision (`ccaac100`), and `includeNegative` true in `run.txt`, the merged results and the re-run ([`test262/comparison-utc/completeness.log`](test262/comparison-utc/completeness.log)) |
+| Both runs complete | Each run reports eight of eight shards, none incomplete or retried, every status file of phase `full`. There is no configuration failure, one suite revision (`ccaac100`), and `includeNegative` true in `run.txt`, the merged results and the re-run (`test262/comparison-utc/completeness.log`) |
 | One shell, every shard in the zone | Each run has one distinct list of the shell's binaries across its shards and its re-run. All eight shards ran with `TZ` unset, UTC +0000 at both instants, tzdata 2026e |
-| The host-zone records alike | Yes, line for line; the two `host-zone.log` files are byte for byte the same ([`test262/comparison-utc/zone-records.log`](test262/comparison-utc/zone-records.log)), so the part is judged |
-| The script finds them comparable | Yes, exit 0 ([`comparison.log`](test262/comparison-utc/comparison.log), [`comparison.json`](test262/comparison-utc/comparison.json)). The rule's classification file is beside it, [`classifications.json`](test262/comparison-utc/classifications.json), `{}`. The script's checks: the after run against itself changes nothing, and a copy with one passing row turned to failed is one regression, exit 1 ([`compare-checks.log`](test262/comparison-utc/compare-checks.log)) |
+| The host-zone records alike | Yes, line for line; the two `host-zone.log` files are byte for byte the same (`test262/comparison-utc/zone-records.log`), so the part is judged |
+| The script finds them comparable | Yes, exit 0 (`comparison.log`, `comparison.json`). The rule's classification file is beside it, `classifications.json`, `{}`. The script's checks: the after run against itself changes nothing, and a copy with one passing row turned to failed is one regression, exit 1 (`compare-checks.log`) |
 | Timeouts | One path timed out in both variants in both runs, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`. Each run's re-run, alone with one worker, timed out again, and the script replaced the rows with the re-runs on both sides |
 | No row passing at the base fails, times out or is skipped after | None: the script reports no changed verdict and no regression |
 | Every changed verdict in C1 or C5 and listed | No verdict changed, so classes C1 and C5 list no row |
@@ -477,7 +477,7 @@ the zip as downloaded, which is the digest GitHub records for the artifact:
 
 **Clause 4's directories** (`test/intl402/Collator/`, `test/intl402/String/prototype/localeCompare/` and
 `test/built-ins/String/prototype/localeCompare/`), with the getCollations file, are listed row by row in
-[`test262/comparison-utc/collation-rows.tsv`](test262/comparison-utc/collation-rows.tsv). Every row has the same
+`test262/comparison-utc/collation-rows.tsv`. Every row has the same
 verdict at both commits. Only `test/intl402/Collator/proto-from-ctor-realm.js` fails, in both variants and at both
 commits, as it did at the correspondence's `61cb15b5`.
 
@@ -495,22 +495,22 @@ alternatives, the part is MET.
 
 | Part B's condition | This run |
 |---|---|
-| The program completes after with every line | yes: completed, exit 0, 27 lines answered of the retained answer's 27 ([`datasets/after/summary.json`](datasets/after/summary.json)) |
-| Every line that differs from its expected answer is in V or R and listed | no line differs: all 27 equal Broiler.VM's retained answer, which is the expected answer since no divergences file exists. The answer's SHA-256 is the retained answer's, `c21e6ef4…` ([`datasets/after/orderings.lines.tsv`](datasets/after/orderings.lines.tsv)) |
+| The program completes after with every line | yes: completed, exit 0, 27 lines answered of the retained answer's 27 (`datasets/after/summary.json`) |
+| Every line that differs from its expected answer is in V or R and listed | no line differs: all 27 equal Broiler.VM's retained answer, which is the expected answer since no divergences file exists. The answer's SHA-256 is the retained answer's, `c21e6ef4…` (`datasets/after/orderings.lines.tsv`) |
 | Classes V and R | hold no line, since [`divergence-groups.tsv`](divergence-groups.tsv) holds no group |
 
-**The base**, retained and read ([`datasets/base/`](datasets/base/)), completes with 19 of 27 lines equal. The 8 that
+**The base**, retained and read (`datasets/base/`), completes with 19 of 27 lines equal. The 8 that
 differ are lines 7, 8, 10, 16, 17, 20, 26 and 27, the lines the correspondence's row O18 lists (corrections O7 and
 O8), which ask for `numeric` or `caseFirst`. Not every such line differs: lines 9 and 22, which ask for `caseFirst`
 `"lower"`, agree at the base *(revised 2026-11-16, later; read "These are exactly the lines that ask for `numeric` or
 `caseFirst`, which the correspondence's row O18 names (corrections O7 and O8).")*. The harness's join
-([`datasets/after/compare-with-base/compare.txt`](datasets/after/compare-with-base/compare.txt)) reads: 8 lines that
+(`datasets/after/compare-with-base/compare.txt`) reads: 8 lines that
 differ at the base and are equal after, and no line equal at the base and differing after.
 
 The answers at the base are the same, byte for byte, as the base answers this stage took into its scratch directory
 before changing anything, and as SJL-17.5's stage's pre-merge read at `5669f2bd`.
 
-**The reference**, once, after the after commit ([`datasets/reference/`](datasets/reference/reference.log)):
+**The reference**, once, after the after commit (`datasets/reference/`):
 - Node.js v26.12.0, its tarball retrieved again on 2026-11-16 and equal to `reference.txt`'s digest
   (`fd47865e…`), with `process.versions` ICU 78.3 and CLDR 48.0;
 - `TZ=UTC`, no `LANG`, and the command of reading 7;
@@ -522,17 +522,17 @@ So no line needs class R under either reading of "at the after commit's time".
 
 **MET.**
 
-| Part C's condition | This run ([`invariant/after/`](invariant/after/compare.txt)) |
+| Part C's condition | This run (`invariant/after/`) |
 |---|---|
 | The probe completes after with every line | yes: exit 0, 46 lines printed of the expected file's 46 |
 | No line is an `abort:` line | none |
 | Every line equals its expected answer | all 46 |
 
-The shell's environment is in [`invariant/after/probe.log`](invariant/after/probe.log):
+The shell's environment is in `invariant/after/probe.log`:
 - `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` and `TZ=UTC`;
 - no `LANG`, `LANGUAGE` or `LC_` variable.
 
-**The base**, retained and read ([`invariant/base/`](invariant/base/compare.txt)), also exits 0 with 46 lines and no
+**The base**, retained and read (`invariant/base/`), also exits 0 with 46 lines and no
 `abort:` line, but only 16 of its lines equal the expected answer. The 30 that differ are lines 1 to 26, 33, 34, 43
 and 44. Each request resolves as the policy resolves it and as the expected file says, `en` for the `en` requests (one
 with its `kf` and `kn` keywords) and `en-US` for every other: the resolved field agrees on all 46 lines. The 30 differ
@@ -564,13 +564,13 @@ every part would be void, whatever runs were taken, since `cdf5559d` changes nam
 
 ### The home clauses, by the tests SJL-17.3 committed (reading 9)
 
-The runs are retained in [`home/`](home/): the script as run ([`home/home.sh`](home/home.sh)), and for each commit
+The runs are retained in `home/`: the script as run (`home/home.sh`), and for each commit
 its progress, build log, test summaries (by project and by class), and the Native AOT probe's publication and run.
 Each took a clean `git archive` of its commit, built `Broiler.ECMAScript.slnf` in Release with no warning and no
 error, and ran every shared test project under `TZ=UTC` with no `LANG`. It then published the probe for `linux-x64`
 with Native AOT and without, and ran both over the commit's corpus.
 
-| | At SJL-17.3's merge, `c884f87b` ([`home/sjl-17-3/`](home/sjl-17-3/)) | At the after commit, `2f012739` ([`home/after/`](home/after/)) |
+| | At SJL-17.3's merge, `c884f87b` (`home/sjl-17-3/`) | At the after commit, `2f012739` (`home/after/`) |
 |---|---|---|
 | `CollationTests` (the collator, the CollationTest files at library level, the tailorings, the settings) | 17 of 17 pass | 17 of 17 pass |
 | `LibraryRunTests` (the vectors at library level, the collation vectors among them) | 20 of 20 pass; the collation check, as SJL-17.3 wrote it, holds 34 Han vectors to Broiler.VM's expectation | 20 of 20 pass; the collation check, as SJL-17.5 revised it, asserts that every collation vector matches, the 34 now matching because corpus revision 40 moved this engine's expectation |
@@ -618,7 +618,7 @@ the after commit (`6f1105ec` and `93932ab8`, SJL-17.5).
 
 | Clause | Read from, at `2f012739` | Reading |
 |---|---|---|
-| 3. "The deletion list is absent, and host collation remains only behind the optional provider" (read against decision E3, per locale and collation, by JSD-0084's note on the clause) | the tree, searched by the three commands of [`home/after/deletion-search.txt`](home/after/deletion-search.txt), against the list as JSD-0084's decision E11 and the owner's ruling of 2026-11-11 ("Fix (1); move (2) to SJL-17") give it; `Broiler.JS/Broiler.JavaScript.BuiltIns/Intl/HostCollationProvider.cs`; part C above; and the changelog's "What stays this engine's" and "Where they were" | **Read met** at `2f012739`, on one reading the SJL-17.5 records took. Under the owner's direction of 2026-10-18 that reading is the owner's dated decision, not the owner's own answer. The facts: (a) every entry of the list is absent from the code, and its names survive only in comments: `ResolveCompareInfo` for the covered locales, `StripIgnorablePunctuation` and its tie-break, the hard-coded Thai default, `GetUnicodeExtensionType`, `RemoveUnicodeExtensionKeyword`, `ReflectExtensionKeyword`, the keyword filter over `CollatorRelevantKeys`, and `StripUnicodeExtension`; (b) `NetCollationSuffix` is in the host provider, as the list moves it; (c) the host's `CompareInfo` is reached from `JSIntlCollator` only through `HostCollationProvider.CompareInfoFor`, and only when `IsShared` finds that decision E3's list does not cover the locale and collation; (d) under invariant globalization no comparison falls back to code units, as part C shows. Under reading 4's alternative part C is void, and fact (d) would rest on the probe's retained run at the after commit as an observation, not on a judged part *(this sentence added 2026-11-16, later; (d) read "under invariant globalization no comparison falls back to code units, as part C shows.")*. The reading is that "the `CompareOptions` mapping" is read, as E11 reads "`ResolveCompareInfo` for the covered locales", for the covered locales: the mapping stays inside the host provider for the locales and collations it compares (SharedLibraries.md, the note of 2026-11-15, "Moved"). *Not taken:* the mapping gone everywhere, which no code at `2f012739` meets, so the clause would be not met until the host provider compares with no options, dropping `sensitivity` and `ignorePunctuation` for CJK and every uncovered locale. The header of `Broiler.JS/BannedSymbols.HostCulture.txt` still names the kept path as "`Intl.Collator`'s comparison until milestone SJL-17". It is a rule file, which this stage does not edit, and it decides nothing here; it is left to the owner, as #1118's records left it |
+| 3. "The deletion list is absent, and host collation remains only behind the optional provider" (read against decision E3, per locale and collation, by JSD-0084's note on the clause) | the tree, searched by the three commands of `home/after/deletion-search.txt`, against the list as JSD-0084's decision E11 and the owner's ruling of 2026-11-11 ("Fix (1); move (2) to SJL-17") give it; `Broiler.JS/Broiler.JavaScript.BuiltIns/Intl/HostCollationProvider.cs`; part C above; and the changelog's "What stays this engine's" and "Where they were" | **Read met** at `2f012739`, on one reading the SJL-17.5 records took. Under the owner's direction of 2026-10-18 that reading is the owner's dated decision, not the owner's own answer. The facts: (a) every entry of the list is absent from the code, and its names survive only in comments: `ResolveCompareInfo` for the covered locales, `StripIgnorablePunctuation` and its tie-break, the hard-coded Thai default, `GetUnicodeExtensionType`, `RemoveUnicodeExtensionKeyword`, `ReflectExtensionKeyword`, the keyword filter over `CollatorRelevantKeys`, and `StripUnicodeExtension`; (b) `NetCollationSuffix` is in the host provider, as the list moves it; (c) the host's `CompareInfo` is reached from `JSIntlCollator` only through `HostCollationProvider.CompareInfoFor`, and only when `IsShared` finds that decision E3's list does not cover the locale and collation; (d) under invariant globalization no comparison falls back to code units, as part C shows. Under reading 4's alternative part C is void, and fact (d) would rest on the probe's retained run at the after commit as an observation, not on a judged part *(this sentence added 2026-11-16, later; (d) read "under invariant globalization no comparison falls back to code units, as part C shows.")*. The reading is that "the `CompareOptions` mapping" is read, as E11 reads "`ResolveCompareInfo` for the covered locales", for the covered locales: the mapping stays inside the host provider for the locales and collations it compares (SharedLibraries.md, the note of 2026-11-15, "Moved"). *Not taken:* the mapping gone everywhere, which no code at `2f012739` meets, so the clause would be not met until the host provider compares with no options, dropping `sensitivity` and `ignorePunctuation` for CJK and every uncovered locale. The header of `Broiler.JS/BannedSymbols.HostCulture.txt` still names the kept path as "`Intl.Collator`'s comparison until milestone SJL-17". It is a rule file, which this stage does not edit, and it decides nothing here; it is left to the owner, as #1118's records left it |
 | 4. "test262 `intl402/Collator` and `localeCompare` per path meet the area rule" | part A above | **Read met** at the commits the rule names, by part A, MET as the rule is written. Every row of the two directories, and of the getCollations file the rule names, has its base verdict after. The reading rests on readings 1, 3 and 4. Under reading 3's strict alternative, which no hosted run could meet, it would be not met. Under reading 4's alternative part A is void, since the default branch's `cdf5559d` changes named paths, and the clause would not be read met *(this sentence added 2026-11-16, later; the cell ended "Under reading 3's strict alternative, which no hosted run could meet, it would be not met")* |
 | 5. "Every correction is listed" | `Broiler.JS/CHANGELOG.md` at `2f012739`, "`Intl.Collator` and `String.prototype.localeCompare` move to the shared collator" | **Read met** at `2f012739`. The entry lists every row of JSD-0084's column "Correction of Broiler.JS", each with vectors, examples or test262 paths: O5a, O5b, O7 and O8 with O18, O10, O12 and O14. It also lists the data changes (O1, O2, O3 and O16, and O5c, with Thai under search put to the owner) and O11a's implementation-defined change. Part A adds no C1 row, so test262 adds nothing to list. The corrections O5a, O5b, O7 and O8 are scoped to the locales and collations the shared collator compares, as the review of SJL-17.5 narrowed them. It rests on reading 6 only in that C1 lists no path |
 

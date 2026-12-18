@@ -94,9 +94,9 @@ judges nothing: the rule compares each base with a run at the after commit, whic
 
 | Part | Commit | Taken | Retained in |
 |---|---|---|---|
-| A | The rule commit, `4d813f2ac863895b9be5c4619b7886c9ddd71077` | 2026-10-25, 13:06Z to 14:11Z, by `test262 evidence`. Four attempts before it, from 2026-10-19 to 2026-10-21, are void | [`base/part-a/`](base/part-a/imported.txt); the void attempts in [`base/part-a-void-attempt-1/`](base/part-a-void-attempt-1/imported.txt) to [`base/part-a-void-attempt-4/`](base/part-a-void-attempt-4/imported.txt) |
-| C and D | The corpus commit, `1fe542ff459935586cdf495e4a0e3d798248948a` | 2026-10-20, 12:38Z to 12:57Z, on the programme's local machine | [`base/`](base/) |
-| C's control | Made from part C's base report alone | 2026-10-20 | [`controls/`](controls/) |
+| A | The rule commit, `4d813f2ac863895b9be5c4619b7886c9ddd71077` | 2026-10-25, 13:06Z to 14:11Z, by `test262 evidence`. Four attempts before it, from 2026-10-19 to 2026-10-21, are void | `base/part-a/`; the void attempts in `base/part-a-void-attempt-1/` to `base/part-a-void-attempt-4/` |
+| C and D | The corpus commit, `1fe542ff459935586cdf495e4a0e3d798248948a` | 2026-10-20, 12:38Z to 12:57Z, on the programme's local machine | `base/` |
+| C's control | Made from part C's base report alone | 2026-10-20 | `controls/` |
 
 *(Revised 2026-10-25, at SJL-12.5, when part A's base was taken. Part A's row read "Not yet taken. Two attempts, on
 2026-10-19 and 2026-10-20, are void" in its third column, and named the first two void attempts' folders alone in its
@@ -107,7 +107,7 @@ Part B's base, the rule commit's parser assembly, is built when part B runs, and
 ### Part A's base, at the rule commit
 
 **Part A's base is taken: the fifth dispatch of `test262 evidence` at the rule commit, on 2026-10-25.** It is
-retained, unchanged, in [`base/part-a/`](base/part-a/imported.txt). The four dispatches before it are void. Each is
+retained, unchanged, in `base/part-a/`. The four dispatches before it are void. Each is
 retained, unchanged, in its own folder named as void, and none is the base.
 
 *(Revised 2026-10-25, at SJL-12.5. The paragraph read "**Part A's base is not yet taken.** Two dispatches of `test262
@@ -120,11 +120,11 @@ parse corpus's README names it as the rule commit ([`conformance/parse/README.md
 
 | Attempt | Workflow run | Dispatched, completed | Artifact `test262-evidence`, and the SHA-256 of its zip | Retained in |
 |---|---|---|---|---|
-| 1, void | [39335653429](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39335653429) | 2026-10-19 22:32Z, 23:40Z | id 12229603117, `22023f0310850eda5d7ddfff54dad41a1e3c1fb7b4aeb4ea24f30b28018a9241` | [`base/part-a-void-attempt-1/`](base/part-a-void-attempt-1/imported.txt) |
-| 2, void | [39379425075](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39379425075) | 2026-10-20 06:16Z, 07:23Z | id 12246874482, `25d837f27a47552b3e718481b794e52d05896289e204a14dcf7430fcdeb416fa` | [`base/part-a-void-attempt-2/`](base/part-a-void-attempt-2/imported.txt) |
-| 3, void | [39452789227](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39452789227) | 2026-10-20 15:55Z, 17:01Z | id 12282379197, `d078977e128ba0b4dcb362bc8b8acaa76ba4459ae40c3c521a87807f78b18e84` | [`base/part-a-void-attempt-3/`](base/part-a-void-attempt-3/imported.txt) |
-| 4, void | [39566106261](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39566106261) | 2026-10-21 08:00Z, 09:08Z | id 12333646224, `c761cbff4c3c92c30abb6f909d461b93e3d33c3b7a3ba5667c0a9570107f245a` | [`base/part-a-void-attempt-4/`](base/part-a-void-attempt-4/imported.txt) |
-| 5, the base | [40196127730](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/40196127730) | 2026-10-25 13:06Z, 14:11Z | id 12601938718, `c6bef549d49f7ddad3f714518a88cdca0462ab027652b61393ffaa4bc0e1b80a` | [`base/part-a/`](base/part-a/imported.txt) |
+| 1, void | [39335653429](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39335653429) | 2026-10-19 22:32Z, 23:40Z | id 12229603117, `22023f0310850eda5d7ddfff54dad41a1e3c1fb7b4aeb4ea24f30b28018a9241` | `base/part-a-void-attempt-1/` |
+| 2, void | [39379425075](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39379425075) | 2026-10-20 06:16Z, 07:23Z | id 12246874482, `25d837f27a47552b3e718481b794e52d05896289e204a14dcf7430fcdeb416fa` | `base/part-a-void-attempt-2/` |
+| 3, void | [39452789227](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39452789227) | 2026-10-20 15:55Z, 17:01Z | id 12282379197, `d078977e128ba0b4dcb362bc8b8acaa76ba4459ae40c3c521a87807f78b18e84` | `base/part-a-void-attempt-3/` |
+| 4, void | [39566106261](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39566106261) | 2026-10-21 08:00Z, 09:08Z | id 12333646224, `c761cbff4c3c92c30abb6f909d461b93e3d33c3b7a3ba5667c0a9570107f245a` | `base/part-a-void-attempt-4/` |
+| 5, the base | [40196127730](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/40196127730) | 2026-10-25 13:06Z, 14:11Z | id 12601938718, `c6bef549d49f7ddad3f714518a88cdca0462ab027652b61393ffaa4bc0e1b80a` | `base/part-a/` |
 
 *(Rows 3 to 5 added 2026-10-25, at SJL-12.5.)*
 
@@ -149,21 +149,21 @@ parse corpus's README names it as the rule commit ([`conformance/parse/README.md
   shards did not all run in the host time zone (host-zone.log)." and no other failure (GitHub's record of each run
   and that job's log, read 2026-10-20 for attempts 1 and 2 and 2026-10-25 for attempts 3 and 4). The two records the
   step names are retained in each folder:
-  - **Attempt 1.** [`shell-hashes.log`](base/part-a-void-attempt-1/shell-hashes.log) reads "shards: 8; distinct
+  - **Attempt 1.** `shell-hashes.log` reads "shards: 8; distinct
     lists: 2": shard 4's list, `a6515ae3...`, against the other seven's, `433ab0c7...`.
-    [`host-zone.log`](base/part-a-void-attempt-1/host-zone.log) reads "shards: 8; in the expected zone: 7": shard 4
+    `host-zone.log` reads "shards: 8; in the expected zone: 7": shard 4
     reads tzdata 2026e, against the merging job's 2026c.
-  - **Attempt 2.** [`shell-hashes.log`](base/part-a-void-attempt-2/shell-hashes.log) reads "shards: 8; distinct
+  - **Attempt 2.** `shell-hashes.log` reads "shards: 8; distinct
     lists: 2": shards 0, 4, 6 and 7, `433ab0c7...`, against shards 1, 2, 3 and 5, `a6515ae3...`; and "the re-run's
-    shell does NOT hash as the shards' did". [`host-zone.log`](base/part-a-void-attempt-2/host-zone.log) reads
+    shell does NOT hash as the shards' did". `host-zone.log` reads
     "shards: 8; in the expected zone: 4": shards 0, 4, 6 and 7 read tzdata 2026c, against the merging job's 2026e.
-  - **Attempt 3.** [`shell-hashes.log`](base/part-a-void-attempt-3/shell-hashes.log) reads "shards: 8; distinct
+  - **Attempt 3.** `shell-hashes.log` reads "shards: 8; distinct
     lists: 2": shards 0, 1 and 4, `433ab0c7...`, against shards 2, 3, 5, 6 and 7, `a6515ae3...`.
-    [`host-zone.log`](base/part-a-void-attempt-3/host-zone.log) reads "shards: 8; in the expected zone: 3": shards
+    `host-zone.log` reads "shards: 8; in the expected zone: 3": shards
     0, 1 and 4 read tzdata 2026c, the merging job's, and the other five 2026e.
-  - **Attempt 4.** [`shell-hashes.log`](base/part-a-void-attempt-4/shell-hashes.log) reads "shards: 8; distinct
+  - **Attempt 4.** `shell-hashes.log` reads "shards: 8; distinct
     lists: 2": shard 5's list, `433ab0c7...`, against the other seven's, `a6515ae3...`; and "the re-run's shell does
-    NOT hash as the shards' did". [`host-zone.log`](base/part-a-void-attempt-4/host-zone.log) reads "shards: 8; in
+    NOT hash as the shards' did". `host-zone.log` reads "shards: 8; in
     the expected zone: 1": shard 5 reads tzdata 2026c, the merging job's, and the other seven 2026e.
   - In all four attempts every shard reads `TZ` unset and UTC +0000 at both instants, and the shards fall into the
     same two groups by their shell's list as by their tzdata release. `run.txt` records the merging job's runner
@@ -175,20 +175,20 @@ parse corpus's README names it as the rule commit ([`conformance/parse/README.md
   2".)*
 - **Why attempt 5 is the base.** Its conclusion is success, and so is every job's, the step "Require a complete run"
   of job `collect` among them (GitHub's record of the run and its jobs, read 2026-10-25). The records that step reads
-  are retained in [`base/part-a/`](base/part-a/imported.txt):
-  - [`shell-hashes.log`](base/part-a/shell-hashes.log) reads "shards: 8; distinct lists: 1", every shard's list
+  are retained in `base/part-a/`:
+  - `shell-hashes.log` reads "shards: 8; distinct lists: 1", every shard's list
     `433ab0c7...`, and "the re-run's shell hashes as the shards' did";
-  - [`host-zone.log`](base/part-a/host-zone.log) reads "shards: 8; in the expected zone: 8": every shard, and the
+  - `host-zone.log` reads "shards: 8; in the expected zone: 8": every shard, and the
     merging job, reads `TZ` unset, UTC +0000 at both instants and tzdata 2026c;
-  - [`merge.log`](base/part-a/merge.log) reads "0 incomplete shard(s)", and [`run.txt`](base/part-a/run.txt) names
+  - `merge.log` reads "0 incomplete shard(s)", and `run.txt` names
     the suite commit `ccaac100` and `includeNegative: True`;
   - the one path that timed out was run again alone, as the rule says, and both the run and the re-run are retained
-    ([`timed-out-paths.txt`](base/part-a/timed-out-paths.txt), [`rerun-timeouts.log`](base/part-a/rerun-timeouts.log),
-    [`rerun-timeouts.json`](base/part-a/rerun-timeouts.json)).
+    (`timed-out-paths.txt`, `rerun-timeouts.log`,
+    `rerun-timeouts.json`).
 
   **Its runners.** Every shard's job and job `collect` ran on one image, `ubuntu-26.04` version 20261012.163.1, as
   the head of each job's own log reads it; those heads are copied into
-  [`runner-images.txt`](base/part-a/runner-images.txt). `run.txt`'s runner line, which the workflow writes from the
+  `runner-images.txt`. `run.txt`'s runner line, which the workflow writes from the
   merging job's `ImageOS` and `ImageVersion`, reads `ubuntu26` 20261023.163.3. The two are recorded as each source
   gives them; the rule reads neither, and judges the runners by their shells' lists and their host-zone records.
   Attempts 1 to 4 ran on `ubuntu24` images.
@@ -216,15 +216,15 @@ parse corpus's README names it as the rule commit ([`conformance/parse/README.md
 |---|---|
 | Commit | The corpus commit, `1fe542ff459935586cdf495e4a0e3d798248948a`, the default-branch merge of Broiler.JS#1062 ([`corpus/corpus-commit.txt`](corpus/corpus-commit.txt)) |
 | Rule | [`decision-rule.md`](decision-rule.md), the same blob at the rule commit and at the corpus commit |
-| Machine | The programme's local machine: four processors, .NET SDK 10.0.401 with runtime 10.0.12, Ubuntu 24.04.5 LTS, `linux-x64` ([`base/machine.txt`](base/machine.txt)) |
-| Taken | 2026-10-20: the tool's build from 12:38Z, part C's runs 1 and 2 from 12:45Z, and part D's runs 1 to 3 from 12:53Z to 12:57Z ([`base/logs/runs.tsv`](base/logs/runs.tsv)). Broiler.VM's build and runs for its own bundle were taken on the same machine, the build between this tool's build and part C's run 1 and the runs after 12:57Z, none while one of these ran |
-| Tool | [`tools/parse-corpus/`](tools/parse-corpus/README.md) as the corpus commit holds it, built in Release from a clean detached checkout of the corpus commit against that commit's own projects: no error, and 56 distinct warnings, none of them the tool's ([`base/logs/build.log.gz`](base/logs/build.log.gz)). The SHA-256 of the 25 assemblies the build wrote is in [`base/binaries.sha256`](base/binaries.sha256). Every command, in order, is in [`base/commands.txt`](base/commands.txt) |
+| Machine | The programme's local machine: four processors, .NET SDK 10.0.401 with runtime 10.0.12, Ubuntu 24.04.5 LTS, `linux-x64` (`base/machine.txt`) |
+| Taken | 2026-10-20: the tool's build from 12:38Z, part C's runs 1 and 2 from 12:45Z, and part D's runs 1 to 3 from 12:53Z to 12:57Z (`base/logs/runs.tsv`). Broiler.VM's build and runs for its own bundle were taken on the same machine, the build between this tool's build and part C's run 1 and the runs after 12:57Z, none while one of these ran |
+| Tool | [`tools/parse-corpus/`](tools/parse-corpus/README.md) as the corpus commit holds it, built in Release from a clean detached checkout of the corpus commit against that commit's own projects: no error, and 56 distinct warnings, none of them the tool's (`base/logs/build.log.gz`). The SHA-256 of the 25 assemblies the build wrote is in `base/binaries.sha256`. Every command, in order, is in `base/commands.txt` |
 | test262 | Read from a checkout at `ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e` with no local change. The tool checks every test262 input against the manifest's SHA-256 before it parses anything, and refuses the run otherwise |
 
-**The idle machine** ([`base/machine.txt`](base/machine.txt), [`base/logs/gate.log`](base/logs/gate.log)).
+**The idle machine** (`base/machine.txt`, `base/logs/gate.log`).
 - Before the build and before each run, a gate required a 1-minute load average of at most 1.0 and no `dotnet` or
   `python` process, and recorded the load, the processor count, the operating system and the SDK
-  ([`base/logs/pre-run.txt`](base/logs/pre-run.txt)). One gate waited: before part C's run 1 it read 1.20 at
+  (`base/logs/pre-run.txt`). One gate waited: before part C's run 1 it read 1.20 at
   12:43:24Z, left by the Broiler.VM slice compiler's build, and went ahead at 12:45:24Z, reading 0.16. Every other
   gate went ahead at its first look. No other build, test or run was taken on the machine while these were taken.
 - The gate read the 1-minute figure only. `machine.txt` says what the 5- and 15-minute figures carry: the 15-minute
@@ -251,10 +251,10 @@ stack of 0, so that K compiles on the tool's own thread ([`tools/parse-corpus/RE
 - **Nothing written by a machine shows that the checkout was clean.** No record of its `git rev-parse HEAD` or
   `git status --porcelain` was retained, and the checkout was removed after the runs, so none can be made now. Three
   records written when the runs were taken add what the headers do not show:
-  - [`commands.txt`](base/commands.txt) makes the checkout with `git worktree add --detach` at the corpus commit,
+  - `commands.txt` makes the checkout with `git worktree add --detach` at the corpus commit,
     named by all forty digits, and builds and runs from it;
-  - [`machine.txt`](base/machine.txt) records that its `git status` was empty before and after the build;
-  - [`binaries.sha256`](base/binaries.sha256) holds the SHA-256 of the 25 assemblies the build wrote.
+  - `machine.txt` records that its `git status` was empty before and after the build;
+  - `binaries.sha256` holds the SHA-256 of the 25 assemblies the build wrote.
 
   The first two are accounts written at the time. `binaries.sha256` is the one a reader can check: it is what a
   Release build of the corpus commit, at the checkout path `commands.txt` records and with the SDK `machine.txt`
@@ -295,16 +295,16 @@ stack of 0, so that K compiles on the tool's own thread ([`tools/parse-corpus/RE
   first parent is the rule commit's own content, so counting that as a change after the rule commit would count the
   rule commit against itself.)*
 
-**The runs** ([`base/logs/runs.tsv`](base/logs/runs.tsv); each run's standard error in [`base/logs/`](base/logs/),
+**The runs** (`base/logs/runs.tsv`; each run's standard error in `base/logs/`,
 its standard output empty).
 
 | Run | What it ran | Exit | Retained |
 |---|---|---|---|
-| Part C, run 1 | Entry points P and K for every input and variant, in the manifest's order, on one thread | 0 | [`parse-corpus-c.tsv.gz`](base/parse-corpus-c.tsv.gz) |
-| Part C, run 2 | The same | 0 | [`parse-corpus-c-run2.tsv.gz`](base/parse-corpus-c-run2.tsv.gz) |
-| Part D, run 1 | `--dump`, in the manifest's order | 0 | [`parse-corpus-d1.tsv.gz`](base/parse-corpus-d1.tsv.gz) |
-| Part D, run 2 | `--dump --order reverse` | 0 | [`parse-corpus-d2.tsv.gz`](base/parse-corpus-d2.tsv.gz) |
-| Part D, run 3 | `--dump --threads 2`: each input parsed twice at once, once on each of two threads | 0 | [`parse-corpus-d3.tsv.gz`](base/parse-corpus-d3.tsv.gz) |
+| Part C, run 1 | Entry points P and K for every input and variant, in the manifest's order, on one thread | 0 | `parse-corpus-c.tsv.gz` |
+| Part C, run 2 | The same | 0 | `parse-corpus-c-run2.tsv.gz` |
+| Part D, run 1 | `--dump`, in the manifest's order | 0 | `parse-corpus-d1.tsv.gz` |
+| Part D, run 2 | `--dump --order reverse` | 0 | `parse-corpus-d2.tsv.gz` |
+| Part D, run 3 | `--dump --threads 2`: each input parsed twice at once, once on each of two threads | 0 | `parse-corpus-d3.tsv.gz` |
 
 - Each report ends with its `#% end` line, so each completed. Part C's run 1 is part C's base report.
 - Wall-clock and peak memory are in `runs.tsv` as records. SJL-12 measures nothing.
@@ -313,11 +313,11 @@ its standard output empty).
 - **Complete.** `scripts/compliance/compare_parse_corpus.py acceptance`, given the manifest, holds both reports to it:
   its SHA-256, the corpus commit's, and every input and variant it names, at both entry points. Each report holds
   213,926 rows: the manifest's 55,751 inputs give 106,963 input-variants, each answered at P and at K
-  ([`base/parse-corpus-c-run1-run2.out`](base/parse-corpus-c-run1-run2.out), each report's header, and
-  [`base/logs/parse-corpus-c.stderr.txt`](base/logs/parse-corpus-c.stderr.txt)).
+  (`base/parse-corpus-c-run1-run2.out`, each report's header, and
+  `base/logs/parse-corpus-c.stderr.txt`).
 - **Run 1 against run 2.** The comparison finds 0 differences and exits 0
-  ([`base/parse-corpus-c-run1-run2.json`](base/parse-corpus-c-run1-run2.json)). The two reports are one file byte for
-  byte, `0c007acd...` ([`base/hashes.txt`](base/hashes.txt)).
+  (`base/parse-corpus-c-run1-run2.json`). The two reports are one file byte for
+  byte, `0c007acd...` (`base/hashes.txt`).
 - **What run 1 answers**, counted from its rows. The counts are read, not judged: the rule decides on differences,
   and totals decide nothing.
 
@@ -339,8 +339,8 @@ its standard output empty).
   accepts at P, and no dump failed.
 - **Runs 1 to 3.** `compare_parse_corpus.py determinism`, with part C's run 1 as the population report, takes its
   101,562 input-variants accepted at P as the population. It finds 6,398 whose four parser hashes are not one, and
-  exits 1 ([`base/parse-corpus-d.out.gz`](base/parse-corpus-d.out.gz),
-  [`base/parse-corpus-d.json.gz`](base/parse-corpus-d.json.gz)). Every difference is in the parser's hash. Read from
+  exits 1 (`base/parse-corpus-d.out.gz`,
+  `base/parse-corpus-d.json.gz`). Every difference is in the parser's hash. Read from
   the comparison's JSON: 6,339 of them are test262 input-variants and 59 Broiler.JS ones; 6,349 differ between run 1
   and run 2, and all 6,398 differ between run 3's two threads.
 - **This is the difference the rule expects of the base, and it is recorded as it is.** The rule reads part D's base
@@ -351,18 +351,18 @@ its standard output empty).
   Nothing here fixes it and nothing classifies it. Part D admits no difference, and decides at the after commit only,
   over the inputs part C's after run accepts at P.
 - The comparison was run without `--require-pass`, because the corpus commit has no pass
-  ([`base/commands.txt`](base/commands.txt)). No dump text was written: no run was given `--text`.
+  (`base/commands.txt`). No dump text was written: no run was given `--text`.
 
-**Part C's control** ([`controls/`](controls/)). The rule's control is "a copy of the base report with one outcome
+**Part C's control** (`controls/`). The rule's control is "a copy of the base report with one outcome
 flipped and one message changed, which the comparison must report as two differences; retained with its output".
 - `compare_parse_corpus.py control` copied part C's run 1, flipped `T000001 strict P` from accepted to refused, and
   changed the message of `T000741 strict K`, a refusal with a `SyntaxError`
-  ([`controls/parse-corpus-c-control.json`](controls/parse-corpus-c-control.json)).
+  (`controls/parse-corpus-c-control.json`).
 - It reports exactly those two differences, both unclassified, prints "control reported" and exits 0
-  ([`controls/parse-corpus-c-control.out`](controls/parse-corpus-c-control.out)). That is the report the rule states.
+  (`controls/parse-corpus-c-control.out`). That is the report the rule states.
 - **Made twice.** The control was first made into the staged `base/` when the runs were taken. It was made again into
   `controls/` on 2026-10-20, from the retained run 1 alone, with the tool's README's control command run from the
-  repository's root, so that its output names the paths the bundle commits ([`base/commands.txt`](base/commands.txt)).
+  repository's root, so that its output names the paths the bundle commits (`base/commands.txt`).
   The copy is byte for byte the first one, `c8c56b4d...`, its standard output is byte for byte the first, and its JSON
   differs from the first only in the path it names for the copy.
 
@@ -384,8 +384,8 @@ Broiler.JS/Broiler.JavaScript.Parser/FastParser.ForStatement.cs at the rule comm
 token"), accepted at P after, and refused at K after with the exception type and message it had at K at the base;
 each listed with its outcomes at both entry points".
 - **Its population is empty at the base.** Part C's base report,
-  [`base/parse-corpus-c.tsv.gz`](base/parse-corpus-c.tsv.gz) (run 1, whose SHA-256, `0c007acd...`,
-  [`base/hashes.txt`](base/hashes.txt) records), holds no row whose message is "Unknown token", at P or at K, and
+  `base/parse-corpus-c.tsv.gz` (run 1, whose SHA-256, `0c007acd...`,
+  `base/hashes.txt` records), holds no row whose message is "Unknown token", at P or at K, and
   run 2 is the same file byte for byte. That message is the refusal of `AssignTempNames`, its two
   `throw new FastParseException(e.Start, $"Unknown token")` at the rule commit and at the corpus commit
   (`FastParser.ForStatement.cs:772` and `:819`), which item 5 moved into the compiler's pass
@@ -413,10 +413,10 @@ the rule, and section 8 reads this repository's clauses from them.
 
 | Part | Commit | Taken | Retained in |
 |---|---|---|---|
-| A | The after commit, `c29d653f5f93b66b5e0efdbe506205a5347fc18a` | 2026-10-25, 20:39Z to 21:43Z, by `test262 evidence`, run [40231802611](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/40231802611) | [`after/part-a/`](after/part-a/imported.txt); the comparison in [`after/part-a/comparison/`](after/part-a/comparison/comparison.log) |
-| B | The after commit, and the rule commit's parser assembly | 2026-10-26, 00:56Z to 01:08Z, on the programme's local machine | [`after/part-b-architecture-test-after.log`](after/part-b-architecture-test-after.log), [`after/part-b-architecture-test-rule.log`](after/part-b-architecture-test-rule.log); control K in [`controls/`](controls/part-b-k.log) |
-| C | The after commit | 2026-10-26, the tool's build from 01:09Z and the run from 01:14Z | [`after/parse-corpus-c.tsv.gz`](after/parse-corpus-c.tsv.gz), compared in [`after/parse-corpus-c.out`](after/parse-corpus-c.out) |
-| D | The after commit | 2026-10-26, runs 1 to 3 from 01:18Z, controls K1 and K2 from 01:24Z to 01:57Z | [`after/parse-corpus-d1.tsv.gz`](after/parse-corpus-d1.tsv.gz) to `d3`, compared in [`after/parse-corpus-d.out`](after/parse-corpus-d.out); controls K1 and K2 in [`controls/`](controls/part-d-k2.out) |
+| A | The after commit, `c29d653f5f93b66b5e0efdbe506205a5347fc18a` | 2026-10-25, 20:39Z to 21:43Z, by `test262 evidence`, run [40231802611](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/40231802611) | `after/part-a/`; the comparison in `after/part-a/comparison/` |
+| B | The after commit, and the rule commit's parser assembly | 2026-10-26, 00:56Z to 01:08Z, on the programme's local machine | `after/part-b-architecture-test-after.log`, `after/part-b-architecture-test-rule.log`; control K in `controls/` |
+| C | The after commit | 2026-10-26, the tool's build from 01:09Z and the run from 01:14Z | [`after/parse-corpus-c.tsv.gz`](after/parse-corpus-c.tsv.gz), compared in `after/parse-corpus-c.out` |
+| D | The after commit | 2026-10-26, runs 1 to 3 from 01:18Z, controls K1 and K2 from 01:24Z to 01:57Z | `after/parse-corpus-d1.tsv.gz` to `d3`, compared in `after/parse-corpus-d.out`; controls K1 and K2 in `controls/` |
 
 **The after commit** is `c29d653f5f93b66b5e0efdbe506205a5347fc18a`, the default-branch merge of
 Broiler-Platform/Broiler.JS#1068. It lands SJL-12.5's item 5, the compiler's for-loop pass, the last of SJL-12.5's
@@ -424,10 +424,10 @@ items in JSD-0080's order (decision D26), as the rule's "after commit" says. Two
 branch before the after runs were read: SJL-11.1's records, Broiler-Platform/Broiler.JS#1069 (`f918b040`), and
 SJL-12.5's records, #1070 (`a6c68dd4`). Against the after commit they change files under `docs/`,
 `Broiler.ECMAScript/docs/` and `Broiler.JS/CHANGELOG.md` alone, and so no path the corpus commit's third condition
-lists ([`after/logs/corpus-commit-at-after.txt`](after/logs/corpus-commit-at-after.txt)).
+lists (`after/logs/corpus-commit-at-after.txt`).
 
 **The corpus commit's three conditions, read again at the after commit**, as section 1 says they would be
-([`after/logs/corpus-commit-at-after.txt`](after/logs/corpus-commit-at-after.txt), from git alone). All three hold,
+(`after/logs/corpus-commit-at-after.txt`, from git alone). All three hold,
 the third as section 1 reads it.
 - **It descends from the rule commit**, and the after commit descends from it.
 - **It names only the listed paths.** The same paths, grouped under the same listed paths, as
@@ -459,11 +459,11 @@ on 2026-10-25 at 20:39Z from `main` at `a6c68dd4`, with the after commit named b
 other inputs, and it completed at 21:43Z. Its conclusion is success, and so is every one of its ten jobs, `prepare`,
 the eight shards and `collect`, the step "Require a complete run" among them (GitHub's record of the run and its jobs,
 read 2026-10-26).
-- **Imported unchanged** into [`after/part-a/`](after/part-a/imported.txt): every file of the artifact
+- **Imported unchanged** into `after/part-a/`: every file of the artifact
   `test262-evidence` (id 12614713183), 26 entries, each compared with its entry in the zip, none differing. The zip's
-  SHA-256 is `c9801960…`, the digest GitHub records. [`imported.txt`](after/part-a/imported.txt) records the run, the
-  artifact and the digest. [`runner-images.txt`](after/part-a/runner-images.txt) copies the head of each job's own
-  log. [`hashes.txt`](after/part-a/hashes.txt) holds the SHA-256 of every other file of the folder, with
+  SHA-256 is `c9801960…`, the digest GitHub records. `imported.txt` records the run, the
+  artifact and the digest. `runner-images.txt` copies the head of each job's own
+  log. `hashes.txt` holds the SHA-256 of every other file of the folder, with
   `comparison/`. As at the base, the bundle keeps `test262-evidence` alone of the run's 18 artifacts.
 - **What ran.** The dispatch ref `a6c68dd4` holds `.github/workflows/test262-evidence.yml` as the rule commit's own
   blob, `7158fb2a`, and changes nothing under `.github/` or `scripts/` since `792ff56e`, the base's dispatch ref. Both
@@ -475,41 +475,41 @@ read 2026-10-26).
   20261023.163.3, as the base's does. The .NET SDK is 10.0.403, where the base's was 10.0.402. The rule names neither
   an image nor an SDK. It judges the runners by their shells' lists and their host-zone records, and the comparison
   script records the SDK as a field it does not compare
-  ([`comparison.json`](after/part-a/comparison/comparison.json), `uncomparedFields`).
+  (`comparison.json`, `uncomparedFields`).
 - **The host-zone record is the base's, line for line and byte for byte**
-  ([`after/part-a/host-zone.log`](after/part-a/host-zone.log),
-  [`comparison/zone-records.log`](after/part-a/comparison/zone-records.log)). `TZ` is unset, UTC +0000 at both
+  (`after/part-a/host-zone.log`,
+  `comparison/zone-records.log`). `TZ` is unset, UTC +0000 at both
   instants and tzdata 2026c, for every shard and for the merging job. So the runners' tzdata did not move between the
   base and the after run, and the rule's clause for a moved record does not apply. Part A is judged (section 4).
 
 **The local after runs of parts B, C and D** were taken by WP7.5 on the programme's local machine, in order: part B,
 then part C, then part D with its controls. Each was taken once, and none was taken again. Their records are
-[`after/commands.txt`](after/commands.txt), [`after/machine.txt`](after/machine.txt) and
-[`after/logs/`](after/logs/runs.tsv).
+`after/commands.txt`, `after/machine.txt` and
+`after/logs/`.
 - **The machine is section 1's**: four processors, .NET SDK 10.0.401 with runtime 10.0.12, Ubuntu 24.04.5 LTS,
   `linux-x64`. Its kernel string has moved since the base, and `machine.txt` records it.
 - **The idle machine.** Before each build and each run, WP4.7's gate required a 1-minute load average of at most 1.0
-  and no `dotnet` or `python` process, and it recorded what it read ([`logs/gate.log`](after/logs/gate.log),
-  [`logs/pre-run.txt`](after/logs/pre-run.txt)). Four gates waited one poll, each for the load alone, each after one
+  and no `dotnet` or `python` process, and it recorded what it read (`logs/gate.log`,
+  `logs/pre-run.txt`). Four gates waited one poll, each for the load alone, each after one
   of this work's own builds. Every other gate went ahead at its first look. Broiler.VM's after runs had ended before
   these began, and no other build, test or run was taken on the machine while they ran.
 - **The checkouts.** Three clean detached worktrees were used: the after commit, the rule commit, and a scratch copy of
   the after commit for the controls. Each records `git rev-parse HEAD`, `git status --porcelain` and
   `--porcelain --ignored` as made, before and after each build but one, and after the runs, as section 1 asked of
-  the after runs ([`logs/checkout-*.txt`](after/logs/checkout-after-commit-made.txt),
-  [`controls/logs/checkout-k-*.txt`](controls/logs/checkout-k-made.txt)). Each is empty, except that the scratch
+  the after runs (`logs/checkout-*.txt`,
+  `controls/logs/checkout-k-*.txt`). Each is empty, except that the scratch
   copy's records taken with a control applied show that control's one changed file. The one build without a record
   before it is part B's build of the scratch copy after K's revert. K's revert check,
-  [`controls/part-b-k-revert-check.txt`](controls/part-b-k-revert-check.txt), taken before that build, stands in:
+  `controls/part-b-k-revert-check.txt`, taken before that build, stands in:
   it records `HEAD`, both `git diff --exit-code` and `git status --porcelain`, which is empty, and holds no
   `--porcelain --ignored`. The record after that build,
-  [`checkout-k-after-build-k-reverted.txt`](controls/logs/checkout-k-after-build-k-reverted.txt), is empty with
+  `checkout-k-after-build-k-reverted.txt`, is empty with
   `--ignored` as well.
   *(Revised 2026-10-26, after review: the item read "before and after each build, and after the runs, as section 1
   asked of the after runs", and its last two sentences are new.)*
 - **The tool** is the corpus commit's, the same blob at the after commit. It was built in Release from clean at the
   after commit, against that commit's own projects, with no error and the base's 56 distinct warnings, none of them
-  the tool's ([`logs/build.log`](after/logs/build.log)). Every after report of parts C and D names the after commit's
+  the tool's (`logs/build.log`). Every after report of parts C and D names the after commit's
   five product assemblies, with their informational version `0.1.0-preview.1+c29d653f…` and their module version
   ids, and the manifest's SHA-256, `1c534210…`, the corpus commit's. Every header reads the rule's environment:
   `TZ=UTC`; `LANG`, every `LC_*` and every `BROILER_*` variable unset; the invariant culture; threads of 256 MB.
@@ -524,7 +524,7 @@ then part C, then part D with its controls. Each was taken once, and none was ta
     commit's `Broiler.JavaScript.Parser.Tests`. The test refuses a parser folder without the `Broiler.*` assemblies the
     parser loads, and neither the rule nor the instructions name a build output.
 
-**What the import changed** ([`after/logs/import.txt`](after/logs/import.txt), which lists every change with each
+**What the import changed** (`after/logs/import.txt`, which lists every change with each
 file's SHA-256 before and after it). A read-only check of WP7.5's outputs found four things to fix in the files and one
 record to add. Each was done here. Of WP7.5's runs and comparisons, none was taken again but part C's read-only
 comparison. Part A's comparison, which is this work's and not WP7.5's, was also run at the import (section 4).
@@ -534,9 +534,9 @@ but one read-only comparison.")*
   wrote the tool's run's standard error over it under the same name. The comparison was run again at the import, the
   same script on the same retained files. Its standard output and JSON are WP7.5's byte for byte, and its standard
   error, which is empty, is now
-  [`logs/parse-corpus-c-comparison.stderr.txt`](after/logs/parse-corpus-c-comparison.stderr.txt)
-  ([`logs/parse-corpus-c-comparison-again.txt`](after/logs/parse-corpus-c-comparison-again.txt)).
-- **The control comparisons' standard error** is now in [`controls/logs/`](controls/logs/), where the controls are.
+  `logs/parse-corpus-c-comparison.stderr.txt`
+  (`logs/parse-corpus-c-comparison-again.txt`).
+- **The control comparisons' standard error** is now in `controls/logs/`, where the controls are.
 - **The three `git worktree add` records** keep, of git's progress line, the last segment alone, as a terminal shows
   it. Bundle `sjl-12-001`'s `after/ordering/` in Broiler.VM trimmed its log the same way. `import.txt` records each
   untrimmed file's SHA-256.
@@ -544,7 +544,7 @@ but one read-only comparison.")*
   `sjl-10-001` write it. `import.txt` records each file's SHA-256 before and after the change. No report and no gzip
   file named the path.
 - **The corpus commit's third condition** is read again at the after commit, which WP7.5's
-  [`logs/after-commit.txt`](after/logs/after-commit.txt) did not do (above).
+  `logs/after-commit.txt` did not do (above).
 - **What is not retained.** WP7.5's runner report is not retained, because its facts are in `commands.txt`,
   `machine.txt` and `logs/`, and this section reads it. `commands.txt` ends with a dated note on each of these changes,
   appended after the scratch folder's path was written `<scratch>` in it; `import.txt` lists the note as a change of
@@ -565,31 +565,31 @@ README and `controls/hashes.txt`.
 section 1 through `scripts/compliance/compare_test262_paths.py` as SJL-0.9 committed it (`1410079e`, the only commit
 that touches it; the blob `e951dd47` at the rule commit, at the after commit and on `main`). Each run's timed-out rows
 are replaced by their re-runs, and the classification file the rule asks for is retained beside the report,
-[`classifications.json`](after/part-a/comparison/classifications.json). **Every row, each path in both variants,
+`classifications.json`. **Every row, each path in both variants,
 gives its base's verdict: 0 changed, 0 regressions, 0 unclassified, exit 0.** The classification file is empty,
 `{}`, because no verdict changed, and the script reports no classification unused
-([`comparison.log`](after/part-a/comparison/comparison.log),
-[`comparison.json`](after/part-a/comparison/comparison.json)).
+(`comparison.log`,
+`comparison.json`).
 
 | Part A's condition | This comparison |
 |---|---|
-| Both runs complete: every expected shard reported | Eight of eight expected shards reported in each run, none incomplete and none retried. Every shard's status file reads phase `full` and exit code 1, for failing tests, in both runs ([`completeness.log`](after/part-a/comparison/completeness.log), read from each run's own files; [`after/part-a/merge.log`](after/part-a/merge.log)) |
+| Both runs complete: every expected shard reported | Eight of eight expected shards reported in each run, none incomplete and none retried. Every shard's status file reads phase `full` and exit code 1, for failing tests, in both runs (`completeness.log`, read from each run's own files; `after/part-a/merge.log`) |
 | No configuration failure | None in either run |
 | One suite revision | `ccaac100` in each run, the revision the rule pins |
-| One shell | In each run, every shard and the re-run hash the shell's binaries alike: one distinct list, `25fd801b…` after and `433ab0c7…` at the base ([`after/part-a/shell-hashes.log`](after/part-a/shell-hashes.log)). The two runs' shells differ, as they must, since the after run's is built from the after commit |
-| Every shard in the zone | In each run, all eight shards in the runner's zone, UTC ([`after/part-a/host-zone.log`](after/part-a/host-zone.log)) |
+| One shell | In each run, every shard and the re-run hash the shell's binaries alike: one distinct list, `25fd801b…` after and `433ab0c7…` at the base (`after/part-a/shell-hashes.log`). The two runs' shells differ, as they must, since the after run's is built from the after commit |
+| Every shard in the zone | In each run, all eight shards in the runner's zone, UTC (`after/part-a/host-zone.log`) |
 | `includeNegative` true in both | In `run.txt`, in the merged results and in the re-run, in each run |
-| The two runs' host-zone records read alike, line for line | Yes, and byte for byte ([`zone-records.log`](after/part-a/comparison/zone-records.log)): `TZ` unset, UTC +0000 at both instants and tzdata 2026c in both |
-| The script finds them comparable | Yes, exit 0. Its checks ([`compare-checks.log`](after/part-a/comparison/compare-checks.log)) show two things. The after run compared with itself changes nothing. A copy with one passing row turned to failed is reported as one regression, with exit 1. The fields the script records and does not compare are the same in both runs, but the .NET SDK (section 3) |
+| The two runs' host-zone records read alike, line for line | Yes, and byte for byte (`zone-records.log`): `TZ` unset, UTC +0000 at both instants and tzdata 2026c in both |
+| The script finds them comparable | Yes, exit 0. Its checks (`compare-checks.log`) show two things. The after run compared with itself changes nothing. A copy with one passing row turned to failed is reported as one regression, with exit 1. The fields the script records and does not compare are the same in both runs, but the .NET SDK (section 3) |
 | No row passing at the base fails, times out or is skipped after | None |
 | Every changed verdict in C1, and listed | **Met**: no verdict changed, so C1 lists no row (the table below) |
 
 **Timeouts and their re-runs.** As at the base, one path timed out in both variants,
 `test/staging/sm/regress/regress-1507322-deep-weakmap.js`
-([`after/part-a/timed-out-paths.txt`](after/part-a/timed-out-paths.txt), the base's byte for byte). The workflow ran
+(`after/part-a/timed-out-paths.txt`, the base's byte for byte). The workflow ran
 it again alone, with one worker, at the same commit and with the same shell, and it timed out again in both variants
-([`after/part-a/rerun-timeouts.log`](after/part-a/rerun-timeouts.log),
-[`rerun-timeouts.json`](after/part-a/rerun-timeouts.json)). The script took each run's re-run, through `--base-rerun`
+(`after/part-a/rerun-timeouts.log`,
+`rerun-timeouts.json`). The script took each run's re-run, through `--base-rerun`
 and `--after-rerun`, and replaced the two rows on each side. So they compare timed out against timed out (the report's
 `replacedByRerun`). Both the runs and the re-runs are retained.
 
@@ -610,7 +610,7 @@ so that the retained logs name the scratch folder as the other records do. The s
 retained. The first run's were written over by the second and are not retained, so that the first printed the same
 lines rests on this account alone. Before the import, at 05:28Z, the comparison alone was run once more, as a first
 look, over the base's retained files and the after run's as extracted from its artifact; its JSON, not retained,
-differs from the retained [`comparison.json`](after/part-a/comparison/comparison.json) only in the paths of the
+differs from the retained `comparison.json` only in the paths of the
 after run's re-run report. The comparison reads only what the bundle retains, each run's `test262-results.json.gz`,
 decompressed, and `rerun-timeouts.json`, in `base/part-a/` and `after/part-a/`, and can be run again from them.
 *(Revised 2026-10-26, after review: the paragraph's last sentence read "Both printed the same lines, and the second
@@ -622,14 +622,14 @@ run's files are the ones retained."; the first look at 05:28Z was not named.)*
 
 | Part B's condition | This run |
 |---|---|
-| The test passes over the after commit's assembly | Run 1, `dotnet test` of `Broiler.JavaScript.Architecture.Tests` in Release at the after commit, over that commit's `Broiler.JavaScript.Parser` assembly: "Total tests: 15, Passed: 15", exit 0 ([`after/part-b-architecture-test-after.log`](after/part-b-architecture-test-after.log)). The fixtures print two parses of one source with equal dumps, and 80,000 concurrent parses on four threads, none ending on another parse's token. Non-vacuity accepts four `InitOnly` static fields it reads, among them `FastScanner.NoBigIntWidth` |
-| It fails over the rule commit's, naming each violation the rule lists | Run 2, the same test with `BROILER_ARCH_PARSER_ASSEMBLY` naming the rule commit's Release `Broiler.JavaScript.Parser.dll`: "Passed: 14, Failed: 1", exit 1 ([`after/part-b-architecture-test-rule.log`](after/part-b-architecture-test-rule.log)). The failure names the static field `FastParser.TempVarID`; the `InitOnly` static fields `FastScanner.EOF` and `FastScanner.EmptyToken`, of the mutable type `FastToken`, whose fields `Next` and `Previous` are mutable; the reference to the assembly `Broiler.JavaScript.Runtime`; and each of the three walkers by its TypeRef, `AstIdentifierReplacer`, `IdentifierNameCollector` and `ClosureDetector`. These are every violation the rule lists. It also names the three fixtures, each failing at the rule commit |
+| The test passes over the after commit's assembly | Run 1, `dotnet test` of `Broiler.JavaScript.Architecture.Tests` in Release at the after commit, over that commit's `Broiler.JavaScript.Parser` assembly: "Total tests: 15, Passed: 15", exit 0 (`after/part-b-architecture-test-after.log`). The fixtures print two parses of one source with equal dumps, and 80,000 concurrent parses on four threads, none ending on another parse's token. Non-vacuity accepts four `InitOnly` static fields it reads, among them `FastScanner.NoBigIntWidth` |
+| It fails over the rule commit's, naming each violation the rule lists | Run 2, the same test with `BROILER_ARCH_PARSER_ASSEMBLY` naming the rule commit's Release `Broiler.JavaScript.Parser.dll`: "Passed: 14, Failed: 1", exit 1 (`after/part-b-architecture-test-rule.log`). The failure names the static field `FastParser.TempVarID`; the `InitOnly` static fields `FastScanner.EOF` and `FastScanner.EmptyToken`, of the mutable type `FastToken`, whose fields `Next` and `Previous` are mutable; the reference to the assembly `Broiler.JavaScript.Runtime`; and each of the three walkers by its TypeRef, `AstIdentifierReplacer`, `IdentifierNameCollector` and `ClosureDetector`. These are every violation the rule lists. It also names the three fixtures, each failing at the rule commit |
 | It refuses every witness shape | In both runs, the witness compiled in memory is refused for each of the rule's ten shapes. That is twelve cases, since the walker shape has one per walker |
-| Control K fails, and then passes as stated | Run 3, with control K applied to a scratch copy of the after commit ([`controls/part-b-k.patch`](controls/part-b-k.patch): a static counter, `FastParser.ControlKParsers`, incremented by each parser made): "Passed: 14, Failed: 1", exit 1, naming that field alone as a mutable static field ([`controls/part-b-k.log`](controls/part-b-k.log)). The revert is checked: `git diff --exit-code` exits 0 against the copy's HEAD and against the after commit, and `git status` is empty ([`controls/part-b-k-revert-check.txt`](controls/part-b-k-revert-check.txt)). The reverted copy, built and tested again, passes 15 of 15 ([`controls/part-b-k-reverted.log`](controls/part-b-k-reverted.log)) |
+| Control K fails, and then passes as stated | Run 3, with control K applied to a scratch copy of the after commit (`controls/part-b-k.patch`: a static counter, `FastParser.ControlKParsers`, incremented by each parser made): "Passed: 14, Failed: 1", exit 1, naming that field alone as a mutable static field (`controls/part-b-k.log`). The revert is checked: `git diff --exit-code` exits 0 against the copy's HEAD and against the after commit, and `git status` is empty (`controls/part-b-k-revert-check.txt`). The reverted copy, built and tested again, passes 15 of 15 (`controls/part-b-k-reverted.log`) |
 
-The builds are in [`after/logs/`](after/logs/build-architecture-tests.log) and
-[`controls/logs/`](controls/logs/build-part-b-k.log), and the assemblies they wrote are hashed in
-[`after/binaries.sha256`](after/binaries.sha256) and [`controls/binaries.sha256`](controls/binaries.sha256).
+The builds are in `after/logs/` and
+`controls/logs/`, and the assemblies they wrote are hashed in
+`after/binaries.sha256` and `controls/binaries.sha256`.
 
 **What it says.** Read over the Parser assembly's own declarations and references (JSD-0080, decision D24), at the
 after commit the parser holds no mutable static and no static of a mutable type the clauses forbid, names neither
@@ -643,23 +643,23 @@ SJL-12 ([`SharedLibraries.md`](../../roadmap/SharedLibraries.md), SJL-12.5's ite
 
 **MET under part C of the rule as written: no difference.** `scripts/compliance/compare_parse_corpus.py acceptance`,
 as the corpus commit holds it (blob `c0685c65`, the same at the after commit), compares the base report of section 1,
-[`base/parse-corpus-c.tsv.gz`](base/parse-corpus-c.tsv.gz), with the after report,
+`base/parse-corpus-c.tsv.gz`, with the after report,
 [`after/parse-corpus-c.tsv.gz`](after/parse-corpus-c.tsv.gz). It compares each input, variant and entry point by
 outcome, exception type and message. It was given the manifest and the after commit's changelog, and no
 classification file. It prints "differences 0; admitted 0; not admitted 0" and exits 0
-([`after/parse-corpus-c.out`](after/parse-corpus-c.out), [`after/parse-corpus-c.json`](after/parse-corpus-c.json);
+(`after/parse-corpus-c.out`, `after/parse-corpus-c.json`;
 its standard error, empty, in
-[`after/logs/parse-corpus-c-comparison.stderr.txt`](after/logs/parse-corpus-c-comparison.stderr.txt)). The base
-report it read, in the after commit's checkout, has the SHA-256 `0c007acd…` that [`base/hashes.txt`](base/hashes.txt)
+`after/logs/parse-corpus-c-comparison.stderr.txt`). The base
+report it read, in the after commit's checkout, has the SHA-256 `0c007acd…` that `base/hashes.txt`
 records. WP7.5's comparison step wrote that check as the first two lines of
-[`controls/part-d-k-reverted-rows-against-after.txt`](controls/part-d-k-reverted-rows-against-after.txt), ahead of
+`controls/part-d-k-reverted-rows-against-after.txt`, ahead of
 that file's own rows *(added 2026-10-26, after review; `after/logs/import.txt` notes it too)*.
 
 | Part C's condition | This run |
 |---|---|
-| Both runs complete | The after report holds a row for every input and variant at P and at K, in the manifest's order, with no duplicate, and ends with its `#% end` line ([`after/logs/complete-parse-corpus-c.txt`](after/logs/complete-parse-corpus-c.txt)). The base's is complete (section 1). The script holds both reports to the manifest |
+| Both runs complete | The after report holds a row for every input and variant at P and at K, in the manifest's order, with no duplicate, and ends with its `#% end` line (`after/logs/complete-parse-corpus-c.txt`). The base's is complete (section 1). The script holds both reports to the manifest |
 | The manifest's digest equal to the corpus commit's | `1c534210…` in both reports' headers and in the comparison's output |
-| The control is reported | Part C's control, made from the base report at the base and retained in [`controls/`](controls/parse-corpus-c-control.out), reports exactly its two differences (section 1). It was not made again |
+| The control is reported | Part C's control, made from the base report at the base and retained in `controls/`, reports exactly its two differences (section 1). It was not made again |
 | Every difference in M, X or D, and listed | **Met**: there is no difference, so the table below has no row |
 
 **The M, X and D table.** Each difference in class M, X or D, with its input, variant and entry point, and its
@@ -675,7 +675,7 @@ It has no row.
   no row is reported as a regression on that reading.
 - **Class X admits no row.** The inputs that crashed at K at the base crash at K after, with the same exception
   types: no difference, not a resolved crash. Section 1's count of them is the after report's too
-  ([`after/logs/complete-parse-corpus-c.txt`](after/logs/complete-parse-corpus-c.txt)).
+  (`after/logs/complete-parse-corpus-c.txt`).
 - **Class M admits no row**, so no changelog entry is read for one.
 
 ## 7. Part D - determinism of the parser and its compiler pass: MET
@@ -684,15 +684,15 @@ It has no row.
 report as the population report, so its population is the 101,562 input-variants part C's after run accepts at P.
 It compares, for each, the four hashes of each dump: run 1 in the manifest's order, run 2 in the reverse order, and
 run 3's two threads. It prints "population 101562; differences 0" and exits 0
-([`after/parse-corpus-d.out`](after/parse-corpus-d.out), [`after/parse-corpus-d.json`](after/parse-corpus-d.json)).
+(`after/parse-corpus-d.out`, `after/parse-corpus-d.json`).
 
 | Part D's condition | This run |
 |---|---|
-| The tool finds the pass's entry point in each of the three runs | Each report's header and the comparison read "for-loop-pass found: `Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram`", the entry point the rule names. Every accepted row's pass column reads `prepared`, and no pass threw ([`after/logs/complete-parse-corpus-d1.txt`](after/logs/complete-parse-corpus-d1.txt) to `d3`) |
+| The tool finds the pass's entry point in each of the three runs | Each report's header and the comparison read "for-loop-pass found: `Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram`", the entry point the rule names. Every accepted row's pass column reads `prepared`, and no pass threw (`after/logs/complete-parse-corpus-d1.txt` to `d3`) |
 | Every input gives one hash per dump in all four | **Yes**: 0 of the population differ, in the parser's dump or in the pass's |
-| Control K1 differs as stated | [`controls/part-d-k1.patch`](controls/part-d-k1.patch) numbers the pass's temporaries from a process-wide counter. Run 2 differs from run 1: the script, with `--expect-differ 1:2`, finds 6,349 input-variants that differ between them and exits 0 ([`controls/part-d-k1.out.gz`](controls/part-d-k1.out.gz), [`.json.gz`](controls/part-d-k1.json.gz)). Every difference is in the pass's hash |
-| Control K2 differs as stated | [`controls/part-d-k2.patch`](controls/part-d-k2.patch) orders the pass's per-iteration re-bindings and copy-backs, a list in the dumped tree, by each name's `string.GetHashCode()`. Run 1 differs from run 2: 56 input-variants, exit 0 ([`controls/part-d-k2.out`](controls/part-d-k2.out), [`.json`](controls/part-d-k2.json)). Every difference is in the pass's hash |
-| Both agree again after their revert | Each revert is checked: `git diff --exit-code` exits 0 against the copy's HEAD and against the after commit, and `git status` is empty ([`controls/part-d-k1-revert-check.txt`](controls/part-d-k1-revert-check.txt), [`part-d-k2-revert-check.txt`](controls/part-d-k2-revert-check.txt)). The reverted copy's tool, built again, gives runs 1 to 3 with 0 differences under `--require-pass` ([`controls/part-d-k-reverted.out`](controls/part-d-k-reverted.out)). Each run's rows, without the `#%` header lines, have the SHA-256 of the after commit's run of the same number ([`controls/part-d-k-reverted-rows-against-after.txt`](controls/part-d-k-reverted-rows-against-after.txt)) |
+| Control K1 differs as stated | `controls/part-d-k1.patch` numbers the pass's temporaries from a process-wide counter. Run 2 differs from run 1: the script, with `--expect-differ 1:2`, finds 6,349 input-variants that differ between them and exits 0 (`controls/part-d-k1.out.gz`, `.json.gz`). Every difference is in the pass's hash |
+| Control K2 differs as stated | `controls/part-d-k2.patch` orders the pass's per-iteration re-bindings and copy-backs, a list in the dumped tree, by each name's `string.GetHashCode()`. Run 1 differs from run 2: 56 input-variants, exit 0 (`controls/part-d-k2.out`, `.json`). Every difference is in the pass's hash |
+| Both agree again after their revert | Each revert is checked: `git diff --exit-code` exits 0 against the copy's HEAD and against the after commit, and `git status` is empty (`controls/part-d-k1-revert-check.txt`, `part-d-k2-revert-check.txt`). The reverted copy's tool, built again, gives runs 1 to 3 with 0 differences under `--require-pass` (`controls/part-d-k-reverted.out`). Each run's rows, without the `#%` header lines, have the SHA-256 of the after commit's run of the same number (`controls/part-d-k-reverted-rows-against-after.txt`) |
 
 **What it says.** At the after commit the parser's dump no longer depends on how many loops the same process parsed
 before it, which section 1 recorded of the base. The pass's temporaries are numbered per pass (JSD-0080, decision
@@ -720,7 +720,7 @@ and its half of shared clauses 7 and 8, are judged in its bundle of the same nam
 | 2. test262 per path meets the predeclared rule | Part A (section 4) | **Met on the records**: part A is MET |
 | 3. The contract record is in Broiler.JS's plan | [`SharedLibraries.md`](../../roadmap/SharedLibraries.md), "The frontend contract (SJL-12)" | **Met**, as recorded at SJL-12.1; the rule does not decide it |
 | 7, this repository's half: the early-error catalogue is retained | [`Broiler.ECMAScript/docs/frontend/early-errors.tsv`](../../../Broiler.ECMAScript/docs/frontend/early-errors.tsv), with [`catalogue/`](catalogue/completeness.md) | **Retained**, since SJL-12.3; the rule does not decide it |
-| 8, this repository's half: the parse corpus and its baselines are retained | [`conformance/parse/`](../../../conformance/parse/README.md); the base reports in [`base/`](base/) and the after reports in [`after/`](after/) | **Retained**; parts C and D (sections 6 and 7) read them |
+| 8, this repository's half: the parse corpus and its baselines are retained | [`conformance/parse/`](../../../conformance/parse/README.md); the base reports in `base/` and the after reports in [`after/`](after/) | **Retained**; parts C and D (sections 6 and 7) read them |
 
 ## 9. Where the records disagree
 

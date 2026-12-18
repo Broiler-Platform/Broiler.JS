@@ -2,11 +2,11 @@
 
 **Taken:** 2026-11-28, after the merge of SJL-15.2's stage 8 (Broiler-Platform/Broiler.JS#1151), for
 [`../decision-rule.md`](../decision-rule.md)'s part B. These are the rule's runs at its tenth model commit, taken as
-part B's runs at the first nine model commits were taken, in [`../part-b-be6c4a5c/`](../part-b-be6c4a5c/README.md),
-[`../part-b-6c61879b/`](../part-b-6c61879b/README.md), [`../part-b-d87044c9/`](../part-b-d87044c9/README.md),
-[`../part-b-56272150/`](../part-b-56272150/README.md), [`../part-b-4d8aa93a/`](../part-b-4d8aa93a/README.md),
-[`../part-b-84d84cc3/`](../part-b-84d84cc3/README.md), [`../part-b-30af0dad/`](../part-b-30af0dad/README.md),
-[`../part-b-2c48beb1/`](../part-b-2c48beb1/README.md) and [`../part-b-950bea8f/`](../part-b-950bea8f/README.md), and
+part B's runs at the first nine model commits were taken, in `../part-b-be6c4a5c/`,
+`../part-b-6c61879b/`, `../part-b-d87044c9/`,
+`../part-b-56272150/`, `../part-b-4d8aa93a/`,
+`../part-b-84d84cc3/`, `../part-b-30af0dad/`,
+`../part-b-2c48beb1/` and `../part-b-950bea8f/`, and
 laid out as those folders are. Their reading is in the bundle's [`README.md`](../README.md), the note of 2026-11-28 on
 part B's runs at `159fd811`. Nothing here changes the rule, a tool or a product file.
 
@@ -50,7 +50,7 @@ so it ran byte-unchanged; the manifest `conformance/parse/corpus.manifest` is th
 - **The local runs**, per commit, by [`scripts/pb.sh`](scripts/pb.sh), called once per commit, one at a time, the first
   parent first, through the machine's run script, which holds the build lock behind its idle gate (the same `run.sh`,
   `gate.sh`, `machine.sh` and `timed.py` as bundle `sjl-14-001`'s
-  [`bridge/scripts/`](../../sjl-14-001/bridge/scripts/run.sh), byte for byte, as at the first nine model commits): a
+  `bridge/scripts/`, byte for byte, as at the first nine model commits): a
   clean `git archive` of the commit on disk, outside every working tree; the tool built from it in Release with no build
   server, outside the tree; and run with `env -i`, so with `TZ=UTC` and no `LANG`, `LC_*` or `BROILER_*` variable, on the
   tool's own thread of 256 MB:
@@ -82,7 +82,7 @@ so it ran byte-unchanged; the manifest `conformance/parse/corpus.manifest` is th
     K answers, read by read-only git with each command's output.
 - **The CI runs at `159fd811`**, in [`ci/`](ci/commands.txt): the runs GitHub Actions made on the push of `159fd811` to
   the default branch, read by read-only API calls once both had concluded and kept as the API returned them, as
-  [`../part-b-950bea8f/ci/`](../part-b-950bea8f/ci/commands.txt) kept the ninth model commit's: each run's record, its
+  `../part-b-950bea8f/ci/` kept the ninth model commit's: each run's record, its
   jobs with their steps, its artifacts with their digests, and its job logs, with
   [`ci/test-projects.tsv`](ci/test-projects.tsv), every test project of `Broiler.JS.slnx` at `159fd811` with the result
   line each test job wrote for it.
@@ -122,19 +122,19 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
   inference from these references, shown in [`identity/digest-model.txt`](identity/digest-model.txt)). The earlier
   stages' model lines are written only when a parse builds the model, that is when the request sets
   `ParseRequest.BuildSemanticModel`, `false` by default: stage 7's `model-captures`, `model-captured` and `model-named`
-  lines ([`../part-b-950bea8f/identity/model-captures.txt`](../part-b-950bea8f/identity/model-captures.txt)), written by
+  lines (`../part-b-950bea8f/identity/model-captures.txt`), written by
   the same lines of `SyntaxDump.cs` at both commits, stage 6's `model-module`, `model-request`, `model-attribute`,
   `model-import` and `model-export-*` lines
-  ([`../part-b-2c48beb1/identity/model-module.txt`](../part-b-2c48beb1/identity/model-module.txt)), stage 5c's
+  (`../part-b-2c48beb1/identity/model-module.txt`), stage 5c's
   `model-eval-call` and `model-caller-scope` lines
-  ([`../part-b-30af0dad/identity/model-caller-scope.txt`](../part-b-30af0dad/identity/model-caller-scope.txt)), stage
+  (`../part-b-30af0dad/identity/model-caller-scope.txt`), stage
   5b's `model-annexb` lines and the `alias:` form
-  ([`../part-b-84d84cc3/identity/model-annexb.txt`](../part-b-84d84cc3/identity/model-annexb.txt)), stage 5a's
+  (`../part-b-84d84cc3/identity/model-annexb.txt`), stage 5a's
   `model-environment` and `model-resolution` lines
-  ([`../part-b-4d8aa93a/identity/model-resolution.txt`](../part-b-4d8aa93a/identity/model-resolution.txt)), stage 4's
-  private-name lines ([`../part-b-56272150/identity/model-private.txt`](../part-b-56272150/identity/model-private.txt))
+  (`../part-b-4d8aa93a/identity/model-resolution.txt`), stage 4's
+  private-name lines (`../part-b-56272150/identity/model-private.txt`)
   and stage 3's `model-target` lines
-  ([`../part-b-d87044c9/identity/model-target.txt`](../part-b-d87044c9/identity/model-target.txt)). This tool writes its
+  (`../part-b-d87044c9/identity/model-target.txt`). This tool writes its
   own canonical dump of Broiler.JS's tree and reaches the Frontend only through Broiler.JS's parser; nothing under
   `Broiler.JS/` or in bundle `sjl-12-001` changes between the two commits, and nothing there sets
   `BuildSemanticModel`, uses the library's `SyntaxDump`, or names a member the earlier stages added to the model (the
@@ -149,7 +149,7 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
   here, differ in the same five lines in the same way, with every row line identical
   ([`identity/two-builds-b92ef028/`](identity/two-builds-b92ef028/commands.txt)), as two builds of `26c6d6ec` did at the
   ninth model commit
-  ([`../part-b-950bea8f/identity/two-builds-26c6d6ec/`](../part-b-950bea8f/identity/two-builds-26c6d6ec/commands.txt)),
+  (`../part-b-950bea8f/identity/two-builds-26c6d6ec/`),
   two builds of `59ccb11c` at the eighth, two builds of `4e27f13d` at the seventh, two builds of `d3e64b4d` at the
   sixth, two builds of `746591d2` at the fifth, two builds of `9ae6aee0` at the fourth, two builds of `77fe27aa` at the
   third, two builds of `2259fd4a` at the second and two builds of `8b1fa311` at the first.
@@ -198,7 +198,7 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
 ## The method's notes
 
 - [`scripts/`](scripts/pb.sh) holds the scripts as run: copies of the ninth model commit's
-  [`../part-b-950bea8f/scripts/`](../part-b-950bea8f/scripts/pb.sh), the same method as the first eight model commits'.
+  `../part-b-950bea8f/scripts/`, the same method as the first eight model commits'.
   `pb.sh`, `identity.py` and `completeness.py` differ from those only in the worktree, the build tree and the suite
   folder each names and in their header comments; `test_projects.py` also names this commit's runs, each with one
   attempt, as its log sources, and the header lines it prints are rewritten for this commit; its matching of result

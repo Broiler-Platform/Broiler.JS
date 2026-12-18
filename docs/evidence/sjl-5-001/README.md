@@ -6,7 +6,7 @@ its Broiler.JS clauses. **Rules:** [`decision-rule.md`](decision-rule.md) (test2
 [`reference-arms.md`](reference-arms.md) (the library-level comparison), both committed at SJL-5.1 before
 any code they judge, the latter revised before any run by
 [`reference-arms-revised-2026-10-14.md`](reference-arms-revised-2026-10-14.md); their state before the
-first code of the area is [`rules-in-force.log`](rules-in-force.log). **Area verdict:**
+first code of the area is `rules-in-force.log`. **Area verdict:**
 [`SharedLibraries.md`](../../roadmap/SharedLibraries.md), "Area verdicts", with Broiler.VM's JSD-0070.
 **Owner:** the Broiler.JS maintainer; one person holds every role (the programme's EX-30, recorded in
 Broiler.VM). **Reviewer:** none, and nothing here has been read by anyone but its author.
@@ -34,9 +34,9 @@ when they are taken.")*
 |---|---|
 | Commit | `3309b15`, the commit that carries the rule, before any code of SJL-5 landed |
 | Taken | 2026-10-14, 16:49Z to 18:16Z, by `.github/workflows/test262-evidence.yml` (run 38601306943), in the rule's configuration: eight shards over `--all-script-host-verifiable`, terser at its pinned version, the per-test timeout of 30 seconds, no memory limit, four workers |
-| Retained | [`test262/base/`](test262/base/): the workflow's artifact `test262-evidence`, every file unchanged, with [`imported.txt`](test262/base/imported.txt), which records its digest |
-| Shell | one digest of the shell's binaries across the eight shards and the re-run ([`shell-hashes.log`](test262/base/shell-hashes.log)) |
-| Timed out | one path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants; run again alone with one worker, it timed out again, and the re-run replaces its rows ([`rerun-timeouts.log`](test262/base/rerun-timeouts.log)) |
+| Retained | `test262/base/`: the workflow's artifact `test262-evidence`, every file unchanged, with `imported.txt`, which records its digest |
+| Shell | one digest of the shell's binaries across the eight shards and the re-run (`shell-hashes.log`) |
+| Timed out | one path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants; run again alone with one worker, it timed out again, and the re-run replaces its rows (`rerun-timeouts.log`) |
 
 The comparison with the after run is section 9, and the after run's commit, `1ebde70`, is section 5's.
 *(Revised 2026-10-15, at SJL-5.6. The sentence read: "The comparison with the after run is added when the
@@ -46,13 +46,13 @@ after run is taken, at the commit that lands SJL-5.5's cut-over.")*
 
 The engine-level runner, `Broiler.JS/Broiler.JavaScript.Vectors.Tests` in Release, read **no vector** of
 corpus revision 10: its validator refused the four clause ids with `%` that the text area cites
-([`engine/run-revision-10.log`](engine/run-revision-10.log)). Revision 11 widens the schema's clause ids
+(`engine/run-revision-10.log`). Revision 11 widens the schema's clause ids
 and changes no vector. On it, at `753d42e`
-([`engine/run-revision-11.log`](engine/run-revision-11.log),
-[`engine/run-revision-11.tsv.gz`](engine/run-revision-11.tsv.gz)): **42,943 vectors, 42,897 match, 4
+(`engine/run-revision-11.log`,
+`engine/run-revision-11.tsv.gz`): **42,943 vectors, 42,897 match, 4
 classified divergences, 42 unclassified differences.** The 4 are the number area's
 `strict-non-octal-decimal` fields, which stay with SJL-14. The negative control
-([`engine/negative-control-revision-11.tsv`](engine/negative-control-revision-11.tsv)) runs the 280
+(`engine/negative-control-revision-11.tsv`) runs the 280
 vectors of `numbers/to-fixed.vectors` from a copy of the corpus in which `numbers/to-fixed/0001`'s
 expected value is changed. That vector is the one verdict that moves, and it moves to a difference.
 
@@ -82,16 +82,16 @@ fire. *(Revised 2026-10-14, when the run on revision 12 was taken. The paragraph
 revision 12 is added to this section when it is taken.")*
 
 **Every vector of corpus revision 12 has a classified result in this engine.** At `9ae67ee`, which carries
-revision 12 ([`engine/run-revision-12.log`](engine/run-revision-12.log),
-[`engine/run-revision-12.tsv.gz`](engine/run-revision-12.tsv.gz)): **42,943 vectors, 42,897 match, 46
+revision 12 (`engine/run-revision-12.log`,
+`engine/run-revision-12.tsv.gz`): **42,943 vectors, 42,897 match, 46
 classified divergences, 0 unclassified differences**, and the runner's four tests pass. The 46 are the 42
 fields above and the number area's 4. The negative control
-([`engine/negative-control-revision-12.tsv`](engine/negative-control-revision-12.tsv)) moves
+(`engine/negative-control-revision-12.tsv`) moves
 `numbers/to-fixed/0001`'s verdict alone, to a difference.
 
 ## 3. The reference-arm comparison (SJL-5.3): MET
 
-[`reference-arms-run/`](reference-arms-run/README.md) holds it. The rule is
+`reference-arms-run/` holds it. The rule is
 [`reference-arms.md`](reference-arms.md), as revised before any run by
 [`reference-arms-revised-2026-10-14.md`](reference-arms-revised-2026-10-14.md). Run at `95f4387`, the
 comparison lists 80,013 differences between S and the arms. Every one is class (a), a correction that
@@ -107,8 +107,8 @@ in class (c) and left 13,227 unclassified. S was right on all of them. The class
 ## 4. The cut-over's vectors (SJL-5.5)
 
 On corpus revision 12, with the product sources of the change that lands SJL-5.5's cut-over
-([`engine/cut-over-revision-12.log`](engine/cut-over-revision-12.log),
-[`engine/cut-over-revision-12.tsv.gz`](engine/cut-over-revision-12.tsv.gz)): **42,943 vectors, 42,939
+(`engine/cut-over-revision-12.log`,
+`engine/cut-over-revision-12.tsv.gz`): **42,943 vectors, 42,939
 match, 4 classified divergences, 0 unclassified differences**, and the runner's four tests pass. Each of
 the 42 fields of section 2 reports "divergence no longer holds"; the 4 are the number area's, as before.
 Every correction is listed in [`Broiler.JS/CHANGELOG.md`](../../../Broiler.JS/CHANGELOG.md), and corpus
@@ -117,8 +117,8 @@ revision 13 retires the fields.
 **Every vector of corpus revision 13 has the result its class expects.** At `bb1fc66`, which carries
 revision 13 and retires the 42 fields with Broiler.VM's five
 ([`engine/retired-divergences-revision-13.tsv`](engine/retired-divergences-revision-13.tsv)), with the
-same product sources ([`engine/run-revision-13.log`](engine/run-revision-13.log),
-[`engine/run-revision-13.tsv.gz`](engine/run-revision-13.tsv.gz)): **42,943 vectors, 42,939 match, 4
+same product sources (`engine/run-revision-13.log`,
+`engine/run-revision-13.tsv.gz`): **42,943 vectors, 42,939 match, 4
 classified divergences, 0 unclassified differences**, and the runner's four tests pass. The 4 are the
 number area's.
 
@@ -128,9 +128,9 @@ number area's.
 |---|---|
 | Evidence bundle | SJL-5-001 (Broiler.JS's) |
 | Base | Section 1: the workflow's run at `3309b15`, the commit that carries the rule, before any code of SJL-5 landed, with its re-run of the rows that timed out |
-| After | `1ebde70`: SJL-5.5's cut-over (`37ece76`) and corpus revision 13 (`bb1fc66`), as merged into the default branch in `473dc46`, with the fix of the defect the first after run found (`1ebde70`, section 9). Its product sources differ from the cut-over's in four files, which [`identity.txt`](identity.txt) lists: `JSIntl.cs`, the generated `JSIntlDefaultNumberingSystems.g.cs`, their tests and the changelog. Every local run of this bundle is taken from a clean checkout of it |
+| After | `1ebde70`: SJL-5.5's cut-over (`37ece76`) and corpus revision 13 (`bb1fc66`), as merged into the default branch in `473dc46`, with the fix of the defect the first after run found (`1ebde70`, section 9). Its product sources differ from the cut-over's in four files, which `identity.txt` lists: `JSIntl.cs`, the generated `JSIntlDefaultNumberingSystems.g.cs`, their tests and the changelog. Every local run of this bundle is taken from a clean checkout of it |
 | Why that commit | The rule takes the after run "at the commit that lands SJL-5.5's cut-over, named in bundle sjl-5-001". The first after run was taken at `473dc46`, the merge that landed it; it found one path regressed in both variants, a defect of this engine's Intl that correction X2 had uncovered (section 9). The owner chose, on 2026-10-15, to fix the defect and take the after run again rather than revise the rule, as bundle `sjl-4-001` did when its first after run found a regression: its after commit carries that fix. The owner confirmed the same day, once that run's verdict was known to be NOT MET, that this bundle's after commit is `1ebde70`. The first after run is kept whole, with its comparison, and what the rule makes of it is stated in section 9 |
-| Rule commit | `3309b15`, an ancestor of the after commit; the rule and the comparison script are unchanged between the two ([`identity.txt`](identity.txt)) |
+| Rule commit | `3309b15`, an ancestor of the after commit; the rule and the comparison script are unchanged between the two (`identity.txt`) |
 | Shared library | `Broiler.ECMAScript.Algorithms` at the after commit, whose code is that of the package published to nuget.org as `0.1.0-preview.3`, from `6e20998`: `git diff 6e20998 1ebde70 -- Broiler.ECMAScript` is empty. Section 7's pack is of that code under the same version, into an isolated feed |
 | Shared vectors | `conformance/vectors` at corpus revision 13 ([`REVISIONS.md`](../../../conformance/vectors/REVISIONS.md)) |
 | RID | `linux-x64`: the workflow's runners for test262, and for the local runs one machine with four logical processors |
@@ -142,7 +142,7 @@ number area's.
 | 1 | Every sub-area that was not refused is implemented under the conventions, and its vectors and reference arms pass under the area rule | [`SharedLibraries.md`](../../roadmap/SharedLibraries.md), "Area verdicts"; sections 3 and 7 | **Met**: the six sub-areas, all accepted at SJL-5.1, are in `Broiler.ECMAScript.Algorithms` at `1ebde70`; every vector of corpus revision 13 passes at library level, under the JIT and Native AOT alike; the reference arms MET (section 3) |
 | 2 | The `SL` rules, the API baseline and package validation pass, and the Native AOT probe runs | section 7 | **Met** at `1ebde70` |
 | 3 | The deletion list is absent | section 11 | **Met**: every entry absent at `1ebde70`; what remains is adapters and comments |
-| 4 | test262 per path meets the area rule | section 9, [`test262/`](test262/) | **Met** under part A of the rule as written, at the after commit `1ebde70`: no regression, and every changed row C1. The first after run, at `473dc46`, the merge that landed the cut-over, is **not met**, on one path regressed in both variants, a defect `1ebde70` fixes; section 5 says why the after commit is `1ebde70` |
+| 4 | test262 per path meets the area rule | section 9, `test262/` | **Met** under part A of the rule as written, at the after commit `1ebde70`: no regression, and every changed row C1. The first after run, at `473dc46`, the merge that landed the cut-over, is **not met**, on one path regressed in both variants, a defect `1ebde70` fixes; section 5 says why the after commit is `1ebde70` |
 | 5 | Every correction is listed | [`Broiler.JS/CHANGELOG.md`](../../../Broiler.JS/CHANGELOG.md) | **Met**: each correction the milestone lists, under its row of the correspondence: the JSON nesting limit (J1), lone surrogates (J2, J3), CRLF in indented output (J5, on 2026-10-14), partial writes in `setFromHex` (B1), the `split` limit (X1), the ordinal search (X2) and forgeable raw JSON (J6), with B2 to B4, J7, P4, P5, S2 and S3; `1e400` is not a correction, the vectors having refuted J4 (section 2). The numbering systems and the Temporal digits section 9 found are listed too |
 
 Clauses 6 to 9 are Broiler.VM's, judged in its bundle of the same name. None is accepted: review is
@@ -150,22 +150,22 @@ deferred, and SJL-5 may not meet its gate before SJL-3 meets SJL-3's.
 
 ## 7. The home: the library at the after commit
 
-From a clean checkout of `1ebde70`, into [`home/`](home/):
+From a clean checkout of `1ebde70`, into `home/`:
 
 | Check | Result | Where |
 |---|---|---|
-| The shared filter's tests, built in Release | **388 passed, none failed** (110, 246 and 32 in the three projects): SL1 to SL10 each in both directions and the register holding them `Active`, the API baseline in both directions and package validation on for every packed shared library (SL6), the generated data byte-identical to its generator (SL7), the area's own tests, and `Every_text_vector_passes_against_the_algorithms_library` | [`home/build.log`](home/build.log), [`home/tests.log`](home/tests.log) |
-| The corpus generators' own tests | 81, OK | [`home/generator-tests.log`](home/generator-tests.log) |
-| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 13, **42,943 vectors, no failure**, and its report is byte-identical to the same probe's under the JIT | [`home/probe-publish-linux-x64.log`](home/probe-publish-linux-x64.log), [`home/probe-run-linux-x64.log`](home/probe-run-linux-x64.log), [`home/probe-report-aot.tsv.gz`](home/probe-report-aot.tsv.gz) |
-| The shared set at `0.1.0-preview.3` | packed from the after commit with package validation, restored from a local feed alone into an isolated cache, and its consumer run | [`home/pristine-consumer-shared.log`](home/pristine-consumer-shared.log) |
+| The shared filter's tests, built in Release | **388 passed, none failed** (110, 246 and 32 in the three projects): SL1 to SL10 each in both directions and the register holding them `Active`, the API baseline in both directions and package validation on for every packed shared library (SL6), the generated data byte-identical to its generator (SL7), the area's own tests, and `Every_text_vector_passes_against_the_algorithms_library` | `home/build.log`, `home/tests.log` |
+| The corpus generators' own tests | 81, OK | `home/generator-tests.log` |
+| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 13, **42,943 vectors, no failure**, and its report is byte-identical to the same probe's under the JIT | `home/probe-publish-linux-x64.log`, `home/probe-run-linux-x64.log`, `home/probe-report-aot.tsv.gz` |
+| The shared set at `0.1.0-preview.3` | packed from the after commit with package validation, restored from a local feed alone into an isolated cache, and its consumer run | `home/pristine-consumer-shared.log` |
 
 The same checks, taken earlier the same day at `6b0d06f` (the cut-over's product sources), gave the same
 results; this folder holds the later ones, and commit `e1b4af7` the earlier.
 
 ## 8. Engine-level vectors at the after commit
 
-**No difference.** [`engine/vectors-revision-13.tsv.gz`](engine/vectors-revision-13.tsv.gz) and
-[`engine/vectors-tests.log`](engine/vectors-tests.log): `Broiler.JavaScript.Vectors.Tests` at `1ebde70`
+**No difference.** `engine/vectors-revision-13.tsv.gz` and
+`engine/vectors-tests.log`: `Broiler.JavaScript.Vectors.Tests` at `1ebde70`
 over corpus revision 13, **42,943 vectors: 42,939 match, 4 classified divergences, 0 differences**, and
 the test's four cases pass, its negative control among them. The four are `numbers/literal/0082`,
 `0084`, `0088` and `0090`, a `NonOctalDecimalIntegerLiteral` accepted in strict mode code, which the
@@ -176,17 +176,17 @@ vector.
 ## 9. Test262 per path (rule part A)
 
 **MET under the rule as written, at the after commit `1ebde70`; no row regressed.**
-[`test262/comparison.json`](test262/comparison.json) and
-[`test262/comparison.log`](test262/comparison.log): the after run against the base of section 1, through
+`test262/comparison.json` and
+`test262/comparison.log`: the after run against the base of section 1, through
 `scripts/compliance/compare_test262_paths.py` as the rule committed it, with each run's timed-out rows
-replaced by their re-runs and [`test262/classifications.json`](test262/classifications.json) read.
+replaced by their re-runs and `test262/classifications.json` read.
 **96,720 rows (48,360 paths, each in both variants): 8 changed, every one admitted as C1, 0 unclassified,
 and no row passing at the base fails, times out or is skipped after.**
 
 | Part A's condition | This run |
 |---|---|
-| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run ([`test262/after/merge.log`](test262/after/merge.log), [`test262/after/shell-hashes.log`](test262/after/shell-hashes.log); the base's in [`test262/base/`](test262/base/)) |
-| The script finds them comparable | yes ([`test262/compare-checks.log`](test262/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run (`test262/after/merge.log`, `test262/after/shell-hashes.log`; the base's in `test262/base/`) |
+| The script finds them comparable | yes (`test262/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1, C3 or C5, and listed | **met**: the 8 rows below, all C1, each with its reason in the classification file, which names no row the comparison did not change |
 
@@ -205,16 +205,16 @@ the base. The one row it was taken for passes at the base and after (below), and
 found no other row it moves. **Class C3** lists no row.
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `1ebde70`, in the rule's
-configuration ([`test262/after/run.txt`](test262/after/run.txt)): run
+configuration (`test262/after/run.txt`): run
 [38712175322](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38712175322), dispatched
 2026-10-15 09:20Z and completed 10:41Z, `--all-script-host-verifiable` over eight shards, terser 5.50.0,
 30 seconds per test, no memory limit, four workers, the .NET SDK 10.0.402, on the runner image the base
-ran on (ubuntu24 20261004.327.1). It is imported into [`test262/after/`](test262/after/) unchanged, every
-file of the workflow's artifact, with [`imported.txt`](test262/after/imported.txt), which records its
+ran on (ubuntu24 20261004.327.1). It is imported into `test262/after/` unchanged, every
+file of the workflow's artifact, with `imported.txt`, which records its
 digest. **Timeouts.** As at the base, one path timed out in both variants,
 `test/staging/sm/regress/regress-1507322-deep-weakmap.js`; the workflow ran it again alone with one
 worker at the same commit, and it timed out again in both
-([`test262/after/rerun-timeouts.log`](test262/after/rerun-timeouts.log)), so the rows compare timed out
+(`test262/after/rerun-timeouts.log`), so the rows compare timed out
 against timed out. The merged totals, which do not decide part A: 94,245 variant cases passed, 1,244
 failed, 2 timed out and 1,229 skipped, where the base's were 94,237, 1,252, 2 and 1,229.
 
@@ -227,8 +227,8 @@ the full name. Nothing of the failed run is retained.
 **The first after run, at `473dc46`: it found a defect, and under the rule it is NOT MET.** The
 workflow took it at `473dc46`, the merge that landed SJL-5.5's cut-over, from 2026-10-15 07:07Z to
 08:24Z (run [38696639019](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38696639019)),
-in the same configuration. [`test262/first-after-473dc46/`](test262/first-after-473dc46/) keeps it
-whole, and [`test262/first-after-473dc46-comparison/`](test262/first-after-473dc46-comparison/) its
+in the same configuration. `test262/first-after-473dc46/` keeps it
+whole, and `test262/first-after-473dc46-comparison/` its
 comparison with the base, through the same script, reading the same classification file: **96,720
 rows, 10 changed, 8 admitted, 2 regressions**. The 8 are the C1 rows above. The 2 are one path in both
 variants:
@@ -264,23 +264,23 @@ default numbering system is CLDR's"), [`THIRD_PARTY_NOTICES.md`](../../../THIRD_
 the data under the Unicode License v3, and `DefaultNumberingSystemTests` holds 20 cases. The BuiltIns and
 Integration test projects passed at the fix, 3,175 and 5,287 tests.
 
-**The targeted check.** Before the after run, [`test262/fix-check/`](test262/fix-check/) ran
+**The targeted check.** Before the after run, `test262/fix-check/` ran
 `test/intl402` and the 235 paths outside it that use Intl, 3,559 rows in the original variant, with
-the cut-over's shell and the fix's ([`targeted.log`](test262/fix-check/targeted.log),
-[`drive.sh`](test262/fix-check/drive.sh)). The fix moves one row, the path above, from failed to
+the cut-over's shell and the fix's (`targeted.log`,
+`drive.sh`). The fix moves one row, the path above, from failed to
 passed, and the fix's shell gives the base run's verdict on all 3,559. A plain join; it decides
 nothing.
 
 ## 10. The pristine consumer
 
-**Met.** [`engine/pristine-consumer.log`](engine/pristine-consumer.log): the runtime graph of
+**Met.** `engine/pristine-consumer.log`: the runtime graph of
 `Broiler.JavaScript.All` packed from `1ebde70` into 18 local packages, the shared
 `Broiler.ECMAScript.Algorithms` among them, restored into a clean consumer from that feed alone and
 run: it printed `42`. The shared set's own consumer is section 7's.
 
 ## 11. The simplification check
 
-**The deletion check.** [`simplification/deletion-check.log`](simplification/deletion-check.log)
+**The deletion check.** `simplification/deletion-check.log`
 searches each entry of the area's Broiler.JS deletion list (Broiler.VM
 `docs/javascript-shared-libraries/milestones/sjl-5-text-algorithms.md`, SJL-5.5) in the file or folder
 that held it, with a pattern for what the entry deleted. **Every entry is absent.** The lines
@@ -301,7 +301,7 @@ changes, 2026-10-15": `JSRegExp.Replace(string, string)` stays, its body over th
 parser (SJL-D-25), with `JSRegExp.Replace(string, JSValue)` and the delegate `JsonParserReceiver`
 unchanged; no public member is removed.
 
-**The duplicate search.** [`simplification/duplicate-search.log`](simplification/duplicate-search.log)
+**The duplicate search.** `simplification/duplicate-search.log`
 searches the engine's product sources (`Broiler.JS/`, test projects, benchmarks and samples excluded)
 for the constructs that would mean a surviving copy of the area: UTF-16 read or written by the platform
 or by the surrogate constants, padding by the platform, base64, hex and URI by the platform, JSON by
