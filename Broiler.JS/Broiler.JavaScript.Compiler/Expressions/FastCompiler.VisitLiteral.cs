@@ -10,6 +10,9 @@ partial class FastCompiler
 {
     protected override BExpression VisitLiteral(AstLiteral literal)
     {
+        if (TryLowerShared(literal, out var lowered))
+            return lowered;
+
         switch (literal.TokenType)
         {
             case TokenTypes.True:
@@ -34,23 +37,26 @@ partial class FastCompiler
                 return JSNullBuilder.Value;
             
             case TokenTypes.Number:
-                var n = literal.NumericValue;
-
-                if (double.IsNaN(n))
-                    return JSNumberBuilder.NaN;
-
-                if (n == 1)
-                    return JSNumberBuilder.One;
-
-                if (n == 2)
-                    return JSNumberBuilder.Two;
-
-                if (n == 0 && n != -0)
-                    return JSNumberBuilder.Zero;
-
-                return JSNumberBuilder.NewLiteral(n);
+                return NumberLiteral(literal.NumericValue);
         }
 
         throw new NotImplementedException();
+    }
+
+    private static BExpression NumberLiteral(double n)
+    {
+        if (double.IsNaN(n))
+            return JSNumberBuilder.NaN;
+
+        if (n == 1)
+            return JSNumberBuilder.One;
+
+        if (n == 2)
+            return JSNumberBuilder.Two;
+
+        if (n == 0 && n != -0)
+            return JSNumberBuilder.Zero;
+
+        return JSNumberBuilder.NewLiteral(n);
     }
 }

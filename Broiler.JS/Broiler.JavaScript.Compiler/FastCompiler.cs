@@ -99,7 +99,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
     // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
     // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
-    // of its own, and no node of the library stays reachable from the compiler. From commit 3a (rows RS2 and FF5) it also
+    // of its own. From commit 4a the library's expressions stay reachable through the join (sharedJoin); the model does not.
+    // From commit 3a (rows RS2 and FF5) it also
     // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
     // Annex B alias facts. From commit 3g (rows RS1 and FC1; answers 131a and 132a) it also holds each function's free
     // names, the kind of each one's binding and whether its own name is used, which the two off-by-default instruments
@@ -245,6 +246,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
+        // Row SC1 (commit 4a; answers 132a and 164a): the expressions are lowered from the library's nodes, which the join
+        // keeps reachable with this compiler, since a deferred body is lowered after the constructor returns.
+        sharedJoin = resolutions.SharedJoin;
+        sourceText = code.Source;
         // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
         // Annex B alias names, from the same walk; and the host's argument names.
         nameReferences = resolutions.NameReferences;

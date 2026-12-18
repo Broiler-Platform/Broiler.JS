@@ -824,13 +824,11 @@ partial class FastCompiler
     // bindings VisitProgram makes.
     private readonly HashSet<StringSpan> programAnnexBAliasNameSet;
 
-    // Row RS3 (commit 3b; design-3b 3.5): whether `identifier` names an Annex B alias the model gives a Script's block
+    // Row RS3 (commit 3b; design-3b 3.5): whether a name is an Annex B alias the model gives a Script's block
     // function (row AB1). From commit 3e (answer 141a) VisitProgram makes each such alias's binding, as the global object's
     // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
     // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
     // compile made while eval code runs) makes such a binding.
-    private bool IsScriptAnnexBAliasName(AstIdentifier identifier) => IsScriptAnnexBAliasName(identifier.Name);
-
     // Row RS1 (commit 3g; answer 132a): the same test for a name, one lookup in the set in place of a scan of the list
     // (ordinal, as the scan's comparison was); the eval-flag guard first, as before. The instruments' lookup rule asks
     // it for a free name the model answers Global.
