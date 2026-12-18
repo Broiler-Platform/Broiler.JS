@@ -4179,7 +4179,11 @@ public class BuiltInsTests
             ].join("|");
             """);
 
-        Assert.Equal("SyntaxError|SyntaxError|SyntaxError", result.ToString());
+        // The second case runs: a body's `let eval` is in a scope the parameter default's eval cannot see, so
+        // `var eval` conflicts with nothing (EvalDeclarationInstantiation). Until SJL-15.5 the compiler refused it, and
+        // this line expected "SyntaxError|SyntaxError|SyntaxError". The other two conflict with the function's own
+        // `arguments` binding.
+        Assert.Equal("SyntaxError|no error|SyntaxError", result.ToString());
     }
 
     [Fact]
