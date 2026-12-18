@@ -1,0 +1,1 @@
+typeof eval('/*a*//*b*/ //c')

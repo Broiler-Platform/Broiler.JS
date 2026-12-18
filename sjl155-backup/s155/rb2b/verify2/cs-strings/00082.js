@@ -1,0 +1,1 @@
+ (0,eval)('globalThis.NS.mod = (function(_){ return function(){ return nosuchvalue; }; });');

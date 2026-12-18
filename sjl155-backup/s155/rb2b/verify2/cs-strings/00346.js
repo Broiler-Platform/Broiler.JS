@@ -1,0 +1,1 @@
+var t; (function(){ (0,eval)("'use strict'; var v=1;"); t = typeof v; }()); t + '|' + (typeof v);

@@ -1,0 +1,1 @@
+(function(a, b){ { let arguments = 11; return arguments; } }(1, 2))

@@ -1,0 +1,1 @@
+(function () { var r = []; eval('r.push(delete q); { function q() {} r.push(delete q); }'); return r.join(','); })()

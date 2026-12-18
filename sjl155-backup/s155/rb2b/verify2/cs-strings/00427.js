@@ -1,0 +1,1 @@
+  try {{ eval({JsonString(code)}); return false; }}

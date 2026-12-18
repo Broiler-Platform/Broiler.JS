@@ -1,0 +1,39 @@
+{
+ "e-eval-neg": {
+  "inputs": 347,
+  "parsed": 347,
+  "unparsed": 0,
+  "skipped_negative": 0,
+  "reach_and_nameread": 0,
+  "files_by_class": {},
+  "sites_by_class": {}
+ },
+ "e-annexb-neg": {
+  "inputs": 1051,
+  "parsed": 1037,
+  "unparsed": 7,
+  "skipped_negative": 7,
+  "reach_and_nameread": 0,
+  "files_by_class": {
+   "NAMEREAD": 42
+  },
+  "sites_by_class": {
+   "NAMEREAD": 42
+  }
+ },
+ "e-class-neg": {
+  "inputs": 2962,
+  "parsed": 2254,
+  "unparsed": 2,
+  "skipped_negative": 706,
+  "reach_and_nameread": 0,
+  "files_by_class": {
+   "KJSC": 2,
+   "NAMEREAD": 61
+  },
+  "sites_by_class": {
+   "KJSC": 2,
+   "NAMEREAD": 61
+  }
+ }
+}

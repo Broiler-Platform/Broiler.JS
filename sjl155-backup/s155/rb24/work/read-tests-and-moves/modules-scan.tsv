@@ -1,0 +1,12 @@
+e-eval-neg	test/language/eval-code/direct/export.js	module,export-default
+e-eval-neg	test/language/eval-code/direct/import.js	module
+e-eval-neg	test/language/eval-code/indirect/export.js	module,export-default
+e-eval-neg	test/language/eval-code/indirect/import.js	module
+e-class-neg	test/language/expressions/class/elements/class-name-static-initializer-default-export.js	module,export-default
+e-class-neg	test/language/expressions/class/elements/fields-computed-name-static-propname-prototype.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/intercalated-static-non-static-computed-fields.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/nested-static-comp-name-init-err-contains-arguments.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/nested-static-comp-name-init-err-contains-super.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/static-comp-name-init-err-contains-arguments.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/static-comp-name-init-err-contains-super.js	anon-class-static-computed
+e-class-neg	test/language/expressions/class/elements/static-field-declaration.js	anon-class-static-computed

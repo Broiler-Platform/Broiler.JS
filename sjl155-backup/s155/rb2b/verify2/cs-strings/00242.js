@@ -1,0 +1,1 @@
+var c='ok'; try {{ eval({Json(src)}); }} catch (e) {{ c = e.constructor.name; }} c

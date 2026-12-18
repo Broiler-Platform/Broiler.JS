@@ -1,0 +1,452 @@
+## snippets-3a/3a-01-y04.js
+   holders by clause 2 (59b walk, created alias): =>@350, =>@334
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@366
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@350, =>@334
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@372: Reason SloppyDirectEval; entries Parameters(=>@366) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-02-y04-indirect.js
+   holders by clause 2 (59b walk, created alias): =>@39(eval text), =>@23(eval text)
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@55
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@39(eval text), =>@23(eval text)
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@61 (eval text): Reason SloppyDirectEval; entries Parameters(=>@55) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-03-y04-direct-top.js
+   holders by clause 2 (59b walk, created alias): =>@39(eval text), =>@23(eval text)
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@55
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@39(eval text), =>@23(eval text)
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@61 (eval text): Reason SloppyDirectEval; entries Parameters(=>@55) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-04-y04-args.js
+   holders by clause 2 (59b walk, created alias): =>@283, =>@267
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@299
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@283, =>@267
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@305: Reason SloppyDirectEval; entries Parameters(=>@299) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-05-y04-outer-reads.js
+   holders by clause 2 (59b walk, created alias): =>@309, =>@265
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@265, =>@325
+   holders by clause 1 under NEW: =>@265
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@309, =>@265
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@290: Reason BlockFunction; entries Parameters(=>@265) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+   ref eval@331: Reason SloppyDirectEval; entries Parameters(=>@325) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-06-y04-h-plain.js
+   holders by clause 2 (59b walk, created alias): =>@211
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@243
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@211
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@249: Reason SloppyDirectEval; entries Parameters(=>@243) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-07-y04-eval-in-h.js
+   holders by clause 2 (59b walk, created alias): =>@215, =>@199
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@215
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@215, =>@199
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@231: Reason SloppyDirectEval; entries Parameters(=>@215) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@302: Reason SloppyDirectEval; entries Parameters(=>@215) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-08-y04-g-no-eval.js
+   holders by clause 2 (59b walk, created alias): =>@226, =>@210
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@226, =>@210
+   holders by clause 1 under NEW: =>@226, =>@210
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@226, =>@210
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@255: Reason BlockFunction; entries Parameters(=>@226) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@210) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-09-arrow-keeps-enclosing.js
+   holders by clause 2 (59b walk, created alias): =>@273
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@273
+   holders by clause 1 under NEW: =>@273
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@273
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@323: Reason BlockFunction; entries Parameters(=>@273) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-10-arrow-at-program.js
+   holders by clause 2 (59b walk, created alias): =>@217
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@217
+   holders by clause 1 under NEW: =>@217
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@217
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-program:=>@217
+   ref arguments@267: Reason BlockFunction; entries Parameters(=>@217) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-11-arrow-write-before.js
+   holders by clause 2 (59b walk, created alias): =>@256
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@256
+   holders by clause 1 under NEW: =>@256
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@256
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@264: Reason BlockFunction; entries Parameters(=>@256) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+   ref arguments@321: Reason BlockFunction; entries Parameters(=>@256) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-12-nonsimple-param-closure.js
+   holders by clause 2 (59b walk, created alias): f@336
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@336
+   holders by clause 1 under NEW: f@336
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): f@336
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@431: Reason BlockFunction; entries Function(f@336) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-13-arrow-before-after.js
+   holders by clause 2 (59b walk, created alias): =>@263
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@263
+   holders by clause 1 under NEW: =>@263
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@263
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@292: Reason BlockFunction; entries Parameters(=>@263) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+   ref arguments@360: Reason BlockFunction; entries Parameters(=>@263) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-14-function-copy-out.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@244
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: Arguments:f@244
+   holder facts: none
+   ref eval@365: Reason SloppyDirectEval; entries Parameters(f@244) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-15-escape-closure.js
+   holders by clause 2 (59b walk, created alias): =>@270
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@313
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@270
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@319: Reason SloppyDirectEval; entries Parameters(=>@313) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-16-arrow-eval-var-local.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@371
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@379: Reason SloppyDirectEval; entries Parameters(=>@371) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@405: Reason SloppyDirectEval; entries Parameters(=>@371) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-17-arrow-eval-arguments.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@253
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@261: Reason SloppyDirectEval; entries Parameters(=>@253) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@302: Reason SloppyDirectEval; entries Parameters(=>@253) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-18-arrow-eval-closure.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@376
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@384: Reason SloppyDirectEval; entries Parameters(=>@376) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref y@416: Reason SloppyDirectEval; entries Parameters(=>@376) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-19-function-eval-var.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@240
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@255: Reason SloppyDirectEval; entries Parameters(f@240) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref x@287: Reason SloppyDirectEval; entries Parameters(f@240) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-20-strict-arrow-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+## snippets-3a/3a-21-arrow-param-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@253: Reason SloppyDirectEval; entries Parameters(=>@248) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref arguments@296: Reason SloppyDirectEval; entries Parameters(=>@248) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref arguments@310: Reason SloppyDirectEval; entries Parameters(=>@248) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+## snippets-3a/3a-22-with-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@230
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref o@264: Reason SloppyDirectEval; entries Parameters(f@230) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@276: Reason With; entries With(with) model=With old=With new=With | Parameters(f@230) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok
+## snippets-3a/3a-23-eval-shadow-param.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@241: Reason SloppyDirectEval; entries Parameters(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref y@276: Reason SloppyDirectEval; entries Parameters(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref y@300: Reason SloppyDirectEval; entries Parameters(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+## snippets-3a/3a-24-tail-depth.js
+   holders by clause 2 (59b walk, created alias): =>@443
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@501
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@443
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@507: Reason SloppyDirectEval; entries Parameters(=>@501) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-25-program-walk.js
+   holders by clause 2 (59b walk, created alias): =>@281
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@281
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+## snippets-3a/3a-26-program-walk-base.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@327
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@342: Reason SloppyDirectEval; entries Parameters(f@327) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@373: Reason SloppyDirectEval; entries Parameters(f@327) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-27-program-walk-tail.js
+   holders by clause 2 (59b walk, created alias): =>@285
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@285
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@285
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@328: Reason SloppyDirectEval; entries Parameters(=>@285) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@349: Reason SloppyDirectEval; entries Parameters(=>@285) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-28-walk-forms.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+## snippets-3a/3a-29-for-let-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@304
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@310: Reason SloppyDirectEval; entries Parameters(=>@304) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-30-async-arrow-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@237
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@252: Reason SloppyDirectEval; entries Parameters(=>@237) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref w@278: Reason SloppyDirectEval; entries Parameters(=>@237) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref w@295: Reason SloppyDirectEval; entries Parameters(=>@237) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-31-async-arrow-holder.js
+   holders by clause 2 (59b walk, created alias): =>@235
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@235
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@235
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-program:=>@235
+   ref eval@284: Reason SloppyDirectEval; entries Parameters(=>@235) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-32-arrow-eval-shadowed.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@298
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@306: Reason SloppyDirectEval; entries Parameters(=>@298) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref x@332: Reason SloppyDirectEval; entries Parameters(=>@298) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-33-holder-own-eval.js
+   holders by clause 2 (59b walk, created alias): =>@274
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@274
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@274
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@297: Reason SloppyDirectEval; entries Parameters(=>@274) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@308: Reason SloppyDirectEval; entries Parameters(=>@274) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@370: Reason SloppyDirectEval; entries Parameters(=>@274) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-34-arrow-param-closure.js
+   holders by clause 2 (59b walk, created alias): =>@338
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@338
+   holders by clause 1 under NEW: =>@338
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@338
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@426: Reason BlockFunction; entries Function(=>@338) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-35-param-arrow-body-eval.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@269
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@277: Reason SloppyDirectEval; entries Parameters(=>@269) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref x@303: Reason SloppyDirectEval; entries Parameters(=>@269) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-36-tail-frame-eval-var.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@277, =>@312
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@285: Reason SloppyDirectEval; entries Parameters(=>@277) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref eval@318: Reason SloppyDirectEval; entries Parameters(=>@312) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval | Parameters(=>@277) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-37-arrow-tail-depth.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@318
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@347: Reason SloppyDirectEval; entries Parameters(=>@318) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref g@365: Reason SloppyDirectEval; entries Parameters(=>@318) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-38-param-named-arguments.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@282
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@334: Reason SloppyDirectEval; entries Parameters(=>@282) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-39-arrow-var-arguments.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@281
+   existing aliases of block functions `arguments`: Var:=>@281
+   holder facts: none
+## snippets-3a/3a-40-arrow-top-function-arguments.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@282
+   existing aliases of block functions `arguments`: Function:=>@282
+   holder facts: none
+## snippets-3a/3a-41-nonsimple-var-arguments.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): f@248
+   existing aliases of block functions `arguments`: Var:f@248
+   holder facts: none
+## snippets-3a/3a-42-holder-under-arrow-eval.js
+   holders by clause 2 (59b walk, created alias): =>@320
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@277, =>@320
+   holders by clause 1 under NEW: =>@320
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@320
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-outer-arrow-sde:=>@320
+   ref eval@285: Reason SloppyDirectEval; entries Parameters(=>@277) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@343: Reason BlockFunction; entries Parameters(=>@320) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@277) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok; FLAGS bf-then-sde
+   ref arguments@406: Reason BlockFunction; entries Parameters(=>@320) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@277) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok; FLAGS bf-then-sde
+## snippets-3a/3a-43-arrow-eval-reads-past-holder.js
+   holders by clause 2 (59b walk, created alias): =>@286
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@243, =>@286
+   holders by clause 1 under NEW: =>@286
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@286
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-outer-arrow-sde:=>@286
+   ref eval@251: Reason SloppyDirectEval; entries Parameters(=>@243) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@309: Reason BlockFunction; entries Parameters(=>@286) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@243) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok; FLAGS bf-then-sde
+   ref arguments@387: Reason SloppyDirectEval; entries Parameters(=>@243) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+## snippets-3a/3a-44-holder-param-eval.js
+   holders by clause 2 (59b walk, created alias): =>@270
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@270
+   holders by clause 1 under NEW: =>@270
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@270
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-own-param-eval:=>@270
+   ref eval@275: Reason SloppyDirectEval; entries Parameters(=>@270) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref arguments@322: Reason BlockFunction; entries Function(=>@270) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@270) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS bf-then-sde
+   ref arguments@385: Reason BlockFunction; entries Function(=>@270) model=BlockFunction old=BlockFunction new=BlockFunction | Parameters(=>@270) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS bf-then-sde
+## snippets-3a/3a-45-arrow-eval-arguments-with.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@262
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@270: Reason SloppyDirectEval; entries Parameters(=>@262) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@323: Reason With; entries With(with) model=With old=With new=With | Parameters(=>@262) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok; FLAGS with-first-3a
+## snippets-3a/3a-46-holder-with-read.js
+   holders by clause 2 (59b walk, created alias): =>@258
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@258
+   holders by clause 1 under NEW: =>@258
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@258
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref arguments@319: Reason With; entries With(with) model=With old=With new=With | Parameters(=>@258) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok; FLAGS with-first-3a
+## snippets-3a/3a-47-arrow-eval-var-with.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@270
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@278: Reason SloppyDirectEval; entries Parameters(=>@270) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref x@316: Reason With; entries With(with) model=With old=With new=With | Parameters(=>@270) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD ok; NEW ok; FLAGS with-then-arrow-sde
+## snippets-3a/3a-48-arrow-param-expr-own-param.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@292: Reason SloppyDirectEval; entries Function(=>@266) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref a@318: Reason SloppyDirectEval; entries Function(=>@266) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS binding-fn-entry-arrow
+   ref g@328: Reason SloppyDirectEval; entries Function(=>@266) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS binding-fn-entry-arrow
+## snippets-3a/3a-49-function-param-expr-own-param.js
+   holders by clause 2 (59b walk, created alias): none
+   holders by clause 1 under OLD (any derived BlockFunction entry): none
+   holders by clause 1 under NEW: none
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): none
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@259: Reason SloppyDirectEval; entries Function(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok
+   ref a@285: Reason SloppyDirectEval; entries Function(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS binding-fn-entry-function
+   ref g@295: Reason SloppyDirectEval; entries Function(f@226) model=SloppyDirectEval old=SloppyDirectEval new=SloppyDirectEval; OLD ok; NEW ok; FLAGS binding-fn-entry-function
+## snippets-3a/3a-50-eval-code-holder.js
+   holders by clause 2 (59b walk, created alias): =>@1(eval text)
+   holders by clause 1 under OLD (any derived BlockFunction entry): f@253, =>@1
+   holders by clause 1 under NEW: =>@1
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@1(eval text)
+   existing aliases of block functions `arguments`: none
+   holder facts: holder-evaltext-top:=>@1(eval text)
+   ref eval@275: Reason SloppyDirectEval; entries Parameters(f@253) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@24 (eval text): Reason BlockFunction; entries Parameters(=>@1) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+   ref arguments@87 (eval text): Reason BlockFunction; entries Parameters(=>@1) model=BlockFunction old=BlockFunction new=BlockFunction; OLD ok; NEW ok
+## snippets-3a/3a-51-eval-arrow-in-holder.js
+   holders by clause 2 (59b walk, created alias): =>@274
+   holders by clause 1 under OLD (any derived BlockFunction entry): =>@290, =>@274
+   holders by clause 1 under NEW: =>@274
+   holders by clause 2 as the pre-fix-3 text wrote it (alias non-null, not Arguments): =>@274
+   existing aliases of block functions `arguments`: none
+   holder facts: none
+   ref eval@298: Reason SloppyDirectEval; entries Parameters(=>@290) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval; OLD THROWS; NEW ok
+   ref arguments@322: Reason SloppyDirectEval; entries Parameters(=>@290) model=SloppyDirectEval old=BlockFunction new=SloppyDirectEval | Parameters(=>@274) model=BlockFunction old=BlockFunction new=BlockFunction; OLD THROWS; NEW ok; FLAGS sde-then-bf
+SUMMARY {"units":51,"parseFail":0,"dynamic":83,"oldThrowUnits":32,"newThrowUnits":0,"notExact":0,"oldWrongHolderUnits":28,"clause1NotInClause2Units":0,"oldTextExtraHolderUnits":3}
+FLAG bf-then-sde 3 snippets-3a/3a-42-holder-under-arrow-eval.js snippets-3a/3a-43-arrow-eval-reads-past-holder.js snippets-3a/3a-44-holder-param-eval.js
+FLAG binding-fn-entry-arrow 1 snippets-3a/3a-48-arrow-param-expr-own-param.js
+FLAG binding-fn-entry-function 1 snippets-3a/3a-49-function-param-expr-own-param.js
+FLAG holder-evaltext-top 1 snippets-3a/3a-50-eval-code-holder.js
+FLAG holder-outer-arrow-sde 2 snippets-3a/3a-42-holder-under-arrow-eval.js snippets-3a/3a-43-arrow-eval-reads-past-holder.js
+FLAG holder-own-param-eval 1 snippets-3a/3a-44-holder-param-eval.js
+FLAG holder-program 2 snippets-3a/3a-10-arrow-at-program.js snippets-3a/3a-31-async-arrow-holder.js
+FLAG old-text-extra-holder 3 snippets-3a/3a-39-arrow-var-arguments.js snippets-3a/3a-40-arrow-top-function-arguments.js snippets-3a/3a-41-nonsimple-var-arguments.js
+FLAG sde-then-bf 1 snippets-3a/3a-51-eval-arrow-in-holder.js
+FLAG with-first-3a 2 snippets-3a/3a-45-arrow-eval-arguments-with.js snippets-3a/3a-46-holder-with-read.js
+FLAG with-then-arrow-sde 1 snippets-3a/3a-47-arrow-eval-var-with.js

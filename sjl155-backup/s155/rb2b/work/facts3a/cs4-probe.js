@@ -1,0 +1,1 @@
+{ function f(){return 1} } function g(){ eval('var f = 5'); f++; return f; } function h(){ eval('var f = 7'); var r = delete f; return r + ':' + typeof f; } print(g()+':'+typeof f+':'+h()+':'+typeof f)

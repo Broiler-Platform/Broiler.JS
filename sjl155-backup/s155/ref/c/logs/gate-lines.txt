@@ -1,3 +1,0 @@
-2026-12-12T11:43:00Z lock ref-c WAIT
-2026-12-12T11:43:00Z lock ref-c HELD
-2026-12-12T11:43:00Z gate ref-c PASS load1=0.16 procs=none checks=0

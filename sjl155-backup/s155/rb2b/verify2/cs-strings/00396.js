@@ -1,0 +1,1 @@
+var f = function g() { var g = 7; return eval('typeof g + ":" + g'); }; f()

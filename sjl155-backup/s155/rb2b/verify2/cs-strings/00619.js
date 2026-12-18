@@ -1,0 +1,1 @@
+(function(){ try { throw 8 } catch (x) { eval('var x = 42;'); } return String(typeof x); })()

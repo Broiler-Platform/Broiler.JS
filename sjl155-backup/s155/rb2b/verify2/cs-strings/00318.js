@@ -1,0 +1,1 @@
+function f(){ eval('1'); return n; }

@@ -1,0 +1,12 @@
+{
+ "inputs": 86,
+ "parsed": 86,
+ "unparsed": 0,
+ "files_by_class": {
+  "MOV": 4,
+  "MOVO": 3,
+  "MOVN": 1,
+  "FPEV": 2,
+  "ASV": 1
+ }
+}

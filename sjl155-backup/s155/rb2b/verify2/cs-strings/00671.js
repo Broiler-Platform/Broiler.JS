@@ -1,0 +1,1 @@
+function C() { this.v = [].slice.call(arguments).join(','); } 

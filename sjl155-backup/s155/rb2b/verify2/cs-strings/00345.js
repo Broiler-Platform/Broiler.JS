@@ -1,0 +1,1 @@
+(0,eval)('function gfn(){ return 7; }'); typeof gfn + '|' + gfn();

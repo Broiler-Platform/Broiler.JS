@@ -1,0 +1,1 @@
+[/\_/.source,/\C/.source,eval('/\\u/').source].join(',')

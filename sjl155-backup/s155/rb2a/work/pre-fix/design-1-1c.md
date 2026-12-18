@@ -1,0 +1,455 @@
+# SJL-15.5 B-1 redo, stage RB-2a: the design of commits 1, 1a, 1b and 1c (a new text, written 2026-12-11)
+
+## 0. What this text is [S]
+
+- **Written on 2026-12-11** (stage RB-2a of the B-1 redo, paper only), under the owner's answers 87a to 90a, **after
+  the lost B-1 runs were seen** (B-1r to B-1c2s, and the container loss of 2026-12-10/11). It is a **new dated text**.
+  It **re-derives** the design of A-3's commits 1 (`9b31b903`), 1a (`a7c25740`), 1b (`503df57a`) and 1c (`38c38f8f`)
+  from the surviving records. **It is not the lost design of any of them and must never be presented as one**: no
+  hunk, brief or design text of those commits survives (`sjl-rest2/loss-inventory.md` 2.1, 2.2).
+- **Inputs.** The two RB-2a readings, `rb2a/facts-1-2.md` (every surviving fact, each quote checked against its source)
+  and `rb2a/code-map-1-2.md` (the code at Broiler.JS `18345e2b`, whose `Broiler.JS/` and `Broiler.ECMAScript/` trees
+  equal `783e5759`'s); the merged records of Broiler.JS `18345e2b` and Broiler.VM `731c0afc`; the records file
+  `sjl-rest2/common-rules-1118-reconstructed.md` with its section "Records after the loss"; the re-plan draft (sections
+  1-3, 7, 8) and the loss inventory. Population scans of this stage: `rb2a/work/scripts/escan.js`, `escan2.js`,
+  `cscan.js` (node v22's bundled acorn, over the pinned test262 tar `f58ce791` extracted under `rb2a/work/t262/` and the
+  parse corpus at `18345e2b`), and the edition oracle `oracle1.js` (node v22); outputs under `rb2a/work/escan-out/` and
+  `rb2a/work/corpus/`.
+- **Tags.** `[MERGED ...]`, `[RECORDS ...]`: byte-exact quotes cut mechanically by `rb2a/work/scripts/fillq.py`.
+  `[code]`: read from Broiler.JS `18345e2b` by `git show`. `[scan]`: this stage's population scan. `[oracle]`: node v22.
+  `[inference]`: this design's reading, deciding nothing. `[LOST]`: existed, no surviving text. `[S]`: a session point
+  under the standing direction, with the alternative not taken. **Owner-reserved points are drafted as questions**
+  (section 9), numbered from NEXT_Q = Q-155-48; nothing here is asked, admitted or decided.
+- **Status.** A draft for the RB-2 review (three lenses, a fixer, a verifier) under 87a. No candidate exists. Nothing
+  here was built or run.
+
+## 1. What binds these commits
+
+The owner's answers after the loss (the records file's original records, not reconstructed):
+
+[RECORDS sjl-rest2/common-rules-1118-reconstructed.md L924-927] (answers 87a to 90a)
+
+~~~~~text
+87a (Q-155-44). "Re-plan as drafted (Recommended)": scripts v13 written, reviewed and self-tested first; the designs of commits 1 to 1c, 2, 3a and 3b re-derived on paper and reviewed, with step predictions from the real test populations, before any gated run; then the gated stages in order, each fresh (reference runs at A-2's base 783e5759, commits 1 to 1c, commit 2 with merge and R1, 3a, R2, 3b), with a backup push after every local commit and every stage close. Not taken: "Retake from the summaries"; "Pause SJL-15.5".
+88a (Q-155-45). "Words carry, lost re-asked (Recommended)": 74a, 76a, 77a and 83a carry as their surviving words read; a lost text (78a/78b, and 80a outside step c) is not applied from a summary: where it would govern, the merged 35c ("rerun once, then ask") applies and the case comes to the owner. 79a's re-filing applies only if window 1 is taken at step d (moot under 89a). Not taken: "All carry as reconstructed"; "None carries; re-ask each".
+89a (Q-155-46). "Record lost, drop from d (Recommended)": a dated text written before the redo's reference run records window 1's probe sets as lost and not taken at B-1's step d; rows admitted in them (48b's eight items, 79a's four) are recorded as not read; step d keeps the engine vectors, the bundle's probes and new B-1 probes and snippets written and hashed before any run. Not taken: "Hold for a copy"; "Re-write the sets on paper".
+90a (Q-155-47). "As 81a, for the redo (Recommended)": a fail-then-pass taking of step c is read as host timing (both takings reported with times and ratio, the stage continues, the commit is made if clean, its label map taking the passing rerun), for the redo's commits 1 to 1c, 2, 3a and 3b only; both takings failing still stops to the owner; 3c and later keep the 35c/73a stop. Not taken: "Measure first, then as 81a"; "Keep the stop".
+~~~~~
+
+The answers and readings that describe these commits (merged; the full set is quoted in `facts-1-2.md` sections 3-6):
+
+[MERGED Broiler.JS:docs/evidence/sjl-15-001/decision-rule-revised-2026-12-04b.md@18345e2b L52] (48d)
+
+~~~~~text
+48d (2026-12-04, same time; Q-155-20, the compiler test with super in a non-method): Asked: "One Broiler.JS compiler test now fails: PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype. Its program writes `super.x` inside `run: function () {...}`, a plain function-valued property rather than a method. The spec makes that a SyntaxError, so the library now refuses it, while the test expects 9. It is not a closure-sensitive suite (part D) and the list does not name it. What should happen to the test?" Chosen: "Revise it to a method (Recommended)" — "In commit 1's follow-up, the test's property becomes the method `run() {...}`, with a dated comment quoting the old line. It still checks what it was written for: a super assignment targets the home object's prototype through the property cache. The revision is named in the dated text." Not taken: "Expect the SyntaxError"; "Delete the test".
+~~~~~
+
+[MERGED Broiler.JS:docs/evidence/sjl-15-001/decision-rule-revised-2026-12-04b.md@18345e2b L54] (readings (h) and (i), the session's)
+
+~~~~~text
+Session readings under the 2026-10-18 direction at the same time (alternatives recorded): (h) the V046 defect of commit 1 (no caller records for an indirect eval's two requests, JSGlobal.cs:144-147 -> FastCompiler.RequestFor and DirectEvalSupport.ValidateIndirectEval) is fixed in a new commit 1a after commit 1 (never amend), with 48d's test revision, gated with steps a-e (alternative: fold it into commit 2); (i) commit 1's retention of the whole parse result by every FastCompiler (fixer's addendum D) is reduced in commit 1a to the callee-offset -> encoded caller records map MapDirectEvalCalls reads from the model once (a read of the model, not a second computation), if commit 1a's comparison shows no move from it (alternative: keep the retention and measure it at part J).
+~~~~~
+
+[MERGED Broiler.JS:docs/evidence/sjl-15-001/decision-rule-revised-2026-12-05.md@18345e2b L52] (readings (n), (o) and (p), the session's)
+
+~~~~~text
+Session readings under the 2026-10-18 direction at the same time (alternatives recorded): (n) commit 1b's narrowing stands: an indirect eval's empty list of caller records is held around its own compile only, so compiles started while its code runs get none (alternative: 1a's extent, held through evaluation); (o) commit 1b's four new CS0419 warnings (ambiguous `<see cref="Eval"/>` at JSContext.cs:2290, :2785, :2786, :2789) are fixed by a new commit 1c qualifying the crefs, gated a-e, before commit 2 (alternative: fold into commit 2); from here every A-3 step also fails on any new build warning against the reference; (p) the owed `docs/public-api.md` row for the `DirectEvalSupport.Execute(..., string[] callerScopes, ...)` overload goes in A-3's records commit (alternative: in commit 1c).
+~~~~~
+
+[MERGED Broiler.JS:docs/roadmap/SharedLibraries.md@18345e2b L5047-5048] (PR-155-4 and PR-155-5)
+
+~~~~~text
+| PR-155-4 | **The compiler parses with the library's `SyntaxParser.Parse` itself**, the model requested | Through the bridge: part I forbids any compiler reference to it |
+| PR-155-5 | **Out of `Broiler.JavaScript.Parser/Bridge/`, to a home the compiler may call: the request builder, the regular-expression validator, the message table (with the texts it lacks), the parse-thread hop, and the refusal with its place**; a changed text is class M, a moved place listed by row | Kept in the bridge: part I |
+~~~~~
+
+[MERGED Broiler.JS:docs/roadmap/SharedLibraries.md@18345e2b L5040] (the line that makes a changed reading the owner's (an excerpt of it is what binds))
+
+~~~~~text
+2026-12-08, quoted. A reading changed after an SJL-15.5 run or scratch comparison is seen is the owner's.
+~~~~~
+
+The rows `correspondence.tsv` field 5 gives commit 1 are DE3, FF6, LB1, PN1, MR1, EE1 and EE2 (quoted field by field in
+`facts-1-2.md` 3.1); 1a, 1b and 1c carry no row of their own (`code-map-1-2.md` section 1). What the records say each
+commit did: commit 1 "the compiler parses with the shared library itself, with the model on" (12-04b L107); 1a the
+V046 fix, 48d's revision and reading (i)'s smaller retention; 1b reading (n)'s narrowing, with four CS0419 warnings;
+1c the crefs qualified (`facts-1-2.md` sections 3-6).
+
+**What the redo must hold to** [inference, from 87a and 88a]: the rows and the answers' words; the merged admissions
+(section 7); and the readings (h), (i), (n), (o), (p) as the session's, which "the owner may overturn" and which, being
+readings, change only by the owner once runs have been seen (SharedLibraries.md L5040). Where this design would place a
+reading's object in another commit than the reading names, it is put to the owner (Q-155-49), not assumed.
+
+## 2. The redo's commit plan, by answer
+
+The lost order was: commit 1 (with a defect, V046, and the whole parse result retained), 1a (V046 fixed with an extent
+held through evaluation, the retention reduced, 48d's test), 1b (the extent narrowed, four new warnings), 1c (the
+crefs). A-3 made each commit **before** its gated steps (commit 1 made 13:49:06Z, its steps from 13:56:29Z; 12-04b
+L3-9); the redo gates each **candidate** before it is committed (reading (s)'s practice, re-plan section 7)
+[inference]. So the redone commit 1, carrying no test revision, would stop at step c on 48d's test (Q-155-48).
+
+| Owner's answers | Commits made | What each holds |
+|---|---|---|
+| **Q-155-49 "Recorded order, defects not re-made" + Q-155-48 "Admit it at commit 1, revise at 1a" (both recommended; the plan this text details)** | 1, 1a | **1**: the parse with the model on, every commit-1 row, with V046's caller records, reading (i)'s map as the only retention and reading (n)'s compile-only extent from the start, and no ambiguous cref; its step c's one failure admitted by a dated text filed before the reference run. **1a**: 48d's test revision alone. **1b, 1c**: recorded as not made, each with its reason (section 6). |
+| Q-155-49 "Re-create each as recorded" | 1, 1a, 1b, 1c | as the records describe them (section 6.2); every recorded answer re-earned, the defects included |
+| Q-155-49 "One commit 1, then 2" | 1 | everything, 48d's revision included; Q-155-48 moot |
+| Q-155-48 "Revise it in commit 1" (with Q-155-49's first option) | 1 | 1a then holds nothing and is recorded as not made |
+
+## 3. Commit 1: the compiler parses with the library itself, the model on
+
+### 3.1 Files (declared for the path guard)
+
+| File | Change | Why |
+|---|---|---|
+| `Broiler.JS/Broiler.JavaScript.Parser/SharedSyntax/SyntaxRequests.cs` (new) | the request builder, moved out of `Bridge/` (`SharedSyntaxBridge.Request`, `SharedSyntaxBridge.cs:149-195` [code]), taking a goal, forced strictness, top-level await, an `InheritedContext?`, the dynamic function's kind, `RetainTokens` and **`BuildSemanticModel`** | PR-155-5 (request builder) |
+| `.../Parser/SharedSyntax/SyntaxMessages.cs` (new, moved from `Bridge/BridgeMessages.cs`) | the message table, with the three texts it lacks (section 3.6) | PR-155-5 (message table "with the texts it lacks"); F-3 |
+| `.../Parser/SharedSyntax/SyntaxRegularExpressions.cs` (new, moved from `Bridge/BridgeRegularExpressions.cs`) | unchanged body | PR-155-5 |
+| `.../Parser/SharedSyntax/SyntaxThread.cs` (new) | the parse-thread hop (`OnParseThread`, `SharedSyntaxBridge.cs:210-213` [code]) and the refusal with its place (`Refusal`, L197-206 [code]) | PR-155-5 |
+| `.../Parser/Bridge/SharedSyntaxBridge.cs`, `BridgeMessages.cs`, `BridgeRegularExpressions.cs` | each member forwards to its moved home; `SharedSyntaxBridge.Request(in StringSpan, BridgeRequest, bool)` keeps its signature (a parser test calls it, `SharedSyntaxBridgeTests.cs:438`, `:452`, `:610` [code]) and maps the `BridgeRequest` onto `SyntaxRequests` with the model **off**, as now | the bridge's other callers (`CheckDynamicFunction`, `ParseSharedTree`, `TokenChain`, the facade) do not move (PR-155-6, PR-155-10, 48c) |
+| `Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj` | a direct `ProjectReference` to `Broiler.ECMAScript.Frontend` | PR-155-12 |
+| `.../Compiler/Syntax/FastCompiler.Parse.cs` (new) | `ParseProgram`: builds the request through `SyntaxRequests` with `BuildSemanticModel = true`, calls `SyntaxParser.Parse` itself on the parse thread, throws the refusal at its place, builds the compiler's tree through `BridgeTreeBuilder` (until commits 4-9; section 3.8), and returns the tree with the `SemanticModel` | PR-155-4; rows EE1, LB1, PN1, MR1, EE2 |
+| `.../Compiler/Syntax/FastCompiler.ModelFacts.cs` (new; the path the 3b records name, reconstruction section 11) | `MapDirectEvalCalls(SemanticModel)`: one pass, the callee-offset map of each direct-eval candidate's caller records, inherited flags and visible private names (section 3.3) | reading (i)'s map; rows DE3, FF6, PN1 |
+| `.../Compiler/Syntax/EvalContextEncoding.cs` (new) | the encoding of `CallerScope` lists and of the four inherited flags as `Execute` constants, and their decoding into an `InheritedContext` | rows DE3, FF6 |
+| `.../Compiler/FastCompiler.cs` | the constructor parses through `ParseProgram`, keeps only `MapDirectEvalCalls`' map, and drops the model; `BridgeRequestFor` is replaced by one eval-request builder shared with `DirectEvalSupport` (F-4) | rows EE1, DE3, FF6, PN1; reading (i) |
+| `.../Compiler/DirectEvalSupport.cs` | a new `Execute` overload with `string[] callerScopes` and `int inheritedContext` before `tailCall`; the existing overloads forward with `null` and `0` ("not described"); `Validate` builds its request through the shared builder with the model on; `ValidateIndirectEval` passes an empty caller list and the top-level context | rows DE3, FF6, PN1, EE1; reading (p)'s overload; V046 |
+| `.../Compiler/Expressions/FastCompiler.VisitCallExpression.cs` | the reflected `DirectEvalMethod` takes the new parameter list; the direct-eval branch reads the call's entry of the map by the callee's offset and emits `callerScopes`, `inheritedContext` and the model's visible private names | rows DE3, FF6, PN1 |
+| `Broiler.JS/Broiler.JavaScript.Engine/JSContext.cs` | `CompileDirectEvalCodeAt(depth, strict)` also holds the encoded caller records and inherited flags **around the compile only**; a new internal `EvaluateIndirectEvalCode(code, location, @this)` shares `Eval`'s body through a private core and holds the indirect eval's empty caller list around its compile only; **no second `Eval` overload**, so no `<see cref="Eval"/>` becomes ambiguous | V046; reading (n)'s object; reading (o)'s object avoided |
+| `Broiler.JS/Broiler.JavaScript.Globals/JSGlobal.cs` | the indirect eval calls `EvaluateIndirectEvalCode` in place of `context.Eval` (L147 [code]) | V046 (reading (h): "JSGlobal.cs:144-147") |
+
+Not touched (F-9, F-10 of the code map): `FastCompiler.CreateClass.cs` (46a's literals stay at L104 and L107, one file,
+50c), `SharedSyntaxBridge.CheckDynamicFunction` (48c), `ParseSharedTree` and module analysis (PR-155-10), `TokenChain`
+(PR-155-6), the portable compiler, `SyntaxValidation`, `FastCompiler.EarlyErrors`, the `Visit*` checks and
+`DirectEvalSupport`'s checks (commit 2's), every lowering read of the compiler's own scope analysis (commit 3's).
+
+[S] **The home of PR-155-5's pieces** is `Broiler.JavaScript.Parser/SharedSyntax/` (namespace
+`Broiler.JavaScript.Parser.SharedSyntax`, internal, reached by the compiler through the parser project's existing
+`InternalsVisibleTo`, `Broiler.JavaScript.Parser.csproj` L34 [code]), with the bridge forwarding to it, so that one
+message table serves the compiler and the bridge's remaining callers. Part I forbids a compiler reference "to the bridge
+(Broiler.JavaScript.Parser/Bridge/) or to a type the bridge builds" (`decision-rule.md` part I), which this home is not.
+*Not taken:* (a) the compiler folder (`code-map-1-2.md` D-1), which needs a second copy of the message table for the
+bridge's other callers, since the parser cannot reference the compiler; (b) leaving the pieces in `Bridge/`, PR-155-5's
+own not-taken option.
+
+### 3.2 The parse (rows EE1, LB1, PN1, MR1, EE2)
+
+Both compiler parse sites move onto `ParseProgram` with the model on: the compile (`FastCompiler.cs:198` [code]) and
+eval code's validating parse (`DirectEvalSupport.cs:715` [code]). With `BuildSemanticModel = true` the library reports
+the model's early errors among `ParseResult.Diagnostics` in decision D11's order, and the tree, side tables and other
+diagnostics are as with the model off (`F/ParseRequest.cs` L223-236 [code]). The refusal stays the first diagnostic,
+thrown as `FastParseException` at the token where its span begins (EE2: "the library's first refusal by place, D11").
+No model member is read for these rows at commit 1: the supplier is the parse's diagnostics (`code-map-1-2.md` 2.3).
+
+```diff
+ // FastCompiler.cs, the constructor [sketch]
+-        var jScript = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(code, BridgeRequestFor(options, context, isDirectEvalCompilation, directEvalPrivateNames));
++        // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
++        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)).
++        var (jScript, model) = ParseProgram(code, CompileRequestFor(options, context, isDirectEvalCompilation));
++        directEvalCalls = MapDirectEvalCalls(model);
+```
+
+The request is built once for both eval requests (F-4): `EvalRequest.For(...)` in `FastCompiler.Parse.cs` takes forced
+strictness, the four flags, the visible private names and the caller records, from `DirectEvalSupport.Validate`'s
+arguments or from the `JSContext` the compile runs under, so that **`InClassFieldInitializer` now reaches the compile's
+request too** (it does not today, `FastCompiler.cs:124-125` [code]). The validating parse runs first, so no outcome
+moves from this [inference; `code-map-1-2.md` 3.2].
+
+`ForLoopPreparation.Prepare` and `SyntaxValidation.ValidateProgram` stay where they are (commit 2 deletes the latter).
+The compiler's own checks are therefore unreachable for every input the model refuses, and still run for the inputs it
+accepts: the deleted checks' moves are commit 2's.
+
+### 3.3 Eval code's inherited context and caller records (rows DE3, FF6, PN1; V046)
+
+**From the caller's model, at the caller's compile** (`MapDirectEvalCalls`, one pass over `SemanticModel.DirectEvalCalls`):
+
+| Request member | From the model | Row |
+|---|---|---|
+| `CallerScopes` | `CallerScopesOf(call)`, encoded (`EvalContextEncoding`); for a call in sloppy eval code it is null only where that eval code's own request gave none (`F/SemanticModel.cs` L700-712 [code]) | DE3 |
+| `InFunction`, `InMethod`, `InDerivedConstructor`, `InClassFieldInitializer` | the innermost non-arrow function holding the call, found by one offset-ordered sweep over `SemanticModel.Functions` (a field initialiser has no scope, F-6), and its `FactsOf(node).Kind`: `InFunction` for any non-arrow function; `InMethod` for `Method`, `Getter`, `Setter`, `ClassConstructor`, `DerivedConstructor`, `FieldInitializer`, `StaticBlock`; `InDerivedConstructor` for `DerivedConstructor`; `InClassFieldInitializer` for `FieldInitializer`; none found in eval code: the eval code's own request's flags; none at a Script's or Module's top level: all false (PerformEval steps 7, 11.e-11.h, through `GetThisEnvironment`) | FF6 |
+| `VisiblePrivateNames` | from `ScopeOf(call)` outward by `ParentOf`, each `ClassBody` scope's `PrivateEnvironmentOf(node).Names`; in eval code the request's own names appended; **an empty list where no class holds the call** | PN1 |
+
+The map is keyed by the offset of the call's `eval` IdentifierReference (`AstIdentifier.Start.Span.Offset` on the
+compiler's side, the model callee's `Span.Offset` on the library's; one `SourceText` base offset for both, as
+`SharedSyntaxBridge.Request` builds it, L167 [code]). **A second entry at one offset throws** (as 74a requires of 3a's
+offset map; review item 2-4 at the A-5 review proposed it for commit 2's map) [S]. *Not taken:* keeping the first.
+
+**Through the emitted call to both eval requests.** The direct-eval branch of `VisitCallExpression`
+(L91-205 [code]) emits two more constants into a new overload, and `Execute` hands them to `Validate` and holds them on
+the context around the compile alone:
+
+```diff
+ // DirectEvalSupport.cs [sketch; reading (p) names "the DirectEvalSupport.Execute(..., string[] callerScopes, ...) overload"]
++    // Rows DE3 and FF6 (commit 1): the caller's records (CallerScopesOf, encoded) and the context the caller's model gives
++    // the eval request. A null callerScopes, or inheritedContext 0, says "not described": the request then carries no
++    // caller's records and the flags below, as code compiled against the older overloads passes them.
++    public static JSValue Execute(..., string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
+ ...
+-            program = Validate(text, directEvalDepth, inheritStrictMode, ..., rejectNewTarget: rejectNewTarget);
++            program = Validate(text, directEvalDepth, inheritStrictMode, ..., rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
+ ...
+-            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode))
++            using (context.CompileDirectEvalCodeAt(directEvalDepth, inheritStrictMode, callerScopes, inheritedContext))
+                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
+```
+
+`tailCall` stays last (`ILCodeGenerator.VisitCall.cs:57-66` re-emits the call by name with one more `true`;
+`DirectEvalSupport.cs:101-102` [code]). The flags already passed (`allowSuperProperty`, `allowSuperCall`,
+`inFieldInitializer`, `rejectNewTarget`, `inDerivedConstructor`) keep their run-time uses (the super value, the shared
+`this` binding, `new.target`); only the **request** reads the model's flags [S]. *Not taken:* computing the existing
+flags from the model, which would move run-time plumbing (the super value, the `this` binding) with the parse decision
+in one step. The private names already reach both requests through `privateNamesInScope`; commit 1 changes only their
+source (the model's list in place of `CaptureDirectEvalPrivateNames`, which answers null for no names,
+`VisitCallExpression.cs:754-755` [code]; F-5).
+
+**`TryGetNestedDirectEvalText`** (L530-559 [code]) re-validates a constant nested `eval("...")` with the outer call's
+data: the inner call's records are the outer eval program's lexical names, none (its program is one expression
+statement), followed by the outer's records, so passing the same encoded list is the model's answer [inference;
+`code-map-1-2.md` O-DE3-a]. The design passes it so and says so in a comment.
+
+**The indirect eval (V046; readings (h) and (n)).** An indirect eval's code is global code: no declarative record lies
+between its LexicalEnvironment and its VariableEnvironment, so its caller list is **empty, not null**; with null, its
+model answers null for every direct eval inside it, which is the V046 defect (`F/SemanticModel.cs` L700-712 [code];
+12-04b L237-240). Both of its requests take the empty list: `ValidateIndirectEval` passes it to `Validate`, and
+`JSGlobal.Eval` calls the new `EvaluateIndirectEvalCode`, which holds the empty list **around the compile only**, so
+that "compiles started while its code runs get none" (reading (n)):
+
+```diff
+ // JSGlobal.cs, Eval [sketch]
+             using var suspension = context.SuspendDirectEvalOverlays();
+             using var compilationScope = context.PushDirectEvalCompilation();
+             using var evalScope = context.PushDirectEvalScope(Array.Empty<JSVariable>());
+-            return context.Eval(text, location, context);
++            // Row DE3, V046 (commit 1): indirect eval code is global code, whose caller's records are an empty list, not
++            // none; the list is held around its compile alone, so a compile its code starts as it runs reads none.
++            return context.EvaluateIndirectEvalCode(text, location, context);
+```
+
+The edition answers the V046 probe's program with a SyntaxError thrown after `__reached` is set, and V047's likewise
+[oracle: `oracle1.js` rows V046-indirect, V046-reached, V047].
+
+### 3.4 Retention (reading (i))
+
+`FastCompiler` keeps the `directEvalCalls` map alone (offset to an entry of three small arrays and an int); the
+`ParseResult` and the `SemanticModel` are dropped when the constructor returns. Deferred bodies keep the compiler alive
+(`FastCompiler.DeferredBody.cs` L11-45 [code]; F-7), so the map is what lives with them. Under Q-155-49's first option
+this is commit 1's form from the start, and reading (i)'s condition ("if commit 1a's comparison shows no move from it")
+has no comparison to read; that is one of the points the question puts.
+
+### 3.5 Rows by row (what commit 1 changes, and what replaces the compiler's computation)
+
+| Row | Commit 1 | What stays the compiler's until a later commit |
+|---|---|---|
+| DE3 | the eval requests carry `CallerScopes`; the model refuses EA0007 at the parse of eval code (EA0008 only with Annex B off, and the request keeps Annex B on: no EA0008) | `ContainsDirectEvalVarConflict` and its name sets (deleted at 2); the run-time conflicts in `JSContext.cs:1097-1123` (engine, not the row's) |
+| FF6 | the eval request's flags from the caller's model | the lowering's function-kind state (3) |
+| LB1 | the model's jump rows at the parse | `ControlFlowValidator` (2); `TargetOf` (3) |
+| PN1 | the model's private-name rows at the parse; eval requests pass the model's visible names, an empty list where no class holds the call | `StrictModeValidator`'s check, `Validate`'s use (2); `Resolve(PrivateIdentifier)` (3) |
+| MR1 | EE0170, EE0171 at the parse | the module checks (2); `ModuleRecord` (7); `ModuleSourceAnalysis` keeps its own parse (PR-155-10) |
+| EE1 | every semantics row at the parse, at P and K | the four deletion groups (2) |
+| EE2 | the library's first refusal by place | - |
+
+### 3.6 The message table's missing texts (F-3) [S]
+
+`BridgeMessages` has no text for `eval.var.lexical-collision` (EA0007, EA0008), `module.export.undeclared` (EE0171) or
+`template.too-many-strings` (EE0021), so each would render "Unexpected token {0}" (`BridgeMessages.cs:149-153` [code];
+`code-map-1-2.md` F-3). Commit 1 adds, in the moved table:
+
+| Id | Text | Why that text |
+|---|---|---|
+| `eval.var.lexical-collision` | `Identifier '{0}' has already been declared` | the engine's own run-time text for the same conflict (`JSContext.cs:1097-1123` [code]) and the edition's [oracle] |
+| `module.export.undeclared` | `Export '{0}' is not defined in module` | the compiler's text for the same refusal today (`Statements/FastCompiler.Module.cs:147` [code]), so the K message of a Module it refuses does not move |
+| `template.too-many-strings` | `Too many strings in a template literal` | no source reaches it (`SemanticRows.cs` EE0021) |
+
+Whether the diagnostic's first argument is the name is checked at review against the library's source; where it is
+not, the text without `{0}` is used. Each moved message is class M, listed with both texts. *Not taken:* the fallback
+text, which moves V047's and K's messages to "Unexpected token ...".
+
+### 3.7 Build hygiene
+
+The new code uses ordinal and invariant APIs only (the banned-API analyzer runs on these projects,
+`Broiler.JS/Directory.Build.props` L39-40 [code]); no new warning against the reference is the stop of reading (o),
+which under Q-155-49's first option applies from commit 1. `PublicAPI` tracking does not cover the compiler [code: no
+`PublicAPI*.txt` under `Broiler.JavaScript.Compiler/`]; the new public `Execute` overload owes its `docs/public-api.md`
+row (reading (p)), which goes in the redo's records commit R1 [S] (the precedent row is `docs/public-api.md:124`).
+
+### 3.8 What commit 1 leaves for later
+
+- The compiler still builds and reads the bridged tree (`BridgeTreeBuilder`, `BridgeTokens`): part I judges "the
+  compiler reads no bridged tree" at the after commit only; commits 4-9 move the lowering.
+- `CaptureDirectEvalPrivateNames` and the other `Capture*` helpers stay (commit 3 deletes the scope analysis); the
+  first is no longer called. It is kept, not deleted, so that commit 1 deletes nothing commit 3 owns.
+
+## 4. Commit 1a: answer 48d's test revision
+
+One file, `Broiler.JS/Broiler.JavaScript.Compiler.Tests/PropertyStoreCacheTests.cs` (L316-321 [code]), as 48d's chosen
+text and 12-04b item 5 describe it ("the property becomes the method `run() {...}`, with a dated comment quoting the old
+line, and nothing else in the test changes"):
+
+```diff
+     [Fact]
++    // Revised <date of the candidate> (SJL-15.5 commit 1a, the owner's answer 48d). The property was
++    //     var o = { __proto__: proto, run: function () { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
++    // a super property in a plain function's body, which the specification refuses at the parse; it is now the method
++    // `run() {...}`, so the test still checks that a super assignment targets the home object's prototype.
+     public void ASuperAssignmentStillTargetsTheHomeObjectsPrototype()
+         => Assert.Equal("9", Eval("""
+             var proto = { set x(v) { this.got = v; } };
+-            var o = { __proto__: proto, run: function () { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
++            var o = { __proto__: proto, run() { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
+             o.run();
+             """));
+```
+
+The edition: the old program throws `SyntaxError: 'super' keyword unexpected here`, the revised one answers `9`
+[oracle: rows 48d-old, 48d-new]. The file's line ends are LF [code].
+
+## 5. Commit messages (drafts)
+
+Each body is checked before use: subject `SJL-15: `, no run figure, no `.cs:N`, no scratch label or path, no model
+identifier outside the two trailers, the trailers last and exact.
+
+### 5.1 Commit 1
+
+```text
+SJL-15: the compiler parses with the shared library itself, the semantic model on (SJL-15.5 commit 1)
+
+The compiler now calls the shared library's SyntaxParser.Parse itself with the semantic
+model requested (decision PR-155-4), at both of its parse sites: the compile, and eval
+code's validating parse. The model's early errors refuse at the parse, in the library's
+order, at the place of the first (rows EE1, LB1, PN1, MR1, EE2).
+
+Eval code's request is built once for both of its parses. The caller's records
+(InheritedContext.CallerScopes), the four inherited flags and the visible private names
+come from the caller's model, read once per compile into a map keyed by the callee's
+offset (rows DE3, FF6, PN1; reading (i)); no class around the call gives an empty list of
+private names. A new DirectEvalSupport.Execute overload carries the records and flags
+(reading (p)); the older overloads forward with "not described". An indirect eval's code
+is global code, so both of its requests take an empty list of caller's records, held
+around its compile alone (readings (h) and (n)).
+
+The request builder, the regular-expression validator, the message table with the three
+texts it lacked, the parse-thread hop and the refusal move out of the parser's Bridge
+folder into SharedSyntax, which the bridge's remaining callers use too (PR-155-5). The
+compiler references the Frontend directly (PR-155-12). Dynamic functions' check, module
+analysis and the token chains are unmoved (PR-155-6, PR-155-10, answer 48c).
+
+The compiler's own early-error checks stay until commit 2.
+
+<trailer line 1 removed by the RB-2a fixer, 2026-12-11: no model identifier in any file>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
+```
+
+### 5.2 Commit 1a
+
+```text
+SJL-15: revise a compiler test to a method, as the owner's answer 48d says (SJL-15.5 commit 1a)
+
+PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype wrote super.x
+inside a plain function-valued property, which the specification refuses at the parse and
+the shared library now refuses. The property becomes the method run() {...}, with a dated
+comment quoting the old line; nothing else in the test changes. It still checks that a
+super assignment targets the home object's prototype through the property cache.
+
+<trailer line 1 removed by the RB-2a fixer, 2026-12-11: no model identifier in any file>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW
+```
+
+## 6. Commits 1b and 1c
+
+### 6.1 Under Q-155-49's first option: recorded as not made
+
+- **1b** (reading (n)): its object, the indirect eval's empty list held around its compile only, is commit 1's form
+  (section 3.3). Nothing is left for it. Recorded as not made, with that reason; never made empty.
+- **1c** (reading (o)): its object, four ambiguous `<see cref="Eval"/>` (lost 1b's `JSContext.cs:2290, :2785, :2786,
+  :2789`; today the crefs stand at L2265, L2741, L2742, L2745 with one `Eval`, L2706 [code]), arises only from a second
+  `Eval` overload, which commit 1 does not add (it adds `EvaluateIndirectEvalCode`). Recorded as not made.
+
+### 6.2 Under "Re-create each as recorded" (not recommended)
+
+- **Commit 1** as section 3 but: the indirect eval passes **null** caller records (V046 re-made), and every
+  `FastCompiler` keeps its whole `ParseResult` (reading (i)'s object).
+- **1a**: the empty list for both indirect requests, held through compile **and** evaluation (`context.Eval`
+  unchanged; the push around it, as `JSGlobal.cs:145-147` holds `PushDirectEvalCompilation` today [code]); the map in
+  place of the retention; 48d's test.
+- **1b**: the extent narrowed to the compile through a second `JSContext.Eval` overload, which makes the four crefs
+  ambiguous (CS0419) [inference: `code-map-1-2.md` section 4].
+- **1c**: the four crefs qualified with the overload's parameter list.
+
+## 7. Admissions by row: what stands, and what must be filed before the reference run
+
+| Admission | Answer(s) | Filed in | In the redo |
+|---|---|---|---|
+| `J000916`, `J001961` strict and sloppy: P accepted to refused by EE0162 (JSE1603); K's message moved (M) | 48a | 12-04b item 2; companion list 2026-12-04b (merged, `d7e5d019`) | **stands as filed**; predicted again at step a (section 8). No re-filing: the list is "what a move may be" for every SJL-15.5 comparison (predeclared.md L17-21) |
+| window 1's seven items and one message | 48b, 50b | 12-04b item 3; companion list rows 14-21 | **recorded as not read** (89a), in the dated text of 2026-12-11 (`rb2a/dated-2026-12-11-window1-lost.md`) |
+| plan row 1's "dynamic functions unmoved" is the check | 48c | 12-04b item 4 | stands |
+| the test revision, named, in 1a | 48d | 12-04b item 5 | stands; carried out in 1a (section 4) |
+| 44a's two literals, in one file | 44a, 46a, 50c | 12-04, 12-04b, 12-05 | stand; commit 1 does not touch the file |
+| **new: commit 1's step c, exactly `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` failing with a SyntaxError at the parse** | Q-155-48 (drafted) | a new dated text and companion list, written and hashed before the redo's reference run (with the text of 89a) | **needed only if Q-155-48 is answered "Admit it at commit 1, revise at 1a"**; drafted in outline in section 9.1 |
+
+V046's move at commit 1 (in place of 1a) needs no admission: the predeclared list gives probe `V046-EA0006` its
+specification answer, class C1+T+E by row EA0007 (`list/probes.tsv`). 79a's four rows lie in window 1 (89a); 78b's
+2026-12-09 row is lost and was superseded by 79a's (rules line 447).
+
+## 8. Predictions against the reference (A-2's base `783e5759`), per step
+
+Population facts used [scan]: the parse corpus at `18345e2b` (manifest `1c534210`, 55,751 rows: 53,474 test262, 2,204
+Broiler.JS, 66 Broiler.VM); the predeclared P moves (`list/part-c-p-moves.tsv`: 698 lines, 680 T / 12 J / 6 V; 333
+strict, 333 sloppy, 32 module); the vectors (`list/part-e.tsv`, 34); the bundle's probes (`probes/probes.tsv`, 171: 89
+with a predicted move, 39 of the rest recording a refusal message); step e's populations as the B-1c2r and B-1c2s
+verifiers read them and as re-derived here: **e-eval-neg** = `test/language/eval-code` (347 files, 286 direct and 61
+indirect; 694 rows), **e-annexb-neg** = `test/annexB` less the 35 files that need a `$262` hook the host lacks (1,051
+files; 2,102 rows), **e-class-neg** = `test/language/{statements,expressions}/class/elements` (1,534 + 1,428 = 2,962
+files; 5,924 rows). Reference outcomes (passed/skipped/failed): **660/34/0, 1999/99/4, 5144/747/33**
+([VERBATIM transcript L1698], as `facts-1-2.md` section 2 quotes it). Negative files by metadata: 3, 15, 706 [scan]
+(the verifiers counted 6, 18 and 706 negative rows; the annexB difference is not reconciled here [open]).
+
+### 8.1 Commit 1 (the redo's form, section 3)
+
+| Step | Prediction | Basis |
+|---|---|---|
+| a | **P**: accepted-to-refused moves only among the 698 lines of `part-c-p-moves.tsv`, each with a first diagnostic among its line's candidate rows, except `J000916` and `J001961` (strict, sloppy), refused by **EE0162** (48a). **K**: accepted-to-refused only by the rows of section 3.3 (C1, T); refused-at-both with a moved message (M), the four's `'super' keyword is only valid inside a derived class constructor` to `'super' keyword unexpected here` among them; **no K move from refused to accepted**. Any other move stops (Q-155-7). | 48a; 12-04b item 2 ("no other step-a/b move outside the list is recorded"); `part-c-p-moves.tsv`'s header: check 3b's model-off/model-on digest is exactly commit 1's P change [inference]; the counts at `9b31b903` are [LOST] |
+| b | `parser-sha256` unchanged for every input accepted at P at both commits (no field is added to a bridged node; every map is keyed by offset outside the nodes, predeclared.md 3.4); the pass column `prepared` at both (`ForLoopPreparation` unmoved); the codes aid as step a; part C's draft classifier classes every difference E, T, C1 or M or finds it in the addenda; every closure-suite test passes | predeclared.md 3.4, section 4; no stop at commit 1's step b but 48a's (12-04b) |
+| c | **exactly one failure**: `PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype` (SyntaxError at the parse, EE0075 by the session's reading); admitted under Q-155-48's first option, otherwise a stop. The timing test `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` passes [inference: 48d's test was commit 1's only step-c failure at A-3]; a fail-then-pass is host timing, both failing stops (90a). No new build warning (reading (o), under Q-155-49's first option). No test asserts a message commit 1 moves [scan: `git grep` of the test projects for the moved texts finds only comments and the parser tests' bridge texts, which the bridge keeps] | 48d; 12-04b item 5; 90a |
+| d | **Vectors**: the 32 vectors of `part-e.tsv` for rows EE1 (31) and DE3 (`semantics/scopes/ea0007/0005`, `eval("let x; eval('var x;')")`) move classified-divergence to match; FF4's `scopes/ff4/0002` and FF5's `scopes/ff5/0004` do not move (commit 3); the D42 vectors `ee0097`, `ee0111`, `ee0147` stay `error: SyntaxError` (commit 2's); every other vector, no move. **Bundle probes**: the 83 timing probes move to `THROWS (template) SyntaxError`; **V046 moves to `THROWS SyntaxError`** (at the lost commit 1 it did not; reading (h)); V010, V015, V039, V041, V042 do not move (commit 3); the 39 message probes keep their SyntaxError at the same point, their texts may move (M; V047's to `Identifier 'x' has already been declared` with section 3.6's text). **New B-1 probes**: as written and hashed before the reference run (the set `SESSION-RESPONSE-rb2a-draft.md` decision 9 names), each at the edition's answer. **Window 1**: not taken (89a). | `part-e.tsv`, `probes.tsv`, predeclared.md sections 5-6 (each is an allowed move: "an entry is what a move may be"); the model reports each row at the parse with the request commit 1 sends [inference]; the vector and bundle-probe answers at `9b31b903` are [LOST] |
+| e-eval-neg | equal to the reference, row for row: 694 = 660/34/0 | ref equal to commit 2 at B-1r, row for row, which holds commits 1-1c (L1698) [inference for commit 1 alone]; reach [scan]: 287 files with a direct eval, 55 with an indirect one; eval texts naming `arguments` 192, `super` 12, `new.target` 4, a labelled jump 4, a `var` or function declaration 262; a direct eval inside an indirect eval's literal text: **0** (V046's change reaches none); 13 files assert a SyntaxError from eval |
+| e-annexb-neg | equal: 2102 = 1999/99/4 | as above; reach: 311 direct, 160 indirect; eval texts with a `var` or function declaration 469 (DE3's EA0007 reach), labelled jumps 24; dynamic functions 6 (48c: the check is unmoved; the compile's model adds no row to HTML-comment tokens); direct in indirect: 0 |
+| e-class-neg | equal: 5924 = 5144/747/33 | as above; reach: 106 direct, 80 indirect; eval texts naming `super` 120, `new.target` 24, `arguments` 20, a private name 20 (FF6's and PN1's reach: the model's flags and names must equal the compiler's for each, or a row moves and stops); sloppy duplicate parameters 0 |
+
+### 8.2 Commit 1a
+
+Steps a, b, d, e-eval-neg, e-annexb-neg and e-class-neg: **equal to commit 1's** (a test file only; the test is not in
+a closure suite, 48d). Step c: the revised test passes and nothing else moves; the timing test as at commit 1 (90a).
+
+### 8.3 Under "Re-create each as recorded"
+
+Commit 1 as 8.1 but V046 does not move (its recorded answer); 1a moves V046 to `THROWS SyntaxError`; 1b and 1c equal
+to 1a at every step, 1b with four new CS0419 warnings (not a stop at 1b: reading (o) applies "from here"), 1c with none.
+
+## 9. Owner-reserved points (drafted questions; the full texts are in `rb2a/SESSION-RESPONSE-rb2a-draft.md`)
+
+- **Q-155-48** (commit 1's step c and 48d's "follow-up"): recommended "Admit it at commit 1, revise at 1a".
+- **Q-155-49** (whether the redo re-makes the recorded defects, and where readings (h), (i), (n), (o) land):
+  recommended "Recorded order, defects not re-made".
+
+### 9.1 Outline of the dated text Q-155-48's first option asks for (written only after the answer)
+
+A new dated text in the house form of the merged dated files, with a companion list of one row: written on the day of
+the answer, after the lost B-1 runs were seen and before the redo's reference run; whose decision: Q-155-48's answer,
+quoted whole; what changed: at the redone commit 1's step c, exactly the test named above may fail with a SyntaxError
+raised at the parse (the library's refusal of a super property in a function's body), against A-2's reference and
+nothing else; commit 1a revises it as 48d says; what it does not admit: any other step-c failure, any other answer of
+that test, any failure of it at 1a or later; it changes no class or row of the rule.
+
+## 10. Risks the review should test
+
+1. **FF6's flags** (section 3.3): the model's flags must equal the compiler's on every e-class and e-eval file the scan
+   lists; a difference is a row's move at step e. Hardest: a field initialiser (no scope, F-6), arrows inside it, and
+   nested eval code inheriting its request's flags.
+2. **Private names in eval code**: `#x` format of `PrivateEnvironmentOf(...).Names[*].Name` against
+   `InheritedContext`'s requirement of `#` and a name (`F/InheritedContext.cs` [code]).
+3. **The offset key**: the compiler's `eval` token offset and the model callee's offset agree for eval code (base offset
+   `code.Offset`), for parenthesised callees (K5) and for template-built sources.
+4. **The compile-only extent**: `EvaluateIndirectEvalCode` must keep `Eval`'s microtask and debugger behaviour
+   byte-for-byte (one private core shared by both).
+5. **Step c's time**: one model per compile and two per eval (as two parses already are); `MapDirectEvalCalls` is one
+   pass with one offset-ordered sweep, no per-call scan (F-8).
+6. **Message moves** (class M): every one listed with both texts at the stage report.

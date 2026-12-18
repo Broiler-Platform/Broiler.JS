@@ -1,6 +1,0 @@
-[S] 2026-12-11 (RB-2c, after answer 100a to Q-155-57): a format check of the regenerated 79-probe set, paper stage, no
-engine. st/ holds copies of work/sim/st/run_probes.sh, work/prelude.js, work/epilogue.js, the hashed
-probes/probes-b1.js and probes/expected.tsv (as probes.tsv); node v22 (v22.23.5) stands in for the engine through
-work/oracle-b1.js, one process per probe line. Result (sim-match.txt): MATCH 78, DIFF 1. The DIFF is
-de3-param-initialiser-var-arguments (node "2", expected "SyntaxError"): the edition's answer that 100a sets, node's
-beside it in manifest.tsv. acorn 8.18.0 (via node) parses out/program.js and the probe's eval source as scripts.

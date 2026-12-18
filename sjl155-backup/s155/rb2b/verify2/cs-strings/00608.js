@@ -1,0 +1,1 @@
+(function () { var v = 1; eval('function v(){return 8}'); return typeof v === 'function' ? v() : v; })()

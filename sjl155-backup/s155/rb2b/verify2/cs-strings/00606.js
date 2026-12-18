@@ -1,0 +1,1 @@
+(function () { eval('(delete q); { function q() {} }'); return typeof q; })()

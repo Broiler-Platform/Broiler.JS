@@ -1,0 +1,1 @@
+(0,eval)('function gi(){return 11}'); gi()

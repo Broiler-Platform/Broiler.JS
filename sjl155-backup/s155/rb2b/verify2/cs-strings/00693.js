@@ -1,0 +1,1 @@
+class K {} eval('var K;'); 'ok'

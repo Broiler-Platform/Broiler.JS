@@ -1,0 +1,1 @@
+function g(){ var arguments = 5; return arguments; } g(1,2,3)

@@ -1,0 +1,1 @@
+(function(){ { var r = arguments(); function arguments(){ return 8; } return r; } }())

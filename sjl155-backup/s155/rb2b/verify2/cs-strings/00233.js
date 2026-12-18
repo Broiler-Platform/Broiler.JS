@@ -1,0 +1,1 @@
+'use strict'; eval('var leaked = 1'); typeof leaked

@@ -1,0 +1,1 @@
+typeof eval('\u00A0')

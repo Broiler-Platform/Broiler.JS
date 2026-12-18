@@ -1,2 +1,0 @@
-3a-05-y04-outer-reads => undefined|undefined:function
-# exit=0

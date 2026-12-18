@@ -1,0 +1,1 @@
+var x = 'global'; (function () { var x = 'local'; eval('var x = 9;'); })(); '' + x

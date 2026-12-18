@@ -1,0 +1,54 @@
+{
+ "e-eval-neg": {
+  "inputs": 347,
+  "parsed": 344,
+  "unparsed": 0,
+  "negative": 3,
+  "files": {
+   "GLEX": 180,
+   "EVD": 242,
+   "CATP": 41,
+   "VDUPv": 2,
+   "VDUPvf": 2,
+   "CDECL": 2,
+   "BLEX": 7
+  }
+ },
+ "e-annexb-neg": {
+  "inputs": 1051,
+  "parsed": 1029,
+  "unparsed": 7,
+  "negative": 15,
+  "files": {
+   "BLEX": 23,
+   "FORIO": 35,
+   "GLEX": 27,
+   "FORL": 22,
+   "FORLC": 51,
+   "CDECL": 6,
+   "EVD": 233,
+   "CATP": 28,
+   "BFN": 312,
+   "ESCR": 18,
+   "SWLEX": 16,
+   "CATD": 16,
+   "SWFN": 75,
+   "IFFN": 180,
+   "LABFN": 1,
+   "CATV": 5
+  }
+ },
+ "e-class-neg": {
+  "inputs": 2962,
+  "parsed": 2254,
+  "unparsed": 2,
+  "negative": 706,
+  "files": {
+   "GLEX": 1330,
+   "FORIO": 8,
+   "CDECL": 1183,
+   "MEXD": 1,
+   "CATP": 2
+  }
+ }
+}

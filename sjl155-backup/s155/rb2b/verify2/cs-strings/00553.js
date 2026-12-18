@@ -1,0 +1,1 @@
+var g = eval; typeof g('//c')

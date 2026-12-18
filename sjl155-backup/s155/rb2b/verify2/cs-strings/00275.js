@@ -1,0 +1,1 @@
+function F(){ try { eval('new.target;'); return 'no syntax error'; } catch (e) { return e.constructor.name; } } F()

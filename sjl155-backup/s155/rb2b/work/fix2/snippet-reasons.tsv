@@ -1,0 +1,38 @@
+3a-01-y04	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-02-y04-indirect	Dynamic: eval (eval text) SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-03-y04-direct-top	Dynamic: eval (eval text) SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-04-y04-args	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-05-y04-outer-reads	Dynamic: arguments BlockFunction [Parameters:BlockFunction]; eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-06-y04-h-plain	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-07-y04-eval-in-h	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 2 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-08-y04-g-no-eval	Dynamic: arguments BlockFunction [Parameters:BlockFunction,Parameters:BlockFunction]; holders: 2 (59b walk); pre-fix-2 derivation: no throw
+3a-09-arrow-keeps-enclosing	Dynamic: arguments BlockFunction [Parameters:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-10-arrow-at-program	Dynamic: arguments BlockFunction [Parameters:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-11-arrow-write-before	Dynamic: arguments BlockFunction [Parameters:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-12-nonsimple-param-closure	Dynamic: arguments BlockFunction [Function:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-13-arrow-before-after	Dynamic: arguments BlockFunction [Parameters:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-14-function-copy-out	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-15-escape-closure	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-16-arrow-eval-var-local	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-17-arrow-eval-arguments	Dynamic: arguments SloppyDirectEval [Parameters:SloppyDirectEval]; eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-18-arrow-eval-closure	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; y SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-19-function-eval-var	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; x SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-20-strict-arrow-eval	no Dynamic answer; holders: none; pre-fix-2 derivation: no throw
+3a-21-arrow-param-eval	Dynamic: arguments SloppyDirectEval [Parameters:SloppyDirectEval]; eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: no throw
+3a-22-with-eval	Dynamic: eval With [With:With,Parameters:SloppyDirectEval]; o SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-23-eval-shadow-param	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; y SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: no throw
+3a-24-tail-depth	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-25-program-walk	no Dynamic answer; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-26-program-walk-base	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-27-program-walk-tail	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-28-walk-forms	no Dynamic answer; holders: none; pre-fix-2 derivation: no throw
+3a-29-for-let-eval	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-30-async-arrow-eval	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; w SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-31-async-arrow-holder	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-32-arrow-eval-shadowed	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; x SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-33-holder-own-eval	Dynamic: arguments SloppyDirectEval [Parameters:SloppyDirectEval]; eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: 1 (59b walk); pre-fix-2 derivation: would throw (K refusal)
+3a-34-arrow-param-closure	Dynamic: arguments BlockFunction [Function:BlockFunction]; holders: 1 (59b walk); pre-fix-2 derivation: no throw
+3a-35-param-arrow-body-eval	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; x SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-36-tail-frame-eval-var	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval,Parameters:SloppyDirectEval]; eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-37-arrow-tail-depth	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; g SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)
+3a-38-param-named-arguments	Dynamic: eval SloppyDirectEval [Parameters:SloppyDirectEval]; holders: none; pre-fix-2 derivation: would throw (K refusal)

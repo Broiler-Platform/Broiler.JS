@@ -1,0 +1,1 @@
+try { eval('???'); } catch(e) { e instanceof SyntaxError }

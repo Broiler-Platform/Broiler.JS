@@ -1,0 +1,17 @@
+3f-01-indirect-var-kinds	3f-01-indirect-var-kinds => f1,g1,h1,i1
+3f-02-indirect-logical	3f-02-indirect-logical => b1,c1,d1
+3f-03-with-var	3f-03-with-var => f3|undefined
+3f-04-dynamic-logical	3f-04-dynamic-logical => a4|u4
+3f-05-eval-shadow	3f-05-eval-shadow => h5|h6
+3f-06-unchanged-sites	3f-06-unchanged-sites => ,l7,e7,w7,
+3f-07-k7-paren-destructuring	3f-07-k7-paren-destructuring => |
+3f-08-k7-jsc238	3f-08-k7-jsc238 => C9|D9|function
+3f-09-class-name-before-statics	3f-09-class-name-before-statics => C10|k|k1|D10
+3f-10-store-inference	3f-10-store-inference => ||
+3f-11-object-and-fields	3f-11-object-and-fields => m,n,x1,[d],get g,,__proto__,#m,f,__proto__
+3f-12-literal-keys	3f-12-literal-keys => 1000,16,0.5,1000,10,16
+3f-13-direct-eval-global	3f-13-direct-eval-global => f14|a14
+3f-14-for-head-temps	3f-14-for-head-temps => f15|C15/C15|D15
+3f-15-function-locals	3f-15-function-locals => f16,g16,a16|b16|e16|c16
+3f-16-direct-eval-in-function	3f-16-direct-eval-in-function => f17|a17
+3f-17-static-name-field	3f-17-static-name-field => ["",""]|0|object

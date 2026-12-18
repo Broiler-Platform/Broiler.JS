@@ -1,0 +1,1 @@
+function g(h=()=>arguments){ var arguments=0; return Object.prototype.toString.call(h()); } g()

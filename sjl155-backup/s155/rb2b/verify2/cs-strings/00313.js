@@ -1,0 +1,1 @@
+(function(){ var x = 111; eval('1'); }());

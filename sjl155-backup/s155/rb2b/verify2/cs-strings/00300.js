@@ -1,0 +1,1 @@
+eval('if (true) function delme(){}'); (delete delme) + '|' + (typeof delme);

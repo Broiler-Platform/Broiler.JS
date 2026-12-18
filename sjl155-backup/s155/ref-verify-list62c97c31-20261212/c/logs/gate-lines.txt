@@ -1,0 +1,4 @@
+2026-12-12T00:08:40Z lock refv-c WAIT
+2026-12-12T00:08:40Z lock refv-c HELD
+2026-12-12T00:08:40Z gate refv-c WAIT load1=1.10 procs=none
+2026-12-12T00:08:50Z gate refv-c PASS load1=1.00 procs=none checks=1

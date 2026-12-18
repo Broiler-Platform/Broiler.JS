@@ -1,0 +1,23 @@
+{
+ "inputs": 30,
+ "parsed": 30,
+ "unparsed": 0,
+ "files_by_class": {
+  "CKA": 1,
+  "CKFN": 1,
+  "SCO": 3,
+  "MOV": 8,
+  "MOVN": 5,
+  "MOVO": 7,
+  "SFF": 2,
+  "SFFN": 1,
+  "FPEV": 8,
+  "APEV": 3,
+  "APEVR": 1,
+  "FPEVF": 1,
+  "CI13A": 1,
+  "ASV": 1,
+  "MOVE": 1,
+  "MOVB": 1
+ }
+}

@@ -1,0 +1,3 @@
+SUMMARY {"units":3650,"parseFail":704,"dynamic":424,"oldThrowUnits":184,"newThrowUnits":0,"notExact":0,"oldWrongHolderUnits":184}
+OLD-THROW 184 e.g. test/annexB/language/eval-code/direct/func-block-decl-eval-func-block-scoping.js test/annexB/language/eval-code/direct/func-block-decl-eval-func-existing-block-fn-no-init.js test/annexB/language/eval-code/direct/func-block-decl-eval-func-existing-block-fn-update.js test/annexB/language/eval-code/direct/func-block-decl-eval-func-existing-fn-no-init.js test/annexB/language/eval-code/direct/func-block-decl-eval-func-existing-fn-update.js
+NEW-THROW 0 

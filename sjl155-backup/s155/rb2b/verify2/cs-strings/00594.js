@@ -1,0 +1,1 @@
+eval('/ab/gi') instanceof RegExp

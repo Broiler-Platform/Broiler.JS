@@ -1,0 +1,59 @@
+[
+ {
+  "question": "Q-155-58 (SJL-15.5 B-1 redo, commit 3a). The redone 3a design predicts that 22 step-d snippets move against commit 2. 16 move toward the edition: 15 of 3a's own (among them y04, undefined:function -> function:function, the answer 76a recorded as design and edition) and one row of RB-1b's s12-blockargs (K1/K14's non-simple arrow, THROWS TypeError -> function|fn). 6 move away: 3 re-derived under 77a's residual names (RS2 escape; program-scope walk, twice) and 3 the design's own (deep tail recursion, twice; an arrow's eval var read after it returned). The records' rule: 94a 'a snippet a commit is designed to move stops that step and comes to the owner as Q-155-7'; 77a sends the away shapes to Q-155-7 at step d; K1's and K14's 'no row' moves stop; 98a allows a move only if admitted against the reference and predicted, in an allow file written before 3a's first gated step. B-1's own admissions (78a/78b) are lost. How should the 22 moves be read?",
+  "header": "Q-155-58",
+  "multiSelect": false,
+  "options": [
+   {
+    "label": "Ask at the stop (Recommended)",
+    "description": "Nothing is admitted now: 3a runs, stops at step d, and Q-155-7 then carries the observed answers by name, with a dated text and a retake after. Departs from no record; several commit-2 answers here are still paper inferences (3a-18, 3a-32, 3a-34, 3a-36)."
+   },
+   {
+    "label": "Admit the toward moves",
+    "description": "Before 3a's first gated step a dated text admits the 16 toward rows at their edition answers; the 6 away rows still stop as Q-155-7. For those 16 rows it departs from 94a, from 74a ('any remaining move is Q-155-7'), from R-4 (no pre-admission) and from the K1/K14 'no row' stop."
+   },
+   {
+    "label": "Admit all 22 by row",
+    "description": "As the second option, and the 6 away rows are admitted as known wrong answers for 3b or later engine work. Also departs from 77a ('Record the three shapes as known wrong answers that go to Q-155-7 at step d')."
+   }
+  ]
+ },
+ {
+  "question": "Q-155-59 (SJL-15.5 B-1 redo, commit 3a). Eight of 3a's development snippets (3a-01 to 3a-08) carry the lost window-1 probe name y04: 3a-01 is y04-eval-read-nested-gated.js's program as the session transcript quotes it (L1024; byte-equality with the lost file cannot be proven), 3a-02 and 3a-03 embed that text, and 3a-04 to 3a-08 are edits of it from the y04 diagnostics' one-line descriptions. Under 94a every snippet hashed before RB-4 also runs at each step d. 89a chose 'Record lost, drop from d' (not taken: 'Hold for a copy', 'Re-write the sets on paper'); the session's 89a dated text says y04's surviving text 'is not taken at step d' and that a window-1 program that reappears 'is not taken at step d under this text; whether it may be is the owner's'. May these eight snippets, or a re-writing of them, run at step d?",
+  "header": "Q-155-59",
+  "multiSelect": false,
+  "options": [
+   {
+    "label": "Yes, as named (Recommended)",
+    "description": "All eight join the step-d manifest before RB-4. Reverses the dated text's step-d reading and touches 89a's not-taken 'Hold for a copy'. Recommended: y04 is the one surviving program that 76a and 77a turn on, and the rule is narrow (one program, its source named)."
+   },
+   {
+    "label": "Re-derive from the words",
+    "description": "Rewritten from 76a's and 77a's words alone, without y04's name or text, and hashed before RB-4. Still a re-writing of a window-1 program: reverses the dated text and touches 89a's not-taken 'Re-write the sets on paper'."
+   },
+   {
+    "label": "Development checks only",
+    "description": "Kept as named for the D1/D2 development checks, hashed after RB-4, never run at step d. Keeps 89a and the dated text; departs from 94a, which did not take 'Development checks only'."
+   }
+  ]
+ },
+ {
+  "question": "Q-155-60 (SJL-15.5 B-1 redo, commit 3a). 77a kept 3a inside the compiler folder with patch 03 (a tail-call hold), recorded three away shapes as known wrong answers for Q-155-7, and wrote the engine fixes down for 3b or later engine work: 'no change outside the compiler folder now' (not taken: 'Add escape fix, then retake', 'Allow an engine fix'). It noted that for the RS2 escape 'an in-CMP option exists that reverses part of patch 01's skip'; patch 01 and that option are lost. The redone design keeps 77a's choice. Its away snippets: 3a-15 (a closure escaping its holder) and 3a-25, 3a-27 (an indirect eval over a holder's frame), re-derived from 77a's names, and its own 3a-18, 3a-24, 3a-37. Should the redo's 3a fix any of them?",
+  "header": "Q-155-60",
+  "multiSelect": false,
+  "options": [
+   {
+    "label": "No, as 77a (Recommended)",
+    "description": "3a stays in the compiler folder with the tail-call hold; the engine fixes E-1 to E-3 are written down for 3b or later engine work. Departs from nothing."
+   },
+   {
+    "label": "Escape fix in the folder",
+    "description": "A new compiler-folder fix for the escape, re-derived because the in-CMP option is lost, reviewed with its predictions before 3a: fixes 3a-15 (one candidate also 3a-18). Departs from 77a's not-taken 'Add escape fix, then retake'."
+   },
+   {
+    "label": "Engine fix outside",
+    "description": "E-1 in the engine's JSContext.cs (global code ends the frame walk), fixing 3a-25 and 3a-27: a path outside the compiler folder. Departs from 77a's 'no change outside the compiler folder now'."
+   }
+  ]
+ }
+]

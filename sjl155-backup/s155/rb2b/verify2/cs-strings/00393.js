@@ -1,0 +1,1 @@
+var f = function g() { 'use strict'; try { eval('g = 1'); return 'no-error'; } 

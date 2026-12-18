@@ -1,0 +1,1 @@
+(function () { var eval = function (s) { return 'local:' + s; }; return eval('eval("1")'); })()

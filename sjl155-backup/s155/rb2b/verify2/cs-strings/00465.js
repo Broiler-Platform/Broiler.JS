@@ -1,0 +1,1 @@
+; if (this !== eval('this')) throw 'fail'; }

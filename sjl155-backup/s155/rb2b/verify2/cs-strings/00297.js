@@ -1,0 +1,1 @@
+var f = 'x'; eval('var probe = f; if (true) function f() {} globalThis.__p = probe;'); globalThis.__p;

@@ -1,0 +1,3 @@
+SUMMARY {"units":8,"parseFail":0,"dynamic":61,"oldThrowUnits":6,"newThrowUnits":0,"notExact":0,"oldWrongHolderUnits":6}
+OLD-THROW 6 e.g. b1probes/probes/probes-b1.js b1probes/snippets-1-2/s12-eval-scopes.js b1probes/snippets-1-2/s12-offset-key.js rb2b/b1probes-3a/probes-3a.js rb2b/b1probes-3a/held-3a/probes-held-3a.js
+NEW-THROW 0 

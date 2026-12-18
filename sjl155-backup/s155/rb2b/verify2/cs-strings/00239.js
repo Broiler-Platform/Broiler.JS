@@ -1,0 +1,1 @@
+ try { var s = 'super()'; eval('eval(s)'); r.push('A:none'); } catch (e) { r.push('A:' + e.constructor.name); } } }

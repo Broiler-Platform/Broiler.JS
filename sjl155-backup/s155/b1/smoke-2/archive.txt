@@ -1,5 +1,0 @@
-commit 783e57592d09ac4410a169de6300fb8b7c9e7400
-tree bc56148e45750f11eb30dca068994e356db7715c
-command git -C /home/user/broiler.js archive --format=tar 783e57592d09ac4410a169de6300fb8b7c9e7400 | tar -xf - -C /home/user/js-sjl155-build/smoke-2
-files 14326 du-mib 1424
-dotnet environment: bash /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/lib-v13.sh dotnet-env smoke-2 (env -i allowlist; TMPDIR=TMP=TEMP=/home/user/js-sjl155-build/.tmp-smoke-2; NUGET_SCRATCH under it; telemetry off)

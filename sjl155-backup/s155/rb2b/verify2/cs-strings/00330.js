@@ -1,0 +1,1 @@
+eval("with (o) { f = function () { return typeof x === 'undefined' ? 'unresolved' : x; }; }");

@@ -1,0 +1,1 @@
+eval('using x = { [Symbol.dispose]() {} };')

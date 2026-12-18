@@ -1,0 +1,1 @@
+(function(){ eval('function f(){return 33}'); return f(); })()

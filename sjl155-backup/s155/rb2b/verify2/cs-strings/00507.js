@@ -1,0 +1,1 @@
+function g(){ return arguments.length; } g(1,2,3)

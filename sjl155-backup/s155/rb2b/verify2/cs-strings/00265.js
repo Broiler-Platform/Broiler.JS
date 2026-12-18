@@ -1,0 +1,1 @@
+(function(){ eval('{ function f(){ f = 123; cBV = f; return 7; } } f();'); })();

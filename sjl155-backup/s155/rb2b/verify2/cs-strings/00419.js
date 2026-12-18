@@ -1,0 +1,1 @@
+var d = Object.getOwnPropertyDescriptor(Function.prototype, 'arguments'); String(d.get === d.set)

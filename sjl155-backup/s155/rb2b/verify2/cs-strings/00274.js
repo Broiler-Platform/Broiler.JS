@@ -1,0 +1,1 @@
+var c='no throw'; var f=()=>eval('new.target;'); try { f(); } catch (e) { c = e.constructor.name; } c

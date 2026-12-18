@@ -1,0 +1,1 @@
+function f() { return [].slice.call(arguments).join(','); } 

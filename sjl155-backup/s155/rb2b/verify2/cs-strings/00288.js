@@ -1,0 +1,1 @@
+function F() { this.args = Array.prototype.slice.call(arguments).join(','); }

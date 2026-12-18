@@ -1,0 +1,1 @@
+var fns = eval("var y = 5; function setY(v){ eval('y = ' + v); } [setY];");

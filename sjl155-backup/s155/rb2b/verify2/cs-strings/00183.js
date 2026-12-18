@@ -1,0 +1,1 @@
+(function () { var s = ''; for (let i = 0; i < 2; i++) { eval("for (let j = 0; j < 2; j++) { s += i + '' + j + ','; }"); } return s; })()

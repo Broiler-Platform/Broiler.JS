@@ -1,0 +1,1 @@
+function fc(){return String.fromCharCode.apply(null,arguments);}

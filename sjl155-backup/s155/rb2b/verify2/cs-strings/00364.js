@@ -1,0 +1,1 @@
+(typeof eval('(function*(){ yield 1; })')).toString()

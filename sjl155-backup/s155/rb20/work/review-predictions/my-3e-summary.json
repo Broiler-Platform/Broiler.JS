@@ -1,0 +1,26 @@
+{
+ "inputs": 23,
+ "parsed": 23,
+ "unparsed": 0,
+ "files_by_class": {
+  "ARGAT": 4,
+  "ARGS": 3,
+  "ARGSTRICTIN": 1,
+  "ASV": 1,
+  "BFARG": 2,
+  "BFARGA": 1,
+  "BFARGT": 1,
+  "BFN": 9,
+  "BFNAN": 2,
+  "BFXA": 1,
+  "BFXL": 3,
+  "BFXLL": 3,
+  "BFXP": 1,
+  "DEVTOPARGS": 2,
+  "EVCLSH": 1,
+  "EVCLSK": 1,
+  "EVPATDEF": 1,
+  "IFFN": 1,
+  "IFPARFN": 1
+ }
+}

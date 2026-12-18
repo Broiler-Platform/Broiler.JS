@@ -1,0 +1,1 @@
+var inner = (function(){ eval('var x;'); x = 9; return x; })();

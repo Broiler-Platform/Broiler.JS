@@ -1,0 +1,22 @@
+o01-blockfn-arguments-simple	o01 function
+o02-blockfn-arguments-nonsimple	o02 object:function
+o03-blockfn-arguments-arrow	o03 undefined:function
+o04-later-let-intermediate	o04 ReferenceError
+o05-catch-destructured	o05 ReferenceError bound:function
+o06-switch-case	o06 bound:function bound:undefined
+o07-strict-eval-local	o07 4 5
+o08-optional-eval	o08 undefined:undefined
+o09-paren-eval	o09 2 7
+o10-class-key-eval	o10 k3
+o11-arrow-param-eval-arguments	o11 2:9
+o12-static-block-eval-arguments	o12 SyntaxError
+o13-mapped	o13 2 1 1 3
+o14-if-clause	o14 undefined:function 2
+o15-arrow-param-same-name	o15 number number
+o16-arrow-nonsimple-eval-name	o16 undefined:function function
+o17-arrow-eval-arguments-needed	o17 4
+o18-var-arguments	o18 object:2 object:2 5
+o19-labelled-blockfn	o19 bound:function
+o20-script-later-let	o20 undefined:ReferenceError
+o21-outer-later-blockfn	o21 function:2
+o22-arguments-delete-arrow	o22 false

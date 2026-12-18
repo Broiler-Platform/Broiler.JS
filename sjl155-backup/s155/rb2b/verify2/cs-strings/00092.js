@@ -1,0 +1,1 @@
+ var f = eval('0,function(x){ return b + (x|0); }');

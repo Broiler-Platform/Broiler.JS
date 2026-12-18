@@ -1,0 +1,15 @@
+input	class
+conformance/vectors/semantics/arguments.vectors|semantics/arguments/ee0130/0001	MOV
+conformance/vectors/semantics/arguments.vectors|semantics/arguments/ee0130/0001	MOVN
+conformance/vectors/semantics/arguments.vectors|semantics/arguments/ee0130/0001	MOVO
+conformance/vectors/semantics/arguments.vectors|semantics/arguments/ea0005/0003	MOV
+conformance/vectors/semantics/arguments.vectors|semantics/arguments/ea0005/0003	MOVO
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	SFF
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	SFFN
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	MOV
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	MOVN
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0018	MOV
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0018	MOVN
+conformance/vectors/semantics/scopes.vectors|semantics/scopes/ff4/0002	FPEV
+conformance/vectors/semantics/scopes.vectors|semantics/scopes/ff4/0003	FPEV
+conformance/vectors/syntax/scripts.vectors|syntax/scripts/d32/0002	MOV

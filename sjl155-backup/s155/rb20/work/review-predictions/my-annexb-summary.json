@@ -1,0 +1,14 @@
+{
+ "inputs": 1086,
+ "parsed": 1072,
+ "unparsed": 7,
+ "files_by_class": {
+  "BFARG": 1,
+  "BFARGNS": 1,
+  "BFN": 312,
+  "BFXL": 113,
+  "BFXP": 16,
+  "IFFN": 180,
+  "NEGPARSE": 7
+ }
+}

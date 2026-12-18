@@ -1,0 +1,1 @@
+var t; try { eval('(class a { constructor(){}; 

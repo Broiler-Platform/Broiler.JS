@@ -1,0 +1,1 @@
+class C{ m(){ return arguments.length; } }; new C().m(1,2,3)

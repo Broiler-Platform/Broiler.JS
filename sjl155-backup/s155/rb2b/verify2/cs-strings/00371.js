@@ -1,0 +1,1 @@
+eval("import.bogus('./x.js')")

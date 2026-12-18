@@ -1,0 +1,1 @@
+(function f(){ return eval('arguments.length'); })(1,2,3)

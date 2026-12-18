@@ -1,0 +1,1 @@
+[eval('/\\u/').test('u'),eval('/\\x/').test('x'),eval('/\\k/').test('k')].join(',')

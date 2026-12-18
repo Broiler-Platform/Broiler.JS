@@ -1,0 +1,19 @@
+e-class-neg|test/language/statements/class/elements/nested-indirect-eval-contains-arguments.js	SC_VAR	643	t
+files|3a-08-y04-g-no-eval.js	SC_VAR	222	h
+files|3a-08-y04-g-no-eval.js	SC_VAR	238	g
+files|3a-09-arrow-keeps-enclosing.js	SC_VAR	269	g
+files|3a-11-arrow-write-before.js	SC_VAR	252	g
+files|3a-13-arrow-before-after.js	SC_VAR	259	g
+files|3a-25-program-walk.js	SC_VAR	277	g
+files|3a-34-arrow-param-closure.js	SC_VAR	334	g
+files|s12-blockargs.js	SC_VAR	1321	g
+files|s12-blockargs.js	SC_VAR	1528	g
+files|s12-blockargs.js	SC+NAMEREAD	-	
+files|s12-function-kinds.js	SC_VAR	1527	g
+files|s12-function-kinds.js	SC_VAR	1694	g
+files|s12-function-kinds.js	SC_VAR	1830	g
+files|s12-function-kinds.js	SC_VAR	3240	g
+files|s12-function-kinds.js	SC_VAR	3504	f
+files|s12-function-kinds.js	SC+NAMEREAD	-	
+probes:b1probes-86|blockargs-arrow-non-simple-after	SC_VAR	41	g
+probes:b1probes-86|blockargs-arrow-simple-after	SC_VAR	41	g

@@ -1,0 +1,1 @@
+eval('class X { x: 1 }');

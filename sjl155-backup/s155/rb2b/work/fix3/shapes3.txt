@@ -1,0 +1,18 @@
+MS1-A	function o1(){ return (() => { var r = typeof arguments; var arguments; { function arguments(){} } return r + "|" + typeof arguments; })(); }
+MS1-B	function o2(){ return (() => { var r = typeof arguments; { function arguments(){} } return r + "|" + typeof arguments; function arguments(){ return 1; } })(); }
+MS1-C	function o3(a = 0){ var r = typeof arguments; var arguments; { function arguments(){} } return r + "|" + typeof arguments; }
+P1-var1	function f(){ var g = () => { var arguments = 1; { function arguments(){} } return typeof arguments; }; return g(); }
+simple-fn-var	function f(){ var arguments; { function arguments(){} } return typeof arguments; }
+MS2-N1	function f() { return (() => { eval("var arguments = 1"); return (() => { var r = typeof arguments; { function arguments(){} } return r + "|" + typeof arguments; })(); })(); }
+MS2-N2	function g() { return (() => { eval("var arguments = 1"); var h = () => { var r = typeof arguments; { function arguments(){} } return r; }; return h() + "|" + typeof arguments; })(); }
+MS2-P5	function f(){ return ((a = eval("var arguments = 1")) => { var r = typeof arguments; { function arguments(){} } return r + "|" + typeof arguments; })(); }
+MS3-W1	function w1() { return (() => { eval("var arguments = 1"); with ({}) { return typeof arguments; } })() + "|" + typeof arguments; }
+MS3-W2	function w2() { var o = {}; return (() => { { function arguments(){} } with (o) { return typeof arguments; } })(); }
+MS3-W3	function w3() { var x = 0; return (() => { eval("var x = 1"); with ({}) { return x; } })() + "|" + x; }
+MS4-P1	function f1(a = 1) { eval("var a = 2"); return a; }
+MS4-P2	function f2(a = 1, g = () => a) { eval("var a = 2"); return a + ":" + g(); }
+MS4-P3	function f3(a = 1) { eval("var a = 2"); return (() => a)(); }
+MS4-P4	var h4 = (a = 1, g = () => a) => { eval("var a = 2"); return a + ":" + g(); };
+MS5-evalcode	function f(){ return eval("(() => { var r = typeof arguments; { function arguments(){} } return r + '|' + typeof arguments; })()"); }
+P2-mixed	function f(){ var h = () => { var g = () => { eval(""); return typeof arguments; }; var b = g(); { function arguments(){} } return b + "|" + g(); }; return h(); }
+P5-Issue828-L46	let env = { x: 9000, [Symbol.unscopables]: { x: true } }; let x = 500; function make_adder_with_eval() { with (env) return eval('y => eval("x + y")'); } '' + make_adder_with_eval()(10);

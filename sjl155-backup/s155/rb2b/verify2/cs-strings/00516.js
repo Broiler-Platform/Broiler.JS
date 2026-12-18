@@ -1,0 +1,1 @@
+(function f(){ return eval('typeof arguments.callee'); })(1)

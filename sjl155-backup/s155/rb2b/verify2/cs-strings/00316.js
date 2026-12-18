@@ -1,0 +1,1 @@
+(function(){ var v = 44443; eval('initial = v; var v;'); }());

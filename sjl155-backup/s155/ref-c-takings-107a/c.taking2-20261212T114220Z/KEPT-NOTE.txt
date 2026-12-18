@@ -1,0 +1,11 @@
+KEPT-NOTE (a record, not a baseline; this file is outside this folder's hashes.txt)
+Folder: $S/ref/c.taking2-20261212T114220Z (was $S/ref/c), moved unchanged at 2026-12-12T11:42:26Z (mv -T) under the DEPARTURE line
+of event 2026-12-12T11:42:20Z in b1/notes/actions-v13.log; log b1/notes/RB-4c-actions.log.
+What it is: the SECOND taking of the reference's step c (RB-4 retake under v13 list 8c9058dd), label ref-c,
+launch-events start 2026-12-12T11:03:26Z, exit rc=10. One REFSTOP: the timing test
+ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount failed (2606 ms vs 277 ms, ratio 9.4; the test took 12.21 s);
+every other result passed. rows.tsv 6073cf19 (7552 rows). hashes.txt 846585afd0ce67d97d42853df780fda21990bec6f218d72b9aaed83b8388bb31 (29 files, -c OK).
+Its 35c rerun is $S/ref/c-35c.taking2-20261212T114220Z.
+Why moved: answer 107a (Q-155-64) "step c is taken again in a fresh locked run; if the test passes, that taking is the
+reference and both earlier takings are reported; ..."; session record 2026-12-12T11:24:13Z. The first taking is kept
+under $S/ref-list62c97c31-20261212/c.

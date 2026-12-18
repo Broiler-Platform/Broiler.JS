@@ -1,0 +1,1 @@
+eval('/a\uD800/').source.length

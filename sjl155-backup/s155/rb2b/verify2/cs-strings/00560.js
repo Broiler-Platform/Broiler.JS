@@ -1,0 +1,1 @@
+var g = eval; g('//c\n2')

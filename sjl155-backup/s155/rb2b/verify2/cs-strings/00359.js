@@ -1,0 +1,1 @@
+function f(){return arguments[Symbol.iterator].name;}f()

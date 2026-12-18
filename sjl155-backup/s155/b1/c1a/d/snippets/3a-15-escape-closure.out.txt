@@ -1,2 +1,0 @@
-3a-15-escape-closure => function
-# exit=0

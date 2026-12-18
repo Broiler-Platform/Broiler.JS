@@ -1,0 +1,1 @@
+let make = function () { return eval(src); };

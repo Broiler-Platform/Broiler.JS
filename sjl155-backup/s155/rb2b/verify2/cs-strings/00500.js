@@ -1,0 +1,1 @@
+function g8(h=()=>arguments){ var arguments=0; return arguments; } g8()

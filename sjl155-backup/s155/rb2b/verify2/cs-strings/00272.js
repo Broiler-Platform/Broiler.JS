@@ -1,0 +1,1 @@
+eval('{ function h(){return 1;} } if (true) function h(){return 2;} else function _h(){} updated = h;');

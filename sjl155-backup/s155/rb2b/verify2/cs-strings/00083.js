@@ -1,0 +1,1 @@
+ (0,eval)('(function(){ return globalThis.NS.mod(1)(); })()');

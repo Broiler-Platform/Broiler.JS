@@ -1,0 +1,89 @@
+input	class	at	note
+de3-function-indirect-inner-ok	IEV	47
+de3-function-indirect-inner-conflict	IEV	47
+de3-catch-simple-in-function	EVB	18
+de3-param-initialiser-var-arguments	EVP	43
+de3-param-initialiser-var-arguments	EVDAP	57
+de3-paren-eval-reads-local	EVB	18
+de3-paren-eval-reads-local	PEV1	57
+de3-paren-paren-eval-declares	EVB	18
+de3-paren-paren-eval-declares	PEV1	33
+de3-paren-eval-strict	PEVS	47
+de3-optional-eval-is-indirect	EVB	18
+ff6-field-direct-arguments	ARGS	7
+ff6-field-arrow-arguments	ARGA	7
+ff6-field-indirect-arguments	IEV	39
+ff6-derived-ctor-indirect-super-call	IEV	82
+ff6-method-indirect-super-property	IEV	40
+ff6-method-nested-direct-super-property	EVB	22
+ff6-function-direct-newtarget	EVB	18
+ff6-key-object-method-in-field	ARGS	7
+pn1-no-class-function	EVB	18
+ff2-default-unmapped	ARGU	18
+ff2-rest-unmapped	ARGU	18
+ff2-class-method-rest-arguments	ARGU	29
+dup-strict-generator	IEV	31
+dup-strict-async	IEV	31
+dup-sloppy-arrow	IEV	31
+dup-sloppy-method	IEV	31
+dup-sloppy-non-simple	IEV	31
+msg-ea0007-function-block	EVB	18
+blockargs-function-before-after	ARGM	18
+blockargs-function-before-after	BFN	66	block:arguments
+blockargs-function-before-after	BFNF	66	arguments
+blockargs-function-before-after	BFARG	66
+blockargs-function-copy-out-call	ARGM	18
+blockargs-function-copy-out-call	BFN	35	block:arguments
+blockargs-function-copy-out-call	BFNF	35	arguments
+blockargs-function-copy-out-call	BFARG	35
+blockargs-function-non-simple	ARGU	18
+blockargs-function-non-simple	BFN	71	block:arguments
+blockargs-function-non-simple	BFNF	71	arguments
+blockargs-function-non-simple	BFNNS	71	arguments
+blockargs-function-non-simple	BFARG	71
+blockargs-arrow-non-simple-after	ARGM	18
+blockargs-arrow-non-simple-after	BFN	60	block:arguments
+blockargs-arrow-non-simple-after	BFNA	60	arguments
+blockargs-arrow-non-simple-after	BFNAN	60	arguments
+blockargs-arrow-non-simple-after	BFARGA	60
+blockargs-arrow-non-simple-after	ARGA	114
+blockargs-arrow-non-simple-after	ARGA	132
+blockargs-arrow-simple-after	ARGM	18
+blockargs-arrow-simple-after	BFN	56	block:arguments
+blockargs-arrow-simple-after	BFNA	56	arguments
+blockargs-arrow-simple-after	BFARGA	56
+blockargs-arrow-simple-after	ARGA	110
+blockargs-arrow-simple-after	ARGA	128
+blockargs-parameter-named-arguments	ARGPN	18
+blockargs-parameter-named-arguments	BFN	44	block:arguments
+blockargs-parameter-named-arguments	BFNF	44	arguments
+blockargs-parameter-named-arguments	BFXP	44	arguments
+blockargs-parameter-named-arguments	BFARG	44
+blockargs-non-simple-parameter-named-arguments	ARGPN	18
+blockargs-non-simple-parameter-named-arguments	ARGP	29
+blockargs-non-simple-parameter-named-arguments	BFN	48	block:arguments
+blockargs-non-simple-parameter-named-arguments	BFNF	48	arguments
+blockargs-non-simple-parameter-named-arguments	BFNNS	48	arguments
+blockargs-non-simple-parameter-named-arguments	BFXP	48	arguments
+blockargs-non-simple-parameter-named-arguments	BFARG	48
+blockargs-let-blocks-copy-out	ARGLX	18
+blockargs-let-blocks-copy-out	BFN	54	block:arguments
+blockargs-let-blocks-copy-out	BFNF	54	arguments
+blockargs-let-blocks-copy-out	BFXL	54	arguments
+blockargs-let-blocks-copy-out	BFARG	54
+blockargs-method	ARGM	22
+blockargs-method	BFN	60	block:arguments
+blockargs-method	BFNF	60	arguments
+blockargs-method	BFARG	60
+rs2-function-block-arguments-eval	ARGM	18
+rs2-function-block-arguments-eval	EVB	18
+rs2-function-block-arguments-eval	BFN	35	block:arguments
+rs2-function-block-arguments-eval	BFNF	35	arguments
+rs2-function-block-arguments-eval	BFARG	35
+rs2-arrow-param-eval-arguments	ARGPA	64
+rs2-arrow-param-eval-arguments	EVPA	26
+rs2-arrow-param-eval-arguments	EVDAP	31
+rs2-arrow-param-eval-arguments	ARGAT	74
+rs2-arrow-param-eval-arguments	ARGAT	88
+rs2-with-direct-eval	EVB	38
+rs1-eval-own-var-nested-reader	EVB	35

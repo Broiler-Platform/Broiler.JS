@@ -1,0 +1,1 @@
+(function(){ return eval('{ function f(){ return "A"; } } var t1 = f(); { function f(){ return "B"; } } var t2 = f(); t1 + t2;'); }());

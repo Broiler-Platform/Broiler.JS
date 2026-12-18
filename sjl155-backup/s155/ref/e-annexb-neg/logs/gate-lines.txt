@@ -1,3 +1,0 @@
-2026-12-12T12:34:25Z lock ref-e-annexb-neg WAIT
-2026-12-12T12:34:25Z lock ref-e-annexb-neg HELD
-2026-12-12T12:34:26Z gate ref-e-annexb-neg PASS load1=0.55 procs=none checks=0

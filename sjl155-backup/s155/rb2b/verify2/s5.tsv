@@ -1,0 +1,1 @@
+semantics/scopes/ff5/0004	function f() { var x = 1; (() => eval('var x = 2'))(); return x; } f()

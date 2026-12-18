@@ -1,0 +1,1 @@
+arguments.length=2;var r=it.next();return r.done && r.value===undefined ? 'done':'value';}(2,1,3))

@@ -1,0 +1,1 @@
+class E { constructor() { r.push('E:' + (eval('this') === this)); } }

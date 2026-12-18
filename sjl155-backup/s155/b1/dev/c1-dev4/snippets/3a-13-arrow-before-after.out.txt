@@ -1,2 +1,0 @@
-3a-13-arrow-before-after => undefined|function
-# exit=0

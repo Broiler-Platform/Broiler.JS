@@ -1,0 +1,1 @@
+try { (0, eval)('eval("new.target")'); 'no throw' } catch (e) { e.constructor.name }

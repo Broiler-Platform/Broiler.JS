@@ -1,0 +1,1 @@
+(function(){{ try {{ eval({System.Text.Json.JsonSerializer.Serialize(code)}); return 'no throw'; }} catch (e) {{ return e.constructor.name; }} }})()

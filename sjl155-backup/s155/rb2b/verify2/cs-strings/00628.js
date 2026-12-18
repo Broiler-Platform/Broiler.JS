@@ -1,0 +1,1 @@
+(function f(){ return eval('new.target') === f; })()

@@ -1,0 +1,1 @@
+(function () { var s = ''; for (const x of [1, 2]) { eval("for (const y of [3]) { s += x + '' + y; }"); } return s; })()

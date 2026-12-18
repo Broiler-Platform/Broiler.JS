@@ -1,0 +1,64 @@
+### 3.1a Routes inside the compiler folder, path by path (for the owner's choice)
+
+**Written by the RB-1/RB-2a reconciliation fixer on 2026-12-11** (RB-2a verifier's problem 4). The re-plan (section 7)
+makes a fix outside the compiler folder the owner's. For each path above with no record basis, this section says
+whether a route inside `Broiler.JS/Broiler.JavaScript.Compiler/` exists (`code-map-1-2.md` D-1 for the first), what it
+costs, and what it leaves outside the folder all the same, so that the owner can be offered a choice per path. **None
+is chosen here**; section 3.1's table and sketches are written for the route marked "as drafted", and each other route
+would change them as its row says. Project facts behind the rows [code, read-only git at `18345e2b`]: the compiler
+references the engine and the engine references the parser (`Broiler.JavaScript.Compiler.csproj` L12,
+`Broiler.JavaScript.Engine.csproj` L12), so the parser cannot reference the compiler; the globals reference the
+compiler (`Broiler.JavaScript.Globals.csproj` L15); the engine's internals are visible to the compiler
+(`Broiler.JavaScript.Engine/AssemblyInfo.cs` L10).
+
+**1. `Parser/SharedSyntax/*` (the home of PR-155-5's pieces).**
+
+| Route | Outside the compiler folder | Cost |
+|---|---|---|
+| **As drafted**: `Broiler.JavaScript.Parser/SharedSyntax/`, the bridge forwarding | 4 new files under `Parser/SharedSyntax/` (no record basis); the 4 `Bridge/` files forward (record: PR-155-5); `BridgeRequest.cs`, `FastParser.cs` (record: PR-155-6) | one message table, request builder, validator, thread hop and refusal for the compiler and the bridge's remaining callers; the three added texts (section 3.6) reach P and K alike |
+| **In the folder** (D-1): `Compiler/Syntax/`, the pieces copied there; `Bridge/` keeps its own | `BridgeRequest.cs`, `FastParser.cs` only (record: PR-155-6); nothing under `Parser/SharedSyntax/` | the parser cannot call the compiler, so `CheckDynamicFunction`, `ParseSharedTree`, `TokenChain` and the facade's P parses keep the bridge's copies: **two copies** of each piece, to be kept equal until a later commit removes the bridge's (no record names that commit) [inference]. Whether a copy left in `Bridge/` meets PR-155-5's "Out of `Broiler.JavaScript.Parser/Bridge/`" or sits near its not-taken "Kept in the bridge" is a reading of the record [inference]. **The three added texts** (EA0007/EA0008, EE0171, EE0021): either (i) added to the compiler's copy only, so the bridge, and with it P, still renders "Unexpected token {0}" for them while K renders the new texts (P's EE0171 refusals at commit 1 would carry the fallback text; whether part C or class M reads P's text for those rows is not checked here [open]); or (ii) added to both copies, one more file outside the folder (`Bridge/BridgeMessages.cs`, on PR-155-5's "with the texts it lacks" read as covering the bridge's copy, a reading). Section 3.1's table loses the four `SharedSyntax/` rows and the forwarding in the three `Bridge/` rows, and gains four `Compiler/Syntax/` files. |
+
+**2. `Engine/JSContext.cs` (the engine seam).** Two changes, with different answers:
+
+| Change | Route in the folder | Cost |
+|---|---|---|
+| `CompileDirectEvalCodeAt` carries a direct eval's encoded caller records and flags around its compile | **Exists** [inference]: a compiler-held holder (for example a thread-static field of `DirectEvalSupport`) that `Execute` sets around its own `CoreScript.Compile`, inside the `CompileDirectEvalCodeAt` scope it already holds (`DirectEvalSupport.cs:227` [code]), and that `FastCompiler`'s constructor reads where it reads `IsCompilingDirectEval` and `DirectEvalCodeDepth` today (`FastCompiler.cs:185-186` [code]) | a second store of direct-eval state beside the engine's (`JSContext.cs:942-990` [code]), which must agree with it on nesting and must be read on the compile's own thread, before the parse-thread hop [inference]; no engine surface added; `CompileDirectEvalCodeAt` keeps its signature |
+| The new internal `EvaluateIndirectEvalCode`, holding an indirect eval's empty caller list around its compile only (reading (n)'s object) | **No route keeps both reading (n)'s extent and the engine unchanged without also changing `JSGlobal.cs`**; three partial routes, below | as below |
+
+The three partial routes for the indirect eval's extent (each leaves `JSContext.cs` unchanged):
+- **(e1) A compiler-folder copy of `Eval`'s body.** A compiler method (for example on `DirectEvalSupport`) does what
+  `JSContext.Eval` does (`JSContext.cs:2706-2733` [code]: realm entry `JSEngine.EnterContext`, the microtask execution
+  scope, `CoreScript.Compile` with the context's code cache, the debugger branch with `ScriptParsed` and `ReportError`),
+  with the empty list held around the compile only. The members it needs are internal to the engine and visible to the
+  compiler (`JSEngine.cs:52`, `JSContext.cs:2222`, `:2491`; `Debugger` and `CodeCache` are public) [code]. *Cost:* a copy
+  of `Eval`'s body outside the engine, to be kept equal to it (risk 4 of section 10 then reads "the copy" for "the
+  shared core"); **`JSGlobal.cs` still changes** (it calls the compiler's method in place of `context.Eval`, L147).
+- **(e2) The extent through evaluation, read from state the engine already holds.** `JSGlobal.Eval` already pushes
+  `PushDirectEvalCompilation()` and an empty `PushDirectEvalScope` around `context.Eval`, compile and run (L144-147
+  [code]); the compiler could read "a direct-eval compilation with no direct-eval holder of its own set" as an indirect
+  eval's compile and pass the empty list. *Cost:* the extent is 1a's (held through evaluation), which reading (n)
+  narrowed, so this route changes a recorded reading after runs were seen (the owner's, SharedLibraries.md L5040);
+  and the same state holds while any eval code runs (`DirectEvalSupport.cs:214` holds its push through evaluation too),
+  so a compile that eval code starts as it runs with no holder of its own (a `Function` constructor's body) would also
+  read the empty list [inference; not traced]. Neither `JSContext.cs` nor `JSGlobal.cs` changes.
+- **(e3) A one-shot set by `ValidateIndirectEval`** (compiler folder; `JSGlobal.cs:132` calls it just before
+  `context.Eval`), consumed by the next compile. *Cost:* when `context.Eval` takes the code from its code cache, no
+  compile consumes the one-shot, which then leaks into the first compile the code starts as it runs (decision 5(b) of
+  the response); an exception between the two calls leaves it set likewise [inference]. Neither file outside the
+  folder changes.
+
+**3. `Globals/JSGlobal.cs` (the indirect eval's call).** No in-folder route keeps reading (n)'s compile-only extent
+with this file unchanged: routes (e2) and (e3) above leave it unchanged at the costs they state (a changed reading, or
+a leak on a code-cache hit); route (e1) and the route as drafted both change L147. The validating request needs no
+change here: `ValidateIndirectEval` is in the compiler folder and passes the empty list itself (section 3.3).
+
+**What the owner could be offered** (a session proposal for the questions writer, stage `s155/questions-48/`; no
+number, no recommendation from this text): per path, the route as drafted or the in-folder route with its cost: (1)
+the pieces' home in `Parser/SharedSyntax/` or in `Compiler/Syntax/` (with (i) or (ii) for the texts); (2a) the
+direct-eval records carried by `CompileDirectEvalCodeAt` or by a compiler-held holder; (2b/3) the indirect eval's
+extent by the engine seam as drafted, by (e1) (engine unchanged, `JSGlobal.cs` changed), by (e2) (neither changed;
+reading (n) given up, so 1a's extent, the owner's), or by (e3) (neither changed; the code-cache leak accepted). Under
+Q-155-51's "Re-create each as recorded", the lost 1b's change to `JSContext.cs` (reading (o)'s crefs) is the recorded
+route for the indirect eval's extent and the second `Eval` overload comes with it; the choice above then concerns the
+direct-eval records alone. Whichever routes are chosen, section 3.1's table, section 3.3's sketches and section 10's
+risks are re-cut to them before the review closes.

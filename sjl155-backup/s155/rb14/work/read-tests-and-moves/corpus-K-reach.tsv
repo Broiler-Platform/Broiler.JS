@@ -1,0 +1,112 @@
+class	variant	K-accepted rows
+AAR	module	7
+AAR	sloppy	221
+AAR	strict	213
+ACC	module	1
+ACC	sloppy	3672
+ACC	strict	3592
+AFN	sloppy	3
+AGN	module	3
+AGN	sloppy	4095
+AGN	strict	3978
+ASY	module	7
+ASY	sloppy	1524
+ASY	strict	1401
+CKA	sloppy	27
+CKF	sloppy	9
+DIRF	sloppy	467
+DIRF	strict	113
+DIRP	sloppy	19
+DIRP	strict	14
+ESCD	sloppy	2
+GEN	module	20
+GEN	sloppy	4052
+GEN	strict	3906
+NSX	sloppy	1
+NSX	strict	1
+PEA	sloppy	70
+PEV	sloppy	1
+PEV	strict	1
+PE	sloppy	4809
+PE	strict	4546
+unparsed-by-acorn	348
+# inputs per class: PE=4811 PEV=1 PEVC=0 PEA=70 NSX=1 NSXA=0 AFN=3 AFNX=0 DIRF=467 DIRP=22 PDIR=0 PDIRS=0 ESCD=2 CKF=9 CKA=27 ASY=1541 GEN=4077 AGN=4102 AAR=236 ACC=3678
+# K-accepted test262 rows scanned: 93169
+# rare	DIRP	sloppy	T006564	test/built-ins/Function/15.3.5.4_2-12gs.js
+# rare	ESCD	sloppy	T028729	test/language/directive-prologue/14.1-4-s.js
+# rare	ESCD	sloppy	T028731	test/language/directive-prologue/14.1-5-s.js
+# rare	AFN	sloppy	T028763	test/language/eval-code/direct/arrow-fn-body-cntns-arguments-func-decl-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js
+# rare	AFN	sloppy	T028764	test/language/eval-code/direct/arrow-fn-body-cntns-arguments-func-decl-arrow-func-declare-arguments-assign.js
+# rare	DIRP	sloppy	T028867	test/language/eval-code/direct/block-decl-eval-source-is-strict-nostrict.js
+# rare	DIRP	strict	T028868	test/language/eval-code/direct/block-decl-eval-source-is-strict-onlystrict.js
+# rare	DIRP	strict	T028960	test/language/eval-code/direct/lex-env-distinct-cls.js
+# rare	DIRP	sloppy	T028960	test/language/eval-code/direct/lex-env-distinct-cls.js
+# rare	DIRP	strict	T028961	test/language/eval-code/direct/lex-env-distinct-const.js
+# rare	DIRP	sloppy	T028961	test/language/eval-code/direct/lex-env-distinct-const.js
+# rare	DIRP	strict	T028962	test/language/eval-code/direct/lex-env-distinct-let.js
+# rare	DIRP	sloppy	T028962	test/language/eval-code/direct/lex-env-distinct-let.js
+# rare	DIRP	strict	T028963	test/language/eval-code/direct/lex-env-heritage.js
+# rare	DIRP	sloppy	T028963	test/language/eval-code/direct/lex-env-heritage.js
+# rare	DIRP	strict	T028997	test/language/eval-code/direct/strictness-override.js
+# rare	DIRP	sloppy	T028997	test/language/eval-code/direct/strictness-override.js
+# rare	DIRP	sloppy	T029008	test/language/eval-code/direct/switch-case-decl-eval-source-is-strict-nostrict.js
+# rare	DIRP	strict	T029009	test/language/eval-code/direct/switch-case-decl-eval-source-is-strict-onlystrict.js
+# rare	DIRP	sloppy	T029011	test/language/eval-code/direct/switch-dflt-decl-eval-source-is-strict-nostrict.js
+# rare	DIRP	strict	T029012	test/language/eval-code/direct/switch-dflt-decl-eval-source-is-strict-onlystrict.js
+# rare	DIRP	sloppy	T029016	test/language/eval-code/direct/this-value-func-strict-source.js
+# rare	DIRP	strict	T029028	test/language/eval-code/direct/var-env-func-strict-source.js
+# rare	DIRP	sloppy	T029028	test/language/eval-code/direct/var-env-func-strict-source.js
+# rare	DIRP	strict	T029031	test/language/eval-code/direct/var-env-global-lex-strict-source.js
+# rare	DIRP	sloppy	T029031	test/language/eval-code/direct/var-env-global-lex-strict-source.js
+# rare	DIRP	strict	T029034	test/language/eval-code/direct/var-env-lower-lex-strict-source.js
+# rare	DIRP	sloppy	T029034	test/language/eval-code/direct/var-env-lower-lex-strict-source.js
+# rare	DIRP	strict	T029044	test/language/eval-code/direct/var-env-var-strict-source.js
+# rare	DIRP	sloppy	T029044	test/language/eval-code/direct/var-env-var-strict-source.js
+# rare	CKA	sloppy	T031678	test/language/expressions/class/cpn-class-expr-accessors-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T031684	test/language/expressions/class/cpn-class-expr-accessors-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T031695	test/language/expressions/class/cpn-class-expr-accessors-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031695	test/language/expressions/class/cpn-class-expr-accessors-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031709	test/language/expressions/class/cpn-class-expr-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T031715	test/language/expressions/class/cpn-class-expr-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T031726	test/language/expressions/class/cpn-class-expr-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031726	test/language/expressions/class/cpn-class-expr-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031740	test/language/expressions/class/cpn-class-expr-fields-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T031746	test/language/expressions/class/cpn-class-expr-fields-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T031757	test/language/expressions/class/cpn-class-expr-fields-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031757	test/language/expressions/class/cpn-class-expr-fields-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031771	test/language/expressions/class/cpn-class-expr-fields-methods-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T031777	test/language/expressions/class/cpn-class-expr-fields-methods-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T031788	test/language/expressions/class/cpn-class-expr-fields-methods-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T031788	test/language/expressions/class/cpn-class-expr-fields-methods-computed-property-name-from-function-expression.js
+# rare	DIRP	sloppy	T040232	test/language/function-code/10.4.3-1-18gs.js
+# rare	DIRP	sloppy	T040308	test/language/function-code/10.4.3-1-54gs.js
+# rare	CKA	sloppy	T043305	test/language/statements/class/cpn-class-decl-accessors-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T043311	test/language/statements/class/cpn-class-decl-accessors-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T043322	test/language/statements/class/cpn-class-decl-accessors-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043322	test/language/statements/class/cpn-class-decl-accessors-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043336	test/language/statements/class/cpn-class-decl-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T043342	test/language/statements/class/cpn-class-decl-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T043353	test/language/statements/class/cpn-class-decl-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043353	test/language/statements/class/cpn-class-decl-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043367	test/language/statements/class/cpn-class-decl-fields-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T043373	test/language/statements/class/cpn-class-decl-fields-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T043384	test/language/statements/class/cpn-class-decl-fields-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043384	test/language/statements/class/cpn-class-decl-fields-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043398	test/language/statements/class/cpn-class-decl-fields-methods-computed-property-name-from-arrow-function-expression.js
+# rare	CKA	sloppy	T043404	test/language/statements/class/cpn-class-decl-fields-methods-computed-property-name-from-async-arrow-function-expression.js
+# rare	CKF	sloppy	T043415	test/language/statements/class/cpn-class-decl-fields-methods-computed-property-name-from-function-expression.js
+# rare	CKA	sloppy	T043415	test/language/statements/class/cpn-class-decl-fields-methods-computed-property-name-from-function-expression.js
+# rare	DIRP	sloppy	T050042	test/language/statements/function/13.0-17-s.js
+# rare	PEV	strict	T052250	test/staging/sm/Function/parameter-redeclaration.js
+# rare	PEV	sloppy	T052250	test/staging/sm/Function/parameter-redeclaration.js
+# rare	CKA	sloppy	T052543	test/staging/sm/PrivateName/nested-class-in-computed-property-key.js
+# rare	CKF	sloppy	T052979	test/staging/sm/destructuring/array-default-class.js
+# rare	CKA	sloppy	T052979	test/staging/sm/destructuring/array-default-class.js
+# rare	AFN	sloppy	T053003	test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js
+# rare	NSX	strict	T053099	test/staging/sm/extensions/regress-591450.js
+# rare	NSX	sloppy	T053099	test/staging/sm/extensions/regress-591450.js
+# rare	CKA	sloppy	T053120	test/staging/sm/fields/scopes.js
+# rare	DIRP	strict	T053208	test/staging/sm/misc/line-paragraph-separator-parse-as-lineterminator.js
+# rare	DIRP	sloppy	T053208	test/staging/sm/misc/line-paragraph-separator-parse-as-lineterminator.js
+# rare	DIRP	strict	T053297	test/staging/sm/regress/regress-383902.js
+# rare	DIRP	sloppy	T053297	test/staging/sm/regress/regress-383902.js

@@ -1,0 +1,1 @@
+(function(){ return eval('var a=typeof f; function f(){return 1}; a;'); })()

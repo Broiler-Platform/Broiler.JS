@@ -1,0 +1,1 @@
+var g=eval;try{g('return 1;');'no throw';}catch(e){(e instanceof SyntaxError)+''}

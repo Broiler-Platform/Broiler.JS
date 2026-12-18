@@ -1,0 +1,77 @@
+sloppy script rows 53893
+{
+  'BFA:fn-simple': 3,
+  'BFA:fn-nonsimple': 1,
+  'EVA:params': 19,
+  'EVA-ARGREF': 13,
+  'FNEVAL-ARGREF:nonsimple': 121,
+  'EVA:body': 47,
+  'HOLDER-TAIL': 59,
+  EVN: 7,
+  '(in eval text) HOLDER-TAIL': 2,
+  'HOLDER-INDIRECT': 2,
+  'FNEVAL-ARGREF': 2,
+  '(in eval text) EVA:body': 1,
+  MISSING: 2239
+}
+{
+ "BFA:fn-simple": [
+  "T000754 test/annexB/language/function-code/block-decl-func-skip-arguments.js",
+  "T053164 test/staging/sm/lexical-environment/block-scoped-functions-annex-b-arguments.js",
+  "T053366 test/staging/sm/regress/regress-602621.js"
+ ],
+ "BFA:fn-nonsimple": [
+  "T000754 test/annexB/language/function-code/block-decl-func-skip-arguments.js"
+ ],
+ "EVA:params": [
+  "T028759 test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js",
+  "T028760 test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js",
+  "T028761 test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js",
+  "T028762 test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js"
+ ],
+ "EVA-ARGREF": [
+  "T028759 test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js",
+  "T028760 test/language/eval-code/direct/arrow-fn-a-following-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js",
+  "T028761 test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign-incl-def-param-arrow-arguments.js",
+  "T028762 test/language/eval-code/direct/arrow-fn-a-preceding-parameter-is-named-arguments-arrow-func-declare-arguments-assign.js"
+ ],
+ "FNEVAL-ARGREF:nonsimple": [
+  "T028771 test/language/eval-code/direct/async-func-decl-a-following-parameter-is-named-arguments-declare-arguments-and-assign.js",
+  "T028772 test/language/eval-code/direct/async-func-decl-a-following-parameter-is-named-arguments-declare-arguments.js",
+  "T028773 test/language/eval-code/direct/async-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments-and-assign.js",
+  "T028774 test/language/eval-code/direct/async-func-decl-a-preceding-parameter-is-named-arguments-declare-arguments.js"
+ ],
+ "EVA:body": [
+  "T028979 test/language/eval-code/direct/new.target-arrow.js",
+  "T028998 test/language/eval-code/direct/super-call-arrow.js",
+  "T029002 test/language/eval-code/direct/super-prop-arrow.js",
+  "T029213 test/language/expressions/arrow-function/arrow/binding-tests-3.js"
+ ],
+ "HOLDER-TAIL": [
+  "T028979 test/language/eval-code/direct/new.target-arrow.js",
+  "T028998 test/language/eval-code/direct/super-call-arrow.js",
+  "T029002 test/language/eval-code/direct/super-prop-arrow.js",
+  "T029211 test/language/expressions/arrow-function/arrow/binding-tests-1.js"
+ ],
+ "EVN": [
+  "T029213 test/language/expressions/arrow-function/arrow/binding-tests-3.js",
+  "T052160 test/staging/sm/AsyncGenerators/for-await-bad-syntax.js",
+  "T052540 test/staging/sm/PrivateName/lexical-presence.js",
+  "T052874 test/staging/sm/async-functions/async-property-name-error.js"
+ ],
+ "(in eval text) HOLDER-TAIL": [
+  "T040039 test/language/expressions/this/S11.1.1_A4.1.js",
+  "T053185 test/staging/sm/lexical-environment/unscopables-closures.js"
+ ],
+ "HOLDER-INDIRECT": [
+  "T052136 test/staging/sm/Array/species.js",
+  "T053154 test/staging/sm/global/eval-01.js"
+ ],
+ "FNEVAL-ARGREF": [
+  "T052870 test/staging/sm/argumentsLengthOpt.js",
+  "T053366 test/staging/sm/regress/regress-602621.js"
+ ],
+ "(in eval text) EVA:body": [
+  "T053185 test/staging/sm/lexical-environment/unscopables-closures.js"
+ ]
+}

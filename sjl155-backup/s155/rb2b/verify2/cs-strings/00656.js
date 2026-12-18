@@ -1,0 +1,1 @@
+(function () { return typeof eval('eval("new.target")'); })()

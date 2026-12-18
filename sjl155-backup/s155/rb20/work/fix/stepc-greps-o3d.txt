@@ -1,0 +1,113 @@
+# RB-20 fixer: git grep at o3d 34e40da4 over Broiler.JS/*Tests* (*.cs), read only; one block per pattern; written 2026-12-16T12:51:13Z
+## pattern: extends (eval
+## end (0 lines)
+## pattern: extends eval
+## end (0 lines)
+## pattern: eval?.(
+## end (0 lines)
+## pattern: class [A-Za-z_]* *{[^}]*= *eval(
+## end (0 lines)
+## pattern: class [A-Za-z_]* *{ *\[eval(
+## end (0 lines)
+## pattern: var arguments
+34e40da4:Broiler.JS/Broiler.JavaScript.Architecture.Tests/HostCultureProjects.cs:287:        var arguments = new List<string> { "msbuild", path, "-nologo", "-p:Configuration=" + configuration };
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4132:              async function * f(p = eval("var arguments")) {}
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4161:                async function * f(p = eval("var arguments = 'param'")) {
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4174:                function f(p = eval("var arguments = 'param'")) {
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4175:                  var arguments;
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:10113:        // Regression: a `var arguments` in a sloppy function must share the function's
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:10117:        // to the materialized arguments object, so `var arguments = x; return arguments`
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:10124:            function varInit() { var arguments = 'answer'; return arguments; }
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:10125:            function varThenAssign() { var arguments; arguments = 7; return arguments; }
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:10126:            function noInitKeepsObject() { var arguments; return arguments.length; }
+34e40da4:Broiler.JS/Broiler.JavaScript.Compiler.Tests/CompilerTests.cs:2010:        AssertSyntaxError("""(0, eval)('"use strict"; var arguments;');""");
+34e40da4:Broiler.JS/Broiler.JavaScript.Compiler.Tests/ScalarParameterTests.cs:72:    [InlineData("(function (a, b) { var arguments; return a + b; })")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Compiler.Tests/ScalarParameterTests.cs:200:        var arguments = new Runtime.Arguments(Runtime.JSUndefined.Value, new BuiltIns.Number.JSNumber(Calls));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue845ClusterTests4.cs:79:    [InlineData("(function(){ var arguments = 42; return delete arguments; })()", "false")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912ArgumentsShadowTests.cs:33:    // A function-scope `var arguments` still aliases the arguments binding (unchanged).
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912ArgumentsShadowTests.cs:36:        => Assert.Equal("hello", Eval("(function(){ var arguments = 'hello'; return arguments; }(1,2,3))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:12:// `var arguments` is a DISTINCT var-environment binding, initialised to a copy of that
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:22:    // g8: `var arguments = 0` shadows; the arrow still sees the arguments object.
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:27:            "function g8(h=()=>arguments){ var arguments=0; return arguments; } g8()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:29:            "function g8(h=()=>arguments){ var arguments=0; return (arguments===h()); } g8()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:32:    // g9: `var arguments` (no initializer) starts as the param arguments object, then a
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:38:            "function g9(h=()=>arguments){ var arguments; return (void 0===arguments); } g9()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:40:            "function g9(h=()=>arguments){ var arguments; return (h()===arguments); } g9()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:42:            "function g9(h=()=>arguments){ var arguments; arguments=0; return (arguments===h()); } g9()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:45:    // Without a `var arguments` there is no shadow: the body `arguments` IS the captured
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:52:    // A simple parameter list has a single environment, so `var arguments` shares the
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:57:        // var arguments = x overrides the arguments object for that single binding.
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:58:        Assert.Equal("5", Eval("function g(){ var arguments = 5; return arguments; } g(1,2,3)"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914ArgumentsParamVarEnvTests.cs:67:            "function g(h=()=>arguments){ var arguments=0; return Object.prototype.toString.call(h()); } g()"));
+## end (29 lines)
+## pattern: function arguments
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4162:                  function arguments() {}
+34e40da4:Broiler.JS/Broiler.JavaScript.Compiler.Tests/CompilerTests.cs:2016:        AssertSyntaxError("""Function('function arguments(){"use strict";}');""");
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912ArgumentsShadowTests.cs:21:    [InlineData("(function(){ { function arguments(){ return 7; } return arguments(); } }())", "7")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912ArgumentsShadowTests.cs:22:    [InlineData("(function(){ { var r = arguments(); function arguments(){ return 8; } return r; } }())", "8")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:7:// that the arguments object survives a block-level `function arguments(){}`. That file quotes the
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:35:    function arguments() {}
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:47:        => Assert.Equal("function", Raw("(function(){ { function arguments(){} } return typeof arguments; }(1,2,3))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:52:        => Assert.Equal("[object Arguments]", Raw("(function(){ var s = arguments.toString(); { function arguments(){} } return s; }(1,2,3))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:57:        => Assert.Equal("number", Raw("(function(arguments){ { function arguments(){} } return typeof arguments; }(1))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:73:    function arguments() {}
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:82:    // An arrow has no arguments object: a block `function arguments` there still hoists.
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:85:        => Assert.Equal("function", Raw("var f = () => { { function arguments(){} } return typeof arguments; }; f();"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:22:    // ── A block-level `function arguments(){}` copies out ────────────────────────────────
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:32:    [InlineData("(function() { var before = typeof arguments; { function arguments() {} } return before + ',' + typeof arguments; })()", "object,function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:35:    [InlineData("(function() { { function arguments() {} } return typeof arguments; })()", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:37:    [InlineData("(function test(arg) { eval(arg); { function arguments() { return 1; } } return typeof arguments; })('42')", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:39:    [InlineData("(function() { { function arguments() { return 7; } return typeof arguments(); } })()", "number")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:46:    [InlineData("(function(arguments) { { function arguments(){} } return typeof arguments; })(1)", "number")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:52:    [InlineData("(() => { { function arguments(){} } return typeof arguments; })()", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Parser.Tests/SharedSyntaxBridgeTests.cs:78:    [InlineData("function f(p) { { function p() {} function q() {} } { function arguments() {} } }")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Parser.Tests/SharedSyntaxBridgeTests.cs:79:    [InlineData("(() => { { function arguments() {} } })")]
+## end (21 lines)
+## pattern: 'use strict'; return arguments
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4955:            function strict1() { 'use strict'; return arguments; }
+34e40da4:Broiler.JS/Broiler.JavaScript.BuiltIns.Tests/BuiltInsTests.cs:4956:            function strict2() { 'use strict'; return arguments; }
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue834Tests.cs:147:            "var args = (function () { 'use strict'; return arguments; })();" +
+## end (3 lines)
+## pattern: => { .use strict.
+## end (0 lines)
+## pattern: typeof arguments
+34e40da4:Broiler.JS/Broiler.JavaScript.Compiler.Tests/CompilerTests.cs:1042:        var result = ctx.Eval("(function () { return typeof arguments; })();");
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:33:    log.push(typeof arguments);
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:38:  log.push(typeof arguments);
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:47:        => Assert.Equal("function", Raw("(function(){ { function arguments(){} } return typeof arguments; }(1,2,3))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:57:        => Assert.Equal("number", Raw("(function(arguments){ { function arguments(){} } return typeof arguments; }(1))"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:76:  sv(typeof arguments, 'function', 'after');
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue912P3Char.cs:85:        => Assert.Equal("function", Raw("var f = () => { { function arguments(){} } return typeof arguments; }; f();"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue914Tests.cs:49:        Assert.Equal("function", Eval("(function f(){ return eval('typeof arguments.callee'); })(1)").ToString());
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:32:    [InlineData("(function() { var before = typeof arguments; { function arguments() {} } return before + ',' + typeof arguments; })()", "object,function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:35:    [InlineData("(function() { { function arguments() {} } return typeof arguments; })()", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:37:    [InlineData("(function test(arg) { eval(arg); { function arguments() { return 1; } } return typeof arguments; })('42')", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:39:    [InlineData("(function() { { function arguments() { return 7; } return typeof arguments(); } })()", "number")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:46:    [InlineData("(function(arguments) { { function arguments(){} } return typeof arguments; })(1)", "number")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue971Tests.cs:52:    [InlineData("(() => { { function arguments(){} } return typeof arguments; })()", "function")]
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue975Tests.cs:122:    [InlineData("(function () { return eval('eval(\"typeof arguments\")'); })()", "object")]
+## end (15 lines)
+# second section (git grep -E, extended patterns; the -F lines above for the two class patterns are literal and void), written 2026-12-16T12:51:31Z
+## pattern (-E): class [A-Za-z_$]* *(extends [^{]*)?\{[^}]*[a-zA-Z_$]+ *= *eval\(
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/ClassFieldInitializerEvalSuperTests.cs:27:            "class C extends B { x = eval('super.foo()'); }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/ClassFieldInitializerEvalSuperTests.cs:34:            "class C extends B { x = eval('(() => super.foo())()'); }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/ClassFieldInitializerEvalSuperTests.cs:43:            "class C extends B { x = eval('(() => super.foo)()'); }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/ClassFieldInitializerEvalSuperTests.cs:61:            "class C extends B { x = eval('var f = () => super.foo(); f();'); }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue654Tests.cs:37:            "var executed=false; class C { x = eval('executed=true; new.target;'); } var c=new C(); '' + executed + ' ' + c.x"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue654Tests.cs:42:            "var executed=false; class C { #x = eval('executed=true; new.target;'); } new C(); '' + executed"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue654Tests.cs:47:            "class C { x = eval('() => new.target;'); } var c=new C(); '' + c.x()"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue667Tests.cs:72:            "class C { #m = 44; v = eval('this.#m'); } new C().v"));
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue699Tests.cs:330:        Assert.Equal("5", Eval("class C { #m = 5; v = eval('this.#m'); } String(new C().v)").ToString());
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue814DerivedConstructorEvalSuperTests.cs:59:            "class B extends A { constructor() { var t = eval('super(); this.x'); this.r = t; } }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue814DerivedConstructorEvalSuperTests.cs:89:            "class B extends A { constructor() { super(); this.z = eval('super.m()'); } }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue814DerivedConstructorEvalSuperTests.cs:95:            "class A { constructor() { this.x = 1; this.z = eval('this.x + 2'); } }" +
+34e40da4:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue966InertEvalTests.cs:84:    [InlineData("(function () { class C { x = eval('//c'); } return typeof new C().x; })()", "undefined")]
+## end (13 lines)
+## pattern (-E): class [A-Za-z_$]* *(extends [^{]*)?\{[^}]*\[[^]]*eval\(
+## end (0 lines)
+## pattern (-E): extends *\(?[^{]*eval\(
+## end (0 lines)
+## pattern (-E): => *\{ *.use strict.
+## end (0 lines)
+## pattern (-E): \(\) *=> *\{[^}]*var arguments
+## end (0 lines)

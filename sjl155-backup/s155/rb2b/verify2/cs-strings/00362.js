@@ -1,0 +1,1 @@
+try{eval('(function*(x = yield){})');'no throw';}catch(e){e.constructor.name;}

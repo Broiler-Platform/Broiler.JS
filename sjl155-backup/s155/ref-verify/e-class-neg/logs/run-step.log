@@ -1,0 +1,6 @@
+2026-12-12T15:12:47Z start refv-e-class-neg e-class-neg 783e57592d09ac4410a169de6300fb8b7c9e7400
+2026-12-12T15:12:52Z archsize 1391 14326 1457950720; free 52010; projected low 48719
+2026-12-12T15:12:57Z build
+2026-12-12T15:13:53Z run e-class-neg
+SUMMARY e-class-neg stop=0 note=0 rows=5924 rc=0
+2026-12-12T16:05:11Z END rc=0

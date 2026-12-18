@@ -1,0 +1,33 @@
+input	class	at	note
+a.js	VDUP	11	a
+a.js	VFN	4	a
+a.js	FDUP	4	a
+a.js	GLEX	391	C
+a.js	PSV	63	x
+a.js	BLEX	102	q
+a.js	BFN	68	block:x
+a.js	BFNX	68	x
+a.js	BFN	83	block:g
+a.js	ASV	130	y
+a.js	APEV	161	y
+a.js	BLEX	176	q
+a.js	TDZ	169	q
+a.js	SWFN	233	s
+a.js	SWLEX	252	t
+a.js	BFN	233	case:s
+a.js	CATP	264	e
+a.js	CATV	280	e
+a.js	CATD	292
+a.js	FORL	307
+a.js	FORLC	307
+a.js	FORLB	307
+a.js	BLEX	362	z
+a.js	FORIO	367
+a.js	CDECL	391	C
+a.js	CINNER	391	C
+a.js	STBV	401	w
+a.js	NFE	447	nf2
+a.js	LABFN	483	lf
+a.js	EVD	499
+a.js	IFFN	527	iff
+a.js	BFN	527	if:iff

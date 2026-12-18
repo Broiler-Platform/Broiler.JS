@@ -1,0 +1,10 @@
+# RB-24 designer: git grep at o3e 9c7a5dda over the three step-c test projects: lines holding (0, eval), with (, or a logical assignment, AND a function, arrow or class literal, AND a name read
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue763Tests.cs:142:        => Assert.Equal("value", Drive("var value = undefined; value ??= () => {}; globalThis.r = value.name;"));
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:86:    [InlineData("let a; a ??= function(){}; a.name", "a")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:87:    [InlineData("let a; (a) ??= function(){}; a.name", "")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:88:    [InlineData("let a=false; a ||= function(){}; a.name", "a")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:89:    [InlineData("let a=false; (a) ||= function(){}; a.name", "")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:90:    [InlineData("let a=true; a &&= function(){}; a.name", "a")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:91:    [InlineData("let a=true; (a) &&= function(){}; a.name", "")]
+HEAD:Broiler.JS/Broiler.JavaScript.Integration.Tests/Issue847Tests.cs:92:    [InlineData("let a=false; (a) ||= () => 1; a.name", "")]
+# second grep: lines with an indirect eval holding a var declarator or a logical assignment of a function or arrow

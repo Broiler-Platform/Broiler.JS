@@ -1,2 +1,0 @@
-3a-01-y04 => undefined:function
-# exit=0

@@ -1,0 +1,1 @@
+(function () { eval('eval("var v = 9")'); return v; })()

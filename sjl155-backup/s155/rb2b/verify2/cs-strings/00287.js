@@ -1,0 +1,1 @@
+var func = function() { return new Boolean(arguments.length === 0); };

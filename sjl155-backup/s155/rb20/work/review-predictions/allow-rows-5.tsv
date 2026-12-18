@@ -1,0 +1,5 @@
+# step	key	prev (3d)	now (3e, predicted)	design reference
+d	d|snippet|s12-function-kinds	sha256:9a59c7844bde3dcd71d3300d71233a0a6cb278ba1e784d345a5b29caa4412563	sha256:42ca4934995075a42b7d1e97404ffcfe36a1944a01b83361a3bf3d8643bfb10e	design-3e 3.3 and 9 (AB1 entry lists from AnnexBAlias; Q-155-107 option 1)
+d	d|snippet|3a-38-param-named-arguments	sha256:770d06a5fa38893100c8ffef1ff6760bb99d2a5679906a320068fadab80b85cd	sha256:a4c247b05f8b8b6d47a79b177cfb33d4517f0e149f3eace9397c05e164ba34db	design-3e 3.3 and 9 (R-3a-6 closed by the model's entry list; Q-155-107 option 1)
+d	d|snippet|3a-10-arrow-at-program	sha256:73044121e1cd1c159f6009f2c3f592e38668142fc969a7440e6d922dae0b9b0f	sha256:459260f6da37df5ae63e61ebdb197be1f1afabddc52302f9834d490e04836bf2	design-3e 3.1 and 9 (R-3a-5: no program-root arguments; Q-155-108 option 1)
+d	d|snippet|3a-21-arrow-param-eval	sha256:139f8e3959ee54d337988367c6bcffa0d89f25e3299c28c10a17064b0442405c	sha256:8cecb1e0dc3aee2ebc556f1a031f9fec93df3f78f03601fd80fd6ce8618108c4	design-3e 3.1 and 9 (R-3a-5: no program-root arguments; Q-155-108 option 1)

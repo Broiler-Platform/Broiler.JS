@@ -1,0 +1,1 @@
+var t; (function(){ eval("'use strict'; function dfn(){}"); t = typeof dfn; }()); t;

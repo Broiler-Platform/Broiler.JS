@@ -1,0 +1,1 @@
+(function(){var r=[];for(var x of arguments)r.push(x);return r.join(',');}(1,2,3))

@@ -1,0 +1,1 @@
+(0,eval)('switch (0) { default: let f; if (true) function f() {  } else function _f() {} }'); typeof f;

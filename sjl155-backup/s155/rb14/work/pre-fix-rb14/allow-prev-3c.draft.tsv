@@ -1,0 +1,10 @@
+# DRAFT [S], RB-14 2026-12-15: commit 3c's allow file against commit 3b (answer 98a; v13 spec 2.2): step, key, previous
+# answer, new answer, design reference. Not a filed allow file. Both rows are FF4's listed moves, admitted against the
+# reference (admit-v13.tsv fec84c53 L2148, L2258: corr FF4 field 7 "C1 FF4 (C1T:20): V010 \"2,2\" -> \"2,1\""), and
+# predicted by design-3c.md 3.2 and 9.4 under Q-155-99's recommended option 1; previous answers read from
+# b1/c3b-r/d/rows.tsv (a768671a). The vector's new answer is inferred from 3a's ff5/0004 row form
+# (b1/c3a-r/allow-prev.txt row 2) and is confirmed by the gated stage's (xlv) key-form check against the candidate.
+# Under Q-155-99 options 2 or 3 (FF4's functions not at 3c) the file has NO row. Steps a, b, c and e: no row.
+# No draft snippet of rb14/snippets-3c has a row: they are no step input (Q-155-100).
+d	d|probe|V010-FF4	"2,2"	"2,1"	design-3c.md 3.2 and 9.4 (FF4 + reading (t), V010 "2,2" -> "2,1"); previous b1/c3b-r/d/rows.tsv L213; admit-v13.tsv:2258
+d	d|vec|semantics/scopes/ff4/0002	classified-divergence|value: str:"2,2"	match (divergence no longer holds)|value: str:"2,1"	design-3c.md 3.2 and 9.4 (FF4, part E); previous b1/c3b-r/d/rows.tsv L38172; admit-v13.tsv:2148

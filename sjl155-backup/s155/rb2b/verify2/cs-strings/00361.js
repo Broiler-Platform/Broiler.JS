@@ -1,0 +1,1 @@
+function f(a,b){a=99;return [...arguments].join(',');}f(1,2)

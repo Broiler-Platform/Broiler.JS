@@ -1,0 +1,1 @@
+delete arguments[0]

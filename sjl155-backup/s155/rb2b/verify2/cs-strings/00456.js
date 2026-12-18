@@ -1,0 +1,1 @@
+function f() { eval('{ async function g() {} }'); return typeof g; } f()

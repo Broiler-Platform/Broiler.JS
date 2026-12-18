@@ -1,0 +1,1 @@
+function chk(s){ try { eval(s); return 'ok'; } catch (e) { return e.constructor.name; } }

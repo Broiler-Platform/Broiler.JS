@@ -1,0 +1,1 @@
+(function f(){ return eval('(()=>arguments[0])()'); })(9)

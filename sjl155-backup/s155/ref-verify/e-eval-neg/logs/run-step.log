@@ -1,0 +1,6 @@
+2026-12-12T14:44:00Z start refv-e-eval-neg e-eval-neg 783e57592d09ac4410a169de6300fb8b7c9e7400
+2026-12-12T14:44:04Z archsize 1391 14326 1457950720; free 52012; projected low 48721
+2026-12-12T14:44:10Z build
+2026-12-12T14:45:04Z run e-eval-neg
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
+2026-12-12T14:51:04Z END rc=0

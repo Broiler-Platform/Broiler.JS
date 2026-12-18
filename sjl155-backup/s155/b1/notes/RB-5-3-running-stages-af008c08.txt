@@ -1,2 +1,0 @@
-# stage | repo | uses the gate? | holds a locked judged run, control or verifier of a bundle? | tree(s) and size
-RB-5 | broiler.js worktree /home/user/js-sjl155 [sjl-15-5] at 5999dca4 (commit 2); main 18345e2b (docs only) | no gated step (merge-v13.sh and R1 between runs; the gate lock taken by merge-v13.sh with flock -n for its run) | yes: RB-5-3, the merge of main after commit 2 (merge-v13.sh, answer 97a) and R1, the records commit (design-2 3.0, ruling (xlvii)); two backup pushes | none (no build tree, no suite) | since 2026-12-14T12:13:29Z

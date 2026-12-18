@@ -1,0 +1,1 @@
+Array.prototype[1] = 'p'; (function () { return [].map.call(arguments, String).join(); }).apply(null, 

@@ -1,0 +1,1 @@
+  eval("var y = 'inner';");

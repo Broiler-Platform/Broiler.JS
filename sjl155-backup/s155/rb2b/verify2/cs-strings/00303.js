@@ -1,0 +1,1 @@
+class C { #m = 5; v = eval('this.#m'); } String(new C().v)

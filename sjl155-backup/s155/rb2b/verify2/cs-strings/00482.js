@@ -1,0 +1,1 @@
+(function(){ { let arguments = 5; } return arguments.toString(); }(1,2,3))

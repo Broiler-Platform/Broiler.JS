@@ -1,4 +1,0 @@
-# window-1 name set: 231 tokens from 141 sources (records, transcript sha256 5a3b4c3a..., merged files)
-# window-1 texts: 10
-# files checked: 13 (probes/MANIFEST.sha256, probes/expected.tsv, probes/probes-b1.js, held-q155-57/expected-held.tsv, held-q155-57/manifest-held.tsv, held-q155-57/probes-held.js, snippets-1-2/MANIFEST.sha256, snippets-1-2/expected.tsv, snippets-1-2/s12-blockargs.js, snippets-1-2/s12-eval-scopes.js, snippets-1-2/s12-function-kinds.js, snippets-1-2/s12-offset-key.js, manifest.tsv)
-SUMMARY window-1 hits=0

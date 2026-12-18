@@ -1,0 +1,7 @@
+KEPT-NOTE (a record, not a baseline; this file is outside this folder's hashes.txt)
+Folder: $S/ref/c-35c.taking2-20261212T114220Z (was $S/ref/c-35c), moved unchanged at 2026-12-12T11:42:26Z (mv -T) under the DEPARTURE
+line of event 2026-12-12T11:42:20Z in b1/notes/actions-v13.log; log b1/notes/RB-4c-actions.log.
+What it is: the 35c rerun (same binaries, same lock, 2026-12-12T11:06:42Z) of the second taking of the reference's step c
+($S/ref/c.taking2-20261212T114220Z): the timing test passed (10.359 s); rows.tsv overlaid 94df923a (7552 rows).
+hashes.txt 09e7820af62460b2cdcca6701013302a29b20df1fba08b34a9bdb8841c78bd8a (10 files, -c OK).
+Why moved: answer 107a (Q-155-64); session record 2026-12-12T11:24:13Z.

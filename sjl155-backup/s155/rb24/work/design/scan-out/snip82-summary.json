@@ -1,0 +1,15 @@
+{
+ "inputs": 82,
+ "parsed": 82,
+ "unparsed": 0,
+ "skipped_negative": 0,
+ "reach_and_nameread": 0,
+ "files_by_class": {
+  "NAMEREAD": 7,
+  "WITH_VAR": 1
+ },
+ "sites_by_class": {
+  "NAMEREAD": 7,
+  "WITH_VAR": 1
+ }
+}

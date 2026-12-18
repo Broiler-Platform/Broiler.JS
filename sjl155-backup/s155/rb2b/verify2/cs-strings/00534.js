@@ -1,0 +1,1 @@
+eval('function gg2(){return 9}'); gg2()

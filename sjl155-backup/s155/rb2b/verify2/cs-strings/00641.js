@@ -1,0 +1,1 @@
+((p = eval("var q = 'param'"), r = () => q) => r())()

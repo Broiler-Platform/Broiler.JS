@@ -1,0 +1,1 @@
+function f() { arguments.length = 2.5; return [...arguments].join(); }; f(1, 2, 3)

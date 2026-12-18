@@ -1,0 +1,1 @@
+function f(){ var a = (() => arguments.length)(); return a + ':' + arguments.length; } '' + f(1, 2)

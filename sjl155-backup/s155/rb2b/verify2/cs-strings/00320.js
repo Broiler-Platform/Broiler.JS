@@ -1,0 +1,1 @@
+const s = '(1)'; (function () { return eval(s); })().toString();

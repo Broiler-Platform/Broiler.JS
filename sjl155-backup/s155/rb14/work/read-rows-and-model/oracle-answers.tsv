@@ -1,0 +1,12 @@
+ff1-01-paren-directive-fn	false
+ff1-02-paren-directive-program	sloppy
+ff1-03-directive-after-string	true,false
+ff4-01-v010	2,1
+ff4-02-arrow-var-param	2,1
+ff4-03-arrow-var-init-from-param	1,1;7
+ff4-04-pattern-no-expression	3,3;2
+ff4-05-funcdecl-param-name	function,number
+ff4-06-var-arguments	object;object,1
+ff4-07-strict-outer	2,1
+ff4-08-strict-eval-varenv	1,undefined\nnumber
+ff4-09-closure-in-body-sees-var	3,1

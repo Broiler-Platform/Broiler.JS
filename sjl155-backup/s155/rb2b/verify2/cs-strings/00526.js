@@ -1,0 +1,1 @@
+(function run(){ try { return '' + eval(

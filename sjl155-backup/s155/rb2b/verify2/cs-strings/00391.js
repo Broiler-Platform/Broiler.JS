@@ -1,0 +1,1 @@
+class A { constructor() { this.x = 1; this.z = eval('this.x + 2'); } }

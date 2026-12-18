@@ -1,0 +1,7 @@
+BFARGS Issue971-L37 ["Arguments/Function:Function"]
+BFARGS Issue971-L52 ["BlockFunctionAlias/Function:Arrow"]
+BFARGS Issue912P3Char-L85 ["BlockFunctionAlias/Function:Arrow"]
+BFARGS Issue912P3Char-FullTest262Body-rest ["Arguments/Function:Function"]
+BFARGS RB1b-blockargs-arrow-non-simple-after ["BlockFunctionAlias/Function:Arrow"]
+EVALUNITS ["V015/ff5-0004","ff5-0005","ff5-0006","Issue640-L85","Issue640-L90","Issue971-L250","Issue971-L37","Issue966-L82","Issue966-L83","Issue966-L86","CompilerTests-L2078","CompilerTests-L2079","CompilerTests-L2083","DirectEvalClosure-L28","DirectEvalClosure-L80","DirectEvalClosure-L98"]
+TOTAL {"units":20,"parseFail":0,"readFail":0,"withEvalOwners":16,"evalOwners":16,"dyn":22,"throwUnits":0,"mismatchUnits":0,"c1notc2Units":0,"holderUnits":3,"evalTextUnits":6,"evalTextParseFail":1}

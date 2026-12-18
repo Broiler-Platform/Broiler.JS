@@ -1,0 +1,1 @@
+eval('/\\p{Script=Latin}/u').test('a')

@@ -1,0 +1,1 @@
+try { eval('class C { 

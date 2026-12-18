@@ -1,0 +1,1 @@
+try { eval('async function f(){ for await (var x of []) ; }'); 'ok'; } catch (e) { e.constructor.name; }

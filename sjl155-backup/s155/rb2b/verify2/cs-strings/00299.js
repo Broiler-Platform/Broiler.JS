@@ -1,0 +1,1 @@
+var f = 'x'; eval('if (true) function f() {}'); typeof f;

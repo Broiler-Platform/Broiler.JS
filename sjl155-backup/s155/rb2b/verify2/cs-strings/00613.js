@@ -1,0 +1,1 @@
+(function test(arg) { eval(arg); { function arguments() { return 1; } } return typeof arguments; })('42')

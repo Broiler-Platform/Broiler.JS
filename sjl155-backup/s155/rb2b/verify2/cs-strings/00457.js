@@ -1,0 +1,1 @@
+function f() { eval('{ function g() {} }'); return typeof g; } f()

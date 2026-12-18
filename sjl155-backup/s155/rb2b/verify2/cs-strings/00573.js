@@ -1,0 +1,1 @@
+(function () { var o = { a: 1 }; with (o) { eval('//c'); return a; } })()

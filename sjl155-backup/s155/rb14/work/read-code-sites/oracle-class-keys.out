@@ -1,0 +1,3 @@
+FF1-class-computed-key-fn	true
+FF1-class-computed-key-arrow-assign	ReferenceError
+FF1-class-static-field-fn	true

@@ -1,0 +1,1 @@
+var fact = function f(n) { return n <= 1 ? 1 : n * eval('f(n - 1)'); }; '' + fact(4)

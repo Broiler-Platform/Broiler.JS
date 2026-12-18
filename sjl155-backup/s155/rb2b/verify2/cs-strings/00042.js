@@ -1,0 +1,1 @@
+var e = 'none'; try {{ {Value}.toLocaleString({arguments}); }} catch (x) {{ e = x.name; }} e

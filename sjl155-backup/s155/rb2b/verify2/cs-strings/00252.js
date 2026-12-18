@@ -1,0 +1,1 @@
+var r=[]; for (const a = 'A'; ;) { r.push(a); (0,eval)("for (const y of ['Y']) {}"); if (r.length === 2) break; } r.join()

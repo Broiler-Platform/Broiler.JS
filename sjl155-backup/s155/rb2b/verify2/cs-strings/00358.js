@@ -1,0 +1,1 @@
+function f(){return arguments[Symbol.iterator]===[][Symbol.iterator];}f(1,2).toString()

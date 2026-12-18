@@ -1,0 +1,38 @@
+{
+ "inputs": 31,
+ "parsed": 31,
+ "unparsed": 0,
+ "negative": 0,
+ "files_by_class": {
+  "ARGA": 1,
+  "ARGM": 4,
+  "ARGMW": 1,
+  "BFARG": 1,
+  "BFN": 8,
+  "BFNF": 3,
+  "BFNP": 5,
+  "BFXP": 1,
+  "CI14": 1,
+  "EVB": 3,
+  "EVBA": 1,
+  "EVDA": 1,
+  "IFFN": 2,
+  "SWFN": 1
+ },
+ "sites_by_class": {
+  "ARGA": 2,
+  "ARGM": 7,
+  "ARGMW": 1,
+  "BFARG": 2,
+  "BFN": 13,
+  "BFNF": 5,
+  "BFNP": 8,
+  "BFXP": 2,
+  "CI14": 1,
+  "EVB": 6,
+  "EVBA": 2,
+  "EVDA": 2,
+  "IFFN": 4,
+  "SWFN": 1
+ }
+}

@@ -1,0 +1,1 @@
+class C { x = eval('() => new.target;'); } var c=new C(); '' + c.x()

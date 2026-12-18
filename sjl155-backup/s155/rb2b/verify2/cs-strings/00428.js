@@ -1,0 +1,1 @@
+(function(){ var o = { 'arguments': 42 }; var d; with (o) { d = delete arguments; } return d + ',' + ('arguments' in o); })()

@@ -1,0 +1,1 @@
+class C extends B { m() { return eval('(() => super.foo())()'); } }

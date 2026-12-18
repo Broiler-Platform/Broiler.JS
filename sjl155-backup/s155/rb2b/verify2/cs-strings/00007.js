@@ -1,0 +1,1 @@
+let value = 1; eval('var value = 2; value;'); eval('var value = 3; value;'); value;

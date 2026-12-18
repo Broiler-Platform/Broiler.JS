@@ -1,0 +1,1 @@
+(function(){ return eval('arguments') === arguments; })(1,2).toString()

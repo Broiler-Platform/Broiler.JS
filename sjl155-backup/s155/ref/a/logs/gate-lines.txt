@@ -1,4 +1,0 @@
-2026-12-12T10:54:25Z lock ref-a WAIT
-2026-12-12T10:54:25Z lock ref-a HELD
-2026-12-12T10:54:25Z gate ref-a WAIT load1=1.09 procs=none
-2026-12-12T10:54:35Z gate ref-a PASS load1=0.92 procs=none checks=1

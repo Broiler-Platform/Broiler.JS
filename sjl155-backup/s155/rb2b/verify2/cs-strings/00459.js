@@ -1,0 +1,1 @@
+typeof eval("for (var count = 0;;) { if (count === 5) break; else count++; }")

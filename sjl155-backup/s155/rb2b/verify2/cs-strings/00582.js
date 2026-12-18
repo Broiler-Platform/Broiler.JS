@@ -1,0 +1,1 @@
+eval('/\uD800/').source.charCodeAt(0)

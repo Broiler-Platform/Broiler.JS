@@ -1,0 +1,1 @@
+var code = "var x = 4; function a(c){ switch(c){ case 0: return x; case 1: x = 9; return; case 2: return eval('1'); } } a;";

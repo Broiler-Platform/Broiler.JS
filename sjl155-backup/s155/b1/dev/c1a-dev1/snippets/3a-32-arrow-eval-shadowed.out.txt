@@ -1,2 +1,0 @@
-3a-32-arrow-eval-shadowed => 2:2
-# exit=0

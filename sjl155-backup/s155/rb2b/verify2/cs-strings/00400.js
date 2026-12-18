@@ -1,0 +1,1 @@
+var x = 'global'; (function (x) { eval('x = 0;'); })('param'); '' + x

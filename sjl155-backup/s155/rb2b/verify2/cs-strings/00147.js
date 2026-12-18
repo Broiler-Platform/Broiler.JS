@@ -1,0 +1,1 @@
+(function () { return eval("1; if (true) { 2; let y = 3; }"); })()

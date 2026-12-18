@@ -1,0 +1,1 @@
+function f(s){ eval(s); return function(){ return b; }; }

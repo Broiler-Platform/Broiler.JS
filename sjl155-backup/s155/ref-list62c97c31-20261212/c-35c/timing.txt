@@ -1,0 +1,1 @@
+timing Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount: not found in /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c-35c/trx/Broiler.JavaScript.Compiler.Tests.trx

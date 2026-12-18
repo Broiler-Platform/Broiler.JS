@@ -1,0 +1,7 @@
+HIT	vectors	semantics__named-evaluation.vectors:L214	script: eval('var f = function () {}; f.name')
+HIT	vectors	semantics__named-evaluation.vectors:L225	script: eval('var a; a ??= function () {}; a.name')
+HIT	vectors	semantics__named-evaluation.vectors:L236	script: eval('var x = (function () {}); x.name')
+b1probes-86	units 86	hits 0
+bundle	units 171	hits 0
+snippets-d-82	units 82	hits 0
+vectors	units 111409	hits 3

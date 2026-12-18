@@ -1,0 +1,1 @@
+(function () { var x = 'local'; eval(...iter, 'x = 0;'); inner = x; })();

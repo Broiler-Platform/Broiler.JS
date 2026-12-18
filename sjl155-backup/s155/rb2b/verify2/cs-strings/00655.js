@@ -1,0 +1,1 @@
+(function () { eval('eval("var u = 3")'); return eval('delete u'); })()

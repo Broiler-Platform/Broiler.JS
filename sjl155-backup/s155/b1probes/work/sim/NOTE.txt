@@ -1,9 +1,0 @@
-work/sim/: RB-1b's format check of the probe set through a copy of the bundle's run_probes.sh with node v22 standing in
-for the engine (work/sim/run.txt, sim-match.txt). Its st/probes-b1.js differs from the hashed probes/probes-b1.js in
-comment line 3 only ("scripts v13's run_b1_probes" against "the stage scripts' run_b1_probes"); every tt line is the
-same. RB-1b's probes review re-ran the hashed files the same way: 78/78 MATCH. Cite the hashed files, not st/, as the
-set. (Noted by RB-1b's fixer, 2026-12-11; nothing here was re-run.)
-[S] 2026-12-11 (RB-2c, after answer 100a): the hashed set now holds 79 probes (de3-param-initialiser-var-arguments
-added at the edition's answer "SyntaxError"). This folder still records RB-1b's 78-probe check and is not re-run; the
-79-probe format check is work/sim-rb2c-100a/ (same harness copy, node v22 standing in: MATCH 78, DIFF 1, the one DIFF
-being the added probe, node "2" against the edition's "SyntaxError", the departure 100a records).

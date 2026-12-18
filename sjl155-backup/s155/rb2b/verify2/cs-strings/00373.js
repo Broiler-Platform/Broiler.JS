@@ -1,0 +1,1 @@
+var c='NONE'; try {{ eval({source}); }} catch (e) {{ c = e.constructor.name; }} c

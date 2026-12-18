@@ -1,0 +1,1 @@
+(function(){ { { let arguments = 9; return arguments; } } }())

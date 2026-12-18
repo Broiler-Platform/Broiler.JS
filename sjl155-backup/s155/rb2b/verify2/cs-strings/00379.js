@@ -1,0 +1,1 @@
+function f(x){ (() => { arguments[0] = 9; })(); return x; } '' + f(1)

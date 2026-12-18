@@ -1,0 +1,8 @@
+KEPT RECORD, NOT A BASELINE. This folder was $S/ref-verify ($S = /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155): the
+first RB-4 taking at 783e57592d09ac4410a169de6300fb8b7c9e7400, under the superseded v13 list 62c97c31 (2026-12-11T21:15Z to
+2026-12-12T00:54Z). Moved unchanged by v13 fix 5 at 2026-12-12T09:09:36Z under session reading (xxii) ("the first taking's ref and
+ref-verify folders are kept under dated names as a record and are not the baseline; RB-4 is retaken whole (seven ref-*
+and six refv-*, refv-b included) under the final list"), with a DEPARTURE line written before the event (actions-v13.log,
+event 2026-12-12T09:09:28Z). Every file but this note is listed in b1/work-rb4/ref-verify-list62c97c31-files.sha256
+(sha256 ec69f5b6fb90074bd39dcfcd61bf5764f15f68b13beadb006742f3ded91c16f0), checked after the move from this folder. No v13 script reads or writes here
+(outside CONFINE_ROOTS); records and logs written before the move quote the old path $S/ref-verify/<x>.

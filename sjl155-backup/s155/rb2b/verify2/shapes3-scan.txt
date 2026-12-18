@@ -1,0 +1,17 @@
+BFARGS MS1-A ["Var/Function:Arrow"]
+BFARGS MS1-B ["Function/Function:Arrow"]
+BFARGS MS1-C ["Var/Function:Function"]
+BFARGS P1-var1 ["Var/Function:Arrow"]
+BFARGS simple-fn-var ["Var/Function:Function"]
+BFARGS MS2-N1 ["BlockFunctionAlias/Function:Arrow"]
+BFARGS MS2-N2 ["BlockFunctionAlias/Function:Arrow"]
+BFARGS MS2-P5 ["BlockFunctionAlias/Function:Arrow"]
+BFARGS MS3-W2 ["BlockFunctionAlias/Function:Arrow"]
+OWNPARAM MS4-P1 a@47
+OWNPARAM MS4-P2 a@60 g@70
+OWNPARAM MS4-P3 a@54
+OWNPARAM MS4-P4 a@61 g@71
+BFARGS P2-mixed ["BlockFunctionAlias/Function:Arrow"]
+BFARGS MS5-evalcode (eval text 0) ["BlockFunctionAlias/Function:Arrow"]
+EVALUNITS ["MS2-N1","MS2-N2","MS2-P5","MS3-W1","MS3-W3","MS4-P1","MS4-P2","MS4-P3","MS4-P4","MS5-evalcode","P2-mixed","P5-Issue828-L46","P5-Issue828-L46 (eval text 0)"]
+TOTAL {"units":18,"parseFail":0,"readFail":0,"withEvalOwners":13,"evalOwners":13,"dyn":32,"throwUnits":0,"mismatchUnits":0,"c1notc2Units":0,"holderUnits":6,"ownParamEntryUnits":4,"evalTextUnits":2,"evalTextParseFail":0}

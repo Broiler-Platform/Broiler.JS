@@ -1,0 +1,1 @@
+String(eval("try { 'try'; throw 'e'; } catch { }"))

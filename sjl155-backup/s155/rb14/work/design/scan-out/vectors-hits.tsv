@@ -1,0 +1,7 @@
+input	class
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	SFF
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	SFFN
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	MOV
+conformance/vectors/semantics/named-evaluation.vectors|semantics/named-evaluation/ne1/0017	MOVN
+conformance/vectors/semantics/scopes.vectors|semantics/scopes/ff4/0002	FPEV
+conformance/vectors/semantics/scopes.vectors|semantics/scopes/ff4/0003	FPEV

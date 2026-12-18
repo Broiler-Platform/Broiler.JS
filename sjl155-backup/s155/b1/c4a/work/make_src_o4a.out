@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c4a/work/make_src_o4a.py", line 383, in <module>
-    comment_lines_ok(new, path)
-    ~~~~~~~~~~~~~~~~^^^^^^^^^^^
-  File "/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c4a/work/make_src_o4a.py", line 372, in comment_lines_ok
-    assert len(line) <= 120, "%s: comment line over 120 columns: %r" % (where, line)
-           ^^^^^^^^^^^^^^^^
-AssertionError: Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Resolutions.cs: comment line over 120 columns: "        // bridge's order, made on the parse thread beside this walk; the one member that holds nodes of the shared tree,"

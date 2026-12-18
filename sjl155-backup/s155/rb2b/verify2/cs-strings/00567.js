@@ -1,0 +1,1 @@
+var g = eval; try { g(']'); 'no throw' } catch (e) { e.constructor.name }

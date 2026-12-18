@@ -1,0 +1,25 @@
+# SJL-15.5 B-1 redo, commit 3c's DRAFT snippets (RB-14, 2026-12-15, paper): devcheck-v13.py's form, the design's
+# predicted answer at 3c (DIAG rows recorded, never deciding); the full table is expected-rows.tsv. Not a step input.
+3c-01-paren-directive-functions	DECISIVE	false:false	3c-01-paren-directive-functions
+3c-02-paren-directive-script	EXPECT	sloppy	3c-02-paren-directive-script
+3c-03-paren-directive-eval	EXPECT	number:undefined:number	3c-03-paren-directive-eval
+3c-04-class-computed-key-function	DECISIVE	strictKey	3c-04-class-computed-key-function
+3c-05-static-field-function	EXPECT	true	3c-05-static-field-function
+3c-06-static-field-arrow-store	DIAG	ReferenceError:undefined	3c-06-static-field-arrow-store
+3c-07-directive-controls	EXPECT	true:true:false:true	3c-07-directive-controls
+3c-08-function-var-noinit-seeded	DECISIVE	1,2,1	3c-08-function-var-noinit-seeded
+3c-09-arrow-var-noinit-seeded	DECISIVE	1,2,1	3c-09-arrow-var-noinit-seeded
+3c-10-function-decl-named-as-parameter	DECISIVE	function,number	3c-10-function-decl-named-as-parameter
+3c-11-generator-v010	EXPECT	2,1	3c-11-generator-v010
+3c-12-async-v010	EXPECT	2,1|3,1	3c-12-async-v010
+3c-13-methods-v010	EXPECT	2,1|5,1|6,1|4	3c-13-methods-v010
+3c-14-eval-reads-separate-var	DIAG	2,1	3c-14-eval-reads-separate-var
+3c-15-strict-outer-v010	EXPECT	2,1	3c-15-strict-outer-v010
+3c-16-body-var-not-parameter-control	EXPECT	outer,inner	3c-16-body-var-not-parameter-control
+3c-17-nonsimple-noexpr-control	EXPECT	3,2|function	3c-17-nonsimple-noexpr-control
+3c-18-var-arguments-separate-control	EXPECT	object,true	3c-18-var-arguments-separate-control
+3c-19-arrow-var-param-single-env	DIAG	undefined:undefined	3c-19-arrow-var-param-single-env
+3c-20-kinds-annexb-control	EXPECT	function,undefined,undefined,undefined	3c-20-kinds-annexb-control
+3c-21-kinds-behaviour-control	EXPECT	123:7:12true:45	3c-21-kinds-behaviour-control
+3c-22-arrow-v010-control	EXPECT	2,1	3c-22-arrow-v010-control
+3c-23-dynamic-function-directive-control	EXPECT	true,false,SyntaxError	3c-23-dynamic-function-directive-control

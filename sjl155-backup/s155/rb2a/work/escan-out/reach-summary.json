@@ -1,0 +1,28 @@
+{
+ "e-eval-neg": {
+  "DE3:var-or-function-decl": 262,
+  "FF6/EE1:arguments": 192,
+  "call:direct-eval": 287,
+  "FF6/EE1:new.target": 4,
+  "call:non-literal-text": 4,
+  "LB1:jump": 4,
+  "FF6/EE1:super": 12,
+  "call:indirect-eval": 55
+ },
+ "e-annexb-neg": {
+  "call:dynamic-function": 6,
+  "call:direct-eval": 311,
+  "call:non-literal-text": 2,
+  "DE3:var-or-function-decl": 469,
+  "LB1:jump": 24,
+  "call:indirect-eval": 160
+ },
+ "e-class-neg": {
+  "FF6/EE1:super": 120,
+  "call:direct-eval": 106,
+  "call:indirect-eval": 80,
+  "FF6/EE1:arguments": 20,
+  "FF6/EE1:new.target": 24,
+  "PN1:private-name": 20
+ }
+}

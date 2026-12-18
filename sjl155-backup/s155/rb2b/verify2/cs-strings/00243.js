@@ -1,0 +1,1 @@
+(function(){ var r=[], c=0; for (const a = [1,2]; ;) { r.push(String(a)); eval("for (const y of [9]) {}"); if (++c == 2) break; } return r.join('|') })()
