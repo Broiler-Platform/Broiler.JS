@@ -57,13 +57,6 @@ partial class FastCompiler
         if (!isNegated && @operator is not (TokenTypes.Equal or TokenTypes.StrictlyEqual))
             return null;
 
-        if (type == "undefined")
-        {
-            return isNegated
-                ? operand => BExpression.NotEqual(operand, JSUndefinedBuilder.Value)
-                : operand => BExpression.Equal(operand, JSUndefinedBuilder.Value);
-        }
-
         Func<BExpression, BExpression> test = type switch
         {
             "number" => JSValueBuilder.IsNumber,
@@ -71,6 +64,7 @@ partial class FastCompiler
             "function" => JSValueBuilder.IsFunction,
             "object" => JSValueBuilder.IsObjectType,
             "symbol" => JSValueBuilder.IsSymbol,
+            "undefined" => JSValueBuilder.IsUndefined,
             _ => null,
         };
         return test == null || !isNegated ? test : operand => BExpression.Not(test(operand));
