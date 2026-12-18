@@ -604,6 +604,7 @@ partial class FastCompiler
                 && !TryResolveEvalShadow(withCallee, out _))
             {
                 var key = KeyOfName(withCallee.Name);
+                var isBeyondWiths = TryResolveBeyondWiths(withCallee, out var withCount, out var beyondWiths);
                 using var withObjTemp = scope.Top.GetTempVariable(typeof(JSObject));
                 using var withTargetTemp = scope.Top.GetTempVariable(typeof(JSValue));
 
@@ -618,7 +619,9 @@ partial class FastCompiler
 
                 return BExpression.Block(
                     new Sequence<BParameterExpression> { withObjTemp.Variable, withTargetTemp.Variable },
-                    BExpression.Assign(withObjTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
+                    BExpression.Assign(
+                        withObjTemp.Expression,
+                        isBeyondWiths ? JSContextBuilder.ResolveWithObject(key, withCount) : JSContextBuilder.ResolveWithObject(key)),
                     BExpression.Assign(
                         withTargetTemp.Expression,
                         BExpression.Condition(
@@ -632,7 +635,7 @@ partial class FastCompiler
                             // (hasWithObject is false here), so resolve the remaining scopes
                             // without re-probing the binding object — a second `has` trap on
                             // the with object would violate HasBinding's single-probe contract.
-                            JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
+                            isBeyondWiths ? beyondWiths.Expression : JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
                             typeof(JSValue))),
                     JSFunctionBuilder.InvokeFunction(withTargetTemp.Expression, withArgs, coalesce));
             }

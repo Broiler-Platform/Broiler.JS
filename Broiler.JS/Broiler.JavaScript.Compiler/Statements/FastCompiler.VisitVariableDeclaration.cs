@@ -143,10 +143,11 @@ partial class FastCompiler
                         else
                         {
                             var key = KeyOfName(id.Name);
+                            // Only a `with` in the function that declares the variable lies between the two.
                             using var outsideWithTemp = resolvedTargetTemp == null ? top.GetTempVariable(typeof(JSObject)) : null;
                             var withObjectTemp = resolvedTargetTemp ?? outsideWithTemp;
                             using var initTemp = top.GetTempVariable(typeof(JSValue));
-                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key));
+                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, withBoundaries.Count > 0 ? ResolveWithObject(id) : JSContextBuilder.ResolveWithObject(key));
                             var initStep = BExpression.Assign(initTemp.Expression, initExpr);
                             // Inside a `with`, ResolveBinding (which with-object, if any, holds
                             // the name) happens BEFORE the Initializer runs, per VariableDeclaration

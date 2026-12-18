@@ -214,6 +214,9 @@ partial class FastCompiler
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, namedEvaluationName);
 
+            if (TryResolveBeyondWiths(identifier, out var withCount, out var beyondWiths))
+                return AssignBeyondWiths(identifier, withCount, beyondWiths, right, assignmentOperator, namedEvaluationName);
+
             // Reassigning `arguments` in a non-arrow function must target the
             // function-local binding. Materialize it first so the assignment
             // resolves to the static variable instead of the dynamic context name.
@@ -776,6 +779,20 @@ partial class FastCompiler
                             return;
                         }
 
+                        if (!forceDynamicAssignment && TryResolveBeyondWiths(id, out var withCount, out var beyondWiths))
+                        {
+                            if (suppressAnonymousFunctionNameInference)
+                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+                            using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
+                            using var value = scope.Top.GetTempVariable(typeof(JSValue));
+                            inits.Add(BExpression.Block(
+                                new Sequence<BParameterExpression> { withObject.Variable, value.Variable },
+                                BExpression.Assign(value.Expression, init),
+                                BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(KeyOfName(id.Name), withCount)),
+                                StoreReference(id, withObject.Expression, beyondWiths, value.Expression)));
+                            return;
+                        }
+
                         if (forceDynamicAssignment || !TryGetStaticIdentifierVariable(id, out var variable) || variable == null)
                         {
                             if (suppressAnonymousFunctionNameInference)
@@ -922,7 +939,7 @@ partial class FastCompiler
                             // fresh lexical (let/const, newScope) target resolves in its own inner
                             // declarative environment and never reaches the with object, so it is excluded;
                             // outside a `with` this is a cheap no-op.
-                            inits.Add(JSContextBuilder.ResolveWithObject(KeyOfName(identTarget.Name)));
+                            inits.Add(ResolveWithObject(identTarget));
                         }
 
                         if (propertyInit != null)

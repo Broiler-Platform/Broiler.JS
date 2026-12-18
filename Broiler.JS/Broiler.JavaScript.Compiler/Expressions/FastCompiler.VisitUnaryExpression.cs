@@ -116,6 +116,9 @@ partial class FastCompiler
             return JSBooleanBuilder.False;
         }
 
+        if (TryResolveBeyondWiths(id, out var withCount, out _))
+            return DeleteBeyondWiths(id, withCount);
+
         var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
         if (!hasStaticVariable || variable == null)
             return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));

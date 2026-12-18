@@ -458,6 +458,9 @@ partial class FastCompiler
             // answer undefined rather than throw.
             return throwIfMissing && shadow.ReadExpression != null ? shadow.ReadExpression : shadow.Expression;
 
+        if (TryResolveBeyondWiths(identifier, out var withCount, out var beyondWiths))
+            return ReadBeyondWiths(identifier, withCount, beyondWiths, isTypeof: !throwIfMissing);
+
         if (TryGetStaticIdentifierVariable(identifier, out var variable) && variable != null)
             // A throwing read prefers the binding's dedicated read expression when it has one
             // (an eval-introduced global var, whose read must throw once deleted); `typeof` and the

@@ -46,6 +46,9 @@ partial class FastCompiler
                 if (entry.Reason == Sem.DynamicReason.SloppyDirectEval)
                     HasSloppyDirectEvalEntry = true;
 
+                if (entry.Reason == Sem.DynamicReason.With)
+                    WithEntryCount++;
+
                 if (FirstLowered == null && entry.Reason != Sem.DynamicReason.With && !IsBindingFunctionsOwn(entry))
                     FirstLowered = entry;
             }
@@ -63,6 +66,9 @@ partial class FastCompiler
 
         // Some entry is a scope a sloppy direct eval may add to.
         internal bool HasSloppyDirectEvalEntry { get; }
+
+        // How many entries are `with` objects: those that lie between the name and the binding its fallback gives.
+        internal int WithEntryCount { get; }
 
         // The first entry 3a lowers: neither a With entry (the with lowering's) nor a SloppyDirectEval entry of the function
         // whose Parameters scope binds the name (that function's own body eval keeps the base's lowering); null if none.

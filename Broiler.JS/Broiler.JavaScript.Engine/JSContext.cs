@@ -1543,10 +1543,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private bool TryResolveWithObject(in KeyString name, out JSObject @object)
         => TryResolveWithObject(name, out @object, out _);
 
-    private bool TryResolveWithObject(in KeyString name, out JSObject @object, out bool isCaptured)
+    private bool TryResolveWithObject(in KeyString name, out JSObject @object, out bool isCaptured, int withCount = int.MaxValue)
     {
         var propertyKey = name.ToJSValue();
-        for (var current = withScope; current != null; current = current.Previous)
+        for (var current = withScope; current != null && withCount-- > 0; current = current.Previous)
         {
             if (!current.Object.HasProperty(propertyKey).BooleanValue)
                 continue;
@@ -1621,6 +1621,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
         return null;
     }
+
+    /// <summary>
+    /// <see cref="ResolveWithObject(in KeyString)"/> for a name whose variable the compiler knows: only the
+    /// <paramref name="withCount"/> innermost <c>with</c> objects lie between the reference and the variable, so the name
+    /// hides a property of every other.
+    /// </summary>
+    public JSObject ResolveWithObject(in KeyString name, int withCount)
+        => TryResolveWithObject(name, out var withObject, out _, withCount) ? withObject : null;
 
     public JSValue ResolveIdentifier(in KeyString name) => ResolveIdentifier(name, strict: false);
 

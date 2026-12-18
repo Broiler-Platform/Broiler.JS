@@ -129,6 +129,9 @@ partial class FastCompiler
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowUpdate(shadowVariable, isIncrement, isPrefix);
 
+            if (TryResolveBeyondWiths(identifier, out var withCount, out var beyondWiths))
+                return UpdateBeyondWiths(identifier, withCount, beyondWiths, isIncrement, isPrefix);
+
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
                 using var withObject = scope.Top.GetTempVariable(typeof(JSObject));

@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A variable declared between two `with` statements (2026-12-18)
+
+A name inside a `with` statement that a function or block variable declares is now looked up only in the `with` objects
+between the two (ECMA-262 9.4.2). It was looked up in every open `with` object, so an object outside the variable's own
+function hid the variable, for reads, assignments, updates, `typeof`, `delete`, calls and `var` initializers. In
+`with ({ x: 7 })`:
+
+| In the `with` | Was | Is |
+|---|---|---|
+| `(function () { var x = 1; with ({}) { return x; } })()` | `7` | `1` |
+| `(function () { var x = 1; with ({}) { x = 2; } return x; })()` | `1`, and `2` in the object | `2`, and `7` in the object |
+
+With that, `&&=`, `||=` and `??=` on such a name no longer write back a value they do not change. No test262 path covers it;
+`WithNameResolutionTests` does.
+
 ### A `var` in a `with` whose initializer writes the object (2026-12-18)
 
 A `var` declaration inside a `with` statement now stores its initializer's value in the binding the name resolved to before
