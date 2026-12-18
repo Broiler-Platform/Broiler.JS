@@ -76,6 +76,15 @@ partial class FastCompiler
                             break;
                         }
 
+                        // Inside a `with` the declaration's with object is resolved before the initializer
+                        // runs and used after it, so its temporary is taken before the initializer is
+                        // compiled. Taken afterwards it was the one an identifier write in the initializer
+                        // had just released, and `with (o) { var a = x++; }` stored into the object the
+                        // write had resolved `x` to.
+                        using var resolvedTargetTemp = !newScope && withBoundaries.Count > 0
+                            ? top.GetTempVariable(typeof(JSObject))
+                            : null;
+
                         var initExpr = VisitConsumedBy(
                             d.Init,
                             v.NumericStorage != null
@@ -134,7 +143,8 @@ partial class FastCompiler
                         else
                         {
                             var key = KeyOfName(id.Name);
-                            using var withObjectTemp = top.GetTempVariable(typeof(JSObject));
+                            using var outsideWithTemp = resolvedTargetTemp == null ? top.GetTempVariable(typeof(JSObject)) : null;
+                            var withObjectTemp = resolvedTargetTemp ?? outsideWithTemp;
                             using var initTemp = top.GetTempVariable(typeof(JSValue));
                             var resolveStep = BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key));
                             var initStep = BExpression.Assign(initTemp.Expression, initExpr);

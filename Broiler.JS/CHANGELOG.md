@@ -10,6 +10,19 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A `var` in a `with` whose initializer writes the object (2026-12-18)
+
+A `var` declaration inside a `with` statement now stores its initializer's value in the binding the name resolved to before
+the initializer ran (ECMA-262 14.3.2.1), also where the initializer assigns to, steps or calls a name the `with` object has.
+It stored it in that object, as a new property, and left the variable `undefined`. With `o = { x: 20 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `var a = x++` | `a` is `undefined`, and `o.a` is `20` | `a` is `20`, and `o` has no `a` |
+| `var a = (x = 5)` | `a` is `undefined`, and `o.a` is `5` | `a` is `5`, and `o` has no `a` |
+
+An assignment `a = x++` was right. No test262 path covers it; `WithNameResolutionTests` does.
+
 ### `++` and `--` on a name a direct eval introduces (2026-12-18)
 
 `++` and `--`, prefix and postfix, on a name that a sloppy direct eval may introduce over a binding outside its function now
