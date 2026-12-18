@@ -1,1 +1,0 @@
-162a Q-155-131 (M-1): "Refuse unresolved base (Recommended)" - the library refuses with a named reason when a start line or the base cannot be resolved; a self-test case; no step input changes.

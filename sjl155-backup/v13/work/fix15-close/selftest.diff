@@ -1,0 +1,47 @@
+128a129,134
+> # Close of v13 fix 15 (2026-12-18, the three reviews): lib holds a row's prior list '-' as empty (no carry): 9z0 reads
+> # the field empty and 9z11 (4a's a-c naming the list '-') is refused at a, where the fixer's lib carried it; 9z10 now
+> # names the superseded list fc9c0684 and is a control. 19t4-6 to 19t4-11 (6 to 11 over a merge, naming 169a), 19t7-6
+> # to 19t7-10 (6 to 10 over R4, one hop) and 19t9 (an id added to DOCS_HOP_ONE_IDS with no answer: '(no answer
+> # mapped)') read 169a's map for every id. 19t1b and 28r2 are labelled controls. 2m and 16a5 show what their cases run
+> # (dotnet-env and clean-env by hand; run-step's build and dotnet test records); every other process rests on the code.
+1260a1267,1269
+> # Close of v13 fix 15 (selftest review should-fix 1): stepc_owner_row holds the '-' as an empty prior list, so 9z0 reads
+> # that field empty; 9z11, a-c naming the list '-' itself, is refused at a (the fixer's lib carried it: the discriminating
+> # case). 9z10 names the superseded list fc9c0684 and is a control: it is refused the same way under either lib.
+1262c1271
+< t "9z0 rows 4a, 4b, 4c and 4d: 170a, its text at its pin, prior list '-', fix 15, (cvii)" "$(for x in 4a 4b 4c 4d; do printf '%s 170a %s %s - 15 (cvii);' "$x" "$TX9Z" "$TXS9Z"; done)" "$(bash -c '. "$1"; for x in 4a 4b 4c 4d; do printf "%s %s %s %s %s %s %s;" "$x" "${STEPC_OWNER_ANSWER_OF[$x]:-}" "${STEPC_OWNER_TEXT_OF[$x]:-}" "${STEPC_OWNER_TEXT_SHA256_OF[$x]:-}" "${STEPC_OWNER_PRIOR_LIST_OF[$x]:-}" "${STEPC_OWNER_FIX_OF[$x]:-}" "${STEPC_OWNER_RULING_OF[$x]:-}"; done' x "$L" || true)"
+---
+> t "9z0 rows 4a, 4b, 4c and 4d: 170a, its text at its pin, prior list '-' held empty, fix 15, (cvii)" "$(for x in 4a 4b 4c 4d; do printf '%s 170a %s %s  15 (cvii);' "$x" "$TX9Z" "$TXS9Z"; done)" "$(bash -c '. "$1"; for x in 4a 4b 4c 4d; do printf "%s %s %s %s %s %s %s;" "$x" "${STEPC_OWNER_ANSWER_OF[$x]:-}" "${STEPC_OWNER_TEXT_OF[$x]:-}" "${STEPC_OWNER_TEXT_SHA256_OF[$x]:-}" "${STEPC_OWNER_PRIOR_LIST_OF[$x]:-}" "${STEPC_OWNER_FIX_OF[$x]:-}" "${STEPC_OWNER_RULING_OF[$x]:-}"; done' x "$L" || true)"
+1286,1287c1295,1298
+< mk9o c9z-pl 4a timing passed 0000000000000000000000000000000000000000000000000000000000000000; rec9e c9z-pl 4a 9.1 170a "$TX9Z" "$TXS9Z"; list9o c9z-pl
+< t "9z10 4a on the owner route, a-c under another list: refused at step a, by the list check (prior list '-', no carry)" "1 yes" "$(rc_of CC9 c9z-pl) $(has 'REFUSED .*/c9z-pl/a was taken under another v13 list')"
+---
+> mk9o c9z-pl 4a timing passed fc9c06840f093c40c557db214f90334bc085f02107db7b81c9ccbbe3cd8dda47; rec9e c9z-pl 4a 9.1 170a "$TX9Z" "$TXS9Z"; list9o c9z-pl
+> t "9z10 control: 4a on the owner route, a-c under the superseded list fc9c0684: refused at step a, by the list check (no carry)" "1 yes" "$(rc_of CC9 c9z-pl) $(has 'REFUSED .*/c9z-pl/a was taken under another v13 list')"
+> mk9o c9z-dash 4a timing passed -; rec9e c9z-dash 4a 9.1 170a "$TX9Z" "$TXS9Z"; list9o c9z-dash
+> t "9z11 4a on the owner route, a-c naming the list '-' itself: refused at step a, by the list check ('-' held empty, no carry)" "1 yes" "$(rc_of CC9 c9z-dash) $(has 'REFUSED .*/c9z-dash/a was taken under another v13 list')"
+1475a1487,1488
+> # Its control is 2m2 (the fake dotnet records the name when it is exported and the call is outside dotnet_env); the
+> # wrapper WR scrubs no environment, so the name reaches run-step (close of v13 fix 15, selftest review nit).
+3104c3117
+< t "28r2 b1ref-list-for 4e, an id outside the order: refused (2)" 2 "$(rc_of bash "$L" b1ref-list-for 4e)"
+---
+> t "28r2 control: b1ref-list-for 4e, an id outside the order: refused (2)" 2 "$(rc_of bash "$L" b1ref-list-for 4e)"
+3306c3319
+< t "19t1b 4b on its previous gated commit (no commit between): passes (0) with no hop line" "0 0" "$(DH19 "$G3R" "$G3R" 4b) $(grep -c . "$LAST" || true)"
+---
+> t "19t1b control: 4b on its previous gated commit (no commit between): passes (0) with no hop line, for any id" "0 0" "$(DH19 "$G3R" "$G3R" 4b) $(grep -c . "$LAST" || true)"
+3309a3323,3325
+> for x19 in 6 7 8 9 10 11; do
+>   t "19t4-$x19 $x19 over a merge of 3g and R4: refused (1) by the merge branch, naming 169a (close of v13 fix 15)" "1 yes" "$(DH19 "$M19S" "$G3R" "$x19") $(has "^docs-hops FAIL: $M19S is a merge; commit $x19 may stand over one docs-only commit only \(169a\)$")"
+> done
+3312a3329,3332
+> for x19 in 6 7 8 9 10; do
+>   t "19t7-$x19 $x19 over R4: passes (0), one hop line (close of v13 fix 15)" "0 1" "$(DH19 "$R4R" "$G3R" "$x19") $(grep -c '^hop ' "$LAST")"
+> done
+> t "19t9 an id added to DOCS_HOP_ONE_IDS with no answer (12, lib sourced) over the merge: refused (1), '(no answer mapped)'" "1 yes" "$(rc_of bash -c '. "$1"; DOCS_HOP_ONE_IDS="$DOCS_HOP_ONE_IDS 12"; docs_hops "$2" "$3" "$4" 12' x "$L" "$ST19" "$M19S" "$G3R") $(has "^docs-hops FAIL: $M19S is a merge; commit 12 may stand over one docs-only commit only \(no answer mapped\)$")"
+3315c3335
+<   for n in 19s1 19s2 19s3 19s4 19s5 19s6 19s7 19t1 19t1b 19t2 19t3 19t4 19t5 19t6 19t7 19t8; do t "$n not run: the real commits are not readable through the alternates" 2 "$N19S"; done
+---
+>   for n in 19s1 19s2 19s3 19s4 19s5 19s6 19s7 19t1 19t1b 19t2 19t3 19t4 19t4-6 19t4-7 19t4-8 19t4-9 19t4-10 19t4-11 19t5 19t6 19t7 19t7-6 19t7-7 19t7-8 19t7-9 19t7-10 19t8 19t9; do t "$n not run: the real commits are not readable through the alternates" 2 "$N19S"; done

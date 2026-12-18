@@ -1,0 +1,44 @@
+244a245,251
+> *Closed on 2026-12-18 (close of v13 fix 15, on its three reviews; ruling (cvii)); pre-close text
+> `work/fix15-close/pre/spec-v13.md`. `lib-v13.sh` `stepc_owner_row` holds a prior list `-` as an empty value, so
+> `commit-candidate-v13.sh` (unchanged) carries nothing for 4a-4d, whatever an `env.txt` names (selftest review
+> should-fix 1; N-43). Dated notes name rows 4a-4d at 2.2, 2.5 item 3 and the carry note (records review should-fix
+> 2), and the self-test at 7 items 2, 9, 16 and 19 (9z0, 9z10, 9z11; 19t4-6 to 19t4-11, 19t7-6 to 19t7-10, 19t9; 2m;
+> 16a5). A new v13 list follows (6.1); the list `8a59813e` is superseded (`work/list-8a59813e.txt`).*
+> 
+576a584,585
+>   *(2026-12-18, v13 fix 15 and its close, answer 170a: and for commits 4a, 4b, 4c and 4d, rows of the same table,
+>   each 170a (2.5 item 3).)*
+711a721,726
+>      *(2026-12-18, v13 fix 15 and its close, answer 170a "Add 4a-4d now", ruling (cvii): rows 4a, 4b, 4c and 4d of
+>      the same table (`stepc_owner_row`; 3c 136a, 3e 147a, 4a-4d 170a), the record's answer line
+>      `answer 170a <docs/stepc-owner-170a-2026-12-18.md> <601188f4...>`; prior list `-`, held empty by
+>      `stepc_owner_row` (no carry: a step taken under another list, `-` itself included, is refused at that step);
+>      fix 15. Both takings failing still stops. 4 (not made, 165a) and 5 to 11 are not rows: their timing-only stop
+>      keeps 90a's end.)*
+1226c1241,1243
+< step.)* [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+---
+> step.)* *(2026-12-18, v13 fix 15 and its close, answer 170a: 4a, 4b, 4c and 4d carry nothing: their rows'
+> prior list `-` is held empty, so a step taken under another list is refused at that step (self-test 9z10, 9z11).)*
+> [NEW v13: `commit-candidate-v8.sh`'s body is lost (named at RECOVERED report L163); the
+1454a1472,1474
+>    *(2026-12-18, v13 fix 15 and its close, ruling (cvii)(4): 2m1-2m4, a caller's `BROILER_JS_SHARED_JOIN` absent
+>    from `dotnet-env` and `clean-env` by hand, a control call outside `dotnet_env` that sees it, and a command naming
+>    it in its own NAME=VALUE list that passes it.)*
+1513a1534,1537
+>    *(2026-12-18, v13 fix 15 and its close, answer 170a: 9y0, 9y9 and 9y15 read the table's six ids; 9z0 rows 4a-4d
+>    (170a, the text at its pin, prior list `-` held empty, fix 15, (cvii)); 9z1-9z2 4a to 4d by a listed 170a record;
+>    9z3-9z8 4a's refusals each by its own branch; 9z9 4 and 5 by the id branch; 9z10 (a control) a-c under the
+>    superseded list `fc9c0684` and 9z11 a-c naming `-` itself, each refused at a.)*
+1558a1583,1584
+>     *(2026-12-18, v13 fix 15, ruling (cvii)(4): 16a5, 16a's reference step c run with `BROILER_JS_SHARED_JOIN`
+>     exported by the caller: run-step's build and dotnet test records exist and hold no such name (2m2 its control).)*
+1617a1644,1648
+>     *(Close of v13 fix 15, 2026-12-18: read the last sentence as: 2m shows `dotnet_env` and `clean_env` drop the
+>     switch by hand and 16a5 that run-step's build and dotnet test records do not hold it; every other process rests on
+>     the code lines cited in 1.2 item 4 (records review nit). 19t4-6 to 19t4-11, 6 to 11 over the merge, each naming
+>     169a; 19t7-6 to 19t7-10, 6 to 10 over R4, one hop each; 19t9, an id added to `DOCS_HOP_ONE_IDS` with no answer,
+>     refused with '(no answer mapped)'; 19t1b (any id on its previous gated commit) is a control.)*
+1832a1864
+> | N-43 | A prior list `-` held empty [close of v13 fix 15, answer 170a, ruling (cvii); 2026-12-18] | `lib-v13.sh` `stepc_owner_row` holds a 5th field `-` as an empty `STEPC_OWNER_PRIOR_LIST_OF` value, so `commit-candidate-v13.sh`'s carry test is false for 4a-4d and no `env.txt` line, `B1_LIST_SHA256=-` included, is carried (self-test 9z0, 9z11; 2.5 item 3) | rows naming an empty field (the 170a text says `-`); a check of the field's form in commit-candidate (unchanged) |

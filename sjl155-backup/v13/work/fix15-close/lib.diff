@@ -1,0 +1,37 @@
+294,295c294,295
+< # Every other id (5 and later included) is still refused: 160a is commit 4's alone. Its dated text:
+< # ../docs/docs-hop-160a-2026-12-17.md (d6e05d9d).
+---
+> # Under fix 14 every other id (5 and later included) was refused: 160a was commit 4's alone (superseded by fix 15,
+> # below: 4a and 5 to 11). Its dated text: ../docs/docs-hop-160a-2026-12-17.md (d6e05d9d).
+308,310c308,309
+<   # change nothing outside
+<   # docs/ against its first parent and none of STEP_INPUT_PATHS (what a step reads from its tree under docs/); a
+<   # two-parent one must be the recorded merge (MERGE_RULE=after-commit-2, second parent MERGE_MAIN,
+---
+>   # change nothing outside docs/ against its first parent and none of STEP_INPUT_PATHS (what a step reads from its tree
+>   # under docs/); a two-parent one must be the recorded merge (MERGE_RULE=after-commit-2, second parent MERGE_MAIN,
+355,360c354,360
+< # <the fix that superseded it> <the ruling>. 3c's row holds fix 11's values unchanged; 3e's is 147a's. STEPC_OWNER_IDS is
+< # the table's ids in its order. The prior list is the v13 list under which the commit's steps a, b, c and c-35c were
+< # taken, superseded by the named fix: commit-candidate accepts it in place of the current list for steps a, b and c only,
+< # of that commit, on the owner route (c/STEPC.txt 'stop'); d and the e steps name the current list (136a: "the stage goes
+< # on to d and the three e steps and the commit"; ruling (lxxvii): a, b, c and c-35c kept as taken; 147a: "carries 3e's
+< # a-c"; ruling (lxxxviii): "the carry of b1/c3e-g a, b, c, c-35c under the list they were taken with").
+---
+> # <the fix that superseded it (for a row whose prior list is '-': the fix that added the row)> <the ruling>. 3c's row
+> # holds fix 11's values unchanged; 3e's is 147a's. STEPC_OWNER_IDS is the table's ids in its order. The prior list is
+> # the v13 list under which the commit's steps a, b, c and c-35c were taken, superseded by the named fix:
+> # commit-candidate accepts it in place of the current list for steps a, b and c only, of that commit, on the owner route
+> # (c/STEPC.txt 'stop'); d and the e steps name the current list (136a: "the stage goes on to d and the three e steps and
+> # the commit"; ruling (lxxvii): a, b, c and c-35c kept as taken; 147a: "carries 3e's a-c"; ruling (lxxxviii): "the
+> # carry of b1/c3e-g a, b, c, c-35c under the list they were taken with").
+370c370,372
+<   STEPC_OWNER_PRIOR_LIST_OF[$1]=$5
+---
+>   # close of v13 fix 15 (2026-12-18, selftest review should-fix 1): a prior list '-' means none and is held empty, so
+>   # commit-candidate's carry test ([ -n "$carry" ]) is false and no env.txt line can match it; any other value as given
+>   if [ "$5" = - ]; then STEPC_OWNER_PRIOR_LIST_OF[$1]=""; else STEPC_OWNER_PRIOR_LIST_OF[$1]=$5; fi
+385a388,389
+> # Close of v13 fix 15 (2026-12-18, selftest review should-fix 1): stepc_owner_row holds the '-' as an empty prior list,
+> # so commit-candidate finds no carry for 4a-4d whatever a step's env.txt names, even 'B1_LIST_SHA256=-' (9z11).
