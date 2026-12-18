@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using Broiler.JavaScript.Storage;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.Engine.Core;
@@ -149,17 +150,58 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     {
         private readonly JSContext context;
 
+        // The heap frame of the generator or async body that pushed the scope, which a resumption moves to another depth.
+        private readonly CallStackItem suspendable;
+
         public WithScope(JSContext context, JSObject @object, bool isCaptured = false)
+            : this(context, isCaptured)
+        {
+            Object = @object;
+        }
+
+        public WithScope(JSContext context, in CapturedEvalEnvironment environment)
+            : this(context, isCaptured: true)
+        {
+            EvalBindings = environment.Bindings;
+            FunctionStart = environment.FunctionStart;
+        }
+
+        private WithScope(JSContext context, bool isCaptured)
         {
             this.context = context;
             Previous = context.withScope;
-            Object = @object;
             IsCaptured = isCaptured;
+            FrameDepth = context.Frames.Depth;
+            if (!isCaptured)
+                context.Frames.InnermostFunction(out suspendable);
+
             context.withScope = this;
         }
 
         public JSObject Object { get; }
         public WithScope Previous { get; }
+
+        // Null for a `with` object. Otherwise this scope is the variable environment of a function that holds a direct
+        // eval and encloses the running one, and this is the table of the variables its evals introduced
+        // (CapturedEvalEnvironment): a name found there is inner to every `with` object further out.
+        public Dictionary<uint, JSVariable> EvalBindings { get; }
+
+        // Where that function begins in its source.
+        public int FunctionStart { get; }
+
+        // The depth of the call stack when the scope was pushed: above the frame of the function whose body pushed it, and
+        // at the frame of the function whose invocation re-established it.
+        public int FrameDepth { get; }
+
+        // Whether a `with` statement in the body of the function running in that frame, or in eval code it runs, pushed
+        // this scope, so that it is inner to the function's own variables.
+        public bool IsPushedBy(int function, CallStackItem functionFrame)
+            => !IsCaptured
+                && ReferenceEquals(suspendable, functionFrame)
+                && (functionFrame != null || FrameDepth > function);
+
+        // Whether the invocation of the function running in that frame re-established this scope.
+        public bool IsCapturedBy(int function) => IsCaptured && FrameDepth == function;
 
         // True for a `with`-object re-established at function invocation because the
         // function was *defined* inside a `with` (a closure-captured with). Such a scope
@@ -696,7 +738,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     internal bool DirectEvalSuperCallInDerivedConstructor
         => directEvalSuperCallInDerivedConstructorValues.Count > 0 && directEvalSuperCallInDerivedConstructorValues[^1];
 
-    internal bool TryResolveDirectEvalBinding(in KeyString name, out JSVariable variable, bool includeUninitializedShadows = false)
+    // Where the compiler knows the variable the name stands for otherwise, outermostFunction is where the outermost function
+    // between the two that holds a direct eval begins: what one further out introduced is hidden by that variable.
+    // outermostCarriedFunction is the same for the environments the running function carries.
+    internal bool TryResolveDirectEvalBinding(in KeyString name, out JSVariable variable, bool includeUninitializedShadows = false, int outermostFunction = -1, int outermostCarriedFunction = -1)
     {
         // Walked on every context-level name lookup, so the overwhelmingly common case — no
         // eval has introduced anything anywhere on the stack — is answered without a walk.
@@ -714,10 +759,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         string code = null;
         var position = 0;
         var located = false;
+        var capturedSearched = includeUninitializedShadows;
 
         for (var i = Frames.Depth - 1; i >= 0; i--)
         {
             var visible = !located || Frames.IsLexicallyVisible(i, code, position);
+            if (visible && outermostFunction > Frames.SpanStartOf(i))
+                break;
+
             if (visible && Frames.TryGetDirectEvalBinding(i, name, out variable))
             {
                 // An uninitialized EvalShadowVariable means a sloppy parameter-eval
@@ -736,11 +785,50 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             // looking for one that encloses the same code.
             if (visible)
                 located = Frames.TryGetLexicalPosition(i, out code, out position);
+
+            // Next outward from the running function's own frame are the environments it carries, which outlive the frames
+            // of the functions that enclose it.
+            if (located && !capturedSearched)
+            {
+                capturedSearched = true;
+                // Eval code's names are looked up by name alone, which cannot tell whether a variable of the functions
+                // around the eval is inside such an environment or outside it; it keeps the variable.
+                if ((i == Frames.Depth - 1 || !IsActiveEvalOverlayBinding(name))
+                    && TryResolveCapturedEvalEnvironment(name, i, out variable, out _, outermostCarriedFunction))
+                {
+                    return true;
+                }
+            }
         }
 
         variable = null;
         return false;
     }
+
+    // A variable a direct eval introduced, in one of the environments the invocation of the function running in that frame
+    // re-established (CapturedEvalEnvironment), innermost first.
+    private bool TryResolveCapturedEvalEnvironment(in KeyString name, int function, out JSVariable variable, out Dictionary<uint, JSVariable> bindings, int outermostFunction = -1)
+    {
+        for (var current = withScope; current != null; current = current.Previous)
+        {
+            if (current.EvalBindings != null
+                && current.IsCapturedBy(function)
+                && current.FunctionStart >= outermostFunction
+                && TryGetIntroduced(current.EvalBindings, name, out variable))
+            {
+                bindings = current.EvalBindings;
+                return true;
+            }
+        }
+
+        variable = null;
+        bindings = null;
+        return false;
+    }
+
+    // A shadow no eval has initialized introduces nothing: it stands for the binding outside it.
+    private static bool TryGetIntroduced(Dictionary<uint, JSVariable> bindings, in KeyString name, out JSVariable variable)
+        => bindings.TryGetValue(name.Key, out variable) && variable is not EvalShadowVariable { IsInitialized: false };
 
     private bool TryResolveCapturedDirectEvalBinding(in KeyString name, out JSVariable variable)
     {
@@ -1469,7 +1557,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
         var scopes = new List<JSObject>();
         for (var current = withScope; current != null; current = current.Previous)
-            scopes.Add(current.Object);
+        {
+            if (current.Object != null)
+                scopes.Add(current.Object);
+        }
 
         scopes.Reverse();
         return [.. scopes];
@@ -1480,8 +1571,62 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (values == null || values.Length == 0)
             return null;
 
-        return new CompositeWithScope(this, values);
+        return new CompositeWithScope(this, values, null);
     }
+
+    /// <summary>
+    /// Snapshots the scopes a function being created closes over where it stands inside a <c>with</c>, or holds one, and
+    /// inside a function that holds a sloppy direct eval: the <c>with</c> objects, outermost first, and between them the
+    /// environments such evals add variables to.
+    /// </summary>
+    /// <param name="insideWith">
+    /// Whether the function is written inside a <c>with</c>, which then captures the whole running chain, as
+    /// <see cref="CaptureWithScopes()"/> does; otherwise only what encloses the function creating it is captured, since a
+    /// context that is not a script host's leaves a caller's <c>with</c> objects on the chain.
+    /// </param>
+    internal (JSObject[] WithObjects, CapturedEvalEnvironment[] EvalEnvironments) CaptureWithAndEvalScopes(bool insideWith)
+    {
+        var function = Frames.InnermostFunction(out var suspendable);
+        var withObjects = new List<JSObject>();
+        var environments = new List<CapturedEvalEnvironment>();
+        var ownAdded = function < 0;
+
+        // Innermost first, each environment at the number of `with` objects inside it until the count is known.
+        for (var current = withScope; current != null; current = current.Previous)
+        {
+            var isOwn = function < 0 || current.IsPushedBy(function, suspendable);
+            if (!isOwn && !ownAdded)
+            {
+                environments.Add(new CapturedEvalEnvironment(withObjects.Count, Frames.SpanStartOf(function), Frames.DirectEvalBindingsOf(function)));
+                ownAdded = true;
+            }
+
+            var isLexical = isOwn || current.IsCapturedBy(function);
+            if (current.EvalBindings != null)
+            {
+                if (isLexical)
+                    environments.Add(new CapturedEvalEnvironment(withObjects.Count, current.FunctionStart, current.EvalBindings));
+            }
+            else if (insideWith || isLexical)
+            {
+                withObjects.Add(current.Object);
+            }
+        }
+
+        if (!ownAdded)
+            environments.Add(new CapturedEvalEnvironment(withObjects.Count, Frames.SpanStartOf(function), Frames.DirectEvalBindingsOf(function)));
+
+        withObjects.Reverse();
+        environments.Reverse();
+        for (var i = 0; i < environments.Count; i++)
+            environments[i] = environments[i] with { OuterWithObjects = withObjects.Count - environments[i].OuterWithObjects };
+
+        return ([.. withObjects], environments.Count == 0 ? null : [.. environments]);
+    }
+
+    /// <summary>Re-establishes what <see cref="CaptureWithAndEvalScopes"/> captured for the duration of a call.</summary>
+    internal IDisposable PushWithScopes(JSObject[] values, CapturedEvalEnvironment[] evalEnvironments)
+        => evalEnvironments == null ? PushWithScopes(values) : new CompositeWithScope(this, values ?? [], evalEnvironments);
 
     // Snapshots the active `with`-fallback lexical overlays (outermost first) so a closure created
     // inside a `with` can re-establish them when invoked. They let a name that the with-object
@@ -1526,11 +1671,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     {
         private readonly IDisposable[] scopes;
 
-        public CompositeWithScope(JSContext context, JSObject[] values)
+        public CompositeWithScope(JSContext context, JSObject[] values, CapturedEvalEnvironment[] evalEnvironments)
         {
-            scopes = new IDisposable[values.Length];
-            for (var i = 0; i < values.Length; i++)
-                scopes[i] = new WithScope(context, values[i], isCaptured: true);
+            scopes = new IDisposable[values.Length + (evalEnvironments?.Length ?? 0)];
+            var count = 0;
+            var next = 0;
+            for (var i = 0; i <= values.Length; i++)
+            {
+                for (; next < evalEnvironments?.Length && evalEnvironments[next].OuterWithObjects == i; next++)
+                    scopes[count++] = new WithScope(context, evalEnvironments[next]);
+
+                if (i < values.Length)
+                    scopes[count++] = new WithScope(context, values[i], isCaptured: true);
+            }
         }
 
         public void Dispose()
@@ -1545,9 +1698,51 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     private bool TryResolveWithObject(in KeyString name, out JSObject @object, out bool isCaptured, int withCount = int.MaxValue)
     {
+        @object = null;
+        isCaptured = false;
+        if (withScope == null)
+            return false;
+
+        // The running function's own variables lie between the `with` objects its body pushed and those it was created
+        // inside, so a name a direct eval introduced there hides a property of the latter; and so does one introduced in an
+        // enclosing function, for the `with` objects outside that function.
+        CallStackItem suspendable = null;
+        var function = Frames.AnyDirectEvalBindings ? Frames.InnermostFunction(out suspendable) : -1;
+        var ownVariablesPassed = function < 0;
         var propertyKey = name.ToJSValue();
-        for (var current = withScope; current != null && withCount-- > 0; current = current.Previous)
+        for (var current = withScope; current != null && withCount > 0; current = current.Previous)
         {
+            if (!ownVariablesPassed && !current.IsPushedBy(function, suspendable))
+            {
+                ownVariablesPassed = true;
+                if (Frames.TryGetDirectEvalBinding(function, name, out var introduced)
+                    && introduced is not EvalShadowVariable { IsInitialized: false })
+                {
+                    return false;
+                }
+            }
+
+            if (current.EvalBindings != null)
+            {
+                if (current.IsCapturedBy(function) && TryGetIntroduced(current.EvalBindings, name, out _))
+                    return false;
+
+                continue;
+            }
+
+            // In a context that is not a script host's, a caller's `with` objects are asked too. A function eval code made
+            // carries what the eval introduced, which hides those outside the function that ran it.
+            if (function >= 0
+                && capturedDirectEvalScope != null
+                && !current.IsPushedBy(function, suspendable)
+                && !current.IsCapturedBy(function)
+                && TryResolveCapturedDirectEvalBinding(name, out var carried)
+                && Frames.IsIntroducedFrom(current.FrameDepth, name, carried))
+            {
+                return false;
+            }
+
+            withCount--;
             if (!current.Object.HasProperty(propertyKey).BooleanValue)
                 continue;
 
@@ -1574,8 +1769,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             return true;
         }
 
-        @object = null;
-        isCaptured = false;
         return false;
     }
 
@@ -1843,15 +2036,40 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// <c>x</c>, leaving <c>scope.x === 2</c>).
     /// </summary>
     public JSValue AssignIdentifierWithoutWith(in KeyString name, JSValue value, bool strictMode)
-    {
-        var hasVariable = globalVars.TryGetValue(name.Key, out var variable);
-        var hasProperty = !GetInternalProperty(name).IsEmpty;
+        => AssignResolvedIdentifier(name, ResolveDirectEvalVariable(name), value, strictMode);
 
-        if (TryResolveDirectEvalBinding(name, out var directEvalBinding))
+    /// <summary>
+    /// The variable a direct eval introduced under <paramref name="name"/>, or null where the name resolves to none: the half
+    /// of an assignment's Reference that <see cref="ResolveWithObject"/> leaves, found before the right-hand side runs.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable ResolveDirectEvalVariable(in KeyString name)
+        => TryResolveDirectEvalBinding(name, out var variable) ? variable : null;
+
+    /// <summary>
+    /// <see cref="ResolveDirectEvalVariable(in KeyString)"/> for a name whose variable the compiler knows: only an eval in the
+    /// function that begins at <paramref name="outermostFunction"/> of the running source, or in one inside it, hides it, and
+    /// among the functions that have returned only one from <paramref name="outermostCarriedFunction"/> in.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable ResolveDirectEvalVariable(in KeyString name, int outermostFunction, int outermostCarriedFunction)
+        => TryResolveDirectEvalBinding(name, out var variable, outermostFunction: outermostFunction, outermostCarriedFunction: outermostCarriedFunction) ? variable : null;
+
+    /// <summary>
+    /// <see cref="AssignIdentifierWithoutWith"/> for a Reference whose eval-introduced variable, or lack of one, was resolved
+    /// before the right-hand side ran: a direct eval in that side that introduces the name does not redirect the write.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSValue AssignResolvedIdentifier(in KeyString name, JSVariable directEvalBinding, JSValue value, bool strictMode)
+    {
+        if (directEvalBinding != null)
         {
             directEvalBinding.SetValue(value);
             return value;
         }
+
+        var hasVariable = globalVars.TryGetValue(name.Key, out var variable);
+        var hasProperty = !GetInternalProperty(name).IsEmpty;
 
         // A `with` shadowing overlay must capture the write itself; the shadowed
         // global-object property of the same name belongs to an outer binding and
@@ -1934,8 +2152,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     {
         get
         {
-            if (withScope != null || IntrinsicEval.IsUndefined)
+            if (IntrinsicEval.IsUndefined)
                 return false;
+
+            for (var current = withScope; current != null; current = current.Previous)
+            {
+                if (current.Object != null)
+                    return false;
+            }
 
             if (TryResolveDirectEvalBinding(KeyStrings.eval, out _)
                 || TryResolveCapturedDirectEvalBinding(KeyStrings.eval, out _))
@@ -1977,27 +2201,74 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // var rather than one of the caller's own locals, which `delete` must leave alone
         // (test262 staging/sm/eval/exhaustive-fun-normalcaller-direct-normalcode: `eval('delete
         // y')` inside a function the enclosing eval defined).
-        if (TryResolveDirectEvalBinding(name, out var directEvalBinding)
-            || TryResolveCapturedDirectEvalBinding(name, out directEvalBinding))
-        {
-            for (var i = Frames.Depth - 1; i >= 0; i--)
-            {
-                if (!Frames.TryGetDirectEvalBinding(i, name, out var existingBinding)
-                    || !ReferenceEquals(existingBinding, directEvalBinding))
-                {
-                    continue;
-                }
+        return TryDeleteDirectEvalBinding(name) ? BooleanTrue : DeleteGlobalIdentifier(name);
+    }
 
-                Frames.DeleteDirectEvalBinding(i, name);
-                // A closure created in the same direct eval may still hold this binding object;
-                // tear it down so a later read through it throws a ReferenceError rather than
-                // observing the now-removed local's stale value (test262 eval-code/direct/
-                // var-env-{var,func}-init-local-new-delete).
+    /// <summary>
+    /// <c>delete name</c> where a direct eval may have introduced the name between the reference and the binding a
+    /// <c>with</c> statement's fallback overlay holds: what the eval introduced is deleted first.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSValue DeleteIdentifierBesideDirectEval(in KeyString name)
+    {
+        if (TryResolveWithObject(name, out var withObject))
+            return withObject.Delete(name);
+
+        if (TryDeleteDirectEvalBinding(name))
+            return BooleanTrue;
+
+        return IsWithFallbackOverlayBinding(name) ? BooleanFalse : DeleteGlobalIdentifier(name);
+    }
+
+    /// <summary>
+    /// <c>delete name</c> where <see cref="ResolveDirectEvalVariable(in KeyString, int, int)"/> found
+    /// <paramref name="directEvalBinding"/>, or null, and the name is otherwise a function's variable, which is never deleted.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSValue DeleteDirectEvalVariable(in KeyString name, JSVariable directEvalBinding)
+        => directEvalBinding != null && TryDeleteDirectEvalBinding(name, directEvalBinding) ? BooleanTrue : BooleanFalse;
+
+    private bool TryDeleteDirectEvalBinding(in KeyString name)
+        => (TryResolveDirectEvalBinding(name, out var directEvalBinding) || TryResolveCapturedDirectEvalBinding(name, out directEvalBinding))
+            && TryDeleteDirectEvalBinding(name, directEvalBinding);
+
+    private bool TryDeleteDirectEvalBinding(in KeyString name, JSVariable directEvalBinding)
+    {
+        for (var i = Frames.Depth - 1; i >= 0; i--)
+        {
+            if (!Frames.TryGetDirectEvalBinding(i, name, out var existingBinding)
+                || !ReferenceEquals(existingBinding, directEvalBinding))
+            {
+                continue;
+            }
+
+            Frames.DeleteDirectEvalBinding(i, name);
+            // A closure created in the same direct eval may still hold this binding object;
+            // tear it down so a later read through it throws a ReferenceError rather than
+            // observing the now-removed local's stale value (test262 eval-code/direct/
+            // var-env-{var,func}-init-local-new-delete).
+            directEvalBinding.MarkDeleted();
+            return true;
+        }
+
+        // The function whose eval introduced it has returned, and the running one carries its environment.
+        for (var current = withScope; current != null; current = current.Previous)
+        {
+            if (current.EvalBindings != null
+                && current.EvalBindings.TryGetValue(name.Key, out var carried)
+                && ReferenceEquals(carried, directEvalBinding))
+            {
+                current.EvalBindings.Remove(name.Key);
                 directEvalBinding.MarkDeleted();
-                return BooleanTrue;
+                return true;
             }
         }
 
+        return false;
+    }
+
+    private JSValue DeleteGlobalIdentifier(in KeyString name)
+    {
         var hasVariable = globalVars.TryGetValue(name.Key, out _);
         var property = GetInternalProperty(name, false);
 

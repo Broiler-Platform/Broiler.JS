@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A name a direct eval introduces in a function inside a `with` (2026-12-18)
+
+A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`
+statement around the function (ECMA-262 9.4.2, 19.2.1.3). The `with` object was asked first, so the eval's own initializer
+and every later use of the name read and wrote the object. In `with (o)`, with `o = { x: 7 }`:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=5'); return x` | `5`, and `5` in `o.x` | `5`, and `7` in `o.x` |
+| `eval('var x=5'); x++; return x` | `6`, and `6` in `o.x` | `6`, and `7` in `o.x` |
+| `eval('var x=5'); return [delete x, x]` | a `ReferenceError` | `true` and `7` |
+
+A `with` inside the function is still asked first. Closures created beside such an eval and a `with` keep the variable after
+the function returns; one read the object or the variable outside. Two results change without a `with`: `delete` of a variable
+an eval introduced over one of an enclosing function now deletes it and answers `true`, and a `with` in the function no longer
+resets the eval's variable to the value outside. No test262 path covers these; `WithNameResolutionTests` does.
+
 ### A variable declared between two `with` statements (2026-12-18)
 
 A name inside a `with` statement that a function or block variable declares is now looked up only in the `with` objects

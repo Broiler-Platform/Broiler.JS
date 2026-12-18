@@ -214,8 +214,8 @@ partial class FastCompiler
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, namedEvaluationName);
 
-            if (TryResolveBeyondWiths(identifier, out var withCount, out var beyondWiths))
-                return AssignBeyondWiths(identifier, withCount, beyondWiths, right, assignmentOperator, namedEvaluationName);
+            if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+                return AssignBeyondWiths(identifier, beyondWiths, right, assignmentOperator, namedEvaluationName);
 
             // Reassigning `arguments` in a non-arrow function must target the
             // function-local binding. Materialize it first so the assignment
@@ -602,6 +602,8 @@ partial class FastCompiler
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
         using var valueTemp = scope.Top.GetTempVariable(typeof(JSValue));
+        // Taken before the right side is compiled, as it holds its value while that side runs.
+        using var evalVariableTemp = MayNameDirectEvalVariable(identifier) ? scope.Top.GetTempVariable(typeof(JSVariable)) : null;
 
         // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before the Get (step 4),
         // so the compound-assignment read observes its own `has` after HasBinding's
@@ -616,11 +618,18 @@ partial class FastCompiler
         // binding, the read and the write resolve the remaining scopes directly. Re-running
         // the with-aware resolvers here would fire extra `has` traps on the binding object,
         // so a compound assignment observes a single HasBinding probe like the spec.
-        var dynamicAssignment = BExpression.Block(
-            valueTemp.Variable.AsSequence(),
-            BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-            JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode));
+        var dynamicAssignment = evalVariableTemp == null
+            ? BExpression.Block(
+                valueTemp.Variable.AsSequence(),
+                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
+                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
+                JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode))
+            : BExpression.Block(
+                new Sequence<BParameterExpression> { valueTemp.Variable, evalVariableTemp.Variable },
+                BExpression.Assign(evalVariableTemp.Expression, JSContextBuilder.ResolveDirectEvalVariable(key)),
+                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
+                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
+                JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode));
 
         return BExpression.Block(
             withObjectTemp.Variable.AsSequence(),
@@ -648,10 +657,18 @@ partial class FastCompiler
                 // RHS (value) runs. When it found no with-object property, write to the
                 // lexical/global binding directly: re-running the with resolution here
                 // would observe a property the RHS added to a with object and wrongly
-                // redirect the write (S11.13.1_A6_T3).
-                JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
+                // redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
+                // introduces the name, so what an earlier one introduced is resolved first too.
+                MayNameDirectEvalVariable(identifier)
+                    ? JSContextBuilder.AssignResolvedIdentifier(key, JSContextBuilder.ResolveDirectEvalVariable(key), value, IsStrictMode)
+                    : JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
                 typeof(JSValue)));
     }
+
+    // Whether a direct eval may have introduced the name somewhere between the reference and the binding it resolves to, with
+    // `with` objects between them too, so that the run-time lookup finds it.
+    private bool MayNameDirectEvalVariable(NameUse identifier)
+        => TryGetReferenceFacts(identifier, out var facts) && facts.HasSloppyDirectEvalEntry && facts.WithEntryCount != 0;
 
     /// <summary>
     /// Builds `local op= value` for a numeric local, storing back into its raw double.
@@ -779,17 +796,18 @@ partial class FastCompiler
                             return;
                         }
 
-                        if (!forceDynamicAssignment && TryResolveBeyondWiths(id, out var withCount, out var beyondWiths))
+                        if (!forceDynamicAssignment && TryResolveBeyondWiths(id, out var beyondWiths))
                         {
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
-                            using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
+                            using var reference = new WithReference(this, id, beyondWiths);
                             using var value = scope.Top.GetTempVariable(typeof(JSValue));
+                            reference.Variables.Add(value.Variable);
                             inits.Add(BExpression.Block(
-                                new Sequence<BParameterExpression> { withObject.Variable, value.Variable },
+                                reference.Variables,
                                 BExpression.Assign(value.Expression, init),
-                                BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(KeyOfName(id.Name), withCount)),
-                                StoreReference(id, withObject.Expression, beyondWiths, value.Expression)));
+                                reference.Resolve(),
+                                reference.Store(value.Expression)));
                             return;
                         }
 

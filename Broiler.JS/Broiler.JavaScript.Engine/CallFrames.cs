@@ -488,6 +488,54 @@ public sealed class CallFrameStack
         return ReferenceEquals(frameCode, code) && start <= position && position < end;
     }
 
+    /// <summary>
+    /// The innermost frame that has a lexical position, the running function's, or -1 where a script runs outside any
+    /// function. <paramref name="suspendable"/> is its heap frame where the function is a generator or async one.
+    /// </summary>
+    internal int InnermostFunction(out CallStackItem suspendable)
+    {
+        for (var i = depth - 1; i >= 0; i--)
+        {
+            if (!TryGetLexicalPosition(i, out _, out _))
+                continue;
+
+            suspendable = frames[i].Escaped;
+            return i;
+        }
+
+        suspendable = null;
+        return -1;
+    }
+
+    /// <summary>
+    /// The table frame <paramref name="index"/> keeps the variables a direct eval introduces in, made if it has none yet,
+    /// so that a function created before the eval runs can carry it.
+    /// </summary>
+    internal Dictionary<uint, JSVariable> DirectEvalBindingsOf(int index)
+    {
+        ref var frame = ref frames[index];
+        return frame.Escaped != null ? frame.Escaped.DirectEvalBindings ??= [] : frame.DirectEvalBindings ??= [];
+    }
+
+    /// <summary>Where the function of frame <paramref name="index"/> begins in its source.</summary>
+    internal int SpanStartOf(int index)
+    {
+        ref var frame = ref frames[index];
+        return frame.Escaped != null ? frame.Escaped.SpanStart : frame.SpanStart;
+    }
+
+    /// <summary>Whether a direct eval introduced <paramref name="variable"/> in the function of one of the frames from <paramref name="index"/> up.</summary>
+    internal bool IsIntroducedFrom(int index, in KeyString name, JSVariable variable)
+    {
+        for (var i = index; i < depth; i++)
+        {
+            if (TryGetDirectEvalBinding(i, name, out var introduced) && ReferenceEquals(introduced, variable))
+                return true;
+        }
+
+        return false;
+    }
+
     internal bool TryGetDirectEvalBinding(int index, in KeyString name, out JSVariable variable)
     {
         ref var frame = ref frames[index];

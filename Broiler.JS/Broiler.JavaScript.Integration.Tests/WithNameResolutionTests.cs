@@ -103,4 +103,87 @@ public class WithNameResolutionTests
     [InlineData("(function () { eval('var x=9'); var r = (function () { var x = 1; with ({}) { return x; } })(); return r; })()", "1")]
     public void A_Name_Is_Looked_Up_In_The_With_Objects_Inside_Its_Scope_Only(string source, string expected)
         => Check(expected, source);
+
+    [Theory]
+    [InlineData("return [x, typeof x].join()", "5,number")]
+    [InlineData("x = 6; return x", "6")]
+    [InlineData("x += 1; return x", "6")]
+    [InlineData("x &&= 6; return x", "6")]
+    [InlineData("x ??= 6; return x", "5")]
+    [InlineData("return [x++, x, --x, x].join()", "5,6,5,5")]
+    [InlineData("[x] = [6]; return x", "6")]
+    [InlineData("return eval('x')", "5")]
+    [InlineData("eval('x++'); return x", "6")]
+    [InlineData("return (() => { x++; return x; })()", "6")]
+    [InlineData("return (function () { 'use strict'; x++; return typeof x + x; })()", "number6")]
+    [InlineData("with ({ y: 1 }) { x++; return x; }", "6")]
+    [InlineData("with ({ x: 1, [Symbol.unscopables]: { x: true } }) { x++; return x; }", "6")]
+    [InlineData("return (function () { with ({}) { x++; return x; } })()", "6")]
+    public void A_Name_A_Direct_Eval_Introduces_Hides_The_Objects_Of_The_With_Statements_Outside_Its_Function(string body, string expected)
+    {
+        foreach (var outer in new[] { "", "var x = 1; ", "let x = 1; " })
+        {
+            var result = expected + "|7|" + (outer.Length == 0 ? "undefined" : "1");
+            // In a function and an arrow, in a parameter list, under a second with object, and where that one is blocked.
+            Check(result, $"(function () {{ {outer}var o = {{ x: 7 }}; with (o) {{ var r = (function () {{ eval('var x = 5'); {body}; }})(); }} return [r, o.x, typeof x == 'undefined' ? 'undefined' : x].join('|'); }})()");
+            Check(result, $"(function () {{ {outer}var o = {{ x: 7 }}; with (o) {{ var r = (() => {{ eval('var x = 5'); {body}; }})(); }} return [r, o.x, typeof x == 'undefined' ? 'undefined' : x].join('|'); }})()");
+            Check(result, $"(function () {{ {outer}var o = {{ x: 7 }}; with (o) {{ var r = (function (p = eval('var x = 5')) {{ {body}; }})(); }} return [r, o.x, typeof x == 'undefined' ? 'undefined' : x].join('|'); }})()");
+            Check(result, $"(function () {{ {outer}var o = {{ x: 7 }}; with ({{ x: 8 }}) with (o) with ({{}}) {{ var r = (function () {{ eval('var x = 5'); {body}; }})(); }} return [r, o.x, typeof x == 'undefined' ? 'undefined' : x].join('|'); }})()");
+            Check(result, $"(function () {{ {outer}var o = {{ x: 7, [Symbol.unscopables]: {{ x: true }} }}; with (o) {{ var r = (function () {{ eval('var x = 5'); {body}; }})(); }} return [r, o.x, typeof x == 'undefined' ? 'undefined' : x].join('|'); }})()");
+        }
+    }
+
+    [Theory]
+    // The eval does not run, runs later, or introduces another name: the object outside the function has the name.
+    [InlineData("if (false) eval('var x = 5'); x++; return x", "8|8")]
+    [InlineData("var r = [x++, x]; eval('var x = 5'); return r.concat(x).join()", "7,8,5|8")]
+    [InlineData("eval('var y = 5'); x += 1; return x + y", "13|8")]
+    [InlineData("eval('x = 5'); return x", "5|5")]
+    [InlineData("eval(''); return delete x", "true|undefined")]
+    // A with object inside the function comes first.
+    [InlineData("eval('var x = 5'); with ({ x: 9 }) { x++; return x; }", "10|7")]
+    [InlineData("eval('var x = 5'); var p = { x: 9 }; with (p) { delete x; x++; } return [x, p.x].join()", "6,|7")]
+    // Deleting the eval's variable uncovers the object's property.
+    [InlineData("eval('var x = 5'); return [delete x, x, delete x, typeof x].join()", "true,7,true,undefined|undefined")]
+    [InlineData("eval('var x = 5'); with ({}) { return [delete x, x].join(); }", "true,7|7")]
+    // A function, its declaration and its call.
+    [InlineData("eval('function x() { return this === undefined || this === globalThis; }'); return x()", "true|7")]
+    // The reference is resolved before a right side whose eval introduces the name.
+    [InlineData("x = (eval('var x = 5'), 6); return x", "5|6")]
+    [InlineData("x += (eval('var x = 5'), 6); return x", "5|13")]
+    public void A_Name_Names_The_Object_Outside_While_No_Eval_Has_Introduced_It(string body, string expected)
+        => Check(expected, $"(function () {{ var o = {{ x: 7 }}; with (o) {{ var r = (function () {{ {body}; }})(); }} return r + '|' + o.x; }})()");
+
+    [Theory]
+    // A closure keeps the variable after the function that ran the eval has returned, whenever the eval ran.
+    [InlineData("(function () { var o = { x: 7 }; with (o) { var f = (function () { eval('var x = 5'); return () => ++x; })(); } return [f(), f(), o.x].join(); })()", "6,7,7")]
+    [InlineData("(function () { var o = { x: 7 }; with (o) { var f = (function () { var g = () => ++x; eval('var x = 5'); return g; })(); } return [f(), f(), o.x].join(); })()", "6,7,7")]
+    [InlineData("(function () { var x = 1; with ({}) { var f = (function () { eval('var x = 5'); return () => ++x; })(); } return [f(), f(), x].join(); })()", "6,7,1")]
+    [InlineData("(function () { var x = 1; var f = (function () { eval('var x = 5'); with ({ y: 1 }) { return () => ++x; } })(); return [f(), f(), x].join(); })()", "6,7,1")]
+    [InlineData("(function () { var x = 1; var f = (function () { eval('var x = 5'); return () => { with ({ y: 1 }) { return ++x; } }; })(); return [f(), f(), x].join(); })()", "6,7,1")]
+    [InlineData("(function () { with ({ x: 7 }) { var f = (function () { eval('var x = 5'); return () => [delete x, x]; })(); } return f().join(); })()", "true,7")]
+    [InlineData("(function () { with ({ x: 7 }) { return [1, 2].map((function () { eval('var x = 5'); return () => x; })()).join(); } })()", "5,5")]
+    // A variable between the function and the with object, whether or not the eval introduces the name.
+    [InlineData("(function () { with ({ x: 7 }) { return (function () { var x = 1; return (function () { eval('var x = 5'); x++; return x; })() + ',' + x; })() + ',' + x; } })()", "6,1,7")]
+    [InlineData("(function () { with ({ x: 7 }) { return (function () { var x = 1; return (function () { eval(''); with ({}) { x++; return x; } })() + ',' + x; })() + ',' + x; } })()", "2,2,7")]
+    [InlineData("(function () { with ({ x: 7 }) { return (function () { var x = 1; with ({}) { return (function () { eval(''); return [delete x, x++, x].join(); })(); } })() + ',' + x; } })()", "false,1,2,7")]
+    // A variable inside a function whose eval introduced the name, read after that function has returned.
+    [InlineData("(function () { var f = (function () { eval('var x = 9'); return function () { var x = 1; with ({}) { return x; } }; })(); return f(); })()", "1")]
+    // A generator's own eval.
+    [InlineData("(function () { var o = { x: 7 }; with (o) { var g = (function* () { eval('var x = 5'); yield x; x++; yield x; })(); } return [...g].join() + ',' + o.x; })()", "5,6,7")]
+    // A parameter whose name an eval declares, read after its function has returned.
+    [InlineData("(function (x) { with ({}) { var f = () => x; } eval('var x = 5'); x = 6; return f; })(4)()", "6")]
+    // A with statement leaves the eval's variable its value, where a reference outside it made a shadow for the name.
+    [InlineData("(function () { var x = 100; return (function () { eval('var x = 1'); x++; with ({}) { var r = x; } return [r, x].join(); })() + ',' + x; })()", "2,2,100")]
+    // An unrelated function called from inside keeps its own names.
+    [InlineData("var x = 3; function read() { return x; } (function () { with ({ y: 1 }) { return (function () { eval('var x = 5'); return (() => read() + ',' + x)(); })(); } })()", "3,5")]
+    public void A_Name_Beside_A_Direct_Eval_And_A_With_Follows_The_Specification(string source, string expected)
+        => Check(expected, source);
+
+    [Theory]
+    [InlineData("(function () { var x = 1; return (function () { eval('var x = 5'); return [delete x, x].join(); })(); })()", "true,1")]
+    [InlineData("(function () { var x = 1; return (function () { eval(''); return [delete x, x].join(); })(); })()", "false,1")]
+    [InlineData("(function () { var x = 1; return (function (x) { eval(''); return [delete x, x].join(); })(2); })()", "false,2")]
+    public void A_Variable_A_Direct_Eval_Introduced_Is_Deleted_And_The_One_It_Hid_Is_Not(string source, string expected)
+        => Check(expected, source);
 }

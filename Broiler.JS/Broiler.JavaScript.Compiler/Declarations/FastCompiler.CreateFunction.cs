@@ -619,7 +619,12 @@ partial class FastCompiler
                 // mode). This holds even when the `with` is part of directly-eval'd
                 // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
                 // capture must not be skipped for direct-eval compilation.
-                if (withBoundaries.Count > 0)
+                // Inside a function that holds a sloppy direct eval it also captures the variables that eval
+                // introduces, which hide the properties of the with objects outside that function; so does a
+                // function that only holds a `with` itself, as the names in it are looked up at run time too.
+                if (withBoundaries.Count > 0 ? evalShadowBoundary != null || isDirectEvalCompilation : evalShadowBoundary != null && facts.DirectEvalOrWithWithin)
+                    jsf = JSFunctionBuilder.CaptureWithAndEvalScopes(jsf, withBoundaries.Count > 0);
+                else if (withBoundaries.Count > 0)
                     jsf = JSFunctionBuilder.CaptureWithScopes(jsf);
 
                 // A function created by directly-evalled code must capture the eval site's

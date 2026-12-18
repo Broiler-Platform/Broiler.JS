@@ -12,85 +12,172 @@ namespace Broiler.JavaScript.Compiler;
 
 // A reference inside a `with` to a variable this compile holds. The model says how many `with` objects lie between the
 // two, so only those are asked for the name, and where none has it the variable itself is used. The run-time lookup by name
-// cannot stop there: it asks every open `with` object, also the ones outside the variable's scope.
+// cannot stop there: it asks every open `with` object, also the ones outside the variable's scope. The same holds of the
+// functions between the two whose direct evals may introduce the name.
 partial class FastCompiler
 {
-    // The variable the reference names where none of the withCount innermost `with` objects has the name. False where the
-    // run-time lookup has to resolve the name: no `with` lies between, the variable is not this compile's or is one of a
-    // global object's or eval code's own, or a scope in between may gain the name from a direct eval.
-    private bool TryResolveBeyondWiths(NameUse reference, out int withCount, out FastFunctionScope.VariableScope binding)
+    // What a reference names beyond the withCount innermost `with` objects: a variable a direct eval introduced in the
+    // function that begins at outermostEvalFunction or in one inside it (-1 where none of them holds a direct eval), else
+    // the binding. Such a variable is deletable where its function is outermostCrossedFunction or inside it: a function whose
+    // parameter is the binding is left out there, as the eval's declaration names the parameter.
+    private readonly record struct BeyondWiths(
+        int WithCount,
+        int OutermostEvalFunction,
+        int OutermostCrossedFunction,
+        FastFunctionScope.VariableScope Binding);
+
+    // False where the run-time lookup has to resolve the name: no `with` lies between, nor, with orEvals, a direct eval's
+    // function; or the variable is not this compile's, or is one of a global object's or eval code's own.
+    private bool TryResolveBeyondWiths(NameUse reference, out BeyondWiths resolved, bool orEvals = false)
     {
-        withCount = 0;
-        binding = null;
+        resolved = default;
         if (reference.Name.Equals("arguments")
             || !NameReferenceOf(reference, out var answer)
-            || !answer.HasWithEntry
             || answer.FallbackKind != NameReferenceKind.Static
             || !TryGetReferenceFacts(reference, out var facts)
-            || facts.HasSloppyDirectEvalEntry)
+            || !(answer.HasWithEntry || (orEvals && facts.HasSloppyDirectEvalEntry)))
         {
             return false;
         }
 
+        var outermostEvalFunction = -1;
         for (var current = scope.Top; current != null; current = current.Parent)
         {
-            if (!current.TryGetOwnVariable(reference.Name, out var own) || own.Variable == null)
-                continue;
+            // A shadow stands for the variable further out where the eval has not introduced the name.
+            if (current.TryGetOwnVariable(reference.Name, out var own) && own.Variable != null && !own.IsEvalShadow)
+            {
+                if (own.ReadExpression != null || own.IsDeletable || (current.Function == null && !own.IsLexical))
+                    return false;
 
-            if (own.ReadExpression != null || own.IsDeletable || (current.Function == null && !own.IsLexical))
-                return false;
+                // A parameter's scope is its function's own: an eval there that declares its name makes a variable beside it.
+                var outermostCrossedFunction = outermostEvalFunction;
+                if (current.IsEvalShadowBoundary)
+                    outermostEvalFunction = current.Function.Code.Offset;
 
-            withCount = facts.WithEntryCount;
-            binding = scope.Top.GetVariable(reference.Name, true);
-            return binding != null;
+                // Asked for its record of a variable of another function, as for every static reference.
+                scope.Top.GetVariable(reference.Name, true);
+                resolved = new BeyondWiths(facts.WithEntryCount, outermostEvalFunction, outermostCrossedFunction, own);
+                return true;
+            }
+
+            if (current.IsEvalShadowBoundary)
+                outermostEvalFunction = current.Function.Code.Offset;
         }
 
         return false;
     }
 
-    private static BExpression HasWithObject(BExpression withObject)
-        => BExpression.NotEqual(withObject, BExpression.Constant(null, typeof(JSObject)));
-
-    private static BExpression StoreBeyondWiths(FastFunctionScope.VariableScope binding, BExpression value)
-        => binding.IsLexical && binding.Variable?.Type == typeof(JSVariable)
-            ? JSVariableBuilder.Assign(binding.Variable, value)
-            : AssignToVariable(binding, value);
-
-    private BExpression StoreReference(NameUse reference, BExpression withObject, FastFunctionScope.VariableScope binding, BExpression value)
-        => BExpression.Condition(
-            HasWithObject(withObject),
-            JSContextBuilder.AssignWithObjectIdentifier(withObject, KeyOfName(reference.Name), value, IsStrictMode),
-            BExpression.Block(StoreBeyondWiths(binding, value), value),
-            typeof(JSValue));
-
-    private BExpression ReadReference(NameUse reference, BExpression withObject, FastFunctionScope.VariableScope binding, bool isStrict)
-        => BExpression.Condition(
-            HasWithObject(withObject),
-            JSContextBuilder.GetWithObjectBindingValue(withObject, KeyOfName(reference.Name), isStrict),
-            binding.Expression,
-            typeof(JSValue));
-
-    private BExpression ReadBeyondWiths(NameUse reference, int withCount, FastFunctionScope.VariableScope binding, bool isTypeof)
+    // Such a reference resolved at run time, in temporaries that keep it while a right side or an operand's coercion runs.
+    // They are taken when this is made, so it is made before that code is compiled.
+    private sealed class WithReference : IDisposable
     {
-        using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
-        return BExpression.Block(
-            withObject.Variable.AsSequence(),
-            BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(KeyOfName(reference.Name), withCount)),
-            ReadReference(reference, withObject.Expression, binding, IsStrictMode && !isTypeof));
+        private readonly FastCompiler compiler;
+        private readonly BeyondWiths resolved;
+        private readonly FastFunctionScope.VariableScope evalVariable;
+        private readonly BExpression key;
+
+        public WithReference(FastCompiler compiler, NameUse name, BeyondWiths resolved)
+        {
+            this.compiler = compiler;
+            this.resolved = resolved;
+            key = compiler.KeyOfName(name.Name);
+            WithObject = compiler.scope.Top.GetTempVariable(typeof(JSObject));
+            Variables = new Sequence<BParameterExpression> { WithObject.Variable };
+            if (resolved.OutermostEvalFunction < 0)
+                return;
+
+            evalVariable = compiler.scope.Top.GetTempVariable(typeof(JSVariable));
+            Variables.Add(evalVariable.Variable);
+        }
+
+        public Sequence<BParameterExpression> Variables { get; }
+
+        public FastFunctionScope.VariableScope WithObject { get; }
+
+        private BExpression HasWithObject => BExpression.NotEqual(WithObject.Expression, BExpression.Constant(null, typeof(JSObject)));
+
+        private BExpression HasEvalVariable => BExpression.NotEqual(evalVariable.Expression, BExpression.Constant(null, typeof(JSVariable)));
+
+        // The variable beside a parameter is used only while the parameter's function runs, when eval code there uses it too.
+        private int OutermostCarriedFunction => resolved.OutermostCrossedFunction < 0 ? int.MaxValue : resolved.OutermostCrossedFunction;
+
+        public BExpression Resolve()
+        {
+            var resolveWithObject = BExpression.Assign(WithObject.Expression, JSContextBuilder.ResolveWithObject(key, resolved.WithCount));
+            return evalVariable == null
+                ? resolveWithObject
+                : BExpression.Block(
+                    resolveWithObject,
+                    BExpression.Assign(
+                        evalVariable.Expression,
+                        JSContextBuilder.ResolveDirectEvalVariable(key, resolved.OutermostEvalFunction, OutermostCarriedFunction)));
+        }
+
+        public BExpression Read(bool isStrict)
+            => BExpression.Condition(
+                HasWithObject,
+                JSContextBuilder.GetWithObjectBindingValue(WithObject.Expression, key, isStrict),
+                ReadVariable(),
+                typeof(JSValue));
+
+        // The read where no `with` object has the name.
+        public BExpression ReadVariable()
+            => evalVariable == null
+                ? resolved.Binding.Expression
+                : BExpression.Condition(
+                    HasEvalVariable,
+                    EvalShadowBuilder.GetValueChecked(evalVariable.Expression),
+                    resolved.Binding.Expression,
+                    typeof(JSValue));
+
+        public BExpression Store(BExpression value)
+        {
+            var binding = resolved.Binding;
+            var store = BExpression.Block(
+                binding.IsLexical && binding.Variable.Type == typeof(JSVariable)
+                    ? JSVariableBuilder.Assign(binding.Variable, value)
+                    : AssignToVariable(binding, value),
+                value);
+            return BExpression.Condition(
+                HasWithObject,
+                JSContextBuilder.AssignWithObjectIdentifier(WithObject.Expression, key, value, compiler.IsStrictMode),
+                evalVariable == null
+                    ? store
+                    : BExpression.Condition(HasEvalVariable, EvalShadowBuilder.SetValue(evalVariable.Expression, value), store, typeof(JSValue)),
+                typeof(JSValue));
+        }
+
+        public BExpression Delete()
+            => BExpression.Condition(
+                HasWithObject,
+                JSValueBuilder.Delete(WithObject.Expression, key),
+                evalVariable == null ? JSBooleanBuilder.False : JSContextBuilder.DeleteDirectEvalVariable(key, evalVariable.Expression),
+                typeof(JSValue));
+
+        public void Dispose()
+        {
+            WithObject.Dispose();
+            evalVariable?.Dispose();
+        }
     }
 
-    // The reference is resolved before the right side runs, and both temporaries hold a value while it does, so they are
-    // taken before it is compiled.
-    private BExpression AssignBeyondWiths(
-        NameUse reference,
-        int withCount,
-        FastFunctionScope.VariableScope binding,
-        AstExpression right,
-        TokenTypes assignmentOperator,
-        string namedEvaluationName)
+    private BExpression ReadBeyondWiths(NameUse name, BeyondWiths resolved, bool isTypeof)
     {
-        using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
+        using var reference = new WithReference(this, name, resolved);
+        return BExpression.Block(reference.Variables, reference.Resolve(), reference.Read(IsStrictMode && !isTypeof));
+    }
+
+    private BExpression DeleteBeyondWiths(NameUse name, BeyondWiths resolved)
+    {
+        using var reference = new WithReference(this, name, resolved with { OutermostEvalFunction = resolved.OutermostCrossedFunction });
+        return BExpression.Block(reference.Variables, reference.Resolve(), reference.Delete());
+    }
+
+    private BExpression AssignBeyondWiths(NameUse name, BeyondWiths resolved, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    {
+        using var reference = new WithReference(this, name, resolved);
         using var value = scope.Top.GetTempVariable(typeof(JSValue));
+        reference.Variables.Add(value.Variable);
         var isLogical = assignmentOperator is TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce;
         var rightValue = Visit(right);
         if (namedEvaluationName != null)
@@ -98,28 +185,22 @@ partial class FastCompiler
         else if (assignmentOperator == TokenTypes.Assign || isLogical)
             rightValue = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, rightValue, BExpression.Constant(""), BExpression.Constant(false));
 
-        var variables = new Sequence<BParameterExpression> { withObject.Variable, value.Variable };
-        var statements = new Sequence<BExpression>
-        {
-            BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(KeyOfName(reference.Name), withCount))
-        };
-        var store = StoreReference(reference, withObject.Expression, binding, value.Expression);
-
+        var statements = new Sequence<BExpression> { reference.Resolve() };
         if (assignmentOperator == TokenTypes.Assign)
         {
             statements.Add(BExpression.Assign(value.Expression, rightValue));
-            statements.Add(store);
-            return BExpression.Block(variables, statements);
+            statements.Add(reference.Store(value.Expression));
+            return BExpression.Block(reference.Variables, statements);
         }
 
-        statements.Add(BExpression.Assign(value.Expression, ReadReference(reference, withObject.Expression, binding, IsStrictMode)));
+        statements.Add(BExpression.Assign(value.Expression, reference.Read(IsStrictMode)));
         if (!isLogical)
         {
             statements.Add(BExpression.Assign(
                 value.Expression,
                 BinaryOperation.Operation(value.Expression, rightValue, CompoundAssignmentToBinaryOperator(assignmentOperator))));
-            statements.Add(store);
-            return BExpression.Block(variables, statements);
+            statements.Add(reference.Store(value.Expression));
+            return BExpression.Block(reference.Variables, statements);
         }
 
         var assigns = assignmentOperator switch
@@ -130,28 +211,28 @@ partial class FastCompiler
         };
         statements.Add(BExpression.Condition(
             assigns,
-            BExpression.Block(BExpression.Assign(value.Expression, rightValue), store),
+            BExpression.Block(BExpression.Assign(value.Expression, rightValue), reference.Store(value.Expression)),
             value.Expression,
             typeof(JSValue)));
-        return BExpression.Block(variables, statements);
+        return BExpression.Block(reference.Variables, statements);
     }
 
-    private BExpression UpdateBeyondWiths(NameUse reference, int withCount, FastFunctionScope.VariableScope binding, bool isIncrement, bool isPrefix)
+    private BExpression UpdateBeyondWiths(NameUse name, BeyondWiths resolved, bool isIncrement, bool isPrefix)
     {
-        using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
+        using var reference = new WithReference(this, name, resolved);
         using var current = scope.Top.GetTempVariable(typeof(JSValue));
         using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
-        var variables = new Sequence<BParameterExpression> { withObject.Variable, current.Variable };
+        reference.Variables.Add(current.Variable);
         var statements = new Sequence<BExpression>
         {
-            BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(KeyOfName(reference.Name), withCount)),
+            reference.Resolve(),
             // Coerced to a Number or BigInt once: the postfix result is the coerced old value.
-            BExpression.Assign(current.Expression, JSValueBuilder.ToNumeric(ReadReference(reference, withObject.Expression, binding, IsStrictMode)))
+            BExpression.Assign(current.Expression, JSValueBuilder.ToNumeric(reference.Read(IsStrictMode)))
         };
 
         if (previous != null)
         {
-            variables.Add(previous.Variable);
+            reference.Variables.Add(previous.Variable);
             statements.Add(BExpression.Assign(previous.Expression, current.Expression));
         }
 
@@ -160,23 +241,9 @@ partial class FastCompiler
             isIncrement
                 ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)
                 : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)));
-        statements.Add(StoreReference(reference, withObject.Expression, binding, current.Expression));
+        statements.Add(reference.Store(current.Expression));
         statements.Add(previous?.Expression ?? current.Expression);
-        return BExpression.Block(variables, statements);
-    }
-
-    private BExpression DeleteBeyondWiths(NameUse reference, int withCount)
-    {
-        using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
-        var key = KeyOfName(reference.Name);
-        return BExpression.Block(
-            withObject.Variable.AsSequence(),
-            BExpression.Assign(withObject.Expression, JSContextBuilder.ResolveWithObject(key, withCount)),
-            BExpression.Condition(
-                HasWithObject(withObject.Expression),
-                JSValueBuilder.Delete(withObject.Expression, key),
-                JSBooleanBuilder.False,
-                typeof(JSValue)));
+        return BExpression.Block(reference.Variables, statements);
     }
 
     // How many `with` objects a name declared here, or referenced, has between it and its binding; null where the model gives

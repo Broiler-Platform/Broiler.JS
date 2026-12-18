@@ -178,6 +178,10 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
 
     public JSObject[] CapturedWithObjects { get; set; }
 
+    // Between those objects, the environments of the enclosing functions that hold a direct eval, whose variables hide the
+    // properties of the objects outside them. Null where the compiler found no such function.
+    private CapturedEvalEnvironment[] capturedEvalEnvironments;
+
     // The direct-eval bindings captured when this function was created by directly-evalled code,
     // re-established on invocation. A direct eval's scope is lexical, so a closure it creates
     // keeps the eval site's bindings after that call has returned; resolving them against the
@@ -230,6 +234,23 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
             var context = JSEngine.Current as JSContext;
             function.CapturedWithObjects = context?.CaptureWithScopes();
             function.CapturedWithFallbackScopes = context?.CaptureWithFallbackScopes();
+        }
+
+        return functionValue;
+    }
+
+    /// <summary>
+    /// <see cref="CaptureWithScopes(JSValue)"/> for a function inside one that holds a sloppy direct eval: what it closes over
+    /// includes the variables such evals introduce. <paramref name="insideWith"/> is whether it is written inside a
+    /// <c>with</c>; it may otherwise hold one itself.
+    /// </summary>
+    public static JSValue CaptureWithAndEvalScopes(JSValue functionValue, bool insideWith)
+    {
+        if (functionValue is JSFunction function && JSEngine.Current is JSContext context)
+        {
+            (function.CapturedWithObjects, function.capturedEvalEnvironments) = context.CaptureWithAndEvalScopes(insideWith);
+            if (insideWith)
+                function.CapturedWithFallbackScopes = context.CaptureWithFallbackScopes();
         }
 
         return functionValue;
@@ -865,7 +886,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         var scriptHostMode = context?.Options.ScriptHostMode == true;
         using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
         using var withFallback = context?.PushWithFallbackScopes(CapturedWithFallbackScopes);
-        using var withScope = context?.PushWithScopes(CapturedWithObjects);
+        using var withScope = context?.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments);
         using var capturedEvalScope = context?.PushDirectEvalBindings(CapturedDirectEvalBindings);
 
         // Track the executing function across [[Construct]] just as [[Call]] does,
@@ -963,7 +984,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         var scriptHostMode = context?.Options.ScriptHostMode == true;
         using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
         using var withFallback = context?.PushWithFallbackScopes(CapturedWithFallbackScopes);
-        using var withScope = context?.PushWithScopes(CapturedWithObjects);
+        using var withScope = context?.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments);
         using var capturedEvalScope = context?.PushDirectEvalBindings(CapturedDirectEvalBindings);
         JSValue r;
         try
@@ -1017,7 +1038,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
                     var scriptHostMode = context?.Options.ScriptHostMode == true;
                     using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
                     using var withFallback = context?.PushWithFallbackScopes(current.CapturedWithFallbackScopes);
-                    using var withScope = context?.PushWithScopes(current.CapturedWithObjects);
+                    using var withScope = context?.PushWithScopes(current.CapturedWithObjects, current.capturedEvalEnvironments);
                     using var capturedEvalScope = context?.PushDirectEvalBindings(current.CapturedDirectEvalBindings);
                     try
                     {
@@ -1111,7 +1132,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         return new CapturedScopeGuard(
             context.Options.ScriptHostMode ? context.SuspendWithScopes() : null,
             context.PushWithFallbackScopes(CapturedWithFallbackScopes),
-            context.PushWithScopes(CapturedWithObjects),
+            context.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments),
             context.PushDirectEvalBindings(CapturedDirectEvalBindings));
     }
 

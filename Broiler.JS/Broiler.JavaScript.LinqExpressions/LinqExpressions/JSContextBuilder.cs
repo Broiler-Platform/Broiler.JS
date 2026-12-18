@@ -51,6 +51,11 @@ public class JSContextBuilder
     private static MethodInfo _AssignIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.AssignIdentifier), [typeof(KeyString).MakeByRefType(), typeof(JSValue)]);
     private static MethodInfo _AssignIdentifierStrict = typeof(JSContext).GetMethod(nameof(JSContext.AssignIdentifier), [typeof(KeyString).MakeByRefType(), typeof(JSValue), typeof(bool)]);
     private static MethodInfo _AssignIdentifierWithoutWith = typeof(JSContext).GetMethod(nameof(JSContext.AssignIdentifierWithoutWith), [typeof(KeyString).MakeByRefType(), typeof(JSValue), typeof(bool)]);
+    private static MethodInfo _ResolveDirectEvalVariable = typeof(JSContext).GetMethod(nameof(JSContext.ResolveDirectEvalVariable), [typeof(KeyString).MakeByRefType()]);
+    private static MethodInfo _AssignResolvedIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.AssignResolvedIdentifier), [typeof(KeyString).MakeByRefType(), typeof(JSVariable), typeof(JSValue), typeof(bool)]);
+    private static MethodInfo _DeleteIdentifierBesideDirectEval = typeof(JSContext).GetMethod(nameof(JSContext.DeleteIdentifierBesideDirectEval), [typeof(KeyString).MakeByRefType()]);
+    private static MethodInfo _ResolveDirectEvalVariableBounded = typeof(JSContext).GetMethod(nameof(JSContext.ResolveDirectEvalVariable), [typeof(KeyString).MakeByRefType(), typeof(int), typeof(int)]);
+    private static MethodInfo _DeleteDirectEvalVariable = typeof(JSContext).GetMethod(nameof(JSContext.DeleteDirectEvalVariable), [typeof(KeyString).MakeByRefType(), typeof(JSVariable)]);
     private static MethodInfo _AssignWithObjectIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.AssignWithObjectIdentifier), [typeof(JSObject), typeof(KeyString).MakeByRefType(), typeof(JSValue), typeof(bool)]);
     private static MethodInfo _DeleteIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.DeleteIdentifier), [typeof(KeyString).MakeByRefType()]);
     private static MethodInfo _PushDirectEvalScope = typeof(JSContext).GetMethod(nameof(JSContext.PushDirectEvalScope), [typeof(JSVariable[])]);
@@ -81,6 +86,11 @@ public class JSContextBuilder
     public static Expression AssignIdentifier(Expression key, Expression value) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _AssignIdentifier, key, value);
     public static Expression AssignIdentifier(Expression key, Expression value, bool strictMode) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _AssignIdentifierStrict, key, value, Expression.Constant(strictMode));
     public static Expression AssignIdentifierWithoutWith(Expression key, Expression value, bool strictMode) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _AssignIdentifierWithoutWith, key, value, Expression.Constant(strictMode));
+    public static Expression ResolveDirectEvalVariable(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _ResolveDirectEvalVariable, key);
+    public static Expression AssignResolvedIdentifier(Expression key, Expression directEvalVariable, Expression value, bool strictMode) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _AssignResolvedIdentifier, key, directEvalVariable, value, Expression.Constant(strictMode));
+    public static Expression DeleteIdentifierBesideDirectEval(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _DeleteIdentifierBesideDirectEval, key);
+    public static Expression ResolveDirectEvalVariable(Expression key, int outermostFunction, int outermostCarriedFunction) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _ResolveDirectEvalVariableBounded, key, Expression.Constant(outermostFunction), Expression.Constant(outermostCarriedFunction));
+    public static Expression DeleteDirectEvalVariable(Expression key, Expression directEvalVariable) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _DeleteDirectEvalVariable, key, directEvalVariable);
     public static Expression AssignWithObjectIdentifier(Expression withObject, Expression key, Expression value, bool strictMode) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _AssignWithObjectIdentifier, withObject, key, value, Expression.Constant(strictMode));
     public static Expression DeleteIdentifier(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _DeleteIdentifier, key);
     public static Expression PushDirectEvalScope(Expression variables) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _PushDirectEvalScope, variables);

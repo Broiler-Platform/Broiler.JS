@@ -44,8 +44,9 @@ partial class FastCompiler
         if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry)
             return false;
 
-        // A `with` object environment changes resolution dynamically; do not shadow.
-        if (withBoundaries.Count != 0)
+        // A `with` object between the reference and the binding may have the name, so the run-time lookup resolves it
+        // (JSContext.ResolveWithObject). A `with` outside the binding has no part in the resolution.
+        if (facts.WithEntryCount != 0)
             return false;
 
         var withinBoundary = true;
@@ -458,8 +459,8 @@ partial class FastCompiler
             // answer undefined rather than throw.
             return throwIfMissing && shadow.ReadExpression != null ? shadow.ReadExpression : shadow.Expression;
 
-        if (TryResolveBeyondWiths(identifier, out var withCount, out var beyondWiths))
-            return ReadBeyondWiths(identifier, withCount, beyondWiths, isTypeof: !throwIfMissing);
+        if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+            return ReadBeyondWiths(identifier, beyondWiths, isTypeof: !throwIfMissing);
 
         if (TryGetStaticIdentifierVariable(identifier, out var variable) && variable != null)
             // A throwing read prefers the binding's dedicated read expression when it has one

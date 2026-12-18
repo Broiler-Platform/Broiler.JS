@@ -116,8 +116,13 @@ partial class FastCompiler
             return JSBooleanBuilder.False;
         }
 
-        if (TryResolveBeyondWiths(id, out var withCount, out _))
-            return DeleteBeyondWiths(id, withCount);
+        // Where a direct eval may have introduced the name, only when it runs is it known which binding is meant, and among
+        // the variables of a function only one that an eval introduced is deleted.
+        if (TryResolveBeyondWiths(id, out var beyondWiths, orEvals: true))
+            return DeleteBeyondWiths(id, beyondWiths);
+
+        if (TryGetReferenceFacts(id, out var facts) && facts.HasSloppyDirectEvalEntry)
+            return JSContextBuilder.DeleteIdentifierBesideDirectEval(KeyOfName(id.Name));
 
         var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
         if (!hasStaticVariable || variable == null)
