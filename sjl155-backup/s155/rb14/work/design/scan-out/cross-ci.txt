@@ -1,5 +1,0 @@
-scan-out/snippets82-hits.tsv ci-inputs 21 {'CI12': 3, 'CI13': 1, 'CI13A': 2, 'CI14': 16} with-3c-active 0
-scan-out/b1probes86-hits.tsv ci-inputs 0 {} with-3c-active 0
-scan-out/bundle-probes-hits.tsv ci-inputs 0 {} with-3c-active 0
-scan-out/vectors-hits.tsv ci-inputs 0 {} with-3c-active 0
-scan-out/t262-e-hits.tsv ci-inputs 2 {'CI12': 2} with-3c-active 0

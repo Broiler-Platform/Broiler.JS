@@ -1,1 +1,0 @@
-(function () { var a = eval('/a/g'); a.lastIndex = 5; return String(eval('/a/g').lastIndex); })()

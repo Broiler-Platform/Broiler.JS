@@ -1,0 +1,28 @@
+class	files	bytes	unique blobs	unique bytes
+ALREADY_SAVED	31039	305336091	6443	154359420
+TO_SAVE	4797	1493979236	3621	733088342
+TO_MASK	117	15028997	110	12804260
+LEFT_OUT	453161	1581749921	74395	962021654
+TOTAL	489114	3396094245
+
+reasons	files	bytes
+LEFT_OUT | binary (compressed) file whose bytes match a hygiene pattern by chance (email); a masked copy would be corrupt; sha256 listed in the manifest	2	9246626
+LEFT_OUT | fix 10 fixer's throwaway stores; kept out of the backup and the cont list by the fix 10 close (v13-fix10-report.md L362-364)	89	6569282
+LEFT_OUT | gzip'd build log (bulk; the step's SUMMARY, check-step and logs/*.txt are kept)	128	111648
+LEFT_OUT | npm install tree or cache (rebuildable; terser pinned by v13/scripts/terser-digest-v13.txt)	243	5236043
+LEFT_OUT | self-test run folder (bulk that can be rebuilt by selftest-v13.sh)	50024	100589201
+LEFT_OUT | single file over 50 MB	2	309049746
+LEFT_OUT | test262 extraction (bulk that can be rebuilt from the pinned test262 tar)	402672	652869883
+LEFT_OUT | the 498 MB bundle of sjl-15-5 (over 50 MB); every commit it holds is reachable from the backup branch (tip parents include R4 4234139b)	1	498077492
+TO_MASK | hygiene scan hit	61	9755913
+TO_MASK | workflow output (*-wf-output*.md): names the model	1	39322
+TO_MASK | workflow output (*-wf-output*.md): names the model; hygiene scan hit	55	5233762
+
+batches	2
+batch 1	395178642 bytes	50 groups
+batch 2	350713960 bytes	39 groups
+
+files over 50 MB
+LEFT_OUT	s155/b1/bundle/sjl-15-5.bundle	498077492
+LEFT_OUT	s155/rb14/work/review-predictions/pop/records.jsonl	212721281
+LEFT_OUT	s155/rb14/work/review-predictions/pop/t262.jsonl	96328465

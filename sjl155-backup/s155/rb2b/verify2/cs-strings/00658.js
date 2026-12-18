@@ -1,1 +1,0 @@
-(function () { eval('eval(\'"use strict"; var s = 3;\')'); return typeof s; })()

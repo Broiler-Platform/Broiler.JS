@@ -1,1 +1,0 @@
-String(f.hasOwnProperty('caller')) + '|' + String(f.hasOwnProperty('arguments'))

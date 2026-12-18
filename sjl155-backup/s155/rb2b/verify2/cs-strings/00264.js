@@ -1,1 +1,0 @@
-var ran=0; function g(){ ran++; } eval('g()'); ran;

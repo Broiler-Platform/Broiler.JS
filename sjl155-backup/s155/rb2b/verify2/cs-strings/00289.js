@@ -1,1 +1,0 @@
-var obj = { method() { return this.method.hasOwnProperty('arguments'); } };

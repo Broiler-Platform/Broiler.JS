@@ -1,1 +1,0 @@
-(function(){ { function arguments(){} } return typeof arguments; }(1,2,3))

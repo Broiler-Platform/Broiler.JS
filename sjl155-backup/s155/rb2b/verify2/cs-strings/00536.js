@@ -1,1 +1,0 @@
-(function(){ eval('"use strict"; function sf(){return 1}'); return typeof sf; })()

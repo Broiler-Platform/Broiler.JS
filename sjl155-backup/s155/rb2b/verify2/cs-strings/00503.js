@@ -1,1 +1,0 @@
-function g9(h=()=>arguments){ var arguments; return (h()===arguments); } g9()

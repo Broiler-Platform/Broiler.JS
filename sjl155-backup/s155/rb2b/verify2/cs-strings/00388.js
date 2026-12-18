@@ -1,1 +1,0 @@
-class B extends A { y = 5; constructor() { eval('super()'); } }

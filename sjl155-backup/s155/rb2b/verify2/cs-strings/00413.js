@@ -1,1 +1,0 @@
-var fns = eval("var y = 5; function delY(){ return eval('delete y'); } [delY];");

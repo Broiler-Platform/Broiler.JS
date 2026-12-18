@@ -1,1 +1,0 @@
-let s = 'hello'; (function () { eval(''); return s; })();

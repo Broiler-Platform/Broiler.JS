@@ -1,1 +1,0 @@
-(function(){ 'use strict'; return eval('arguments[0]'); })('first')

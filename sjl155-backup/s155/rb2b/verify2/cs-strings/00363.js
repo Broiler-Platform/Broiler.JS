@@ -1,1 +1,0 @@
-try{eval('(async function(x = await 1){})');'no throw';}catch(e){e.constructor.name;}

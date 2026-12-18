@@ -1,1 +1,0 @@
-(function(){ var arguments = 42; return delete arguments; })()

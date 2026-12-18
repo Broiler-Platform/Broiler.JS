@@ -1,1 +1,0 @@
-var ran=0; eval('{ function f(){ ran++; } } f();'); ''+ran;

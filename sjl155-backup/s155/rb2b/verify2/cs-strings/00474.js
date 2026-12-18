@@ -1,1 +1,0 @@
-String(eval("try { 'try'; throw { a: 1 }; } catch ({ a }) { }"))

@@ -1,1 +1,0 @@
-(function(){ 'use strict'; return String(eval('0')); })()

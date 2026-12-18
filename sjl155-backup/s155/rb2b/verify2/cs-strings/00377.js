@@ -1,1 +1,0 @@
-function f(){ var g = () => arguments[0]; return g(); } '' + f(9)

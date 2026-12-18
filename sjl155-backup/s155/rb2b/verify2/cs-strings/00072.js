@@ -1,1 +1,0 @@
-String(Reflect.construct(function () { this.n = arguments.length; }, Object.create({ length: 3 })).n)

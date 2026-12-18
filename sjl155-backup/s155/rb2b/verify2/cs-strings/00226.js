@@ -1,1 +1,0 @@
-class C extends B { x = eval('var f = () => super.foo(); f();'); }

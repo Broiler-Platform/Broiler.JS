@@ -1,1 +1,0 @@
-(function () { class C { x = eval('//c'); } return typeof new C().x; })()

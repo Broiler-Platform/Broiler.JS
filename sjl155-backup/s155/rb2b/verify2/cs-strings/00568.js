@@ -1,1 +1,0 @@
-var g = eval; try { g('super()'); 'no throw' } catch (e) { e.constructor.name }

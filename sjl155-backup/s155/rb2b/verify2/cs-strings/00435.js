@@ -1,1 +1,0 @@
-(function(){{ eval({System.Text.Json.JsonSerializer.Serialize(source)}); return 'ok'; }})()

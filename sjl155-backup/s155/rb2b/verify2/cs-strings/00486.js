@@ -1,1 +1,0 @@
-eval('{ globalThis.__t3 = typeof g; function g(){} }'); ''+globalThis.__t3;

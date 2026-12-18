@@ -1,1 +1,0 @@
- var f = (function(e){ return eval(e); })('0,function(){return b(2,w);}');

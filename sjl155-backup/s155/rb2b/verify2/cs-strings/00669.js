@@ -1,1 +1,0 @@
-[].slice.call(arguments).join(',') + ')'); return 'H'; }, 

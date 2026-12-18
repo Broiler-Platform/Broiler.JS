@@ -1,6 +1,0 @@
-# check-step-v13 step=b dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref-verify/b
-# ref=- prev=- prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
-# allow=- -
-REFERENCE b rows=107196 tests=233 for-loop-pass=found: Broiler.JavaScript.Compiler.ForLoopPreparation.Prepare(Broiler.JavaScript.Ast.AstProgram, System.Int32) : Broiler.JavaScript.Ast.AstProgram
-SUMMARY b stop=0 note=0 rows=107196 rc=0

@@ -1,1 +1,0 @@
-function f() { arguments.length = -1; return [...arguments].length; }; f(1, 2, 3)

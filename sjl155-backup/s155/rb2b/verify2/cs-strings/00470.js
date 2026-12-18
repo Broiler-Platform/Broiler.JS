@@ -1,1 +1,0 @@
-(function(x = eval('arguments[0]')){ return x; })('seed')

@@ -1,1 +1,0 @@
-(function outer(){ return eval('arguments.callee') === outer; })().toString()

@@ -1,1 +1,0 @@
-'use strict'; eval('{ function f(){} }'); typeof f;

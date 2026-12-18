@@ -1,1 +1,0 @@
- try { eval("'use strict'; l\\u0065t: 42"); } catch (e) { t = e instanceof SyntaxError; }

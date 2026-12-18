@@ -1,1 +1,0 @@
-(function(){ var b = 1; var f = eval('0,function(){ return zzNopeCallback; }');

@@ -1,1 +1,0 @@
-typeof eval('\t\f\v')

@@ -1,1 +1,0 @@
-var a = await Promise.resolve(1); a + eval('2')

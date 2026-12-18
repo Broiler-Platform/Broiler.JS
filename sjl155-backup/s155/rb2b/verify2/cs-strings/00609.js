@@ -1,1 +1,0 @@
-(function () {{ var s = {Quote(unit)}; for (var i = 0; i < 12; i++) s += s; return String(eval(s + '1; 2;')); }})()

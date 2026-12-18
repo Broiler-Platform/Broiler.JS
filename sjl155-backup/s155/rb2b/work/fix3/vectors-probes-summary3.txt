@@ -1,3 +1,0 @@
-SUMMARY {"units":106588,"parseFail":4981,"dynamic":34,"oldThrowUnits":20,"newThrowUnits":0,"notExact":0,"oldWrongHolderUnits":20,"clause1NotInClause2Units":0,"oldTextExtraHolderUnits":0}
-OLD-THROW 20 e.g. probe__V003-FF3.js probe__V012-FF5.js probe__V015-FF5.js probe__V016-FF5.js probe__V047-EA0007.js
-NEW-THROW 0 

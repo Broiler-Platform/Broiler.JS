@@ -1,1 +1,0 @@
-(function (eval) { return eval('eval("1")'); })(function (s) { return 'param:' + s; })

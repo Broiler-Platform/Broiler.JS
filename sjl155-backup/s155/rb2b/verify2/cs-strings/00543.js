@@ -1,1 +1,0 @@
-typeof eval('//var Xyy = -1')

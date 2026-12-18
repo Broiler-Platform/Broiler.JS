@@ -1,1 +1,0 @@
-(function(){ return eval('arguments[0]'); })('hello')

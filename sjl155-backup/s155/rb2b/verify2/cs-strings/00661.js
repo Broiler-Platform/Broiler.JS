@@ -1,1 +1,0 @@
-(function () { var o = { eval: function (s) { return 'with:' + s; } }; with (o) { return eval('1 + 1'); } })()

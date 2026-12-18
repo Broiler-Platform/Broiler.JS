@@ -1,1 +1,0 @@
-eval('class X { static x: 1 }');

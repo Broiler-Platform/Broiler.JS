@@ -1,1 +1,0 @@
-eval('/*c*/ var zz = 7; zz')

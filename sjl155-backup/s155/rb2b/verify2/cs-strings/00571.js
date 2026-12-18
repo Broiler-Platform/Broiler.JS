@@ -1,1 +1,0 @@
-(function () { var a = 1; eval('/*c*/'); return a; })()

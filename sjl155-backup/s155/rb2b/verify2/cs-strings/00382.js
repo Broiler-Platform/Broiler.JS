@@ -1,1 +1,0 @@
-var t='OK'; try {{ eval({literal}); }} catch (e) {{ t = e.constructor.name; }} t

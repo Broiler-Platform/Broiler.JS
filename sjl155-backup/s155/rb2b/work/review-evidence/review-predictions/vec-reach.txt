@@ -1,6 +1,0 @@
-semantics/annex-b/ab1/0005	BFA:fn-simple
-semantics/arguments/ff3/0003	HOLDER-TAIL
-semantics/scopes/ff5/0004	EVN EVA:body HOLDER-TAIL
-semantics/scopes/ff5/0006	HOLDER-TAIL
-semantics/super/ea0003/0001	inEval:UNPARSED EVN EVA:body HOLDER-TAIL
-semantics/super/ea0003/0003	inEval:UNPARSED HOLDER-TAIL

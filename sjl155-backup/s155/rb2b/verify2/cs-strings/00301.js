@@ -1,1 +1,0 @@
-var D = class extends function () {} {}; Object.getPrototypeOf(D).arguments;

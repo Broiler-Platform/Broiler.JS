@@ -1,1 +1,0 @@
-(function () { var r = []; var n = 0; for (const x = 7; ;) { r.push(x); if (++n > 2) break; eval("for (const y of ['a']) {}"); } return r.join(); })()

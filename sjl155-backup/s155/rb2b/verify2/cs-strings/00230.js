@@ -1,1 +1,0 @@
-eval('(function () { return typeof this; })()')

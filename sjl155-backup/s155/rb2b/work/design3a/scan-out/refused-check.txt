@@ -1,3 +1,0 @@
-# RB-2b 2026-12-11: the 720 files acorn refused (reach3a.tsv 'unparsed'), checked by pattern for 3a's shapes
-# patterns: 'function[[:space:]]+arguments' and '=>[^;]*\beval\(' (grep -E); hits follow, then the count
-files=720 hits=0

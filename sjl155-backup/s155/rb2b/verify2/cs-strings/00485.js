@@ -1,1 +1,0 @@
-eval('{ var e = g(); function g(){return 5;} globalThis.__t1 = e; }'); ''+globalThis.__t1;

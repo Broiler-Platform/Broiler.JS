@@ -1,1 +1,0 @@
-const c = 1; eval('var c;'); 'ok'

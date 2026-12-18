@@ -1,1 +1,0 @@
-try { eval('eval("]")'); 'no throw' } catch (e) { e.constructor.name }

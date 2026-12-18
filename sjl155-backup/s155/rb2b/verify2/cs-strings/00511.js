@@ -1,1 +1,0 @@
-(function g(){ return eval('(function f(){ return arguments[0]; })(7)'); })()

@@ -1,8 +1,0 @@
-# check-step-v13 step=c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c
-# ref=- prev=- prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
-# allow=- -
-REFERENCE c rows=7552
-REFSTOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount now=['Failed'] (does not pass at the reference: a result of the key is not 'Passed'; part D / step c expect every test to pass)
-SUMMARY c stop=1 note=0 rows=7552 rc=10
-REFERENCE-35C c: a test does not pass at the reference; rerun once on the same binaries into /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c-35c (rerun check rc 0); RB-4 stops to the owner (conditional NEXT_Q, reference step c)

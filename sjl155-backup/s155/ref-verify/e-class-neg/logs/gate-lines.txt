@@ -1,3 +1,0 @@
-2026-12-12T15:12:47Z lock refv-e-class-neg WAIT
-2026-12-12T15:12:47Z lock refv-e-class-neg HELD
-2026-12-12T15:12:47Z gate refv-e-class-neg PASS load1=0.71 procs=none checks=0

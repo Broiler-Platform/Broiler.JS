@@ -1,1 +1,0 @@
-(function(_ = (eval('1'), probe = function() { return x; })) {}());

@@ -1,1 +1,0 @@
-(function(){ var y = 222; eval('y;'); }());

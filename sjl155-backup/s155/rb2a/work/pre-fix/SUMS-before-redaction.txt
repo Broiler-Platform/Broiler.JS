@@ -1,7 +1,0 @@
-efd1281532fd043633c491a3955357e24741c31a79162f2d1b82ff47cff6ec60  pre-fix/SESSION-RESPONSE-rb2a-draft.md
-51c89d814e20796feaf62d3093ea3f5aa2aaec999b48688a7c7bfa1deeab37b8  pre-fix/dated-2026-12-11-window1-lost.md
-70cc3e5a7e131236a0073ed16ba36ce19fd5ca5f57c831b0bb1f689b7d8b7cad  pre-fix/design-1-1c.md
-637271a40f7fe221d3dc0458fd15b3ff46391006c3b07fbf91753676dfab4c4d  pre-fix/design-2.md
-# The sums above are of the pre-fix copies as copied (equal to the designer's reported sums). After copying, the RB-2a
-# fixer replaced in pre-fix/design-1-1c.md and pre-fix/design-2.md (and in drafts/*.src.md and fix/d11-b.py, fix/d2-a.py)
-# each exact first trailer line by a marker, so that no file of the stage carries a model identifier; nothing else changed.

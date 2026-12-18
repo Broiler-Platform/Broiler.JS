@@ -1,2 +1,0 @@
-free-before=52275 archive=1391 projected-low=48984 lowest=50613 consumption-peak=1662 shm-peak=237 floor=6144 rc=0
-FLAG near-constant peak=1662 constant=1600

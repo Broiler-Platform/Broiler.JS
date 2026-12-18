@@ -1,1 +1,0 @@
-  _ = (eval('var x = "inside";'), probe1 = function() { return x; }),

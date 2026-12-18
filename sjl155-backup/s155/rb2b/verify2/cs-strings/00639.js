@@ -1,1 +1,0 @@
-(function () { eval('var y = 7;'); return (() => y)(); })()

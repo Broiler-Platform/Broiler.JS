@@ -1,1 +1,0 @@
-String(new (function f(){ this.r = eval('new.target') === f; })().r)

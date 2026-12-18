@@ -1,1 +1,0 @@
-import * as ns from './dep.js'; const viaScript = await (0, eval)("import('./dep.js')");

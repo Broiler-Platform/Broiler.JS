@@ -1,1 +1,0 @@
-class B extends A { constructor() { var g = () => () => { eval('super()'); }; g()(); this.y = this.x; } }

@@ -1,1 +1,0 @@
-try { eval("with (obj()) { (function () { 'use strict'; x = 2; })(); }"); }

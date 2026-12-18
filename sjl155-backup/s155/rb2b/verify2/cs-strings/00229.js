@@ -1,1 +1,0 @@
-'use strict'; eval('(function () { return typeof this; })()')

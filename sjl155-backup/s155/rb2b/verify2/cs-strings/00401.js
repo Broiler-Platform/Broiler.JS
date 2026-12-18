@@ -1,1 +1,0 @@
-var x = 1; (function () { eval('x = 2;'); })(); '' + x

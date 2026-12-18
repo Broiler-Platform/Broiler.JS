@@ -1,1 +1,0 @@
-(function(){ var o = { arguments: 42 }; with (o) { return arguments; } })()

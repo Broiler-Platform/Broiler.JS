@@ -1,0 +1,5 @@
+current selftest: lines 5, tokens 6, distinct token sha256s 3
+saved 462552cb: email lines 5 model lines 0
+saved e1680824: email lines 5 model lines 0
+saved 8e7e9e2c: email lines 5 model lines 0
+saved 9ecf9fc3: email lines 5 model lines 0

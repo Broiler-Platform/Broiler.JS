@@ -1,3 +1,0 @@
-BFARGS V028-AB1 ["Arguments/Function:Function"]
-EVALUNITS ["V003-FF3","V012-FF5","V015-FF5","V016-FF5","V047-EA0007","V049-EE1","V050-EE1","V052-EE1"]
-TOTAL {"units":171,"parseFail":117,"readFail":0,"withEvalOwners":8,"evalOwners":8,"dyn":12,"throwUnits":0,"mismatchUnits":0,"c1notc2Units":0,"holderUnits":0,"evalTextUnits":2,"evalTextParseFail":0}

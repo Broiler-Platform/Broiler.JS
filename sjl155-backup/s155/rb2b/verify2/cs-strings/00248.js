@@ -1,1 +1,0 @@
-(function(){ function* g(){ for (const a = 'A'; ;) { yield a; eval("for (const y of ['Y']) {}"); } } var it = g(); return [it.next().value, it.next().value, it.next().value].join() })()

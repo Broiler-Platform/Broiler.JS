@@ -1,1 +1,0 @@
-    captured = [this === eval('this'), this === (()=>this)()];

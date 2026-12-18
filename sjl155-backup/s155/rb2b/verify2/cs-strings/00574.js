@@ -1,1 +1,0 @@
-(function (a = eval('//c')) { return typeof a; })()

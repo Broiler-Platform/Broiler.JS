@@ -1,1 +1,0 @@
-var updated; eval('{ function f(){ return "A"; } }{ function f(){ return "B"; } }updated = f;'); updated();

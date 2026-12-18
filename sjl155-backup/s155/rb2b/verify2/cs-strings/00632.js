@@ -1,1 +1,0 @@
-(function f(){ var t = 1; return String(eval('t; new.target')); })()

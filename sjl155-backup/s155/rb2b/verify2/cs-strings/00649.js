@@ -1,1 +1,0 @@
-(function () { var s = '{}'; for (var i = 0; i < 16; i++) s += s; return String(eval(s + '1; 2;')); })()

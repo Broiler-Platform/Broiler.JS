@@ -1,8 +1,0 @@
-FF4E-body-eval-param-closure	outer,inner
-FF4E-arrow-body-eval-param-closure	outer,inner
-FF4E-param-eval	param,body
-FF4E-param-eval-noinner	param,param
-FF4E-simple-body-eval	inner,inner
-FF4E-arguments-copy	true,object
-FF4E-arguments-write	object,5
-FF4E-pattern-noexpr-arguments	object

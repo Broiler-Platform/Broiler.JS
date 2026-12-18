@@ -1,1 +1,0 @@
-function g(h=()=>arguments){ return (arguments===h()); } g()

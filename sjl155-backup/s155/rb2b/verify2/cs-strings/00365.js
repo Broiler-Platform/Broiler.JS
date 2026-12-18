@@ -1,1 +1,0 @@
-function f(){ eval('var ev=1;'); with({}){ return delete ev; } } f().toString()

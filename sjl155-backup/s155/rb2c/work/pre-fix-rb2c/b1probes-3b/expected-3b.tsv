@@ -1,4 +1,0 @@
-id	expected
-rs3-host-argument-names	"1:number"
-rs2-with-closure-reads-with-object	9010
-rs1-eval-own-var-nested-reader	"e"

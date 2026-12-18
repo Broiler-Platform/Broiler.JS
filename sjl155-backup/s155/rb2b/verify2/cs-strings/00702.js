@@ -1,1 +1,0 @@
-eval('import.meta.url')

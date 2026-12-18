@@ -1,7 +1,0 @@
-# check-step-v13 step=c-35c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c-35c
-# ref=- prev=- prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d rerun-keys=1 overlay=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c
-# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
-# allow=- -
-REFERENCE c-35c rows=7552
-REFERENCE-35C c-35c rerun keys=1 still not passing=0
-SUMMARY c-35c stop=0 note=0 rows=7552 rc=0

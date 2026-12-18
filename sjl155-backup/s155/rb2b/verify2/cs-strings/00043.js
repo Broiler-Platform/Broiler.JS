@@ -1,1 +1,0 @@
-function f() { arguments[0] = 9; return d(arguments, 0); } f(1, 2);

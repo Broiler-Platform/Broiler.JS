@@ -1,1 +1,0 @@
-(function(){ return eval('{ function f(){ return "A"; } }{ function f(){ return "B"; } }{ function f(){ return "C"; } } f();'); }());

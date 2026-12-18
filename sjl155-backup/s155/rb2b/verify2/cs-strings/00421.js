@@ -1,1 +1,0 @@
-var args = (function () { 'use strict'; return arguments; })();

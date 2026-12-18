@@ -1,1 +1,0 @@
-eval('// comment\u000Dvar y = 1; y');

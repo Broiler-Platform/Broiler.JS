@@ -1,1 +1,0 @@
-(function(){ var a=[7,8,9,10], r=[]; with (a) { for (const q = 'A'; ;) { r.push(q); eval("for (const y of ['Y']) {}"); if (r.length === 2) break; } } return r.join() + '|' + a.join() })()

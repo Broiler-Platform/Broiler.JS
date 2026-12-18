@@ -1,1 +1,0 @@
-var v = 1; (function(){ eval('v = 2;'); })(); String(v)

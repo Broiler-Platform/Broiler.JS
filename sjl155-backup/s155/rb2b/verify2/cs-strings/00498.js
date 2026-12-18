@@ -1,1 +1,0 @@
-var f = () => { { function arguments(){} } return typeof arguments; }; f();

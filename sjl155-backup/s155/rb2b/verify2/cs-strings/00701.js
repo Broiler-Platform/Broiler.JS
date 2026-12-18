@@ -1,1 +1,0 @@
-eval('var g;'); let h = 1; 'ok'

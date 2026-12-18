@@ -1,1 +1,0 @@
-function f(){arguments.length=2;return Array.from(arguments).join(',');}f(1,2,3,4)

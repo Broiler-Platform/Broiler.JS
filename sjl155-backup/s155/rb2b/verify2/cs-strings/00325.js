@@ -1,1 +1,0 @@
-var x = 17; var ev = eval;

@@ -1,8 +1,0 @@
-2026-12-12T11:03:46Z start ref-c c 783e57592d09ac4410a169de6300fb8b7c9e7400
-2026-12-12T11:03:51Z archsize 1391 14326 1457950720; free 52133; projected low 48842
-2026-12-12T11:03:56Z build
-2026-12-12T11:05:08Z run c
-SUMMARY c stop=1 note=0 rows=7552 rc=10
-2026-12-12T11:06:42Z rerun on the same binaries into /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c-35c (FullyQualifiedName=Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount)
-SUMMARY c-35c stop=0 note=0 rows=7552 rc=0
-2026-12-12T11:06:55Z END rc=10

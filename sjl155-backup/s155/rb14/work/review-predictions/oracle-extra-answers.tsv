@@ -1,3 +1,0 @@
-rv-01-instance-field-function	rv-01-instance-field-function => true:true
-rv-02-instance-field-arrow-store	rv-02-instance-field-arrow-store => ReferenceError:undefined
-rv-03-instance-field-arrow-eval	rv-03-instance-field-arrow-eval => undefined:undefined

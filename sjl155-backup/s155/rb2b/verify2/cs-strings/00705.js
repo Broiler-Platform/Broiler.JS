@@ -1,1 +1,0 @@
-function f(p) { { function p() {} function q() {} } { function arguments() {} } }

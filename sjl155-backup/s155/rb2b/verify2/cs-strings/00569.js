@@ -1,1 +1,0 @@
-var yy = 0; eval('//var Xyy = -1'); yy

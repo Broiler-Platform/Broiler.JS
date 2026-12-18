@@ -1,1 +1,0 @@
-eval("'x'; ; 'use strict'; (function () { return typeof this; }).call(undefined)")

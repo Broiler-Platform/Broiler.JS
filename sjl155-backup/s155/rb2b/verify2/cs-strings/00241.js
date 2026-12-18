@@ -1,1 +1,0 @@
-var c='no-throw'; try {{ eval({Json(expr)}); }} catch (e) {{ c = e.constructor.name; }} c

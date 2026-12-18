@@ -1,1 +1,0 @@
-eval('switch (0) { default: if (true) function f() {return 9;} } typeof f + "," + f();')

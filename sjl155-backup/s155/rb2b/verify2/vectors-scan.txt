@@ -1,3 +1,0 @@
-BFARGS semantics/annex-b/ab1/0005 ["Arguments/Function:Function"]
-EVALUNITS ["semantics/arguments/ff3/0003","semantics/scopes/ff5/0001","semantics/scopes/ff5/0004","semantics/scopes/ff5/0005","semantics/scopes/ff5/0006","semantics/scopes/ff5/0008","semantics/scopes/ea0007/0001","semantics/scopes/ea0007/0002","semantics/super/ee0162/0003","semantics/super/ea0003/0001","semantics/super/ea0003/0003","semantics/super/ea0004/0003"]
-TOTAL {"units":111409,"parseFail":4864,"readFail":0,"withEvalOwners":12,"evalOwners":12,"dyn":22,"throwUnits":0,"mismatchUnits":0,"c1notc2Units":0,"holderUnits":0,"evalTextUnits":14,"evalTextParseFail":18}

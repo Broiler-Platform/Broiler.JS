@@ -1,1 +1,0 @@
-var s = 'hi'; (function () { eval(''); return s; })();

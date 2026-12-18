@@ -1,1 +1,0 @@
-var n='ok'; try { eval('/\\p{RGI_Emoji}/u'); } catch(e){ n=e.constructor.name; } n

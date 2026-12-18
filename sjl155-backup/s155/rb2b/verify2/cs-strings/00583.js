@@ -1,1 +1,0 @@
-eval('/\uDC00/').source.length

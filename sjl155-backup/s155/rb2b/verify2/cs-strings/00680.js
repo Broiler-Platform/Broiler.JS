@@ -1,1 +1,0 @@
-eval('for await (const v of []) {}')

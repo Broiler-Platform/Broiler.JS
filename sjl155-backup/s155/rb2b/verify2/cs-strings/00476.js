@@ -1,1 +1,0 @@
-(function(){ { let arguments = 5; return arguments; } }())

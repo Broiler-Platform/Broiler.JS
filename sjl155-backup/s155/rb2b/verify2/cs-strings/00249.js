@@ -1,1 +1,0 @@
-(function(){ var r=[]; for (let i = 0; i < 3; i++, eval("for (const z of [7]) {}")) r.push(i); return r.join() })()
