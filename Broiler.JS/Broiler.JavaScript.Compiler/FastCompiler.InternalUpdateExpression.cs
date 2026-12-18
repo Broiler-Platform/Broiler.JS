@@ -129,6 +129,11 @@ partial class FastCompiler
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowUpdate(shadowVariable, isIncrement, isPrefix);
 
+            // `arguments` as its first use in a function, or in an arrow inside one: the static lookup finds its binding only
+            // once a reference has made it, so make it first, as a read does. At a program's root there is none to make.
+            if (identifier.Name.Equals("arguments") && scope.Top.RootScope.Function != null)
+                VisitIdentifier(identifier, false);
+
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
                 using var withObject = scope.Top.GetTempVariable(typeof(JSObject));

@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `++` and `--` as the first use of `arguments` (2026-12-18)
+
+`++` and `--`, prefix and postfix, on `arguments` now step the function's own binding where no reference to `arguments`
+stands before them in the function (ECMA-262 13.4.2 to 13.4.5), in functions, methods and generators and in arrow functions
+inside them. They looked for a global of that name, and threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { arguments++; return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { (() => arguments++)(); return arguments })()` | a `ReferenceError` | `NaN` |
+
+After an earlier read of `arguments` in the function they were right. Strict code reports its early error as before. No
+test262 path covers it; `ArgumentsFirstUseUpdateTests` does.
+
 ### `++` and `--` on a name a direct eval introduces (2026-12-18)
 
 `++` and `--`, prefix and postfix, on a name that a sloppy direct eval may introduce over a binding outside its function now
