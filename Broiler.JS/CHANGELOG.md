@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `++` and `--` on a name a direct eval introduces (2026-12-18)
+
+`++` and `--`, prefix and postfix, on a name that a sloppy direct eval may introduce over a binding outside its function now
+read and write the binding the name resolves to, as an assignment to it does (ECMA-262 13.4.2 to 13.4.5): the eval's once it
+has introduced the name, and the outer one until then. They stepped the outer binding whether or not the eval had introduced
+the name, and threw an `Error` where an assignment to the name stood before them in the function. With `var x = 1` outside
+the function:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=5'); x++; return x` | `5`, and `2` in the outer `x` | `6`, and `1` in the outer `x` |
+| `eval('var x=5'); x += 1; x++; return x` | an `Error` | `7` |
+
+`arguments` in an arrow function that holds a direct eval, or inside one that does, changes with it. No test262 path covers
+it; `EvalShadowUpdateTests` does.
+
 ### Literals substituted in a template (2026-12-18)
 
 A number, a BigInt, a decimal or a regular expression written directly in a template's substitution is now converted to a
