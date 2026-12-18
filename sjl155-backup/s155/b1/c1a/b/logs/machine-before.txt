@@ -1,0 +1,10 @@
+=== c1a-b before
+time: 2026-12-13T22:49:02Z
+loadavg: 0.76 1.15 0.86 1/161 31187
+nproc: 4
+sdk: 10.0.405
+os: Ubuntu 24.04.5 LTS
+kernel: Linux 6.18.44-fc-v1607 x86_64
+disk-home: 49817 MiB free (/home/user)
+disk-shm: 16088 MiB free (/dev/shm)
+procs-matching: wrap-v13.sh

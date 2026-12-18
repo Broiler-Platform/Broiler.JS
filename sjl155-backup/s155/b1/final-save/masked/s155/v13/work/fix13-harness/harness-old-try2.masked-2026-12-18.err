@@ -1,0 +1,380 @@
+unknown option python3() { command python3 -B "$@"; }
+bash() { case "${1:-}" in "$HERE"/*) command bash "$HERE/lib-v13.sh" v13c "$HERE/lib-v13.sh" && command bash "$HERE/lib-v13.sh" v13c "$HERE/lib-v13.sh" && command bash "$HERE/lib-v13.sh" v13c "$1" || return 91 ;; esac; command bash "$@"; }
+#!/usr/bin/env bash
+# selftest-v13.sh [--read-merged-lists]   (RB-3; spec-v13.md section 7, items 1-28; answer 87a)
+# Exercises every v13 script on synthetic inputs and a throwaway git repository it creates under
+# $V13/selftest/run-<UTC>-<pid>/, with its own lock, gate.log, v13 list, cont list and fake df, loadavg and process
+# sources (V13_SELFTEST=1: config-v13.sh rebases every path under that folder). It never writes to the real $REPO (19r,
+# and 6m with --read-merged-lists, read its objects only) and never touches the real $WT,
+# $VM, $LOGS, running-stages.txt, $BUILD, $SUITE or the real lock, runs no dotnet, no build, no run_test262.py, and
+# uses no network. Every check states its expected result; the transcript is <run>/selftest-v13.out, copied to
+# $V13/selftest/selftest-v13.out at the end. rc 0 only if every check passes.
+# Before anything: it refuses (rc 2) while a real gated run may be on: the real gated.txt not "none", the real
+# gate.lock held (flock -n, released at once), or a real live() hit. It needs B1_LIST_SHA256 = the sha256 of the real
+# $V13/scripts-sha256-v13.txt, whose entries must check and name exactly the files of scripts/: the transcript's
+# SELFTEST-LIST lines (start and end) tie its pass to that list (87a). Section 16 runs run-step-v13.sh to its end under
+# wrap-v13.sh with a fake dotnet (fixture trx files), so the hashing after wrap, step c's timing rule (90a, the
+# overlaid c-35c, the next commit against it), the reference's 35c and the build's 35c are taken end to end; section
+# 18 takes steps a, b and e to their end the same way (the fake dotnet emulates the parse-corpus tool and the codes
+# aid; the fixture repository carries fake classify_c.py, compare_parse_corpus.py and run_test262.py) and runs
+# check-ref-v13.py facts on fixtures. Section 19 takes merge-v13.sh (answer 97a) in the throwaway repository: its
+# refusals, a merge to its end with the backup after, the 12-08 rule (freeze_at) and docs-only commits before a step.
+# RB-1b fixer: 6u (the B-1 probes read at the reference, recorded), 6v (reading (o)'s warning stop, 92a), 16s-16x
+# (RB-4's inputs checked by prestart before the lock; B1_SNIPPETS and the step-c list listed too late; a new build warning
+# stops a commit's step; a commit id recorded as not made), 19o (91) and 19p-19q (docs-only hops: a step input, an id).
+# v13 fixer after RB-3's smoke: the fake dotnet records the environment of its last call of each kind; 2h-2j check that
+# run-v13.sh's stop-servers runs in lib-v13.sh's dotnet_env (not the caller's environment), 16a2-16a3 that run-step's
+# build, stop-servers and the machine record's sdk line share it.
+# v13 fix 2: the fake dotnet records an allowlist of names and values only (never the whole environment); a planted
+# FAKE_TEST_TOKEN with a fake value is set for the whole run: 2k, 16a4 and 18n check that dotnet_env's 'env -i'
+# allowlist keeps it (and every name outside the allowlist) from stop-servers, the build, the tests and step e's runner,
+# with TMP and TEMP equal to TMPDIR; 20a that no recorded call saw it; 20b that no file of the run folder holds its value.
+# v13 fix 3: every python3 call of the stage scripts runs in lib-v13.sh clean_env ('env -i', HOME, USER, LOGNAME, SHELL,
+# PATH=/usr/local/bin:/usr/bin:/bin, TZ=UTC, TMPDIR/TMP/TEMP the label's folder): 2l takes clean_env by hand (a python
+# recorder that writes only allowlisted values, whether FAKE_TEST_TOKEN is set and a count of other names), with a
+# control call outside it; the fixture's fake compare_parse_corpus.py and classify_c.py add one line per call to
+# fake/planted.log (whether FAKE_TEST_TOKEN is set, its name only), and 18o checks that steps a and b ran them without
+# it, with a by-hand control call of each outside clean_env that sees it; 21 reads the stage scripts and finds no python3
+# call outside clean_env, pyclean or dotnet_env but procs-v13.py measure (with a control copy holding a bare call).
+# v13 fix 4 (RB-4's ref-b rc 5 and ref-c's 45 REFSTOP lines), section 22, from the real failing inputs copied as fixtures:
+# the fake dotnet's build emulates MSBuild's import of the first Directory.Build.props above a project as far as NU1015
+# needs it (a version-less PackageReference there, central versions off in the project); 22a-22e take step b with the
+# real codes-aid.csproj and the real Directory.Build.props lines in the archived tree (a control build of the aid inside
+# the tree gives ref-b's NU1015; run-step builds it outside, and refuses a parent folder holding such a file); 22f-22m
+# take ref-c's copied trx results (theory cases sharing one cut name, keys with a backslash): every result passed reads as
+# a pass, outcome lists compare as multisets, keys compare escaped, and a 35c overlay adds no twin key.
+# v13 fix 5 (answer 105a), section 23: check-step's per-probe reading at a commit's step d from the dated list (a listed
+# probe in a reference range read against the reference folder's answer: equal an INFO, a move a STOP; outside it 99a's
+# manifest rule; the reference run records as before; a commit id outside the order, a missing --commit-id or a malformed
+# list refused), b1ref-check on the fixture and on the real dated list, and prestart and run-step refusing a commit's
+# launch and step d while the list is missing, unlisted, unrecorded by the first launch of a commit, or malformed.
+# v13 fix 6, section 24: devcheck-v13.py reading answer 105a's list as check-step does at step d (a listed probe in a
+# reference range EQUAL to the reference step d's answer counts in place of a MATCH, a move or no answer NOT CLEAN; outside
+# it 99a's manifest rule; its refusals; its two list functions check-step's text for text), check-ref-v13.py facts'
+# REF105A check of the retaken reference's two answers against the recorded file (equal OK, a difference REF105A-DIFF and
+# rc 10, a malformed file refused) and its refusal of any --ref/--verify but the real $S/ref, $S/ref-verify or a self-test
+# folder, and the real recorded file and corrected dated text read against each other and the superseded text.
+# v13 fix 7 (answer 111a), section 25: RB-5a-1r's 32 real step-d vector rows (copied, held to their sums) read under the
+# pre-fix vector pattern (exactly the 32 real STOP lines) and under the real admit-v13.tsv (32 NOTEs); a plain match|*
+# control under a plain-form fixture row (a NOTE, as before); rows the new pattern does not match still STOP.
+# v13 fix 8 (answer 125a), section 26: RB-6c's 29 real step-d snippet rows (copied, held to their sums) read under the
+# list without 125a's rows (exactly the 58 real STOP lines) and under the real admit-v13.tsv (58 NOTEs with the allow file);
+# another output at one of the 29 and a move outside them still STOP; the rows read no commit id; mk-admit's dated_125a().
+# v13 fix 9 (answer 129a), section 27: RB-10's 4 real step-d snippet rows (copied, held to their sums) read under the list
+# without 129a's rows (exactly the 8 real STOP lines) and under the real admit-v13.tsv (8 NOTEs with the allow file); 3b-17
+# at another output and a move outside the 4 and 125a's 29 still STOP; mk-admit's dated_129a(). Section 26 reads 125a's rows by source.
+# v13 fix 10 (answer 130a), 19r: docs_hops on the real commits (R3 f711a2b0 over 3b 541ebb42, R2 52425115 over 3a),
+# read through a throwaway bare store in the run folder whose alternates file names the real $REPO's object store (read
+# only; nothing is written there or to the worktree): 3c over R3 passes with one hop; 3c over two docs-only commits, over
+# one that changes a step input or over a merge is refused; 3d is refused; 3b keeps its hops. The deferred v13 nits: 6m
+# compares the written list with the real one; 26b ties the pre-fix list to 95a4e21b; 26c names the 6 away keys; 26h runs
+# with -B; 26i a reference-side miss; 27a's allow-check rc; 27f's one changed output; 27g's refusal returns nothing; 27h
+# the 4 with no allow file; 27i mk-admit's refusal of a key in both dated texts.
+# Close of v13 fix 10: 19r reads the real $REPO's object store in every run (read only, through the alternates file; its
+# path written out as 6m's is); if R3, 3b, R2 or 3a cannot be read there, 19r1-19r8 each record a FAIL and the script runs
+# on; 19r2 also checks the refusal's 130a suffix; 19r8: 3c over one commit that changes a path outside docs/ is refused.
+# v13 fix 11 (answer 136a), 9g-9p: commit-candidate's step loop on folders holding a step-c stop outside 90a (c/STEPC.txt
+# 'stop', the run's exit rc 10, c-35c passed): commit 3c with its owner record stepc-owner.txt, filed and listed, takes
+# c -> c-35c (refused only at HEAD, so nothing moves); the record missing, not listed, naming other figures or listed after
+# step d's first launch, both takings failed, another stop key and commit 3d are each refused by their own branch of
+# lib-v13.sh stepc_owner; 3b's 90a fail-then-pass needs no record, as before; run-step reads no STEPC.txt; 9q-9s: on the
+# owner route steps a-c may name the list fix 11 superseded (STEPC_OWNER_PRIOR_LIST), no other list, and 3b's 90a route
+# may not.
+# Close of v13 fix 11: 9t-9x, 9p2, 9p3: every reachable stepc_owner branch has its case (2, 3 and 9 by direct calls); a
+# record naming another commit, a stop whose only key is another test, an exit rc 10 at check-step.rc 0, 3d under the
+# superseded list; under STEPS_ALL a b c d, step d's first launch found by out= in any spelling or by d's label, a step d
+# with no start line refused, d never under the superseded list; run-step's STEPC.txt mentions are its writes only, and
+# launch, prestart, wrap and run-v13 name none.
+# v13 fix 12 (answers 140a and 141a), section 28: commit 3e's six step-d snippet rows (s12-function-kinds and 3a-38 under
+# 140a; 3a-10, 3a-21, 3a-41 and s12-offset-key under 141a) from node's outputs and the real rows of $REF/d and b1/c3d-g/d:
+# under the list without them the 6 stop on both sides, under the real admit-v13.tsv with an allow file (commit 3e) 13
+# NOTEs, with no allow file (as commit 3d ran) 7 STOPs; one at another output still stops; mk-admit's dated_140a(); answer
+# 140a's B-1 reference list (lib-v13.sh B1REF_EXT_*, pinned): b1ref-list-for gives it from 3e and config's B1REF_LIST
+# before; check-step reads ff2-arrow-destructured against its manifest at 3e and later and against the reference at 3d
+# and before; lib's b1ref_ext_check and run-step's 3e step d refuse an id outside the order or before 3e, a missing,
+# edited, unlisted or malformed list and one not recorded by the first launch of a commit after B1REF_EXT_BASE, each by
+# its own branch, and pass once they hold; a 3d step d reads config's list alone. 26b, 26c, 27c and 27g read 125a's and
+# 129a's rows by their sources (the admission table's last lines are now fix 12's).
+# v13 fix 13 (2026-12-16, answer 147a, ruling (lxxxviii)), 9y0-9y14: lib-v13.sh's per-commit owner table (3c 136a, 3e
+# 147a): 3e's timing-only fail-then-pass with its listed 147a record takes c -> c-35c, and with a-c under its prior list
+# ce7bddb5 and d under the current list passes a-d; no record, an unlisted record, other figures, a record naming 136a,
+# both takings failed and another stop key are each refused by their own branch; 3d, 3f and 3g with a valid-looking 147a
+# record are refused by the id branch; the carry is per commit (3e under 3c's prior list or another list, 3c under 3e's,
+# refused at a); 147a's pin; 3c with 147a's record by the answer branch. 9g-9x unchanged but 9t6's override, which now
+# names the table's map STEPC_OWNER_TEXT_SHA256_OF[3c]. 28o3 and 28o4 (fix 12 close R-5): the 140a list's proof passes
+# by a later launch of a commit after the base, and a launch of a commit not descending from it does not count.
+# Section 17 checks the output confinement; section 14 the backup's hygiene on real
+# inputs (the exact trailers, copied at run time from the session's $S/b1/notes/trailers.txt, and a real-shaped scratch
+# path). No dotnet, no network: the dotnet smoke is not part of this script (spec 7.1, a gated item of RB-3). An
+# EXIT/INT/TERM trap removes section 14's copies of the exact trailers and section 17's probe path (a sibling of
+# $V13/selftest, written only if a confinement refusal fails) on any exit, a kill or a timeout included.
+#   --read-merged-lists  also runs mk-admit-v13.py against the real Broiler.JS object store, read-only (git show), and
+#                        writes the admission table under the run folder (not part of section 7; off by default)
+set -euo pipefail
+HERE=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts
+V13DIR=$(dirname "$HERE")
+READ_LISTS=0
+for a in "$@"; do case "$a" in --read-merged-lists) READ_LISTS=1 ;; *) echo "unknown option $a" >&2; exit 2 ;; esac; done
+# no self-test beside a real gated run (its fake processes and launch-shaped argv would be seen by a real gate)
+REAL_LOGS=$(dirname "$V13DIR")/b1/logs-v13
+REAL_TRAILERS=$(dirname "$V13DIR")/b1/notes/trailers.txt   # the session's; copied (never printed) for section 14e
+case "$(cat "$REAL_LOGS/gated.txt" 2>/dev/null || echo none)" in none*) ;; *) echo "selftest: refused, the real gated.txt is not none" >&2; exit 2 ;; esac
+if [ -e "$REAL_LOGS/gate.lock" ]; then
+  ( flock -n 7 || exit 1 ) 7>>"$REAL_LOGS/gate.lock" || { echo "selftest: refused, the real gate lock is held" >&2; exit 2; }
+fi
+if ! python3 -I "$HERE/procs-v13.py" live --root-pid $$ --scripts "$HERE" --proc /proc > /dev/null; then echo "selftest: refused, a real live() hit" >&2; exit 2; fi
+# the real v13 list this self-test is a pass for (87a)
+REAL_LIST=$V13DIR/scripts-sha256-v13.txt
+REAL_B1=${B1_LIST_SHA256:-}
+[ -f "$REAL_LIST" ] && [ -n "$REAL_B1" ] && [ "$(sha256sum "$REAL_LIST" | cut -d' ' -f1)" = "$REAL_B1" ] || { echo "selftest: refused, B1_LIST_SHA256 must be the sha256 of $REAL_LIST" >&2; exit 2; }
+list_check() { # the real list's entries check and name exactly the files of scripts/
+  sha256sum -c --quiet "$REAL_LIST" > /dev/null 2>&1 || return 1
+  [ "$(sed -E 's/^[0-9a-f]{64}  \*?//' "$REAL_LIST" | LC_ALL=C sort)" = "$(for f in "$HERE"/*; do [ -f "$f" ] && echo "$f"; done | LC_ALL=C sort)" ]
+}
+list_check || { echo "selftest: refused, $REAL_LIST does not check or does not name exactly the files of $HERE" >&2; exit 2; }
+ROOT=$V13DIR/selftest/run-$(date -u +%Y%m%dT%H%M%SZ)-$$
+mkdir -p "$ROOT"
+ROOT=$(cd "$ROOT" && pwd -P)
+exec 3>&1 > "$ROOT/selftest-v13.out" 2>&1
+export GIT_AUTHOR_NAME=selftest GIT_AUTHOR_EMAIL=<redacted-1> GIT_COMMITTER_NAME=selftest GIT_COMMITTER_EMAIL=<redacted-1>
+export GIT_CONFIG_NOSYSTEM=1
+echo "# selftest-v13.sh at $(date -u +%FT%TZ), root $ROOT, scripts $HERE"
+echo "SELFTEST-LIST start $REAL_LIST $REAL_B1 $(grep -c . "$REAL_LIST") OK"
+
+PASSN=0; FAILN=0
+t() { if [ "$2" = "$3" ]; then echo "PASS $1 (expected $2)"; PASSN=$((PASSN + 1)); else echo "FAIL $1 (expected $2, got $3)"; FAILN=$((FAILN + 1)); fi; }
+LAST=$ROOT/last.out
+rc_of() { local r=0; "$@" > "$LAST" 2>&1 || r=$?; echo "$r"; }
+has() { if grep -qE -- "$1" "${2:-$LAST}"; then echo yes; else echo no; fi; }
+utcnow() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+G() { git -c user.name=selftest -c user.email=<redacted-1> -c init.defaultBranch=main "$@"; }
+
+# ---- the fakes --------------------------------------------------------------------------------------------------------
+mkdir -p "$ROOT/fake" "$ROOT/fakeproc" "$ROOT/shm" "$ROOT/fixtures"
+cat > "$ROOT/fake/df" <<'EOF'
+#!/usr/bin/env bash
+p=${*: -1}; d=$(dirname "$0")
+case "$p" in */shm|*/shm/*) f=$d/df-shm ;; *) f=$d/df-home ;; esac
+echo "Filesystem 1M-blocks Used Available Use% Mounted on"
+echo "fake 100000 0 $(cat "$f") 0% $p"
+EOF
+cat > "$ROOT/fake/dotnet" <<'EOF'
+#!/usr/bin/env bash
+# the self-test's dotnet: build passes (or fails the next <n> times, fake/build-fails), test copies a fixture trx; the
+# parse-corpus tool copies a fixture report (fake/corpus/<fake/corpus-scenario>/), the codes aid writes empty codes
+d=$(dirname "$0"); echo "fake dotnet $*" >> "$d/dotnet.log"
+# the environment of the last call of each kind (2h-2k, 16a2-16a4: the dotnet environment, spec 1.2 item 4, 4.2), an
+# allowlist only, never the whole environment (v13 fix 2): the values of DOTNET_*, MSBUILD*, UseSharedCompilation,
+# TMPDIR, TMP, TEMP, NUGET_* and TZ; PATH's first element; the names alone of LANG, LANGUAGE, LC_*, BROILER_* and
+# FAKE_TEST_*; the number of other names outside dotnet_env's allowlist (no name, no value). planted.log: one line per
+# call, its kind and whether FAKE_TEST_TOKEN is set (its name only). --control: a call outside dotnet_env (2k).
+case "${1:-}" in build-server) en=build-server ;; build) en=build ;; test) en=test ;; --version) en=version ;; --control) en=control ;; *) en=other ;; esac
+o=0
+{ for v in $(compgen -e | LC_ALL=C sort); do
+    case $v in
+      DOTNET_*|MSBUILD*|UseSharedCompilation|TMPDIR|TMP|TEMP|NUGET_*|TZ) printf '%s=%s\n' "$v" "${!v}" ;;
+      LANG|LANGUAGE|LC_*|BROILER_*|FAKE_TEST_*) printf 'name %s\n' "$v" ;;
+      PATH|PWD|SHLVL|OLDPWD|_|HOME|USER|LOGNAME|SHELL|HTTPS_PROXY|HTTP_PROXY|NO_PROXY|https_proxy|http_proxy|no_proxy) ;;
+      SSL_CERT_FILE|SSL_CERT_DIR|NODE_EXTRA_CA_CERTS|REQUESTS_CA_BUNDLE|CURL_CA_BUNDLE) ;;
+      *) o=$((o + 1)) ;;
+    esac
+  done
+  printf 'PATH1=%s\n' "${PATH%%:*}"; printf 'others %s\n' "$o"
+} > "$d/env-$en.txt"
+printf '%s %s\n' "$en" "$([ -n "${FAKE_TEST_TOKEN+x}" ] && echo present || echo absent)" >> "$d/planted.log"
+case "${1:-}" in
+  --control) exit 0 ;;
+  *.dll) dll=$(basename "$1"); shift
+         case "$dll" in
+           parse-corpus.dll) out=""; dump=0
+             while [ $# -gt 0 ]; do case "$1" in --out) out=$2; shift 2 ;; --dump) dump=1; shift ;; *) shift ;; esac; done
+             cs=$(cat "$d/corpus-scenario" 2>/dev/null || echo base); f=parse-corpus-c.tsv.gz; [ "$dump" = 0 ] || f=parse-corpus-d1.tsv.gz
+             [ -f "$d/corpus/$cs/$f" ] && [ -n "$out" ] || { echo "fake: no fixture $d/corpus/$cs/$f or no --out"; exit 2; }
+             cp "$d/corpus/$cs/$f" "$out"; exit 0 ;;
+           codes-aid.dll) [ $# -eq 6 ] || { echo "fake codes-aid: 6 arguments expected"; exit 2; }
+             printf 'id\tvariant\tcode\n' > "$5"; printf 'id\tvariant\tcode\n' > "$6"; exit 0 ;;
+         esac ;;
+  --version) echo 10.0.100-selftest; exit 0 ;;
+  build-server) exit 0 ;;
+  build) n=$(cat "$d/build-fails" 2>/dev/null || echo 0)
+         if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$d/build-fails"; echo "fake: build failed"; exit 1; fi
+         # v13 fix 4: MSBuild imports the first Directory.Build.props found from the project's folder up to /; a
+         # version-less PackageReference there in a project that turns central versions off is NU1015 at restore
+         # (RB-4's ref-b: the codes aid inside the archived tree). Only that much of MSBuild is emulated.
+         proj=""; shift
+         while [ $# -gt 0 ]; do case "$1" in -c|-o|-f|--artifacts-path|--output|--framework) shift 2 ;; -*) shift ;; *) proj=$1; shift ;; esac; done
+         [ -z "$proj" ] || [ ! -d "$proj" ] || proj=$(find "$proj" -maxdepth 1 -name '*.csproj' -print -quit)
+         if [ -n "$proj" ] && [ -f "$proj" ] && grep -q '<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>' "$proj"; then
+           pd=$(cd "$(dirname "$proj")" && pwd -P); pf=$pd/$(basename "$proj"); dbp=""
+           while :; do if [ -f "$pd/Directory.Build.props" ]; then dbp=$pd/Directory.Build.props; break; fi; [ "$pd" != / ] || break; pd=$(dirname "$pd"); done
+           nv=""; [ -z "$dbp" ] || nv=$(grep -oE '<PackageReference Include="[^"]+"[^>]*/>' "$dbp" | grep -v 'Version=' | sed -E 's/.*Include="([^"]+)".*/\1/' | head -1)
+           if [ -n "$nv" ]; then echo "$pf : error NU1015: The following PackageReference item(s) do not have a version specified: $nv"; echo "fake: Build FAILED"; exit 1; fi
+         fi
+         [ ! -f "$d/build-warn" ] || cat "$d/build-warn"
+         echo "fake: Build succeeded"; exit 0 ;;
+  test) res=""; log=""; filt=""; shift 2
+        while [ $# -gt 0 ]; do case "$1" in --results-directory) res=$2; shift 2 ;; --logger) log=$2; shift 2 ;; --filter) filt=$2; shift 2 ;; *) shift ;; esac; done
+        n=${log#*LogFileName=}; sc=$(cat "$d/scenario"); src=$d/trx/$sc/$n
+        [ -z "$filt" ] || [ ! -f "$d/trx/$sc/rerun-$n" ] || src=$d/trx/$sc/rerun-$n
+        [ -f "$src" ] || { echo "fake: no fixture $src"; exit 2; }
+        mkdir -p "$res"; cp "$src" "$res/$n"
+        if grep -q 'outcome="Failed"' "$res/$n"; then exit 1; fi; exit 0 ;;
+esac
+echo "fake dotnet: not emulated: $*"; exit 3
+EOF
+chmod +x "$ROOT/fake/df" "$ROOT/fake/dotnet"
+echo 20000 > "$ROOT/fake/df-home"; echo 1000 > "$ROOT/fake/df-shm"; echo "0.50 0.50 0.50 1/100 1" > "$ROOT/fake/loadavg"
+export V13_SELFTEST=1 V13_SELFTEST_ROOT=$ROOT DF_CMD_OVERRIDE=$ROOT/fake/df LOADAVG_FILE_OVERRIDE=$ROOT/fake/loadavg PROC_ROOT_OVERRIDE=$ROOT/fakeproc
+# a planted token-named variable with a fake value, set for the whole run (v13 fix 2): no recorded dotnet or runner call
+# may see it (2k, 16a4, 18n, 20a), and no file of the run folder may hold its value (20b). The value is built here at run
+# time and never printed.
+PLANTED=planted-xyz-$$; export FAKE_TEST_TOKEN=$PLANTED
+
+# ---- the throwaway repositories ---------------------------------------------------------------------------------------
+R=$ROOT/repo; mkdir -p "$R"; G init -q "$R"
+mkdir -p "$R/docs/evidence" "$R/Broiler.ECMAScript/Broiler.ECMAScript.Frontend" "$R/Broiler.JS/Broiler.JavaScript.Compiler/Sub" "$R/.github/actions/run-test262-shard/terser"
+echo "frozen text" > "$R/docs/evidence/frozen.md"
+echo "class F {}" > "$R/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/F.cs"
+printf '// a compiler file\nclass X {}\n' > "$R/Broiler.JS/Broiler.JavaScript.Compiler/X.cs"
+echo "class Y {}" > "$R/Broiler.JS/Broiler.JavaScript.Compiler/Sub/Y.cs"
+echo "class Z {}" > "$R/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"
+echo '{"lockfileVersion": 3}' > "$R/.github/actions/run-test262-shard/terser/package-lock.json"
+mkdir -p "$R/conformance/parse"; printf '# selftest manifest\nid\tx\tx\tx\tx\tvariants\n' > "$R/conformance/parse/corpus.manifest"
+# section 18's fakes in the fixture repository: the tools steps a, b and e run from the archived tree (never the real ones)
+E15=$R/docs/evidence/sjl-15-001; PC=$E15/tools/part-c
+mkdir -p "$R/docs/evidence/sjl-12-001/tools/parse-corpus" "$E15/inputs" "$PC/codes-aid" "$E15/corrections" "$R/Broiler.ECMAScript/docs/frontend" "$R/scripts/compliance"
+echo '<Project />' > "$R/docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj"; echo '<Project />' > "$PC/codes-aid/codes-aid.csproj"
+printf '# selftest closure classes\nBroiler.JavaScript.Compiler.Tests/C.cs\tN.C\n' > "$E15/inputs/closure-suites.txt"
+echo "selftest 41c fixture" > "$E15/decision-rule-revised-2026-12-03.md"
+for x in corrections class-e class-t; do printf 'id\tx\n' > "$E15/corrections/$x.tsv"; done; printf 'id\tx\n' > "$R/Broiler.ECMAScript/docs/frontend/stages.tsv"
+cat > "$PC/classify_c.py" <<'EOF'
+import gzip, os, sys
+# the self-test's classify_c.py: <records> <manifest> <base c> <after c> <base d1> <after d1> <out> --codes <f> ...
+# v13 fix 3: one line per call in <run>/fake/planted.log (the run folder found from this file's place: the first folder
+# above it holding fake/dotnet), "classify absent|present": whether FAKE_TEST_TOKEN is set, its name only, nothing else
+# of the environment. --control (18o): a by-hand call outside clean_env, "classify-control ...", and nothing more.
+root = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isfile(os.path.join(root, "fake", "dotnet")) and root != "/":
+    root = os.path.dirname(root)
+kind = "classify-control" if "--control" in sys.argv[1:] else "classify"
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("%s %s\n" % (kind, "present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+if kind != "classify":
+    sys.exit(0)
+a = sys.argv[1:]
+for p in a[2:6] + [a[a.index("--codes") + 1]]:
+    if not os.path.isfile(p):
+        sys.exit("fake classify_c: missing " + p)
+os.makedirs(a[6], exist_ok=True)
+with gzip.open(os.path.join(a[6], "differences.tsv.gz"), "wt", encoding="utf-8") as f:
+    f.write("entry\tid\tvariant\tkind\tbase\tafter\tbase-type\tbase-message\tafter-type\tafter-message\tclass\tbasis\n")
+open(os.path.join(a[6], "unclassified.tsv"), "w").write("entry\tid\tvariant\tkind\tbase\tafter\treason\n")
+print("fake classify_c: no differences")
+EOF
+cat > "$R/scripts/compliance/compare_parse_corpus.py" <<'EOF'
+import os, sys
+# the self-test's compare_parse_corpus.py (code of the candidate tree). v13 fix 3: one line per call in
+# <run>/fake/planted.log, "compare absent|present" (whether FAKE_TEST_TOKEN is set, its name only); --control (18o): a
+# by-hand call outside clean_env, "compare-control ...", and nothing more.
+root = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isfile(os.path.join(root, "fake", "dotnet")) and root != "/":
+    root = os.path.dirname(root)
+kind = "compare-control" if "--control" in sys.argv[1:] else "compare"
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("%s %s\n" % (kind, "present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+if kind != "compare":
+    sys.exit(0)
+a = sys.argv[1:]
+open(a[a.index("--output") + 1], "w").write("{\"selftest\": true}\n")
+print("fake compare_parse_corpus: a cross-check that decides nothing")
+EOF
+cat > "$R/scripts/compliance/run_test262.py" <<'EOF'
+import json, os, shutil, sys
+# the self-test's run_test262.py: copies fake/e/<fake/e-scenario>/test262.json to --output; rc 1 when a result failed.
+# The run folder is read from this file's place in the archived tree (<root>/build/<label>/scripts/compliance/), not
+# from the environment: dotnet_env passes no V13_SELFTEST_ROOT (v13 fix 2). fake/env-runner.txt (18n): TMPDIR, TMP,
+# TEMP, TZ and PATH's last element (node's folder under 'clean --node'); planted.log: FAKE_TEST_TOKEN set or not (name).
+a = sys.argv[1:]
+root = os.path.abspath(__file__)
+for _ in range(5):
+    root = os.path.dirname(root)
+with open(os.path.join(root, "fake", "env-runner.txt"), "w") as f:
+    for v in ("TMPDIR", "TMP", "TEMP", "TZ"):
+        f.write("%s=%s\n" % (v, os.environ.get(v, "unset")))
+    f.write("PATHLAST=%s\n" % os.environ.get("PATH", "").split(":")[-1])
+with open(os.path.join(root, "fake", "planted.log"), "a") as f:
+    f.write("runner %s\n" % ("present" if "FAKE_TEST_TOKEN" in os.environ else "absent"))
+sc = open(os.path.join(root, "fake", "e-scenario")).read().strip()
+src = os.path.join(root, "fake", "e", sc, "test262.json")
+shutil.copyfile(src, a[a.index("--output") + 1])
+sys.exit(1 if any(r.get("status") == "failed" for r in json.load(open(src))["results"]) else 0)
+EOF
+MANSUM=$(sha256sum "$R/conformance/parse/corpus.manifest" | cut -d' ' -f1)
+G -C "$R" add -A; G -C "$R" commit -q -m "c0"; C0=$(git -C "$R" rev-parse HEAD)
+echo "more" >> "$R/Broiler.JS/Broiler.JavaScript.Compiler/Z.cs"; G -C "$R" commit -qam "c1"; C1=$(git -C "$R" rev-parse HEAD)
+G -C "$R" branch sjl-15-5 "$C1"
+G -C "$R" worktree add -q "$ROOT/wt" sjl-15-5
+WT=$ROOT/wt
+V=$ROOT/vm; mkdir -p "$V/pins" "$ROOT/t262src/test262-fake/test" "$ROOT/t262src/test262-fake/harness"; G init -q "$V"
+echo "assert(true);" > "$ROOT/t262src/test262-fake/test/x.js"; echo "function assert(){}" > "$ROOT/t262src/test262-fake/harness/assert.js"
+tar -czf "$V/pins/test262-fake.tar.gz" -C "$ROOT/t262src" test262-fake
+G -C "$V" add -A; G -C "$V" commit -q -m vm; VMC=$(git -C "$V" rev-parse HEAD)
+TARSUM=$(sha256sum "$V/pins/test262-fake.tar.gz" | cut -d' ' -f1)
+LOCKSUM=$(sha256sum "$R/.github/actions/run-test262-shard/terser/package-lock.json" | cut -d' ' -f1)
+FROZENBLOB=$(git -C "$R" rev-parse "$C1:docs/evidence/frozen.md")
+CLASSUM=$(sha256sum "$PC/classify_c.py" | cut -d' ' -f1); RPASUM=$(sha256sum "$E15/decision-rule-revised-2026-12-03.md" | cut -d' ' -f1)
+cat > "$ROOT/selftest-overrides.sh" <<EOF
+REF_BASE=$C1
+WORK_BASE_RULE=selftest
+WORK_BASE=\${SELFTEST_WORK_BASE_ENV-$C1}
+SNIPPETS_RULE=\${SELFTEST_SNIPPETS_RULE_ENV:-dev-and-d}
+PARTC_COMMIT=\${SELFTEST_PARTC_ENV:-$C1}
+CLASSIFY_SHA256=$CLASSUM
+REV_PASS_ABSENT_SHA256=$RPASUM
+FREEZE_BASE=$C0
+FROZEN=("docs/evidence/frozen.md:$FROZENBLOB")
+FROZEN_ABSENT_AT_REF=none
+MERGE_RULE=\${SELFTEST_MERGE_RULE_ENV:-after-commit-2}
+MERGE_MAIN=\${SELFTEST_MERGE_MAIN_ENV:-0000000000000000000000000000000000000000}
+MERGE_MAIN_REF=refs/heads/selftest-main
+if [ -n "\${SELFTEST_LATE_BLOB_ENV:-}" ]; then FROZEN+=("docs/evidence/late.md:\$SELFTEST_LATE_BLOB_ENV"); FROZEN_ABSENT_AT_REF=docs/evidence/late.md; fi
+VM_COMMIT=$VMC
+TEST262_TAR_PATH=pins/test262-fake.tar.gz
+TEST262_TAR_SHA256=$TARSUM
+TEST262_TOP=test262-fake
+TERSER_LOCK_SHA256=$LOCKSUM
+MANIFEST_SHA256=$MANSUM
+GATE_POLL_S=1
+GATE_WAIT_LOG_S=0
+SAMPLE_S=1
+KILL_GRACE_S=2
+SELFTEST_STOP_AFTER_HEAD=\${SELFTEST_STOP_AFTER_HEAD_ENV:-1}
+STEPS_ALL="\${SELFTEST_STEPS_ALL_ENV:-a b c}"
+if [ -n "\${SELFTEST_STEPC_LIST_ENV:-}" ]; then STEPC_ADMIT_LIST=\$SELFTEST_STEPC_LIST_ENV; fi
+if [ -n "\${SELFTEST_B1REF_LIST_ENV:-}" ]; then B1REF_LIST=\$SELFTEST_B1REF_LIST_ENV; fi
+EOF
+S=$ROOT/s; N=$S/b1; LG=$N/logs-v13; mkdir -p "$N/notes" "$N/scripts" "$LG" "$S/ref"
+ACT=$N/notes/actions-v13.log
+# An interrupted run (a kill or a timeout) leaves none of the files the rules forbid outside a named message file, and
+# no confinement probe outside $V13/selftest: section 14f's copies of the exact trailers are removed and the placeholder
+# trailers restored, and section 17's probe path and link are removed, on any exit.
+OUTSIDE=""
+st_cleanup() {
+  rm -f "$S/sjl155-backup/records-trailer.md" "$S/sjl155-backup/messages/message-1.txt" "$ROOT/bm-real.txt" "$S/b1/evil17" 2>/dev/null || true
+  if [ -f "$ROOT/trailers-placeholder.txt" ]; then mv -f "$ROOT/trailers-placeholder.txt" "$ROOT/trailers.txt" 2>/dev/null || true; fi
+  if [ -n "$OUTSIDE" ]; then rm -rf "$OUTSIDE" 2>/dev/null || true; fi
+}
+trap st_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "Trailer-One: placeholder one" > "$ROOT/trailers.txt"; echo "Trailer-Two: placeholder two" >> "$ROOT/trailers.txt"
+printf '# selftest admission table (section 16 compares nothing that needs a row)\n' > "$ROOT/admit-v13.tsv"
+
+# ---- the v13 list of this run (every scripts file, and one fixture) and the cont list ---------------------------------
+echo "listed fixture" > "$ROOT/fixtures/listed.txt"
+( cat "$REAL_LIST"; sha256sum "$ROOT/fixtures/listed.txt" ) > "$ROOT/scripts-sha256-v13.txt"   # the real list's entries
+export B1_LIST_SHA256; B1_LIST_SHA256=$(sha256sum "$ROOT/scripts-sha256-v13.txt" | cut -d' ' -f1)
+echo a > "$ROOT/fixtures/cont-a.txt"; echo b > "$ROOT/fixtures/cont-b.txt"
+CONT=$N/scripts/scripts-sha256-cont.txt
+{ echo "# batch $(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ) selftest fixtures"; sha256sum "$ROOT/fixtures/cont-a.txt" "$ROOT/fixtures/cont-b.txt"; } > "$CONT"
+L=$HERE/lib-v13.sh

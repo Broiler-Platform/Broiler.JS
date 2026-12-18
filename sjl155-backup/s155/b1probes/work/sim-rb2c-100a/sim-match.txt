@@ -1,0 +1,2 @@
+MATCH 78 DIFF 1
+DIFF de3-param-initialiser-var-arguments node="2" expected="SyntaxError"

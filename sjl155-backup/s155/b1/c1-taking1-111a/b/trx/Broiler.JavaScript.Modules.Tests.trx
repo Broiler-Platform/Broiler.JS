@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="04e28035-c468-480a-9cf9-6f7c4a7d26bd" name="@vm 2026-12-13 15:53:51" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-13T15:53:51.2322522+00:00" queuing="2026-12-13T15:53:51.2322522+00:00" start="2026-12-13T15:53:48.7397153+00:00" finish="2026-12-13T15:53:51.2412110+00:00" />
+  <TestSettings name="default" id="0d5487cb-a315-40f5-b5a0-c930a3b6e7a9">
+    <Deployment runDeploymentRoot="_vm_2026-12-13_15_53_51" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="352aa8d3-e84f-4cc4-ac14-1512fe3be8cd" testId="694aabe0-6c4f-0f37-66a8-0a82035ca300" testName="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ATransitiveImportDoesNotCollideWithTheImportersExportedConst" computerName="vm" duration="00:00:00.0420000" startTime="2026-12-13T15:53:51.0400637+00:00" endTime="2026-12-13T15:53:51.0828871+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="352aa8d3-e84f-4cc4-ac14-1512fe3be8cd" />
+    <UnitTestResult executionId="b261c45f-2f88-4613-ab1b-cabc7dffeded" testId="eaa4f4a6-9bbd-d62b-04da-ce65e4c5a665" testName="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ANamedReExportShadowsAStarReExportOfTheSameName" computerName="vm" duration="00:00:00.0560000" startTime="2026-12-13T15:53:50.8102452+00:00" endTime="2026-12-13T15:53:50.8670573+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b261c45f-2f88-4613-ab1b-cabc7dffeded" />
+    <UnitTestResult executionId="3ea7c0bd-3745-499d-ad84-74c0c26bd083" testId="2337e567-9d97-e181-e7d2-fb87496b4c63" testName="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.TwoSiblingModulesWithTheSameConstNameStayIsolated" computerName="vm" duration="00:00:00.0450000" startTime="2026-12-13T15:53:50.8685945+00:00" endTime="2026-12-13T15:53:50.9139167+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3ea7c0bd-3745-499d-ad84-74c0c26bd083" />
+    <UnitTestResult executionId="85e96693-2722-4ef3-82f7-cfe245df21a6" testId="3ec63ac1-3038-df7a-5d48-120ba745cd62" testName="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ALocalExportShadowsAStarReExportOfTheSameName" computerName="vm" duration="00:00:00.4960000" startTime="2026-12-13T15:53:50.2792555+00:00" endTime="2026-12-13T15:53:50.7938549+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="85e96693-2722-4ef3-82f7-cfe245df21a6" />
+    <UnitTestResult executionId="05fbc891-2933-4877-8e9a-debd19cbc983" testId="e13a46ee-3ee2-0c2b-9797-bac47ac26a3e" testName="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ATransitiveImportDoesNotCollideForLetOrClass" computerName="vm" duration="00:00:00.1230000" startTime="2026-12-13T15:53:50.9151311+00:00" endTime="2026-12-13T15:53:51.0391574+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="05fbc891-2933-4877-8e9a-debd19cbc983" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ANamedReExportShadowsAStarReExportOfTheSameName" storage="/home/user/js-sjl155-build/c1-b/broiler.js/broiler.javascript.modules.tests/bin/release/net10.0/broiler.javascript.modules.tests.dll" id="eaa4f4a6-9bbd-d62b-04da-ce65e4c5a665">
+      <Execution id="b261c45f-2f88-4613-ab1b-cabc7dffeded" />
+      <TestMethod codeBase="/home/user/js-sjl155-build/c1-b/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests" name="ANamedReExportShadowsAStarReExportOfTheSameName" />
+    </UnitTest>
+    <UnitTest name="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ALocalExportShadowsAStarReExportOfTheSameName" storage="/home/user/js-sjl155-build/c1-b/broiler.js/broiler.javascript.modules.tests/bin/release/net10.0/broiler.javascript.modules.tests.dll" id="3ec63ac1-3038-df7a-5d48-120ba745cd62">
+      <Execution id="85e96693-2722-4ef3-82f7-cfe245df21a6" />
+      <TestMethod codeBase="/home/user/js-sjl155-build/c1-b/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests" name="ALocalExportShadowsAStarReExportOfTheSameName" />
+    </UnitTest>
+    <UnitTest name="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.TwoSiblingModulesWithTheSameConstNameStayIsolated" storage="/home/user/js-sjl155-build/c1-b/broiler.js/broiler.javascript.modules.tests/bin/release/net10.0/broiler.javascript.modules.tests.dll" id="2337e567-9d97-e181-e7d2-fb87496b4c63">
+      <Execution id="3ea7c0bd-3745-499d-ad84-74c0c26bd083" />
+      <TestMethod codeBase="/home/user/js-sjl155-build/c1-b/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests" name="TwoSiblingModulesWithTheSameConstNameStayIsolated" />
+    </UnitTest>
+    <UnitTest name="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ATransitiveImportDoesNotCollideWithTheImportersExportedConst" storage="/home/user/js-sjl155-build/c1-b/broiler.js/broiler.javascript.modules.tests/bin/release/net10.0/broiler.javascript.modules.tests.dll" id="694aabe0-6c4f-0f37-66a8-0a82035ca300">
+      <Execution id="352aa8d3-e84f-4cc4-ac14-1512fe3be8cd" />
+      <TestMethod codeBase="/home/user/js-sjl155-build/c1-b/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests" name="ATransitiveImportDoesNotCollideWithTheImportersExportedConst" />
+    </UnitTest>
+    <UnitTest name="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests.ATransitiveImportDoesNotCollideForLetOrClass" storage="/home/user/js-sjl155-build/c1-b/broiler.js/broiler.javascript.modules.tests/bin/release/net10.0/broiler.javascript.modules.tests.dll" id="e13a46ee-3ee2-0c2b-9797-bac47ac26a3e">
+      <Execution id="05fbc891-2933-4877-8e9a-debd19cbc983" />
+      <TestMethod codeBase="/home/user/js-sjl155-build/c1-b/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Modules.Tests.ModuleScopeIsolationTests" name="ATransitiveImportDoesNotCollideForLetOrClass" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="694aabe0-6c4f-0f37-66a8-0a82035ca300" executionId="352aa8d3-e84f-4cc4-ac14-1512fe3be8cd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eaa4f4a6-9bbd-d62b-04da-ce65e4c5a665" executionId="b261c45f-2f88-4613-ab1b-cabc7dffeded" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2337e567-9d97-e181-e7d2-fb87496b4c63" executionId="3ea7c0bd-3745-499d-ad84-74c0c26bd083" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3ec63ac1-3038-df7a-5d48-120ba745cd62" executionId="85e96693-2722-4ef3-82f7-cfe245df21a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e13a46ee-3ee2-0c2b-9797-bac47ac26a3e" executionId="05fbc891-2933-4877-8e9a-debd19cbc983" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="5" executed="5" passed="5" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.24]   Discovering: Broiler.JavaScript.Modules.Tests
+[xUnit.net 00:00:00.55]   Discovered:  Broiler.JavaScript.Modules.Tests
+[xUnit.net 00:00:00.77]   Starting:    Broiler.JavaScript.Modules.Tests
+[xUnit.net 00:00:01.74]   Finished:    Broiler.JavaScript.Modules.Tests (ID = 'edd1187c7158ce2e1fff3dc4c3708333806c94b7632f416926edb6e2e0ea1186')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="vm" outcome="Warning" timestamp="2026-12-13T15:53:51.1591418+00:00">
+        <Text>Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -1,0 +1,9 @@
+[RECORDS 3beedd4f:sjl155-records/b1-replan-draft.md L282, L286] (section 9.2, the drafted call; raw JSON lines)
+
+~~~~~text
+      "question": "SJL-15.5 (Q-155-46): step d takes window 1's probe sets (the predeclared list's section 6 and the 2026-12-04b dated file), and answers 48b, 53b with reading (u), 78b and 79a admit or route rows in them (s04/fix/probes, s05/probes, s06/wprobes, s07/rv-corr/probes). Their programs lived only in the lost scratch: neither repository holds them; only the 2026-12-04b companion list pins three of them by SHA-256 (k04-dynfn.js, k06-early.js, k09-gate-forms.js), and of the others only y04-eval-read-nested-gated.js survives as text. B-1's own 12 probes and every development-check snippet set are lost too. Seen before writing: the merged predeclared list and the 12-04b and 12-06 dated files, a search of both repositories for the probe file names, and the transcript. How should step d treat the lost probe sets?",
+          "description": "A dated text, written before the redo's reference run, records that window 1's probe sets are lost and are not taken at B-1's step d; the rows admitted in them (48b's eight items, 79a's four) are recorded as not read, which makes 79a's re-filing under Q-155-45 moot. Step d keeps the engine vectors, this bundle's probes and new B-1 probes and snippets, written on paper and hashed before any run."
+~~~~~
+
+It is read with the answer given with it on the lost answers' words (88a), whose sentence on 79a 89a makes moot:
+

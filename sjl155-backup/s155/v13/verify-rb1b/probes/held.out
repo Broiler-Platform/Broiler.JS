@@ -1,0 +1,6 @@
+de3-catch-destructured-in-function => "SyntaxError"
+de3-param-initialiser-var-arguments => "2"
+ff6-static-block-arguments => "SyntaxError"
+pn1-heritage-own-name => "ok"
+blockargs-arrow-non-simple => "undefined|function"
+blockargs-arrow-simple => "undefined|function"

@@ -1,0 +1,335 @@
+=== prestart RB-4 ref-a 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T21:15:09Z (pid 2661)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T21:14:11Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 1.10)
+cont list OK: 72a9244160d64e5324da85d880f7e814ec874638f08303dda918a51111b50756 100 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52515 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52515 - 1391 - 1600 - 300 = 49224 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-b 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T21:20:24Z (pid 5060)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T21:19:37Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.66)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52506 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52506 - 1391 - 1600 - 300 = 49215 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-c 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T21:25:39Z (pid 8996)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T21:23:59Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.92)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52318 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52318 - 1391 - 1600 - 300 = 49027 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-d 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T21:31:30Z (pid 12781)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T21:29:37Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.80)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52302 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52302 - 1391 - 1600 - 300 = 49011 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-eval-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T22:20:44Z (pid 28074)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T22:19:19Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.25)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52282 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52282 - 1391 - 1600 - 300 = 48991 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-annexb-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T22:29:52Z (pid 4471)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T22:29:26Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.83)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52281 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52281 - 1391 - 1600 - 300 = 48990 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-class-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-11T22:55:34Z (pid 29598)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-11T22:55:13Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.82)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52280 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52280 - 1391 - 1600 - 300 = 48989 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-a 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T00:03:35Z (pid 23740)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T00:02:28Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 0.40)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+free: home=52275 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52275 - 1391 - 1600 - 300 = 48984 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-c 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T00:08:35Z (pid 25876)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T00:08:18Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 1.11)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+free: home=52266 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52266 - 1391 - 1600 - 300 = 48975 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-d 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T00:13:02Z (pid 29172)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T00:12:36Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 62c97c318e0088aad4c7bdff81ceb53318b3dbf3a155014b858c5fbe9207986d
+gate scan now: none (load1 3.18)
+cont list OK: efcdd15d3f4efe35d7a1a33f4c2dda1ae5d89566661bbf067454d4dda622963d 101 entries
+A3_ALLOW unset (no allow file)
+free: home=52252 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52252 - 1391 - 1600 - 300 = 48961 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-a 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T10:54:20Z (pid 2732)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T10:53:36Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 1.10)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52167 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52167 - 1391 - 1600 - 300 = 48876 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-b 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T10:58:46Z (pid 5086)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T10:58:20Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.92)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52158 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52158 - 1391 - 1600 - 300 = 48867 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-c 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T11:03:21Z (pid 8998)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T11:02:41Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 1.35)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52133 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52133 - 1391 - 1600 - 300 = 48842 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-c 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T11:42:55Z (pid 1204)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T11:06:55Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.16)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52115 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52115 - 1391 - 1600 - 300 = 48824 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-d 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T11:46:44Z (pid 4098)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T11:46:01Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 2.73)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52102 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52102 - 1391 - 1600 - 300 = 48811 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-eval-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T12:26:00Z (pid 19137)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T12:25:16Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.53)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52082 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52082 - 1391 - 1600 - 300 = 48791 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-annexb-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T12:34:21Z (pid 27815)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T12:33:38Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.51)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52082 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52082 - 1391 - 1600 - 300 = 48791 (floor 6144)
+PRESTART OK
+=== prestart RB-4 ref-e-class-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T12:56:10Z (pid 20106)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T12:55:39Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.71)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+B1_PROBES /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/b1probes-86 manifest 2de1de63d06203e371fa5dede59412f61d79abdff9240ffe9477031f00b67a60 HASHCHECK OK and checking
+B1_SNIPPETS /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/inputs/snippets-d-82 manifest 6810b6f895d7cb4bb0ab30a458b6c89b0e7e8c9b5e9b54de06270992d9bc5f3c HASHCHECK OK and checking
+STEPC-ADMIT OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1 key=c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype message=*'super' keyword unexpected here*
+free: home=52080 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52080 - 1391 - 1600 - 300 = 48789 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-a 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T13:52:17Z (pid 13205)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T13:51:07Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.31)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52075 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52075 - 1391 - 1600 - 300 = 48784 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-b 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T13:56:48Z (pid 15273)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T13:56:19Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.96)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52066 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52066 - 1391 - 1600 - 300 = 48775 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-c 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T14:01:08Z (pid 18953)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T14:00:45Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 1.76)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52044 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52044 - 1391 - 1600 - 300 = 48753 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-d 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T14:05:28Z (pid 21670)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T14:05:01Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 2.41)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52032 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52032 - 1391 - 1600 - 300 = 48741 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-e-eval-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T14:43:55Z (pid 4060)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T14:43:24Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.68)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52012 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52012 - 1391 - 1600 - 300 = 48721 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-e-annexb-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T14:51:36Z (pid 12473)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T14:51:04Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.64)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52011 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52011 - 1391 - 1600 - 300 = 48720 (floor 6144)
+PRESTART OK
+=== prestart RB-4 refv-e-class-neg 783e57592d09ac4410a169de6300fb8b7c9e7400 at 2026-12-12T15:12:42Z (pid 4478)
+running-stages: one row, naming RB-4: OK
+gated.txt: none 2026-12-12T15:12:14Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list 8c9058ddcbef490a57ff367387e7a5033ca0a3f4ac942888e09483e8d1d5f51c
+gate scan now: none (load1 0.68)
+cont list OK: 86669a002135e804b42a029a9c744b40305bd1b34910d2be2b83129cc0526249 111 entries
+A3_ALLOW unset (no allow file)
+B1REF: commit 783e57592d09ac4410a169de6300fb8b7c9e7400 is the reference's (REF_BASE): answer 105a's list is not read at this launch
+free: home=52010 MiB shm=16088 MiB
+archsize 1391 14326 1457950720; projected-low = 52010 - 1391 - 1600 - 300 = 48719 (floor 6144)
+PRESTART OK

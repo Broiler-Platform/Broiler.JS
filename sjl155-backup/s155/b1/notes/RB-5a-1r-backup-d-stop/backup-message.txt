@@ -1,0 +1,15 @@
+SJL-15: records backup at the stop of SJL-15.5 B-1 redo stage RB-5a commit 1 (step d)
+
+Stage RB-5a commit 1, resumed after answers 109a and 110a, took the development check
+c1-dev4 of the candidate b5e6096cef83e0429d0048ac8281abc8a9d6b62d (clean) and the
+gated steps a, b and c (clean; step c by answer 90a's fail-then-pass), then stopped at
+step d on 32 vector rows whose admission pattern in the hashed list does not match the
+vector report's form. The e steps were not taken and nothing was committed; the work
+branch head is still 783e5759. Under the session's ruling that a stop is a stage close,
+this backup carries the stop's records: the dated amendment and dated text, the
+development check's outputs, the commit id, the path guard and greps outputs, each
+gated step's check outputs and hash lists, the readings, the stage log and report, and
+the continuation hash list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EvynDJNoDfZb8zqpgEWykW

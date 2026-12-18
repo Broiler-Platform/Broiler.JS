@@ -1,1 +1,0 @@
-docs-hops FAIL: commit 4 may not stand over docs-only commits (only 3a 3b: the merge and R1 before 3a, R2 before 3b; 87a, 97a; 5 to 11 over one docs-only commit each; 169a; 4a over one docs-only commit, R4 before 4a; 160a, moved from 4 to 4a by 165a; and 3c over one docs-only commit, R3 before 3c; 130a)

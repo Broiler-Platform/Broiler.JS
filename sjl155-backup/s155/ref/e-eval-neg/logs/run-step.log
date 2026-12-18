@@ -1,0 +1,6 @@
+2026-12-12T12:26:05Z start ref-e-eval-neg e-eval-neg 783e57592d09ac4410a169de6300fb8b7c9e7400
+2026-12-12T12:26:10Z archsize 1391 14326 1457950720; free 52082; projected low 48791
+2026-12-12T12:26:15Z build
+2026-12-12T12:27:14Z run e-eval-neg
+SUMMARY e-eval-neg stop=0 note=0 rows=694 rc=0
+2026-12-12T12:33:38Z END rc=0

@@ -1,0 +1,8 @@
+1c1
+< # check-step-v13 step=a dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c1/a
+---
+> # check-step-v13 step=a dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-dry-run-r2/a
+3c3
+< # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 3482051543ec183483fd93a220500ff32d48b275d466aa6cf8f2af0f7c949196
+---
+> # admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2

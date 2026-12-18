@@ -1,0 +1,313 @@
+#!/usr/bin/env bash
+# lib-v13.sh: shared functions of the v13 scripts (spec 6.2-6.4, 4.4 live(), 4.6). Sourced by the other scripts, or run
+# directly for one function:  bash lib-v13.sh v13c <abs path> | hc <abs path> | dep <event UTC> <what> <why> <alt>
+#                              | cont-record | cont-check | live [<root pid>] | utc | listed-by <abs path> <UTC>
+#                              | confine <abs path> <what> | freeze_at <repo> <commit40> [<id>]
+#                              | docs_hops <repo> <from40> <to40> <commit id>
+#                              | dotnet-env <label> [--node] <command...>
+# V13CHECK: a v13-list file checked against the v13 list (reading (iii)); HASHCHECK: any other file checked against the
+# cont list; hc() refuses a v13-list path (the "hc() fix"); dep() refuses a backdated DEPARTURE (spec 6.4).
+# dotnet_env: the one environment every dotnet invocation of the v13 scripts runs in (spec 1.2 item 4, 4.2, 7.1).
+set -euo pipefail
+# shellcheck source=config-v13.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/config-v13.sh"
+
+utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+is_hex40() { [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]]; }
+is_hex64() { [[ "${1:-}" =~ ^[0-9a-f]{64}$ ]]; }
+die() { echo "$(basename "$0"): $*" >&2; exit 2; }
+actions() { mkdir -p "$(dirname "$ACTIONS_LOG")"; printf '%s\n' "$*" >> "$ACTIONS_LOG"; }
+
+# free MiB on a filesystem, through DF_CMD (a fake only in self-test mode, config-v13.sh)
+free_mib() { "$DF_CMD" -mP "$1" | awk 'NR==2{print $4}'; }   # -P: one line per filesystem, never wrapped
+load1() { cut -d' ' -f1 < "$LOADAVG_FILE"; }
+
+# --- the dotnet environment (spec 1.2 item 4, 4.2, 7.1) --------------------------------------------------------------
+# Every dotnet invocation of these scripts (run-step's builds, tests, tools, probes, snippets and test262 runner; the
+# machine record's sdk line; run-v13.sh's stop-servers) goes through dotnet_env, which starts the command under 'env -i'
+# with an allowlist only, so nothing else of the session's environment reaches it (no token, key, credential, address
+# or session variable reaches a build, a test, node or NuGet):
+#   - passed from the caller when set, by name (DOTNET_PASS_NAMES): HOME, USER, LOGNAME, SHELL; the proxy (HTTPS_PROXY,
+#     HTTP_PROXY, NO_PROXY, in both cases) and the CA files (SSL_CERT_FILE, SSL_CERT_DIR, NODE_EXTRA_CA_CERTS,
+#     REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE), which the package restore needs to reach its feed;
+#   - PATH rebuilt: $DOTNET_ROOT_DIR, then /usr/local/bin:/usr/bin:/bin (python3, git, bash, timeout, env), then, with
+#     --node only (step e's run_test262.py: Terser and the reference engine), the folder of $NODE_BIN as the caller's
+#     PATH finds it;
+#   - set (DOTNET_ASSIGN): DOTNET_ROOT, telemetry off (no deviceid, MachineId or queued TelemetryStorageService files,
+#     no host but the restore's), no first-run experience, no node reuse, no MSBuild server, no shared compilation;
+#     TMPDIR, TMP and TEMP all the folder under $BUILD, NuGet's scratch NUGET_SCRATCH=<folder>/NuGetScratch; TZ=UTC.
+# So LANG, LANGUAGE, every LC_* and BROILER_* are absent (run_probes.sh's clean()) unless a caller names one in the
+# command's own NAME=VALUE list (run-step's BROILER_VECTORS_REPORT, PROGRAM, PROBE_SECONDS). Package restore keeps
+# NuGet's own folders under HOME (the package folder, its http-cache, NuGet.Config), as the restore needs them (spec 7.1).
+DOTNET_PASS_NAMES="HOME USER LOGNAME SHELL HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy SSL_CERT_FILE SSL_CERT_DIR NODE_EXTRA_CA_CERTS REQUESTS_CA_BUNDLE CURL_CA_BUNDLE"
+DOTNET_SYS_PATH=/usr/local/bin:/usr/bin:/bin
+dotnet_tmp() { # dotnet_tmp <label>: the run's dotnet folder, $BUILD/.tmp-<label> (run-step's TMPDIR; stop-servers' too)
+  [[ "${1:-}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "dotnet_tmp: label '${1:-}': letters, digits, . _ - only" >&2; return 2; }
+  printf '%s/.tmp-%s\n' "$BUILD" "$1"
+}
+dotnet_assign() { # dotnet_assign <tmpdir>: DOTNET_ASSIGN, the NAME=VALUE list dotnet_env sets (PATH and the passed names apart)
+  DOTNET_ASSIGN=("DOTNET_ROOT=$DOTNET_ROOT_DIR" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+    MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
+    "TMPDIR=$1" "TMP=$1" "TEMP=$1" "NUGET_SCRATCH=$1/NuGetScratch" TZ=UTC)
+}
+dotnet_env() { # dotnet_env <tmpdir> [--node] [NAME=VALUE...] <command...>: the command in the dotnet environment;
+  # <tmpdir> must lie strictly under $BUILD (lexically, no ".." part) and is created with its NuGetScratch folder; rc 2
+  # if refused (or, with --node, when $NODE_BIN is not found on the caller's PATH)
+  local t=${1:-} keep=() v p=$DOTNET_ROOT_DIR:$DOTNET_SYS_PATH nb; shift || true
+  case "/$t/" in */../*|*/./*) echo "dotnet_env: refused, $t has a . or .. part" >&2; return 2 ;; esac
+  case "$t" in "${BUILD%/}"/?*) ;; *) echo "dotnet_env: refused, $t is not under $BUILD" >&2; return 2 ;; esac
+  if [ "${1:-}" = --node ]; then
+    shift
+    nb=$(command -v -- "$NODE_BIN" 2>/dev/null || true)
+    [[ "$nb" == /* ]] || { echo "dotnet_env: --node, but $NODE_BIN is not on the caller's PATH" >&2; return 2; }
+    p=$p:$(dirname "$nb")
+  fi
+  [ $# -gt 0 ] || { echo "dotnet_env: no command" >&2; return 2; }
+  mkdir -p "$t/NuGetScratch" || return 2
+  dotnet_assign "$t"
+  for v in $DOTNET_PASS_NAMES; do [ -z "${!v+x}" ] || keep+=("$v=${!v}"); done
+  env -i ${keep[@]+"${keep[@]}"} "PATH=$p" "${DOTNET_ASSIGN[@]}" "$@"
+}
+
+# --- output confinement (spec 1.2 item 10) ---------------------------------------------------------------------------
+# confine <path> <what>: rc 0 when <path> is absolute and resolves strictly under one of CONFINE_ROOTS with no symbolic
+# link below that root (its realpath equals the root's realpath plus the path's own lexical tail); otherwise one
+# "CONFINE-REFUSED" line on stderr and rc 2. Nothing is written either way.
+confine() {
+  local p=${1:-} what=${2:-path} r rr rl lex tail res
+  if [[ "$p" != /* ]]; then echo "CONFINE-REFUSED $what '$p': not an absolute path" >&2; return 2; fi
+  lex=$(realpath -m -s -- "$p"); res=$(realpath -m -- "$p")
+  for r in "${CONFINE_ROOTS[@]}"; do
+    rl=$(realpath -m -s -- "$r"); rr=$(realpath -m -- "$r")
+    case "$lex" in "$rl"/?*) tail=${lex#"$rl"/} ;; *) continue ;; esac
+    [ "$res" = "$rr/$tail" ] && return 0
+    echo "CONFINE-REFUSED $what '$p': a symbolic link below $r (resolves to $res)" >&2; return 2
+  done
+  echo "CONFINE-REFUSED $what '$p': not under ${CONFINE_ROOTS[*]}" >&2; return 2
+}
+
+# --- the v13 list (spec 6.1, 6.2) ------------------------------------------------------------------------------------
+in_v13_list() { [ -f "$V13_LIST" ] && awk -v p="$1" '{ sub(/^[0-9a-f]{64}  \*?/, ""); if ($0 == p) f=1 } END{exit !f}' "$V13_LIST"; }
+v13_listed_sum() { awk -v p="$1" '{ s=substr($0,1,64); r=$0; sub(/^[0-9a-f]{64}  \*?/, "", r); if (r == p) print s }' "$V13_LIST" | tail -1; }
+
+v13c() { # v13c <abs path>: one V13CHECK line; rc 0 OK, 1 FAIL
+  # OK form:   V13CHECK <UTC> <path> <sum> <list> <list sum> OK
+  # FAIL form: V13CHECK <UTC> <path> <listed sum|unlisted> <list> <list sum|none> FAIL <found sum|missing> <reason>
+  local p=${1:?path} want got lsha t
+  t=$(utc)
+  lsha=$( [ -f "$V13_LIST" ] && sha "$V13_LIST" || echo none)
+  want=$(v13_listed_sum "$p" 2>/dev/null || true)
+  got=$( [ -f "$p" ] && sha "$p" || echo missing)
+  if [[ "$p" != /* ]]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got not-absolute"; return 1; fi
+  if [ -z "${B1_LIST_SHA256:-}" ]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got B1_LIST_SHA256-unset"; return 1; fi
+  if [ "$lsha" != "$B1_LIST_SHA256" ]; then actions "V13CHECK $t $p ${want:-unlisted} $V13_LIST $lsha FAIL $got list-is-not-B1_LIST_SHA256"; return 1; fi
+  if [ -z "$want" ]; then actions "V13CHECK $t $p unlisted $V13_LIST $lsha FAIL $got not-in-the-list"; return 1; fi
+  if [ "$want" = "$got" ]; then actions "V13CHECK $t $p $got $V13_LIST $lsha OK"; return 0; fi
+  actions "V13CHECK $t $p $want $V13_LIST $lsha FAIL $got sum-differs"; return 1
+}
+v13run() { # v13run <abs script> <args...>: a V13CHECK line for the script, then bash it; rc 91 on a FAIL (spec 6.2)
+  local f=${1:?script}; shift
+  v13c "$f" || { echo "V13CHECK FAIL for $f: not run" >&2; return 91; }
+  bash "$f" "$@"
+}
+
+# --- the cont list (spec 6.3) ----------------------------------------------------------------------------------------
+cont_lookup() { # prints "<sum> <batch UTC>" of the last listing of <path>
+  awk -v p="$1" '/^# batch /{b=$3; next} /^#/{next} { s=substr($0,1,64); r=$0; sub(/^[0-9a-f]{64}  \*?/, "", r); if (r == p) { out=s " " b } } END{ if (out != "") print out }' "$CONT"
+}
+hc() { # hc <abs path>: one HASHCHECK line; rc 0 OK, 1 FAIL, 2 REFUSED (not absolute, or a v13-list path: use v13c)
+  local p=${1:?path} t got rec want bt c
+  t=$(utc)
+  if [[ "$p" != /* ]]; then
+    actions "HASHCHECK-REFUSED $p (not an absolute path)"; echo "HASHCHECK-REFUSED $p (not an absolute path)" >&2; return 2
+  fi
+  c=$(realpath -e -- "$p" 2>/dev/null || echo "$p")   # the v13-list test on the canonical spelling too (reading (iii))
+  if in_v13_list "$p" || in_v13_list "$c"; then
+    actions "HASHCHECK-REFUSED $p (in the v13 list; use v13c)"; echo "HASHCHECK-REFUSED $p (in the v13 list; use v13c)" >&2; return 2
+  fi
+  got=$( [ -f "$p" ] && sha "$p" || echo missing)
+  rec=$( [ -f "$CONT" ] && cont_lookup "$p" || true)
+  want=${rec%% *}; bt=${rec#* }
+  # the batch precedes the check; the same second is allowed (the HASHCHECK line itself is what precedes the use)
+  if [ -n "$rec" ] && [ "$want" = "$got" ] && ! [[ "$bt" > "$t" ]]; then
+    actions "HASHCHECK $t $p $got listed $bt OK"; return 0
+  fi
+  actions "HASHCHECK $t $p $got listed ${bt:-none} FAIL${rec:+ want=$want}"; return 1
+}
+cont_entries() { grep -cvE '^(#|$)' "$CONT" || true; }
+cont_record() { # record the cont list's sum, byte count and entries (at each launch)
+  mkdir -p "$LOGS"; printf '%s %s %s %s\n' "$(utc)" "$(sha "$CONT")" "$(stat -c %s "$CONT")" "$(cont_entries)" >> "$LOGS/cont-recorded.txt"
+}
+cont_check() { # each path listed once; sha256sum -c of the cont list; its first recorded bytes unchanged; rc 0/1
+  [ -f "$CONT" ] || { echo "cont list $CONT missing"; return 1; }
+  local bad dup
+  # A file is listed once only (README): a changed file is written under a new path, so every listing stays checkable
+  # and hc()'s last listing is its only listing.
+  dup=$(grep -vE '^(#|$)' "$CONT" | sed -E 's/^[0-9a-f]{64}  \*?//' | LC_ALL=C sort | uniq -d | head -5 | tr '\n' ' ')
+  [ -z "$dup" ] || { echo "cont list: listed more than once: $dup"; return 1; }
+  bad=$(grep -vE '^(#|$)' "$CONT" | sha256sum -c --quiet 2>&1 || true)
+  [ -z "$bad" ] || { echo "cont list entries FAIL: $bad"; return 1; }
+  if [ -s "$LOGS/cont-recorded.txt" ]; then
+    local last s n
+    last=$(tail -1 "$LOGS/cont-recorded.txt"); s=$(echo "$last" | cut -d' ' -f2); n=$(echo "$last" | cut -d' ' -f3)
+    [ "$(head -c "$n" "$CONT" | sha256sum | cut -d' ' -f1)" = "$s" ] || { echo "cont list: its first $n bytes no longer hash to $s (not append-only)"; return 1; }
+  fi
+  echo "cont list OK: $(sha "$CONT") $(cont_entries) entries"
+}
+
+listed_by() { # listed_by <abs path> <UTC>: the earliest cont-recorded time <= UTC whose recorded prefix of the cont list
+  # covers the path's listing at its current sum and still hashes to the recorded sum; prints it, rc 0; rc 1 if none.
+  # The proof comes from cont-recorded.txt (written by launch-v13.sh at each launch), not from a batch header's text.
+  [ -f "$CONT" ] && [ -f "$LOGS/cont-recorded.txt" ] && [ -f "$1" ] || return 1
+  python3 -I -c '
+import hashlib, sys
+cont, rec, path, limit, want = sys.argv[1:6]
+data = open(cont, "rb").read()
+end, off = None, 0
+for line in data.split(b"\n"):
+    t = line.decode("utf-8", "replace")
+    if t and not t.startswith("#") and len(t) > 66:
+        s, p = t[:64], t[66:]
+        if p.startswith("*"):
+            p = p[1:]
+        if p == path and s == want and end is None:
+            end = off + len(line) + 1
+    off += len(line) + 1
+if end is None:
+    sys.exit(1)
+best = None
+for line in open(rec, encoding="utf-8"):
+    f = line.split()
+    if len(f) < 3 or not f[2].isdigit():
+        continue
+    when, s, n = f[0], f[1], int(f[2])
+    if when <= limit and end <= n <= len(data) and hashlib.sha256(data[:n]).hexdigest() == s:
+        best = when if best is None or when < best else best
+if best is None:
+    sys.exit(1)
+print(best)
+' "$CONT" "$LOGS/cont-recorded.txt" "$1" "$2" "$(sha "$1")"
+}
+
+# --- a step folder's hashes.txt (spec 1.4: every file but itself, written last, by the folder's last writer) ----------
+hash_folder() { ( cd "$1" && find . -type f ! -name hashes.txt -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > hashes.txt ); }
+
+# --- DEPARTURE lines (spec 6.4) --------------------------------------------------------------------------------------
+dep() { # dep <event UTC> <what> <why> <alternative not taken>
+  local ev=${1:?event UTC} what=${2:?what} why=${3:?why} alt=${4:?alternative} now
+  [[ "$ev" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "dep: event time $ev is not YYYY-MM-DDTHH:MM:SSZ" >&2; return 2; }
+  now=$(utc)
+  if [[ "$ev" < "$now" ]]; then echo "dep: refused, event $ev is earlier than now $now (a DEPARTURE is written before, never afterwards)" >&2; return 2; fi
+  actions "DEPARTURE $ev $what | $why | $alt"
+}
+
+# --- live() (spec 4.4, reading (ix)) ---------------------------------------------------------------------------------
+live() { python3 -I "$V13_SCRIPTS/procs-v13.py" live --root-pid "${1:-$$}" --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT"; }
+
+# --- the machine record (spec 1.2 item 6; VM-REF w17-after.machine.txt) ----------------------------------------------
+machine_record() { # machine_record <title> <dotnet tmpdir>: the sdk line is read in the dotnet environment (dotnet_env)
+  echo "=== $1"
+  echo "time: $(utc)"
+  echo "loadavg: $(cat "$LOADAVG_FILE")"
+  echo "nproc: $(nproc)"
+  echo "sdk: $( [ -x "$DOTNET_BIN" ] && dotnet_env "${2:-}" "$DOTNET_BIN" --version 2>/dev/null || echo none)"
+  echo "os: $( . /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}" || echo unknown)"
+  echo "kernel: $(uname -srm)"
+  echo "disk-home: $(free_mib "$HOME_FS") MiB free ($HOME_FS)"
+  echo "disk-shm: $(free_mib "$SHM_FS") MiB free ($SHM_FS)"
+  echo "procs-matching: $(python3 -I "$V13_SCRIPTS/procs-v13.py" gate --root-pid $$ --scripts "$V13_SCRIPTS" --proc "$PROC_ROOT" || true)"
+}
+
+# --- step c's timing rule, the decision (spec 2.5 items 1-4; answer 90a) ----------------------------------------------
+stepc_decide() { # stepc_decide <class: timing-only|other> <c-35c check rc> <commit id>: prints the action
+  local cls=$1 c2=$2 id=${3:-} in90a=0 x
+  for x in $STEPC_90A_COMMITS; do [ "$id" != "$x" ] || in90a=1; done
+  if [ "$c2" != 0 ] && [ "$c2" != 10 ]; then echo stop-rerun-incomplete   # the rerun gave no answer for a stopped key
+  elif [ "$cls" = timing-only ] && [ "$c2" = 0 ] && [ "$in90a" = 1 ]; then echo continue-90a
+  elif [ "$cls" = timing-only ] && [ "$c2" = 0 ]; then echo stop-outside-90a
+  elif [ "$cls" = timing-only ]; then echo stop-both-failed
+  else echo stop-other; fi
+}
+
+# --- the freeze re-read (spec 1.2 item 5; 5.8, answer 97a) -----------------------------------------------------------
+freeze_at() { # freeze_at <repo> <commit40> [<commit id>|-]: the frozen blobs and the Frontend freeze at the commit; rc 0/1
+  # The 12-08 file (FROZEN_ABSENT_AT_REF) may be absent only at REF_BASE, and, under MERGE_RULE=after-commit-2 on a
+  # branch based at REF_BASE, at a commit before the merge: one that contains REF_BASE, does not contain MERGE_MAIN, and
+  # whose id is one of MERGE_BEFORE_IDS (or "-": a development object, read by ancestry alone). At the merge and after
+  # it the file is required at its blob, like the other four.
+  local repo=$1 c=$2 id=${3:--} e p b got rc=0 before=0 x
+  if [ "$MERGE_RULE" = after-commit-2 ] && [ -n "${WORK_BASE:-}" ] && [ "$WORK_BASE" = "$REF_BASE" ] \
+     && git -C "$repo" merge-base --is-ancestor "$REF_BASE" "$c" 2>/dev/null \
+     && ! git -C "$repo" merge-base --is-ancestor "$MERGE_MAIN" "$c" 2>/dev/null; then
+    if [ "$id" = - ]; then before=1; else for x in $MERGE_BEFORE_IDS; do [ "$id" != "$x" ] || before=1; done; fi
+  fi
+  for e in "${FROZEN[@]}"; do
+    p=${e%%:*}; b=${e##*:}
+    got=$(git -C "$repo" rev-parse -q --verify "$c:$p" 2>/dev/null || echo absent)
+    if [ "$got" = "$b" ]; then echo "frozen OK $p $b"
+    elif [ "$got" = absent ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ] && [ "$c" = "$REF_BASE" ]; then echo "frozen absent-at-reference $p (filed after $REF_BASE)"
+    elif [ "$got" = absent ] && [ "$p" = "$FROZEN_ABSENT_AT_REF" ] && [ "$before" = 1 ]; then
+      echo "frozen absent-before-the-merge $p (commit $id contains $REF_BASE, not $MERGE_MAIN; answer 97a)"
+    else echo "frozen FAIL $p want $b found $got (commit $id)"; rc=1; fi
+  done
+  if git -C "$repo" diff --quiet "$FREEZE_BASE" "$c" -- "$FREEZE_PATHSPEC"; then echo "frontend freeze OK (git diff --quiet $FREEZE_BASE $c -- $FREEZE_PATHSPEC)"
+  else echo "frontend freeze FAIL"; rc=1; fi
+  return $rc
+}
+
+# --- docs-only commits between a step's commit and its previous gated commit (spec 1.2 item 8; 5.8, answer 97a) --------
+docs_hops() { # docs_hops <repo> <from40> <to40> <commit id>: walks first parents from <from> (the commit's parent) to <to>
+  # (the previous gated commit, its folder's commit-id.txt). Hops are allowed only for a step of a commit whose id is in
+  # DOCS_HOP_IDS (87a: the merge and R1 before 3a, R2 before 3b); every commit passed must change nothing outside docs/
+  # against its first parent and none of STEP_INPUT_PATHS (what a step reads from its tree under docs/); a two-parent one
+  # must be the recorded merge (MERGE_RULE=after-commit-2, second parent MERGE_MAIN, $MERGE_DIR/$MERGE_ID_FILE at
+  # HASHCHECK OK naming it); at most DOCS_HOPS_MAX. Prints one "hop" line each; rc 0, 1 (refused), 2 (merge-id.txt not at
+  # its listed sum: a hash refusal, run-step's 91).
+  local repo=$1 c=$2 to=$3 id=${4:--} n=0 np p1 mf x ok=0 ip
+  if [ "$c" != "$to" ]; then
+    for x in $DOCS_HOP_IDS; do [ "$id" != "$x" ] || ok=1; done
+    [ "$ok" = 1 ] || { echo "docs-hops FAIL: commit $id may not stand over docs-only commits (only $DOCS_HOP_IDS: the merge and R1 before 3a, R2 before 3b; 87a, 97a)"; return 1; }
+  fi
+  while [ "$c" != "$to" ]; do
+    n=$((n + 1))
+    [ "$n" -le "$DOCS_HOPS_MAX" ] || { echo "docs-hops FAIL: $to not reached within $DOCS_HOPS_MAX first-parent steps"; return 1; }
+    p1=$(git -C "$repo" rev-parse -q --verify "$c^1" 2>/dev/null) || { echo "docs-hops FAIL: $c has no parent ($to not reached)"; return 1; }
+    np=$(git -C "$repo" rev-list --parents -n1 "$c" | wc -w)
+    git -C "$repo" diff --quiet "$p1" "$c" -- . ":(exclude)${MERGE_PREFIX%/}" || { echo "docs-hops FAIL: $c changes paths outside $MERGE_PREFIX against its first parent"; return 1; }
+    for ip in $STEP_INPUT_PATHS; do
+      git -C "$repo" diff --quiet "$p1" "$c" -- "$ip" || { echo "docs-hops FAIL: $c changes $ip, a step input, against its first parent"; return 1; }
+    done
+    if [ "$np" = 3 ]; then
+      [ "$MERGE_RULE" = after-commit-2 ] || { echo "docs-hops FAIL: $c is a merge, MERGE_RULE=$MERGE_RULE"; return 1; }
+      [ "$(git -C "$repo" rev-parse "$c^2")" = "$MERGE_MAIN" ] || { echo "docs-hops FAIL: merge $c's second parent is not $MERGE_MAIN"; return 1; }
+      mf=$MERGE_DIR/$MERGE_ID_FILE
+      hc "$mf" 2> /dev/null || { echo "docs-hops FAIL: $mf: HASHCHECK FAIL (the session lists it after the merge)"; return 2; }
+      [ "$(awk -F'\t' '$1=="merge"{print $2}' "$mf")" = "$c" ] || { echo "docs-hops FAIL: $mf does not name $c"; return 1; }
+      echo "hop $c merge (parents $p1 $MERGE_MAIN; $mf; docs only)"
+    elif [ "$np" = 2 ]; then echo "hop $c docs-only (parent $p1)"
+    else echo "docs-hops FAIL: $c has $((np - 1)) parents"; return 1; fi
+    c=$p1
+  done
+  return 0
+}
+
+# --- archsize (spec 4.8)---------------------------------------------------------------------------------------------
+archsize_line() { # archsize_line <repo> <commit40>: "<MiB> <files> <bytes>"
+  local bytes files
+  bytes=$(git -C "$1" archive --format=tar "$2" | wc -c)
+  files=$(git -C "$1" ls-tree -r --name-only "$2" | wc -l)
+  echo "$(( (bytes + 1048575) / 1048576 )) $files $bytes"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  fn=${1:-}; shift || true
+  case "$fn" in
+    v13c|hc|dep|cont_record|cont_check|live|utc|confine|freeze_at|docs_hops) "$fn" "$@" ;;
+    cont-record) cont_record ;;
+    cont-check) cont_check ;;
+    listed-by) listed_by "$@" ;;
+    dotnet-env) dt=$(dotnet_tmp "${1:-}") || exit 2; shift; dotnet_env "$dt" "$@" ;;
+    *) echo "usage: lib-v13.sh v13c|hc|dep|cont-record|cont-check|live|utc|listed-by|confine|freeze_at|docs_hops|dotnet-env ..." >&2; exit 2 ;;
+  esac
+fi

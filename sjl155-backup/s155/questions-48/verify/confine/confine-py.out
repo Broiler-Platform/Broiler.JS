@@ -1,0 +1,5 @@
+check-ref-v13.py rc2 rc2 rc2 rc2 rc2 ok ok ok ok rc2
+check-step-v13.py rc2 rc2 rc2 rc2 rc2 ok ok ok ok rc2
+devcheck-v13.py rc2 rc2 rc2 rc2 rc2 ok ok ok ok rc2
+devcmp-v13.py rc2 rc2 rc2 rc2 rc2 ok ok ok ok rc2
+mk-admit-v13.py rc2 rc2 rc2 rc2 rc2 ok ok ok ok rc2

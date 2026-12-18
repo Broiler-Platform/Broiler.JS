@@ -1,0 +1,12 @@
+=== prestart RB-21 dev-c3e-dev1 9c7a5ddaacead9d2ae993404b62abda1e0d6ac7a at 2026-12-16T15:46:50Z (pid 11466)
+running-stages: one row, naming RB-21: OK
+gated.txt: none 2026-12-16T15:45:09Z: OK
+live(): none outside this process tree: OK
+pin-check: OK PIN-CHECK rc=0 list ce7bddb5eb0c72d02c10631b6e7e4325b0c71aea6d160720e925df9c9f81f1bc
+gate scan now: none (load1 0.74)
+cont list OK: fbcad534d2992a928086f9d9cc1f2160d288db5d5c045353b0ab3da2dcb24d23 5144 entries
+A3_ALLOW unset (no allow file)
+B1REF OK /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 rows=3 ff2-arrow-destructured:reference blockargs-arrow-non-simple-after:reference blockargs-arrow-non-simple-after:manifest
+free: home=46777 MiB shm=16088 MiB
+archsize 1393 14593 1459855360; projected-low = 46777 - 1393 - 1600 - 300 = 43484 (floor 6144)
+PRESTART OK

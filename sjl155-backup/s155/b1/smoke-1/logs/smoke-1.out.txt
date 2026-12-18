@@ -1,0 +1,1 @@
+smoke-1 rcs: version=0 build=0 shutdown=0 sdk=10.0.405

@@ -1,0 +1,1 @@
+free-before=50342 archive=1391 projected-low=47051

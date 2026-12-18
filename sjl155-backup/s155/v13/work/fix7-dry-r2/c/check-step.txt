@@ -1,0 +1,9 @@
+# check-step-v13 step=c dir=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix7-dry-run-r2/c
+# ref=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c prev=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/c (the reference) prev-rule=admitted-and-predicted b1probe-rule=manifest snippets-rule=dev-and-d
+# admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/scripts/admit-v13.tsv 95a4e21be90c164111881099bc38d598fcb5340508d55f596ec408ca20c2f4c2
+# allow=- -
+# stepc-admit=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/stepc-admit-2026-12-11.tsv 2489a7e7acdbe44d8f1e3751f140261dfd0d4cde924e3697281718896b4b673d commit=1; this commit 1
+STOP c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.DeclarationDenseSourceTests.ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount ref=['Passed'] now=['Failed'] (not in the list)
+NOTE c c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype ref=['Passed'] now=['Failed'] (stepc-admit-2026-12-11.tsv:10: answer 93a (Q-155-50); text dated-2026-12-11-commit1-stepc.md; the test revised at commit 1a (48d); answer 93a: commit 1's step c only; message=Broiler.JavaScript.Runtime.JSException : 'super' keyword unexpected here)
+# previous commit: the reference (the first commit after it); no second comparison
+SUMMARY c stop=1 note=1 rows=7552 rc=10

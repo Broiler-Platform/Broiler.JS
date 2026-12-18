@@ -1,0 +1,6 @@
+# /root/.dotnet/TelemetryStorageService (names only)
+# /root/.cache/deviceid: present
+# /root/.dotnet/*.dotnetUserLevelCache:
+10.0.405_IsDockerContainer.dotnetUserLevelCache
+10.0.405_MachineId.dotnetUserLevelCache
+MachineId.v1.dotnetUserLevelCache

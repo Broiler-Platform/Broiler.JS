@@ -1,0 +1,6 @@
+2026-12-12T12:34:26Z start ref-e-annexb-neg e-annexb-neg 783e57592d09ac4410a169de6300fb8b7c9e7400
+2026-12-12T12:34:30Z archsize 1391 14326 1457950720; free 52082; projected low 48791
+2026-12-12T12:34:35Z build
+2026-12-12T12:35:27Z run e-annexb-neg
+SUMMARY e-annexb-neg stop=0 note=0 rows=2102 rc=0
+2026-12-12T12:55:39Z END rc=0

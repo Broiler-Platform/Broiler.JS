@@ -1,0 +1,7 @@
+Test run for /home/user/js-sjl155-build/c3a-c/Broiler.JS/Broiler.JavaScript.Parser.Tests/bin/Release/net10.0/Broiler.JavaScript.Parser.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+Results File: /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/c3a/c/trx/Broiler.JavaScript.Parser.Tests.trx
+
+Passed!  - Failed:     0, Passed:   664, Skipped:     0, Total:   664, Duration: 720 ms - Broiler.JavaScript.Parser.Tests.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

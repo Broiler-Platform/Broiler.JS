@@ -1,0 +1,14 @@
+== prefix (0947043b)
+22g reference mode on ref-c's results: rc 10, REFSTOP 3
+22h the same results at a commit: rc 10, STOP 6, rows read absent 6
+22i one of R1's results failed (ref) vs the other document order (now): ref rc 10, now rc 10, STOP 6
+22l the 35c rerun overlaid: rc 20, rows base 8 overlaid none
+22l' a rerun of every result (as ref-c's c-35c reran every stopped method): rc 10, rows base 8 overlaid 11
+22m step b reference mode, R5's two passed results: rc 10, REFSTOP 1
+== fixed (020b4835)
+22g reference mode on ref-c's results: rc 0, REFSTOP 0
+22h the same results at a commit: rc 0, STOP 0, rows read absent 0
+22i one of R1's results failed (ref) vs the other document order (now): ref rc 10, now rc 0, STOP 0
+22l the 35c rerun overlaid: rc 0, rows base 8 overlaid 8
+22l' a rerun of every result (as ref-c's c-35c reran every stopped method): rc 0, rows base 8 overlaid 8
+22m step b reference mode, R5's two passed results: rc 0, REFSTOP 0

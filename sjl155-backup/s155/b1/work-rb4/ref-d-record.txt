@@ -1,0 +1,20 @@
+== ref-d /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/ref/d
+gate.log: 2026-12-11T21:31:35Z lock ref-d WAIT;2026-12-11T21:31:35Z lock ref-d HELD;2026-12-11T21:31:35Z gate ref-d PASS load1=0.82 procs=none checks=0;
+stop-servers: 2026-12-11T22:19:19Z stop-servers: done, remaining: 
+launch-events: 2026-12-11T21:31:35Z gate passed ref-d (gate.log: gate ref-d PASS load1=0.82 procs=none checks=0);2026-12-11T22:19:19Z exit ref-d rc=0;
+runs.tsv: ref-d rc=0 wall=2863.1s maxrss=5344MB started=2026-12-11T21:31:35Z ended=2026-12-11T22:19:18Z
+exit.txt: 0; check-step.rc: 0
+check-step.txt (non-INFO, non-comment): REFERENCE d rows=111716;REFDIFF d d|b1probe|de3-indirect-nested-direct now="none" expected="SyntaxError" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|de3-function-indirect-inner-conflict now="ok" expected="SyntaxError" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff6-field-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff6-field-arrow-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff6-static-block-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff6-function-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff6-key-static-field-in-function-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|ff2-arrow-destructured now=undefined expected=5 (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|msg-ea0007-function-block now=THROWS SyntaxError: Invalid declaration in direct eval code expected=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|msg-ea0007-indirect-let now=undefined expected=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFDIFF d d|b1probe|blockargs-arrow-non-simple-after now=THROWS TypeError: undefined is not a function expected="function|fn" (a B-1 probe DIFF at the reference: recorded, not a STOP; spec 2.6 item 3);REFERENCE-B1PROBES d match=75 diff=11 noread=0;FLAG d B-1 probes: 11 DIFF and 0 unread at the reference; brought to the session before RB-5 (each would stop a commit's step d under 99a unless that commit moves it to its manifest answer);SUMMARY d stop=0 note=0 rows=111716 rc=0;
+check-step.txt INFO lines: 75
+run-step.log END: 2026-12-11T22:19:18Z END rc=0
+err.txt: 
+watchdog.txt: free-before=52302 archive=1391 projected-low=49011 lowest=50574 consumption-peak=1728 shm-peak=0 floor=6144 rc=0;FLAG near-constant peak=1728 constant=1600;
+disk-plan.txt: free-before=52302 archive=1391 projected-low=49011
+disk.log: samples 573 home min 50574 max 52302; shm min 16088 max 16088
+suite.log: 
+archive.txt: commit 783e57592d09ac4410a169de6300fb8b7c9e7400;tree bc56148e45750f11eb30dca068994e356db7715c;archsize 1391 14326 1457950720 (MiB files bytes);du-mib 1424;free-before 52302 free-after-archive 50879;
+build-warnings.txt: 0 lines; build 'Warning(s)' lines:       2     0 Error(s);      2     0 Warning(s);
+script-check: checked 26, failed 0;rc 0;
+rows.tsv: 111716 rows, sha256 5f04ee368e9a2caa7ecc7cef8fd6cf4efdfc735687c59c4ea78d509ade58a4bc
+hashes.txt: sha256 50c053ff798ea051d05ba6e4ef4b6befe7508128d73a75d6fcc0e24d32f506fd, 116 files; -c: OK
+35c folder: none

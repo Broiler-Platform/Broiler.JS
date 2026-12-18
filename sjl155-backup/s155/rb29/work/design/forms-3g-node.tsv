@@ -1,0 +1,12 @@
+# node v22.23.5
+I1-self-name-nested	"function"
+I2-var-pattern-defaults	"33"
+I3-lexical-before-let	1
+I4-class-name	"function"
+I5-param-order	"ReferenceError"
+I5-arguments-default	"object"
+I6-strict-block-function	"undefined"
+I7-switch-let	"undefined"
+I8-optional-eval	"outer"
+I9-debugger	1
+I10-nested-eval	1

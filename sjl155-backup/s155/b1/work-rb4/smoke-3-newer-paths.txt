@@ -1,0 +1,14 @@
+/root/.dotnet/metadata
+/root/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json
+/root/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json/vuln_data_base.dat
+/root/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json/service_index.dat
+/root/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json/vuln_data_update.dat
+/root/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json/vuln_index.dat
+/tmp
+/tmp/claude-code.log
+/tmp/claude-code-971921691.diag.log
+/home/user
+/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/libvk_swiftshader.so
+/opt/pw-browsers/headless_shell_as_downloaded/libvk_swiftshader.so
+/opt/pw-browsers/chromium-1243/real/chrome-linux64/libvk_swiftshader.so
+/opt/swiftshader-llvm-fast/libvk_swiftshader.so

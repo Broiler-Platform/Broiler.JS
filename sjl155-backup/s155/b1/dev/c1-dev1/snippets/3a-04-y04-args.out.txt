@@ -1,0 +1,2 @@
+3a-04-y04-args => undefined:function
+# exit=0

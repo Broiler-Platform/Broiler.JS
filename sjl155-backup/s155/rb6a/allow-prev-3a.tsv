@@ -1,0 +1,11 @@
+# DRAFT [S], RB-6a 2026-12-14 (paper only): commit 3a's allow file against commit 2 (answer 98a; v13 spec 2.2;
+# check-step-v13.py load_allow): step, key, previous answer, new answer, design reference. Re-derived from
+# rb2b/allow-prev-3a.draft.tsv (970634a8) against commit 2's recorded rows b1/c2r/d/rows.tsv (8132854a): each previous
+# answer is copied from that file by line, byte for byte. Basis and checks: rb6a/predictions-vs-commit2.md sections 4.4
+# and 5. Not a filed file: the session writes the filed copy (recommended: the two data lines alone, at a new commit
+# folder) and lists it before 3a's first gated step.
+# No snippet row: under answer 101a nothing of 3a's predicted step-d snippet moves is admitted; 3a runs, stops at
+# step d, and Q-155-7 carries the observed answers. No row for steps a, b, c or e: no 3a move is predicted there
+# under any key form v13 judges against the previous commit (predictions-vs-commit2.md section 4).
+d	d|probe|V015-FF5	2	1	design-3a.md 7.4 and 8 (FF5, V015 2 -> 1); previous b1/c2r/d/rows.tsv L218; admit-v13.tsv:2259
+d	d|vec|semantics/scopes/ff5/0004	classified-divergence|value: f64:0x4000000000000000	match (divergence no longer holds)|value: f64:0x3FF0000000000000	design-3a.md 7.4 and 8 (FF5, part E); previous b1/c2r/d/rows.tsv L38178; admit-v13.tsv:2149

@@ -1,0 +1,57 @@
+# v13 fix 5: check-step on a copy of RB-4's first-taking ref-d (/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/../ref-list62c97c31-20261212/d, kept record; copied to /tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/v13/selftest/fix5-demo, deleted after), the same answers read as a commit's step d against it as the reference
+# reference rows.tsv 5f04ee368e9a2caa7ecc7cef8fd6cf4efdfc735687c59c4ea78d509ade58a4bc; list adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096; check-step 5b17a0b7b089b7e029ef0af8eeb506ed70c49917e8c097aad1e8896d803ae9e8
+== without-list commit 1: rc 10; SUMMARY d stop=11 note=0 rows=111716 rc=10
+   STOP rows: 11; STOP b1probe: 11; other STOP: 0
+   STOP d d|b1probe|de3-indirect-nested-direct now="none" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|de3-function-indirect-inner-conflict now="ok" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-arrow-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-static-block-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-function-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-key-static-field-in-function-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff2-arrow-destructured now=undefined expected=5 (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|msg-ea0007-function-block now=THROWS SyntaxError: Invalid declaration in direct eval code expected=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|msg-ea0007-indirect-let now=undefined expected=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|blockargs-arrow-non-simple-after now=THROWS TypeError: undefined is not a function expected="function|fn" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+== with-list commit 1: rc 10; SUMMARY d stop=9 note=0 rows=111716 rc=10
+   STOP rows: 9; STOP b1probe: 9; other STOP: 0
+   # b1ref-list=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 probes=blockargs-arrow-non-simple-after,ff2-arrow-destructured; this commit 1 (ans
+   STOP d d|b1probe|de3-indirect-nested-direct now="none" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|de3-function-indirect-inner-conflict now="ok" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-arrow-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-static-block-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-function-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-key-static-field-in-function-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   INFO d d|b1probe|ff2-arrow-destructured read against the reference (105a) ref=undefined now=undefined manifest 5 reads DIFF (b1probe-ref-2026-12-12.tsv:10; commit 1)
+   STOP d d|b1probe|msg-ea0007-function-block now=THROWS SyntaxError: Invalid declaration in direct eval code expected=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|msg-ea0007-indirect-let now=undefined expected=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   INFO d d|b1probe|blockargs-arrow-non-simple-after read against the reference (105a) ref=THROWS TypeError: undefined is not a function now=THROWS TypeError: undefined is not a function manifest "function|fn" reads DIFF (b1probe-ref-2026-12-12.tsv:11; commit 
+== with-list commit 2: rc 10; SUMMARY d stop=9 note=0 rows=111716 rc=10
+   STOP rows: 9; STOP b1probe: 9; other STOP: 0
+   # b1ref-list=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 probes=blockargs-arrow-non-simple-after,ff2-arrow-destructured; this commit 2 (ans
+   STOP d d|b1probe|de3-indirect-nested-direct now="none" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|de3-function-indirect-inner-conflict now="ok" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-arrow-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-static-block-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-function-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-key-static-field-in-function-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   INFO d d|b1probe|ff2-arrow-destructured read against the reference (105a) ref=undefined now=undefined manifest 5 reads DIFF (b1probe-ref-2026-12-12.tsv:10; commit 2)
+   STOP d d|b1probe|msg-ea0007-function-block now=THROWS SyntaxError: Invalid declaration in direct eval code expected=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|msg-ea0007-indirect-let now=undefined expected=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   INFO d d|b1probe|blockargs-arrow-non-simple-after read against the reference (105a) ref=THROWS TypeError: undefined is not a function now=THROWS TypeError: undefined is not a function manifest "function|fn" reads DIFF (b1probe-ref-2026-12-12.tsv:11; commit 
+== with-list commit 3a: rc 10; SUMMARY d stop=10 note=0 rows=111716 rc=10
+   STOP rows: 10; STOP b1probe: 10; other STOP: 0
+   # b1ref-list=/tmp/claude-0/s/800530948112/scratchpad/sjl-rest2/s155/b1/notes/dated/b1probe-ref-2026-12-12.tsv adc48e8769393a4b1e67b66462d103413685fdaad4fd345b7724320c040f0096 probes=blockargs-arrow-non-simple-after,ff2-arrow-destructured; this commit 3a (an
+   STOP d d|b1probe|de3-indirect-nested-direct now="none" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|de3-function-indirect-inner-conflict now="ok" expected="SyntaxError" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-field-arrow-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-static-block-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-function-direct-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|ff6-key-static-field-in-function-newtarget now="SyntaxError" expected="ok" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   INFO d d|b1probe|ff2-arrow-destructured read against the reference (105a) ref=undefined now=undefined manifest 5 reads DIFF (b1probe-ref-2026-12-12.tsv:10; commit 3a)
+   STOP d d|b1probe|msg-ea0007-function-block now=THROWS SyntaxError: Invalid declaration in direct eval code expected=THROWS SyntaxError: Identifier 'y' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|msg-ea0007-indirect-let now=undefined expected=THROWS SyntaxError: Identifier 'z' has already been declared (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest)
+   STOP d d|b1probe|blockargs-arrow-non-simple-after now=THROWS TypeError: undefined is not a function expected="function|fn" (a B-1 probe DIFF against its manifest; B1PROBE_RULE manifest; answer 105a's list reads it against the manifest at commit 3a (b1probe-

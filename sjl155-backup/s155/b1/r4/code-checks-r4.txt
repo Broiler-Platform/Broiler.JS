@@ -1,0 +1,57 @@
+2026-12-17T21:15:10Z
+d34e5279 MapFunctionFacts 3
+d34e5279 SeparateVariablesOf 2
+d34e5279 HasSeparateVariableEnvironment 7
+d34e5279 IsStrict 8
+d34e5279 IsAsync 21
+d34e5279 IsGenerator 19
+d34e5279 HasUseStrictDirective 0
+d34e5279 IsUseStrictDirectiveLiteral 0
+34e40da4 DeclarationsOf 7
+34e40da4 IsGeneratorFunction 8
+34e40da4 IsAsyncFunction 6
+34e40da4 TryCreate 2
+34e40da4 ParameterNamesOf 0
+9c7a5dda ArgumentsNeeded 7
+9c7a5dda ArgumentsMapped 7
+9c7a5dda DirectEvalOrWithWithin 9
+9c7a5dda AnnexBAlias 2
+9c7a5dda MentionsArguments 0
+9c7a5dda ParametersContainDirectEval 0
+9c7a5dda BodyContainsDirectEval 0
+f95342dc NamedEvaluationName 7
+f95342dc NamedEvaluationKey 4
+f95342dc IsNamedEvaluation 7
+0d446088 RecordDeferrability 2
+0d446088 PredictCaptures 2
+0d446088 FreeNames 9
+0d446088 FunctionNameReferenced 5
+0d446088 TryResolveFreeName 5
+0d446088 GlobalNameHasStorage 2
+0d446088 MapNameReferences 2
+0d446088 NameReferenceOf 7
+0d446088 IsScriptAnnexBAliasName 6
+0d446088 TryResolveBinding 2
+0d446088 DirectEvalOrWithWithin 14
+0d446088 CaptureDirectEvalPrivateNames 1
+0d446088 CollectDirectEvalParameterBindings 2
+DirectEvalSupport.cs diff f711a2b0..0d446088 lines: 0
+    private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
+    {
+        var bindings = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var parameterName in parameterNames)
+            bindings.Add(parameterName.Value);
+
+211:    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding = false, JSValue directEvalSuper = null, bool inFieldInitializer = false, bool rejectNewTarget = false, JSValue directEvalSuperConstructor = null, JSVariable directEvalThisBinding = null, string[] evalVarEnvNames = null, JSValue directEvalNewTarget = null, string[] catchParameterNames = null, int directEvalDepth = 1, bool tailCall = false)
+221:    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, bool tailCall = false)
+233:    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
+0d446088:Broiler.JS/Broiler.JavaScript.Compiler/FastCompiler.cs:620:            return target == null ? throw JSEngine.NewSyntaxError($"No label found for {name}") : BExpression.Continue(target);
+0d446088:Broiler.JS/Broiler.JavaScript.Compiler/Statements/FastCompiler.VisitBreakStatement.cs:17:            return target == null ? throw JSEngine.NewSyntaxError($"No label found for {name}") : BExpression.Break(target.Break);
+0
+324:    public bool IsGeneratorFunction { get; }
+326:    /// <summary>Whether the scope's function is async (commit 3d; row SC1), given and copied as <see cref="IsGeneratorFunction"/> is.</summary>
+327:    public bool IsAsyncFunction { get; }
+574:        IsGeneratorFunction = isGeneratorFunction;
+575:        IsAsyncFunction = isAsyncFunction;
+638:        IsGeneratorFunction = p.IsGeneratorFunction;
+639:        IsAsyncFunction = p.IsAsyncFunction;
