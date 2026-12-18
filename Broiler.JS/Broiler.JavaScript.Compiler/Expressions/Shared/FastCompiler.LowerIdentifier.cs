@@ -21,11 +21,29 @@ partial class FastCompiler
         public static implicit operator NameUse(AstIdentifier identifier) => new(identifier.Start.Span.Offset, identifier.Name);
     }
 
-    private BExpression LowerIdentifier(Lib.Identifier identifier)
-        => VisitIdentifier(new NameUse(identifier.Span.Offset, identifier.IsEscaped ? identifier.Name : Written(identifier)), true);
+    private BExpression LowerIdentifier(Lib.Expression identifier)
+    {
+        TryGetNameUse(identifier, out var name);
+        return VisitIdentifier(name, true);
+    }
 
-    // `this` is an identifier of that name in the bridged tree, and the identifier lowering answers it.
-    private BExpression LowerThis(Lib.ThisExpression @this) => VisitIdentifier(new NameUse(@this.Span.Offset, Written(@this)), true);
+    // The name an expression uses, where it is one: an identifier, or `this`, which is an identifier of that name in the
+    // bridged tree, so that the identifier lowering answers it.
+    private bool TryGetNameUse(Lib.SyntaxNode node, out NameUse name)
+    {
+        switch (node)
+        {
+            case Lib.Identifier { IsEscaped: true } escaped:
+                name = new NameUse(escaped.Span.Offset, escaped.Name);
+                return true;
+            case Lib.Identifier or Lib.ThisExpression:
+                name = new NameUse(node.Span.Offset, Written(node));
+                return true;
+            default:
+                name = default;
+                return false;
+        }
+    }
 
     // A node's text as a span of the source, so that the key made of a name reads the script's own text and needs no constant
     // of its own. A name written with an escape has no such text, and is its cooked name.

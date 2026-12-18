@@ -1245,6 +1245,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     protected override BExpression VisitYieldExpression(AstYieldExpression yieldExpression)
     {
+        if (TryLowerShared(yieldExpression, out var lowered))
+            return lowered;
+
         var target = yieldExpression.Argument == null ? JSUndefinedBuilder.Value : VisitExpression(yieldExpression.Argument);
         return BExpression.Yield(target, yieldExpression.Delegate);
     }
