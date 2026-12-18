@@ -316,6 +316,16 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     }
 
     public AstFunctionExpression Function { get; }
+
+    /// <summary>
+    /// Whether the scope's function is a generator (milestone SJL-15.5, commit 3d; row SC1): the model's fact, which the
+    /// function's creator passes; false for a scope of no function. A nested block's scope copies it.
+    /// </summary>
+    public bool IsGeneratorFunction { get; }
+
+    /// <summary>Whether the scope's function is async (commit 3d; row SC1), given and copied as <see cref="IsGeneratorFunction"/> is.</summary>
+    public bool IsAsyncFunction { get; }
+
     public bool CanScalarReplaceLocals { get; internal set; }
 
     /// <summary>
@@ -344,15 +354,6 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     /// <summary>Whether the function contains any nested function at all.</summary>
     public bool HasNestedFunctions { get; internal set; }
-
-    /// <summary>
-    /// Whether <c>arguments</c> is named anywhere in this function or in a function nested in
-    /// it. A mapped <c>arguments</c> object aliases the parameters through their
-    /// <see cref="JSVariable"/> cells, so a function that may build one keeps them
-    /// (docs/performance-roadmap.md item 3-3). Defaults to <c>true</c>: a scope nobody scanned
-    /// must not be treated as one that was found clean.
-    /// </summary>
-    public bool MentionsArguments { get; internal set; } = true;
 
     private static readonly IReadOnlySet<string> NoCapturedNames = new HashSet<string>(StringComparer.Ordinal);
 
@@ -557,7 +558,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     public FastFunctionScope(FastPool pool, AstFunctionExpression fx, BExpression previousThis = null, BExpression super = null, bool isAsync = false,
         IFastEnumerable<AstClassProperty> memberInits = null, FastFunctionScope previous = null, string[] directEvalPrivateNames = null,
         IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null, bool thisIsUninitialized = false,
-        BExpression previousNewTarget = null)
+        BExpression previousNewTarget = null, bool isGeneratorFunction = false, bool isAsyncFunction = false)
     {
         RootScope = previous ?? this;
         TopScope = this;
@@ -568,8 +569,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         InParameterInitializer = previous?.InParameterInitializer ?? false;
         Function = fx;
         Super = super;
+        // Row SC1 (commit 3d): the function's generator and async kinds are the model's facts its creator passes, in place of
+        // the tree's flags; both false where the scope is no function's (a program's root, a class's member initialisers).
+        IsGeneratorFunction = isGeneratorFunction;
+        IsAsyncFunction = isAsyncFunction;
 
-        if (fx?.Generator ?? false)
+        if (isGeneratorFunction)
         {
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
         }
@@ -578,13 +583,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             Generator = null;
         }
 
-        if (fx?.Async ?? true)
+        if (fx == null || isAsyncFunction)
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
 
         if (isAsync && Generator == null)
             Generator = BExpression.Parameter(typeof(ClrGeneratorV2), "clrGenerator");
 
-        Arguments = (fx?.Generator ?? false) ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
+        Arguments = isGeneratorFunction ? BExpression.Parameter(typeof(Arguments), string.Create(CultureInfo.InvariantCulture, $"a-{sID}")) : BExpression.Parameter(typeof(Arguments).MakeByRefType(), string.Create(CultureInfo.InvariantCulture, $"a-{sID}"));
         ArgumentsExpression = Arguments;
 
         if (previousThis == null)
@@ -630,6 +635,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     public FastFunctionScope(FastFunctionScope p)
     {
         Function = p.Function;
+        IsGeneratorFunction = p.IsGeneratorFunction;
+        IsAsyncFunction = p.IsAsyncFunction;
         // A nested block does not change `this`; inherit the enclosing scope's
         // binding. Copy the (possibly still-unresolved) backing field rather than
         // forcing resolution: when the parent's `this` was set explicitly to a
@@ -720,11 +727,16 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 while (variables.MoveNext(out var entry))
                 {
                     var variable = entry.Value;
+                    // Commit 3a (design-3a 3.5 item 1): an eval shadow named `arguments` (a holder's own binding, or an arrow
+                    // boundary's shadow of `arguments`) is kept out of the overlay here too, as GetVisibleVariables keeps every
+                    // eval shadow out: the enclosing `arguments` the overlay captures in its place is then the shadowed one, so
+                    // the overlay never publishes it onto that binding (JSContext.Register writes an initialised frame binding).
                     if (variable.Variable == null
                         || variable.Variable.Type != typeof(JSVariable)
                         || variable.IsTemp
                         || variable.Name == "this"
                         || variable.Name == NewTargetBindingName
+                        || (variable.IsEvalShadow && variable.Name == "arguments")
                         || !seen.Add(NormalizeVisibleName(variable.Name)))
                     {
                         continue;
@@ -1065,5 +1077,65 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         variableScopeList[name] = v;
         EvalShadows.Add(v);
         return v;
+    }
+
+    /// <summary>
+    /// The <c>arguments</c> binding a holder's block function creates, where this scope is the holder's body scope
+    /// (milestone SJL-15.5, commit 3a; K14, row RS2 BlockFunction); null otherwise.
+    /// </summary>
+    public VariableScope CreatedArguments { get; private set; }
+
+    /// <summary>
+    /// How a holder's chain ended (commit 3a; design-3a 3.5 item 2 and section 11 risk 3): at no outer binding
+    /// (<c>None</c>), at an eval shadow or a holder's binding already made (<c>Partial</c>), or at any other binding
+    /// (<c>Complete</c>).
+    /// </summary>
+    internal enum ArgumentsChainEnd
+    {
+        None,
+        Partial,
+        Complete,
+    }
+
+    /// <summary>
+    /// Where this scope is a holder's body scope (commit 3a; design-3a 3.5 item 2 and section 11 risk 3): the node offsets
+    /// of the arrow eval-shadow boundaries the chain of <see cref="CreatedArguments"/> crossed, in walk order; empty
+    /// otherwise. Each reference whose first lowered entry is the holder's compares them with its own entries.
+    /// </summary>
+    internal int[] CreatedArgumentsCrossed { get; set; } = [];
+
+    /// <summary>
+    /// Where this scope is a holder's body scope: how the chain of <see cref="CreatedArguments"/> ended (commit 3a;
+    /// design-3a 3.5 item 2); <see cref="ArgumentsChainEnd.None"/> otherwise.
+    /// </summary>
+    internal ArgumentsChainEnd CreatedArgumentsChainEnd { get; set; }
+
+    /// <summary>
+    /// Creates, in this (a holder's body) scope, the holder's own <c>arguments</c> binding (commit 3a; design-3a 3.5 item 1):
+    /// a sibling of <see cref="CreateEvalShadow"/> that forwards reads and writes to <paramref name="outerVariable"/> (none
+    /// where nothing lies outward) until the block function's evaluation sets it (B.3.2.1: its SetMutableBinding creates
+    /// the binding). It is a binding of the body's scope, never the function root's <c>arguments</c> slot, and is kept out
+    /// of the compile-time overlay as eval shadows are; an existing own eval shadow of <c>arguments</c> is returned instead
+    /// of a second. Its frame registration is the caller's, after the parameter initialisers have run.
+    /// </summary>
+    public VariableScope CreateCreatedArguments(BParameterExpression outerVariable, bool outerIsGlobal)
+    {
+        if (variableScopeList.TryGetValue("arguments", out var existing) && existing.IsEvalShadow)
+            return CreatedArguments = existing;
+
+        var pe = BExpression.Parameter(typeof(JSVariable), "arguments`created");
+        var v = new VariableScope
+        {
+            Name = "arguments",
+            Variable = pe,
+            Expression = EvalShadowBuilder.GetValue(pe),
+            ReadExpression = EvalShadowBuilder.GetValueChecked(pe),
+            Create = true,
+            IsEvalShadow = true,
+            OwnerFunction = Function,
+        };
+        v.SetInit(EvalShadowBuilder.New("arguments", (BExpression)outerVariable ?? BExpression.Constant(null, typeof(JSVariable)), outerIsGlobal), initialize: false);
+        variableScopeList["arguments"] = v;
+        return CreatedArguments = v;
     }
 }

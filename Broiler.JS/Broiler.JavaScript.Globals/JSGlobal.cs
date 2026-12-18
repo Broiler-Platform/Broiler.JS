@@ -144,7 +144,9 @@ public partial class JSGlobalStatic
             using var suspension = context.SuspendDirectEvalOverlays();
             using var compilationScope = context.PushDirectEvalCompilation();
             using var evalScope = context.PushDirectEvalScope(Array.Empty<JSVariable>());
-            return context.Eval(text, location, context);
+            // Row DE3, V046 (commit 1): indirect eval code is global code, whose caller's records are an empty list, not
+            // none; the list is held around its compile alone, so a compile its code starts as it runs reads none.
+            return context.EvaluateIndirectEvalCode(text, location, context);
         }
 
         return CoreScript.Evaluate(text, location);

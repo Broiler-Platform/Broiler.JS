@@ -19,8 +19,7 @@ class Phase3ArchitectureTests(unittest.TestCase):
         )
         scope = text(SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Scope" / "FastFunctionScope.cs")
         for guard in (
-            "ParametersContainDirectEval",
-            "BodyContainsDirectEval",
+            "DirectEvalOrWithWithin",
             "VisitFunctionExpression",
             "VisitWithStatement",
             "VisitDebuggerStatement",

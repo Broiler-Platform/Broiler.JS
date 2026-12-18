@@ -15,7 +15,9 @@ partial class FastCompiler
             return BExpression.Empty;
 
         var blockList = new Sequence<BExpression>(count);
-        var hoistingScope = block.HoistingScope;
+        // Rows DE1 and DE2 (commit 3d): the block's declarations are the model's, by its scope: the body of the function on
+        // top, a per-iteration block of the for-loop pass, or a block or an if clause's block (DeclarationsOf).
+        var hoistingScope = DeclarationsOf(block, this.scope.Top.Function);
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
         var lexicalBindings = CollectTopLevelLexicalBindings(block.Statements);
         // A block-level FunctionDeclaration is lexically block-scoped (its value is
@@ -32,12 +34,42 @@ partial class FastCompiler
         // so nested blocks do not inherit them.
         var annexBFunctionNames = pendingAnnexBFunctionNames;
         pendingAnnexBFunctionNames = null;
+
+        // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 items 1 and 3): the body block of a holder (a function or arrow
+        // whose own `arguments` binding a block function's evaluation creates) makes that binding in its own scope, after
+        // the parameters are compiled, and no hoisted var `arguments`: the holder's binding replaces it.
+        var createdArgumentsHolder = pendingCreatedArgumentsHolder;
+        pendingCreatedArgumentsHolder = null;
+        var createdArguments = createdArgumentsHolder != null ? CreateHolderArguments(scope, createdArgumentsHolder) : null;
+
+        // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the body block of a function whose model says its
+        // variable environment is separate makes a binding of its own for each body var or top-level function declaration
+        // named like a parameter, handed down from CreateFunction and cleared at once. A var's binding starts from the
+        // parameter's value, read here at the block's top, after the parameter initialisers have run; a function
+        // declaration's starts undefined and takes the function object through its PostInit, which lands on this binding.
+        // Each is a var binding (not an eval lexical name, not an Annex B block), and the hoisting loop below skips it.
+        var separateVariables = pendingSeparateVariables;
+        pendingSeparateVariables = null;
+        if (separateVariables != null)
+        {
+            foreach (var (name, isFunction, parameter) in separateVariables)
+            {
+                var separate = isFunction
+                    ? scope.CreateVariable(name, null, newScope: true, initialize: true)
+                    : scope.CreateVariable(name, parameter.Expression, newScope: true);
+                separate.IsLexical = false;
+            }
+        }
+
         if (annexBFunctionNames != null)
         {
             var annexBEn = annexBFunctionNames.GetFastEnumerator();
             while (annexBEn.MoveNext(out var annexBName))
             {
                 if (lexicalBindings.Contains(annexBName.Value))
+                    continue;
+
+                if (createdArguments != null && annexBName.Equals("arguments"))
                     continue;
 
                 // Mark as a var (non-lexical) binding so the declaration site's
@@ -53,7 +85,15 @@ partial class FastCompiler
             var en = hoistingScope.GetFastEnumerator();
             while (en.MoveNext(out var v))
             {
+                // Rows FF4, DE2 and FF2 (commit 3c): a name the separate bindings above made is skipped, tested first, ahead of
+                // the holder's `arguments` and the `var arguments` branch below.
+                if (separateVariables != null && IsSeparateVariableName(separateVariables, v))
+                    continue;
+
                 var isLexical = lexicalBindings.Contains(v.Value);
+
+                if (createdArguments != null && v.Equals("arguments"))
+                    continue;
 
                 // A `var arguments` in an ordinary (non-arrow) function shares the
                 // function's own `arguments` binding rather than a fresh block-scope
@@ -68,7 +108,8 @@ partial class FastCompiler
                 if (!isLexical
                     && v.Equals("arguments")
                     && !blockFunctionNames.Contains(v.Value)
-                    && scope.RootScope.Function is { IsArrowFunction: false } rootFunction)
+                    && scope.RootScope.Function is { } rootFunction
+                    && !IsArrowOf(rootFunction))
                 {
                     // With a non-simple parameter list the function has a separate parameter
                     // environment (FunctionDeclarationInstantiation §10.2.11): the parameter-env
@@ -81,7 +122,9 @@ partial class FastCompiler
                     // function-root binding (TryGetBlockScopedArguments / GetVariable). With a simple
                     // parameter list there is a single environment, so the `var` shares the
                     // function's own arguments binding (S13_A15_T2).
-                    if (!HasSimpleParameterList(rootFunction.Params))
+                    // Row FF4 (commit 3c): the model's HasSeparateVariableEnvironment decides, in place of the non-simple-list
+                    // proxy; the binding below keeps the lexical flag CreateVariable gives it.
+                    if (FunctionFactsOf(rootFunction).HasSeparateVariableEnvironment)
                     {
                         var parameterArguments = MaterializeArgumentsBinding();
                         scope.CreateVariable("arguments", parameterArguments.Expression, newScope: true);
@@ -199,6 +242,12 @@ partial class FastCompiler
                     variable.Expression = JSContextBuilder.Index(KeyOfName(v));
             }
         }
+
+        // Commit 3a (design-3a 3.5 item 1): the holder's binding is registered on its frame here, once the parameter
+        // initialisers have run, after the eval shadows' registration that precedes them, so that eval code run from the
+        // body finds it (and looks through it while it is uninitialised).
+        if (createdArguments != null)
+            blockList.Add(EvalShadowBuilder.Register(scope.Context, scope.StackItem, createdArguments.Variable));
 
         var se = block.Statements.GetFastEnumerator();
         while (se.MoveNext(out var stmt))

@@ -71,8 +71,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Annex B 3.3: names handed from CreateFunction to the next VisitBlock (the
     // function body) to create function-scope var bindings for block-nested
     // function declarations. Consumed and cleared by the first VisitBlock so
-    // inner blocks do not pick them up.
+    // inner blocks do not pick them up. From commit 3e (row AB1) the names are the model's.
     private IFastEnumerable<StringSpan> pendingAnnexBFunctionNames;
+
+    // Rows FF4, DE2 and FF2 (milestone SJL-15.5, commit 3c; reading (t), answer 134a): the separate bindings handed from
+    // CreateFunction to the next VisitBlock (the function body), as the Annex B names above are: each body var or top-level
+    // function declaration named like a parameter, where the model says the function's variable environment is separate,
+    // with the parameter's binding a var starts from. Consumed and cleared by that VisitBlock.
+    private (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
 
     // The genuine top-level lexical (let/const/class) binding names of the direct
     // eval body currently being compiled. Used to recognise when a B.3.4 `if`-clause
@@ -81,6 +87,55 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // rather than overwriting it. Only meaningful at the eval program's own top
     // level (scope.Top.Function == null).
     private HashSet<string> directEvalProgramLexicalNames;
+
+    // The direct-eval map (milestone SJL-15.5, commit 1; reading (i)): for each direct-eval candidate of this compile's
+    // source, by the offset of its eval identifier, the caller's records, the inherited flags and the visible private
+    // names its eval code's requests take, read once from the semantic model, which is dropped when the constructor
+    // returns. Deferred bodies keep the compiler alive, so this map, the per-function facts map below and, from commit 3a,
+    // the reference and binding maps of the model's Dynamic answers (referenceFacts, bindingFacts), all of values copied
+    // from the model, are what lives with them.
+    private readonly Dictionary<int, DirectEvalEntry> directEvalCalls;
+
+    // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
+    // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
+    // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
+    // of its own, and no node of the library stays reachable from the compiler. From commit 3a (rows RS2 and FF5) it also
+    // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
+    // Annex B alias facts. From commit 3g (rows RS1 and FC1; answers 131a and 132a) it also holds each function's free
+    // names, the kind of each one's binding and whether its own name is used, which the two off-by-default instruments
+    // read.
+    private readonly Dictionary<int, FunctionParameterFacts> functionFactsByOffset;
+
+    // The class map (milestone SJL-15.5, commit 3f; row NE1; answers 131a, 132a and 148a): each class's
+    // named-evaluation answer, the name the model passes it and whether a computed key names it, by the end of the
+    // class's node, copied once from the same semantic model; each function's answer is held in the per-function facts
+    // map above.
+    private readonly Dictionary<int, NamedEvaluationAnswer> classNamedEvaluations;
+
+    // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
+    // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
+    // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
+    // with the maps above.
+    private readonly ScopeDeclarations scopeDeclarations;
+
+    private readonly IFastEnumerable<StringSpan> programDeclarations;
+
+    // Commit 3d (design-3d 3.1.5 and 3.1.6): the for-loop pass's record of this compile's tree, its per-iteration blocks and
+    // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
+    private readonly ForLoopPreparation.Record forLoopRecord = new();
+
+    // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
+    // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
+    private readonly IList<string> hostArgumentNames;
+
+    // Row RS2 (commit 3b; design-3b 3.4 item 3, correction-1 1.2 item 4): eval code's local #evalArgumentsPlan, the
+    // inherited-arguments plan its prologue takes; null for every compile not under the eval flag.
+    private readonly BExpression evalArgumentsPlan;
+
+    // Row RS2 (commit 3b; correction-1 1.2 item 6, the dated remake text of 2026-12-15 item 3): the eval program's own root
+    // scope, the only root at which a direct eval passes the program's plan on; null for every compile not under the eval
+    // flag.
+    private readonly FastFunctionScope evalArgumentsPlanScope;
 
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
@@ -97,53 +152,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Numbers the anonymous programs above. Static and interlocked because compilation is not
     // confined to one thread, and a repeated name would defeat the point of numbering at all.
     private static int anonymousProgramSequence;
-
-    // The parser's options for a compilation's goal and top-level-await permission. The two common
-    // ones are the parser's own presets; the other two are made once here.
-    private static readonly FastParserOptions ScriptWithTopLevelAwait = FastParserOptions.Script with { AllowTopLevelAwait = true };
-    private static readonly FastParserOptions ModuleWithoutTopLevelAwait = FastParserOptions.Module with { AllowTopLevelAwait = false };
-
-    /// <summary>
-    /// The options the parser parses a compilation under: its goal, a module when
-    /// <see cref="JSCompilationOptions.IsModule"/> is set, and its permission to await at the top level.
-    /// </summary>
-    private static FastParserOptions ParserOptions(in JSCompilationOptions options) => (options.IsModule, options.AllowTopLevelAwait) switch
-    {
-        (false, false) => FastParserOptions.Script,
-        (false, true) => ScriptWithTopLevelAwait,
-        (true, true) => FastParserOptions.Module,
-        (true, false) => ModuleWithoutTopLevelAwait,
-    };
-
-    /// <summary>
-    /// The bridge's request for a compilation (milestone SJL-14.2, decision D44): the goal and the permission to
-    /// await at the top level the parser's options carry, and, for direct eval code, the context it inherits from
-    /// its caller as the running direct eval pushed it: the function, method and derived-constructor flags and the
-    /// visible private names, and the caller's strictness as the library's forced strictness (window W2, decision D44;
-    /// until W2 it reached the code as the "use strict" directive <see cref="DirectEvalSupport"/> put before it). The
-    /// field-initialiser flag is DirectEvalSupport's to check before this compile, as it is today.
-    /// </summary>
-    private static Broiler.JavaScript.Parser.Bridge.BridgeRequest BridgeRequestFor(in JSCompilationOptions options, JSContext context, bool isDirectEval, string[] privateNames)
-    {
-        if (isDirectEval && context != null)
-        {
-            return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
-            {
-                Goal = Broiler.JavaScript.Parser.Bridge.BridgeGoal.Eval,
-                ForcedStrict = context.DirectEvalCodeIsStrict,
-                InFunction = !context.DirectEvalRejectsNewTarget,
-                InMethod = context.HasDirectEvalSuper,
-                InDerivedConstructor = context.DirectEvalSuperCallInDerivedConstructor,
-                VisiblePrivateNames = privateNames,
-            };
-        }
-
-        return new Broiler.JavaScript.Parser.Bridge.BridgeRequest
-        {
-            Goal = options.IsModule ? Broiler.JavaScript.Parser.Bridge.BridgeGoal.Module : Broiler.JavaScript.Parser.Bridge.BridgeGoal.Script,
-            AllowTopLevelAwait = options.AllowTopLevelAwait,
-        };
-    }
 
     /// <summary>
     /// Compiles <paramref name="code"/> as a script without top-level <c>await</c>.
@@ -163,7 +171,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     {
         pool = new FastPool();
         isModuleCompilation = options.IsModule;
-        var parserOptions = ParserOptions(options);
 
         // Code with no script of its own — eval, and the Function constructor's body — was named
         // "vm.js" without distinction, so every such program shared one name. A stack trace
@@ -188,25 +195,87 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         directEvalBindingNames = isDirectEvalCompilation ? context?.DirectEvalBindingNamesInScope : null;
         directEvalLexicalBindingNames = isDirectEvalCompilation ? context?.DirectEvalLexicalBindingNamesInScope : null;
         directEvalCatchParameterNames = isDirectEvalCompilation ? context?.DirectEvalCatchParameterNamesInScope : null;
-        var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope : null;
+        // Rows PN1 and DE3 (commit 2; the owner's answer 114a): where the running eval gives no visible private names, or
+        // no caller's records, a compile under the eval flag takes the empty list of each, not none, as code no class
+        // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile made while
+        // eval code runs (the Function constructors, a host's evalScript, a tiering recompile): the library refuses there an
+        // undeclared private name (EA0009), and the empty records default is so that a direct eval in such code receives a
+        // described chain and the library refuses there a var that a caller's record binds (EA0007), as the deleted
+        // SyntaxValidation call did.
+        // Eval code's own compile has both lists already, but an indirect eval's private names; its text passed the
+        // validating parse against the same empty list first (answer 113a).
+        var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope ?? Array.Empty<string>() : null;
 
         // add top level...
 
-        // The bridge parses with the shared syntax library and builds the tree this compiler reads (milestone
-        // SJL-14.3, window W2; Broiler.VM's JSD-0083, decision D41). Until W2 it did so only behind the test-only switch
-        // of SJL-14.2 (decision D43), which W2 removes; the old parser no longer parses any compile.
-        var jScript = Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Parse(code, BridgeRequestFor(options, context, isDirectEvalCompilation, directEvalPrivateNames));
+        // Row EE1 (commit 1): the compiler parses with the library itself, the model requested (PR-155-4); the model's
+        // early errors refuse at the parse, and the compiler keeps of the model only the direct-eval map (reading (i)),
+        // from commit 2 the per-function facts map (row FF2), and from commit 3a the reference and binding maps of its
+        // Dynamic answers (rows RS2 and FF5), all of values copied from it.
+        // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
+        // the library's forced strictness, and the flags, private names and caller's records of the request built once
+        // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
+        // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
+        var evalContext = isDirectEvalCompilation && context != null
+            ? EvalRequestFor(
+                context.DirectEvalInheritedContext,
+                inFunction: !context.DirectEvalRejectsNewTarget,
+                inMethod: context.HasDirectEvalSuper,
+                inDerivedConstructor: context.DirectEvalSuperCallInDerivedConstructor,
+                inClassFieldInitializer: false,
+                directEvalPrivateNames,
+                context.DirectEvalCallerScopes ?? Array.Empty<string>())
+            : null;
+        // Rows RS2 and FF5 (commit 3a; answer 74a): the parse also walks the library's tree, on its own thread, and returns
+        // the compact facts of the model's answers the lowering reads (ParseProgram's third element).
+        var (jScript, model, resolutions) = evalContext != null
+            ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext, mapResolutions: true)
+            : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
+        directEvalCalls = MapDirectEvalCalls(model, evalContext);
+        // Rows DE1, DE2 and SC1 (commit 3d): the declarations the lowering hoists, read from the same model in one pass over
+        // its scopes, which also keeps the Function scopes the per-function facts map's separate bindings read (reading (t)).
+        scopeDeclarations = MapScopeDeclarations(model, code, out programDeclarations, out var functionScopes);
+        // Row FF2 (commit 2): the per-function facts map, read from the same model once and kept beside the direct-eval map;
+        // from commit 3a with each function's eval facts, its holder fact and the alias facts; from commit 3c (rows FF1, FF4
+        // and FF6) with its strictness, its separate variable environment and its kind flags, and the program's strictness.
+        functionFactsByOffset = MapFunctionFacts(model, resolutions, functionScopes, out var programIsStrict);
+        // Row NE1 (commit 3f; answers 131a, 132a and 148a): each class's named-evaluation answer, from the same model
+        // in one pass over its scopes; each function's is copied by the pass above.
+        classNamedEvaluations = MapClassNamedEvaluations(model);
+        // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
+        referenceFacts = resolutions.References;
+        bindingFacts = resolutions.Bindings;
+        // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
+        // Annex B alias names, from the same walk; and the host's argument names.
+        nameReferences = resolutions.NameReferences;
+        programAnnexBAliasNames = resolutions.ScriptAnnexBAliasNames.ToArray();
+        // Row RS1 (commit 3g; answer 132a): the same names in a set, which only the alias test reads; the list keeps
+        // their source order for the bindings the program makes.
+        programAnnexBAliasNameSet = new HashSet<StringSpan>(resolutions.ScriptAnnexBAliasNames.Count);
+        foreach (var aliasName in resolutions.ScriptAnnexBAliasNames)
+            programAnnexBAliasNameSet.Add(aliasName);
+        hostArgumentNames = argsList;
+        // Row AB1 (commit 3e; answers 140a and 141a): each function's Annex B entry names and the if clauses' functions,
+        // from the same walk.
+        annexBEntryNames = MapAnnexBEntryNames(resolutions);
+        ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
-        // heads into the shapes the rest of the compiler lowers, before validation reads the tree. Its
-        // temporaries are named by the direct-eval depth this compilation is at (decision D22).
-        jScript = ForLoopPreparation.Prepare(jScript, directEvalDepth);
-        // Module code is strict from its first token, directive or not (ES2024 11.2.2), and so is direct eval code whose
-        // caller is strict (PerformEval's strictCaller), which the request carried as forced strictness (window W2).
+        // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
+        // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
+        // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
+        // by which the lowering reads their declarations from the model.
+        jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
+        // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
+        // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
+        // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript, programDeclarations);
+        // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
+        // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
-        SyntaxValidation.ValidateProgram(jScript, parserOptions, inheritStrictMode: isModuleCompilation || forcedStrict,
-            directEvalPrivateNames: directEvalPrivateNames);
         // Module code is always strict code (ES2024 11.2.2), with or without a directive; so is a strict caller's eval code.
-        var isStrictProgram = isModuleCompilation || forcedStrict || HasUseStrictDirective(jScript);
+        // Row FF1 (commit 3c; ruling (lxxiii)(2)): the directive term is the model's FunctionFacts.IsStrict of the program; the
+        // module and forced-strict terms stay, so the parse goal decides nothing here.
+        var isStrictProgram = isModuleCompilation || forcedStrict || programIsStrict;
 
         // A module body is compiled as a resumable body (see the end of this constructor), so it
         // is suspendable exactly like a top-level-await program even when it has no `await`.
@@ -257,14 +326,28 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             var evalNewTarget = fx.CreateVariable("#evalNewTarget", JSContextBuilder.DirectEvalNewTarget);
             evalNewTarget.SkipRegistration = true;
             fx.NewTargetExpression = evalNewTarget.Expression;
+
+            // Row RS2 (commit 3b; correction-1 1.2 item 4, correction-2 2.3): the inherited-arguments plan the direct eval that
+            // runs this program handed it, taken into a local at eval entry, like #evalNewTarget, so that an arrow made here
+            // and called after the eval returns, or inside another eval's run, reads its own eval run's plan. Both branches
+            // clear the slot; a program the scan finds writing or binding `arguments` takes none.
+            var evalArgumentsPlanVariable = fx.CreateVariable(
+                "#evalArgumentsPlan",
+                BExpression.Call(null, evalProgramTakesArgumentsPlan ? TakeProgramArgumentsPlanMethod : ClearProgramArgumentsPlanMethod),
+                type: typeof(DirectEvalSupport.InheritedArgumentsPlan));
+            evalArgumentsPlanVariable.SkipRegistration = true;
+            evalArgumentsPlan = evalArgumentsPlanVariable.Expression;
+            evalArgumentsPlanScope = fx;
         }
 
         var lScope = fx.Context;
 
-        if (argsList != null && jScript.HoistingScope != null)
+        // Rows DE1 and DE2 (commit 3d): the host's argument names are left out of the program's declarations, which the model
+        // gave; the tree's hoisting list is no longer read or written here.
+        if (argsList != null && programDeclarations != null)
         {
-            var list = new Sequence<StringSpan>(jScript.HoistingScope.Count);
-            var e = jScript.HoistingScope.GetFastEnumerator();
+            var list = new Sequence<StringSpan>(programDeclarations.Count);
+            var e = programDeclarations.GetFastEnumerator();
 
             while (e.MoveNext(out var a))
             {
@@ -274,7 +357,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
                 list.Add(a);
             }
 
-            jScript.HoistingScope = list;
+            programDeclarations = list;
         }
 
         scriptInfo = BExpression.Parameter(typeof(ScriptInfo));
@@ -297,6 +380,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var l = fx.ReturnLabel;
         var previousStrictMode = IsStrictMode;
         IsStrictMode = isStrictProgram;
+        // Commit 3a (second amendment of 2026-12-14, 4.3; ruling (li)): eval code's own top-level Annex B `arguments` var
+        // (the model's alias of an eval-level block function `arguments`) is made on the eval root before any of the code is
+        // compiled, as the block would make it lazily, so that an arrow's `arguments` chain or a holder's own binding at the
+        // eval's top level forwards to it whatever the order of compilation (case (iii)), as the model binds the name.
+        if (isDirectEvalCompilation && !isStrictProgram && resolutions.EvalLevelArgumentsAlias)
+            GetOrCreateDirectEvalRootVariable("arguments");
         var script = Visit(jScript);
         IsStrictMode = previousStrictMode;
         if (isStrictProgram)
@@ -422,27 +511,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         var lambda = BExpression.Lambda<JSFunctionDelegate>("body", script, fx.Arguments);
         Method = lambda;
-    }
-
-    private static bool HasUseStrictDirective(AstStatement body)
-    {
-        if (body is not AstBlock block)
-            return false;
-
-        var statements = block.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
-        {
-            if (statement is not AstExpressionStatement { Expression: var expression })
-                return false;
-
-            if (!expression.IsStringLiteral(out var literal))
-                return false;
-
-            if (SyntaxValidation.IsUseStrictDirectiveLiteral((AstLiteral)expression))
-                return true;
-        }
-
-        return false;
     }
 
     private static BExpression WrapInStrictMode(BExpression body)
@@ -641,8 +709,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
         // declarations nested in a block stay purely block-scoped.
-        if (expressionStatement.Expression is AstFunctionExpression { Generator: false, Async: false })
-            AppendAnnexBOuterBindingAssignments(statements, currentBinding, id.Name, temp.Variable);
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (expressionStatement.Expression is AstFunctionExpression blockFunction && FunctionFactsOf(blockFunction) is { IsGenerator: false, IsAsync: false })
+            AppendAnnexBOuterBindingAssignments(statements, currentBinding, blockFunction, id.Name, temp.Variable);
         statements.Add(temp.Variable);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
@@ -681,8 +750,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         var rootFunction = scope.Top.RootScope.Function;
         FastFunctionScope.VariableScope currentBinding;
-        if (rootFunction?.IsArrowFunction == true
-            && !HasSimpleParameterList(rootFunction.Params)
+        if (IsArrowOf(rootFunction)
+            && !HasSimpleParameterList(rootFunction)
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
             && !scope.Top.TryGetOwnVariable(functionName, out currentBinding))
         {
@@ -718,8 +787,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
         // declarations stay purely block-scoped.
-        if (!functionDeclaration.Generator && !functionDeclaration.Async)
-            AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionName, temp.Variable);
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
+            AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionName, temp.Variable);
 
         statements.Add(temp.Variable);
         return BExpression.Block(variables, statements);
@@ -750,8 +820,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         };
 
         // Annex B 3.3 var copy-out is for plain FunctionDeclarations only.
-        if (!functionDeclaration.Generator && !functionDeclaration.Async)
-            AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionName, temp.Variable);
+        // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
+            AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionDeclaration, functionName, temp.Variable);
         statements.Add(temp.Variable);
 
         var inner = BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
@@ -760,18 +831,52 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return scoped;
     }
 
-    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, in StringSpan name, BExpression value)
+    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, AstFunctionExpression declaration, in StringSpan name, BExpression value)
     {
         if (IsStrictMode)
             return;
 
         var currentFunction = scope.Top.Function;
-        if (currentFunction?.IsArrowFunction == true
-            && !HasSimpleParameterList(currentFunction.Params)
-            && (name.Equals("arguments") || name.Equals("eval")))
+
+        // Commit 3a (AB1's `arguments` alias by answer 53b; K14 / RS2 BlockFunction; design-3a 3.5 items 3 and 4, amendment
+        // A-14): where a function is being compiled, a block function named `arguments` reads the model's alias answer, kept
+        // per declaration. A BlockFunctionAlias whose variable scope is a function's or an arrow's (a holder) sets that
+        // holder's own binding and nothing else (B.3.2.1: fenv.SetMutableBinding creates it); a plain declaration the
+        // model admits no alias for (a parameter binds the name, a lexical conflict)
+        // makes no copy-out, in place of the parameter-name test. Every other answer keeps the base's whole path: the
+        // arguments binding and an existing var or function declaration the copy-out below, and a generator's or an async
+        // function's (which reaches here only from a switch case) the parameter-name test with it.
+        if (name.Equals("arguments") && currentFunction != null)
         {
-            return;
+            var declarationFacts = FunctionFactsOf(declaration);
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.BlockFunctionAlias && declarationFacts.ArgumentsAliasHolder >= 0)
+            {
+                statements.Add(BExpression.Assign(JSVariable.ValueExpression(CreatedArgumentsOf(declarationFacts.ArgumentsAliasHolder).Variable), value));
+                return;
+            }
+
+            // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.None && !declarationFacts.IsGenerator && !declarationFacts.IsAsync)
+                return;
+
+            // Row AB1 (commit 3e; answer 141a): in a function whose variable environment is separate from its parameters'
+            // (FunctionFacts.HasSeparateVariableEnvironment), an alias the model gives as an existing var of the body
+            // (VarOrFunction) is the body's own binding of the name, which the body's hoisting made from the parameters'
+            // object; the declaration sets it, not that object. A function with one environment keeps the path below.
+            if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.VarOrFunction
+                && FunctionFactsOf(currentFunction) is { IsArrow: false, HasSeparateVariableEnvironment: true })
+            {
+                var bodyBinding = GetAnnexBOuterBinding(name, currentBinding);
+                if (bodyBinding != null && bodyBinding != currentBinding)
+                    statements.Add(BExpression.Assign(bodyBinding.Expression, value));
+
+                return;
+            }
         }
+
+        // Rows AB1 and FF4 (commit 3e; answer 140a): a block function named `arguments` or `eval` in an arrow with
+        // parameter expressions takes the path below as in any function: an `eval` alias is the arrow's own
+        // BlockFunctionAlias binding, and `arguments` is decided above or by the arrow's entry list.
 
         // `arguments` is NOT one of the function's parameter names. 10.2.11 appends it to
         // paramBindings — the list the var-initialisation steps consult — while the Annex B
@@ -787,7 +892,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // pre-2021 wording ("Append "arguments" to parameterNames") and now contradicts the
         // spec it cites; SpiderMonkey and V8 both answer the way this does, and the two
         // staging/sm tests that assert it are the ones that agree with current 10.2.11.
-        if (name.Equals("arguments") && currentFunction is { IsArrowFunction: false })
+        if (name.Equals("arguments") && currentFunction != null && !IsArrowOf(currentFunction))
         {
             if (ParameterNamesContain(currentFunction, name))
                 return;
@@ -916,10 +1021,216 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return variable;
     }
 
+    // Row RS2 (commit 3b): the prologue's two members of the plan's run-time half, in DirectEvalSupport.
+    private static readonly MethodInfo TakeProgramArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.TakeProgramArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.TakeProgramArgumentsPlan not found");
+
+    private static readonly MethodInfo ClearProgramArgumentsPlanMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.ClearProgramArgumentsPlan))
+        ?? throw new InvalidOperationException("DirectEvalSupport.ClearProgramArgumentsPlan not found");
+
+    /// <summary>
+    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (milestone
+    /// SJL-15.5, commit 3b; row RS2; correction-2 2.3 with correction-3 1 and 2 and correction-4 1), read over the eval
+    /// program's prepared tree: such a program takes no inherited-arguments plan.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Rule (i): the program's own var scope holds <c>arguments</c>, or a function declaration statement named
+    /// <c>arguments</c> stands outside a non-arrow function. Rule (ii): outside a non-arrow function (the top level, its
+    /// blocks, arrows at any depth and their parameters), an assignment whose target names <c>arguments</c>, an increment,
+    /// a decrement or a <c>delete</c> of it, a for-in or for-of head that names it, or a binding of it: a declarator, a catch
+    /// parameter or a class named <c>arguments</c>.
+    /// </para>
+    /// <para>
+    /// The scan descends what <see cref="AstReduce"/> leaves undescended (a variable declarator, a switch case, an object
+    /// pattern's property, a try statement's catch parameter); an arrow's parameters reach the declarator hook through the
+    /// base's visit; a non-arrow function is not entered, since it binds its own <c>arguments</c>. Every override returns
+    /// its input, never null. Targets are read by <see cref="NamesArguments"/>, recursively; a for-in or for-of head is its
+    /// <c>Init</c>, never its <c>Target</c>.
+    /// </para>
+    /// </remarks>
+    private sealed class EvalArgumentsWriteScan : AstReduce
+    {
+        private bool found;
+
+        internal static bool Finds(AstProgram program, IFastEnumerable<StringSpan> programDeclarations)
+        {
+            // Rule (i)'s var scope is the program's declarations, the model's from commit 3d (rows DE1 and DE2).
+            if (programDeclarations is { } hoisted)
+            {
+                var names = hoisted.GetFastEnumerator();
+                while (names.MoveNext(out var name))
+                {
+                    if (name.Equals("arguments"))
+                        return true;
+                }
+            }
+
+            var scan = new EvalArgumentsWriteScan();
+            scan.Visit(program);
+            return scan.found;
+        }
+
+        // The target-name test: an identifier named `arguments`, or a pattern whose target, at any depth, is one. An object
+        // pattern's non-computed identifier key named `arguments` counts too (conservative); a null key, or a key that is no
+        // identifier (a rest's), is no key. A member target writes a property, not the binding.
+        private static bool NamesArguments(AstNode target)
+        {
+            switch (target)
+            {
+                case AstIdentifier identifier:
+                    return identifier.Name.Equals("arguments");
+
+                case Broiler.JavaScript.Ast.Patterns.AstArrayPattern arrayPattern:
+                {
+                    var elements = arrayPattern.Elements.GetFastEnumerator();
+                    while (elements.MoveNext(out var element))
+                    {
+                        if (element != null && NamesArguments(element))
+                            return true;
+                    }
+
+                    return false;
+                }
+
+                case Broiler.JavaScript.Ast.Patterns.AstObjectPattern objectPattern:
+                {
+                    var properties = objectPattern.Properties.GetFastEnumerator();
+                    while (properties.MoveNext(out var property))
+                    {
+                        if (property.Value != null && NamesArguments(property.Value))
+                            return true;
+
+                        if (!property.Computed && property.Key is AstIdentifier key && key.Name.Equals("arguments"))
+                            return true;
+                    }
+
+                    return false;
+                }
+
+                case AstSpreadElement spread:
+                    return spread.Argument != null && NamesArguments(spread.Argument);
+
+                case AstBinaryExpression { Operator: TokenTypes.Assign } assignment:
+                    return NamesArguments(assignment.Left);
+
+                default:
+                    return false;
+            }
+        }
+
+        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
+        {
+            if (functionExpression.IsStatement && functionExpression.Id is { } id && id.Name.Equals("arguments"))
+                found = true;
+
+            return functionExpression.IsArrowFunction ? base.VisitFunctionExpression(functionExpression) : functionExpression;
+        }
+
+        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
+        {
+            if (declarator.Identifier != null)
+            {
+                if (NamesArguments(declarator.Identifier))
+                    found = true;
+
+                Visit(declarator.Identifier);
+            }
+
+            if (declarator.Init != null)
+                Visit(declarator.Init);
+
+            return declarator;
+        }
+
+        protected override Case VisitCase(Case @case)
+        {
+            if (@case.Test != null)
+                Visit(@case.Test);
+
+            var statements = @case.Statements.GetFastEnumerator();
+            while (statements.MoveNext(out var statement))
+            {
+                if (statement != null)
+                    Visit(statement);
+            }
+
+            return @case;
+        }
+
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            if (property.Key != null)
+                Visit(property.Key);
+            if (property.Value != null)
+                Visit(property.Value);
+            if (property.Init != null)
+                Visit(property.Init);
+            return property;
+        }
+
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam != null)
+            {
+                if (NamesArguments(tryStatement.CatchParam))
+                    found = true;
+
+                Visit(tryStatement.CatchParam);
+            }
+
+            return base.VisitTryStatement(tryStatement);
+        }
+
+        protected override AstNode VisitClassStatement(AstClassExpression classStatement)
+        {
+            if (classStatement.Identifier is { } id && id.Name.Equals("arguments"))
+                found = true;
+
+            return base.VisitClassStatement(classStatement);
+        }
+
+        protected override AstNode VisitBinaryExpression(AstBinaryExpression binaryExpression)
+        {
+            if (binaryExpression.Operator.IsAssignmentOperator() && NamesArguments(binaryExpression.Left))
+                found = true;
+
+            return base.VisitBinaryExpression(binaryExpression);
+        }
+
+        protected override AstNode VisitUnaryExpression(AstUnaryExpression unaryExpression)
+        {
+            if (unaryExpression.Operator is UnaryOperator.Increment or UnaryOperator.Decrement or UnaryOperator.@delete
+                && unaryExpression.Argument != null
+                && NamesArguments(unaryExpression.Argument))
+                found = true;
+
+            return base.VisitUnaryExpression(unaryExpression);
+        }
+
+        protected override AstNode VisitForInStatement(AstForInStatement forInStatement, string label = null)
+        {
+            if (forInStatement.Init != null && NamesArguments(forInStatement.Init))
+                found = true;
+
+            return base.VisitForInStatement(forInStatement, label);
+        }
+
+        protected override AstNode VisitForOfStatement(AstForOfStatement forOfStatement, string label = null)
+        {
+            if (forOfStatement.Init != null && NamesArguments(forOfStatement.Init))
+                found = true;
+
+            return base.VisitForOfStatement(forOfStatement, label);
+        }
+    }
+
     protected override BExpression VisitFunctionExpression(AstFunctionExpression functionExpression)
         // Arrow functions have no super binding of their own; they inherit the
         // lexical [[HomeObject]] super of the enclosing method/initializer.
-        => CreateFunction(functionExpression, functionExpression.IsArrowFunction ? scope.Top.Super : null);
+        => CreateFunction(functionExpression, IsArrowOf(functionExpression) ? scope.Top.Super : null);
 
     protected override BExpression VisitSuper(AstSuper super) => scope.Top.ThisExpression;
 

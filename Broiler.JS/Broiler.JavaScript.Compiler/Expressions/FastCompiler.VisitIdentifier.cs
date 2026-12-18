@@ -11,7 +11,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    // Resolves <paramref name="name"/> to an EvalShadowVariable binding when the
+    // Resolves <paramref name="reference"/> to an EvalShadowVariable binding when the
     // current position is inside a sloppy function whose parameter list contains a
     // direct eval (<see cref="evalShadowBoundary"/>) AND the name resolves to a
     // binding OUTSIDE that function. The shadow forwards to the outer binding until
@@ -19,15 +19,29 @@ partial class FastCompiler
     // is captured by closures so they observe the eval-introduced value even after
     // the function returns. Returns false (use ordinary resolution) for names bound
     // inside the boundary function or names with no outer binding to forward to.
-    private bool TryResolveEvalShadow(in StringSpan name, out FastFunctionScope.VariableScope shadow)
+    // Row RS2 (commit 3a, answer 74a): the model's Dynamic/SloppyDirectEval answer selects this lowering. A reference gets
+    // a shadow chain only when the model answers Dynamic with SloppyDirectEval entries; the chain is built at the boundaries
+    // the walk below crosses, which must be the boundaries those entries name (CheckCrossedBoundaries), and a walk that
+    // crosses another boundary throws: the model and the lowering must not disagree on where a direct eval's var may land.
+    // Compared are the SloppyDirectEval entries only, less one of the function whose Parameters scope binds the name (that
+    // function's own body eval keeps the base's lowering: the walk returns false inside it). `arguments` keeps the base's
+    // exclusion here: an arrow's `arguments` the model answers Dynamic is routed by TryGetArgumentsRoute, its own walk.
+    // Commit 3b (design-3b 3.3, M5 restored; amendment of 2026-12-15, A-6): `arguments` is the only name test left; `this`
+    // has no reference answer at its offset, so the gate below misses it, `super` is no identifier, and `eval` and
+    // `undefined` take the model's answer like any name. Where the model's fallback is Global, the shadow forwards to a
+    // binding outside the boundary only when this compiler holds that name's binding (M8, design-3b 3.5 site (b)).
+    private bool TryResolveEvalShadow(AstIdentifier reference, out FastFunctionScope.VariableScope shadow)
     {
         shadow = null;
         var boundary = evalShadowBoundary;
         if (boundary == null)
             return false;
 
-        if (name.Equals("this") || name.Equals("arguments") || name.Equals("eval")
-            || name.Equals("undefined") || name.Equals("super"))
+        var name = reference.Name;
+        if (name.Equals("arguments"))
+            return false;
+
+        if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry)
             return false;
 
         // A `with` object environment changes resolution dynamically; do not shadow.
@@ -58,6 +72,15 @@ partial class FastCompiler
 
                 if (withinBoundary)
                     return false; // an ordinary binding declared inside the boundary function
+
+                // Row RS3 (commit 3b; design-3b 3.3 M8, site (b)): a binding outside for a reference whose model fallback is
+                // Global is forwarded to only where this compiler holds the name's binding (a host's argument, a Script's
+                // Annex B alias); otherwise no shadow is made and the reference takes its route, the run-time lookup, which
+                // finds the eval's frame binding.
+                if (NameReferenceOf(reference, out var shadowReference)
+                    && shadowReference.FallbackKind == NameReferenceKind.Global
+                    && !GlobalAnswerHasStorage(reference))
+                    return false;
 
                 outer = v; // a binding in an enclosing scope: shadow it
                 // Only a `var`/function global (a global-object-backed binding) is read
@@ -95,6 +118,8 @@ partial class FastCompiler
         if (outer == null)
             return false; // undeclared name: nothing to forward to
 
+        CheckCrossedBoundaries(facts, crossedBoundaries, complete: !outer.IsEvalShadow);
+
         // Build the shadow chain outermost→innermost: the outermost crossed boundary
         // forwards to the real outer binding; each inner boundary forwards to the
         // shadow of the next-outer boundary. Reuse a boundary's existing shadow.
@@ -130,121 +155,12 @@ partial class FastCompiler
         return true;
     }
 
-    // Whether <paramref name="functionDeclaration"/> has a direct `eval(...)` call
-    // somewhere in a parameter initializer (not nested inside another function).
-    // Such a call can introduce parameter-environment vars that must shadow outer
-    // bindings for the body and the closures created in the parameter list/body.
-    private static bool ParametersContainDirectEval(AstFunctionExpression functionDeclaration)
-    {
-        var detector = new ParameterDirectEvalDetector();
-        var parameters = functionDeclaration.Params.GetFastEnumerator();
-        while (parameters.MoveNext(out var parameter))
-        {
-            if (parameter.Identifier != null)
-                detector.Visit(parameter.Identifier);
-            if (parameter.Init != null)
-                detector.Visit(parameter.Init);
-
-            if (detector.Found)
-                return true;
-        }
-
-        return false;
-    }
-
-    // Whether <paramref name="functionDeclaration"/> has a direct `eval(...)` call in
-    // its body (not nested inside another function/class, which have their own var
-    // environments). A sloppy direct eval can introduce a `var`/`function` into THIS
-    // function's variable environment that must be observed by closures created in the
-    // body (test262 staging sm/regress-554955, sm/eval/exhaustive-*) — so free names
-    // that resolve to an enclosing scope are routed through EvalShadowVariable bindings
-    // that the eval reuses as its var storage.
-    private static bool BodyContainsDirectEval(AstFunctionExpression functionDeclaration)
-    {
-        if (functionDeclaration.Body == null)
-            return false;
-
-        var detector = new ParameterDirectEvalDetector();
-        detector.Visit(functionDeclaration.Body);
-        return detector.Found;
-    }
-
-    // Finds a direct `eval(...)` call in an expression, without descending into
-    // nested functions or classes (which establish their own scopes).
-    private sealed class ParameterDirectEvalDetector : Broiler.JavaScript.Ast.AstReduce
-    {
-        public bool Found { get; private set; }
-
-        // AstReduce leaves these compact containers to specialized rewriters.
-        // Direct-eval analysis must inspect them so `var x = eval(...)`, pattern
-        // defaults, and switch-clause evals establish the correct dynamic boundary.
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-
-        protected override AstNode VisitCallExpression(AstCallExpression callExpression)
-        {
-            if (callExpression.Callee is AstIdentifier callee && callee.Name.Equals("eval"))
-            {
-                Found = true;
-                return callExpression;
-            }
-
-            return base.VisitCallExpression(callExpression);
-        }
-
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            // Arrow functions inherit the enclosing function's `arguments` binding (they
-            // have none of their own), so a direct eval inside an arrow needs the outer
-            // function's arguments materialised. Ordinary nested functions have their own
-            // arguments and so do not bubble the "contains eval" signal up.
-            if (!functionExpression.IsArrowFunction)
-                return functionExpression;
-
-            // Visit the arrow's body and parameter initializers to keep searching for a
-            // direct eval. (Visiting the arrow's own AstFunctionExpression node via base
-            // would recreate it; we just need the side-effect on `Found`.)
-            if (functionExpression.Body != null)
-                Visit(functionExpression.Body);
-            var pe = functionExpression.Params.GetFastEnumerator();
-            while (pe.MoveNext(out var p) && !Found)
-            {
-                if (p.Init != null) Visit(p.Init);
-            }
-            return functionExpression;
-        }
-
-        protected override AstNode VisitClassStatement(AstClassExpression classStatement)
-            => classStatement;
-    }
-
     protected override BExpression VisitIdentifier(AstIdentifier identifier) => VisitIdentifier(identifier, true);
+
+    // Row RS2 (commit 3b): the plan's read, the run-time half in DirectEvalSupport.
+    private static readonly System.Reflection.MethodInfo ResolveInheritedArgumentsMethod = typeof(DirectEvalSupport)
+        .GetMethod(nameof(DirectEvalSupport.ResolveInheritedArguments))
+        ?? throw new System.InvalidOperationException("DirectEvalSupport.ResolveInheritedArguments not found");
 
     private static bool IsScopeInsideWithBoundary(FastFunctionScope declarationScope, FastFunctionScope boundary)
     {
@@ -260,7 +176,54 @@ partial class FastCompiler
         return false;
     }
 
+    // Rows RS1 to RS3 (milestone SJL-15.5, commit 3b; design-3b 3.1 as amended): the model's answer chooses the route, and
+    // the storage stays the lowering's (RS1 field 4). `arguments` keeps the base's walk at the head (amendment A-4), so commit
+    // 3a's routes for it run first and its other reads and writes stay as 3a left them; so does a reference with no answer.
+    // A Dynamic answer with a With entry takes the base's walk and with lookup (design-3b 3.4 item 1); any other Dynamic
+    // answer takes its fallback's route.
     private bool TryGetStaticIdentifierVariable(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
+    {
+        if (identifier.Name.Equals("arguments") || !NameReferenceOf(identifier, out var reference))
+            return TryGetStaticByWalk(identifier, out variable);
+
+        switch (reference.Kind)
+        {
+            case NameReferenceKind.Dynamic when reference.HasWithEntry:
+                return TryGetStaticByWalk(identifier, out variable);
+            case NameReferenceKind.Dynamic:
+                return TryGetStorageByKind(identifier, reference.FallbackKind, out variable);
+            default:
+                return TryGetStorageByKind(identifier, reference.Kind, out variable);
+        }
+    }
+
+    // Commit 3b (design-3b 3.1 and 3.5 site (a)): Static and Inherited take the walk's binding, the base's. Global takes the
+    // run-time lookup (no binding), unless this compiler holds the name's binding (GlobalAnswerHasStorage); then the walk,
+    // which finds it, and a walk that finds nothing gives no binding, the run-time lookup, never a throw.
+    private bool TryGetStorageByKind(AstIdentifier identifier, NameReferenceKind kind, out FastFunctionScope.VariableScope variable)
+    {
+        if (kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
+        {
+            variable = null;
+            return false;
+        }
+
+        return TryGetStaticByWalk(identifier, out variable);
+    }
+
+    // Row RS3 (commit 3b; design-3b 3.1): a host's argument name, a parameter of the wrapper the module loader compiles (a
+    // CommonJS module's exports, require, module, __filename, __dirname and import; an ES module's import and #module),
+    // whose binding the constructor makes from its argsList while the model, reading a Script, answers Global.
+    private bool IsHostArgumentName(AstIdentifier identifier)
+        => hostArgumentNames != null && hostArgumentNames.Contains(identifier.Name.Value);
+
+    // Row RS3 (commit 3b; design-3b 3.5): the Global answers whose binding this compiler holds: a host's argument name, and
+    // a Script's Annex B alias the model lists.
+    private bool GlobalAnswerHasStorage(AstIdentifier identifier)
+        => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier);
+
+    // The base's walk (TryGetStaticIdentifierVariable's body until commit 3b, unchanged).
+    private bool TryGetStaticByWalk(AstIdentifier identifier, out FastFunctionScope.VariableScope variable)
     {
         variable = null;
         if (withBoundaries.Count == 0)
@@ -290,7 +253,7 @@ partial class FastCompiler
     private BExpression VisitIdentifierReference(AstIdentifier identifier)
     {
         if (identifier.Name.Equals("arguments")
-            && scope.Top.Function?.IsArrowFunction == true)
+            && IsArrowOf(scope.Top.Function))
         {
             if (parameterInitializerDepth > 0)
                 return JSContextBuilder.Index(KeyOfName(identifier.Name));
@@ -318,10 +281,21 @@ partial class FastCompiler
             // returns its argument, and `let undefined = 1` is legal in both modes — nor can a
             // reference under a `with`, whose object may supply an `undefined` of its own.
             // Folding unconditionally made every such binding read as the undefined value.
-            if (withBoundaries.Count == 0
-                && !(TryGetStaticIdentifierVariable(identifier, out var undefinedBinding)
+            // Row RS3 (commit 3b; design-3b 3.2, M6 revised, site (c)): a Global answer is folded unless this compiler holds
+            // the name's binding; a Static or Dynamic answer, and a Global one with such a binding, are not folded and take
+            // their route; an Inherited answer (eval code) and a reference with no answer keep the base's fold by binding
+            // presence.
+            if (NameReferenceOf(identifier, out var undefinedReference) && undefinedReference.Kind != NameReferenceKind.Inherited)
+            {
+                if (undefinedReference.Kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
+                    return JSUndefinedBuilder.Value;
+            }
+            else if (withBoundaries.Count == 0
+                && !(TryGetStaticByWalk(identifier, out var undefinedBinding)
                     && undefinedBinding != null))
+            {
                 return JSUndefinedBuilder.Value;
+            }
         }
 
         if (identifier.Name.Equals("this"))
@@ -335,13 +309,22 @@ partial class FastCompiler
 
         if (identifier.Name.Equals("arguments"))
         {
-            // `arguments` may not appear in a class field initializer (it is forbidden
-            // by ClassFieldDefinition's ContainsArguments early error). inMemberInitializer
-            // is inherited by arrow functions in the initializer but reset by a nested
-            // ordinary function (which has its own arguments object), so it marks exactly
-            // the positions that are an error. Direct eval validates its own body.
-            if (inMemberInitializer && !isDirectEvalCompilation)
-                throw new FastParseException(identifier.Start, "'arguments' is not allowed in a class field initializer");
+            // Row EE1 (commit 2): `arguments` in a class field initializer (ClassFieldDefinition's ContainsArguments) is the
+            // library's early error at the parse; the compiler's own check is deleted.
+
+            // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5, amendment A-6): an `arguments` reference the model answers
+            // Dynamic is read through 3a's bindings, chosen by its first entry 3a lowers (With entries, and the binding
+            // function's own entry, left out): BlockFunction through the holder's own binding; an arrow's SloppyDirectEval
+            // through the eval shadow at that boundary, chained outward by the model's entries (in a holder that is its own
+            // boundary, the holder's binding itself). Under a `with` the with-object lookup stays first and this binding is
+            // its fallback. It stands before TryGetBlockScopedArguments, which would meet an enclosing holder's binding
+            // before a nested boundary's shadow, and before the direct-eval check, so a holder at eval code's top level
+            // reads its binding. With no such entry, or nothing outward to forward to, the base's branch below runs.
+            if (TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsRoute))
+            {
+                var argumentsRead = throwIfMissing && argumentsRoute.ReadExpression != null ? argumentsRoute.ReadExpression : argumentsRoute.Expression;
+                return argumentsFacts.InnermostIsWith ? WithObjectLookupOr(identifier, argumentsRead) : argumentsRead;
+            }
 
             // A lexical binding named `arguments` declared in an INNER block scope (a
             // `let`/`const`/`class` or a block-level function declaration) shadows the
@@ -372,9 +355,29 @@ partial class FastCompiler
             // arguments via dynamic resolution (test262 sm/strict/10.6 arguments index
             // writability/configurability under eval).
             if (isDirectEvalCompilation && scope.Top.RootScope.Function == null)
-                return throwIfMissing
+            {
+                var inheritedArguments = throwIfMissing
                     ? JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name))
                     : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
+
+                // Row RS2 (commit 3b; design-3b 3.4 item 3, amendment A-11 and A-12, correction-1 1.2 item 5): where the model
+                // answers eval code's `arguments` Inherited, it reads the inherited-arguments plan its eval program took
+                // (#evalArgumentsPlan, which arrows made here close over): the with objects that lie inside the function owning
+                // `arguments`, innermost first, then the lookup without with scopes. With no plan, and for any other answer,
+                // the base's run-time lookup.
+                if (evalArgumentsPlan != null
+                    && NameReferenceOf(identifier, out var argumentsReference)
+                    && argumentsReference.Kind == NameReferenceKind.Inherited)
+                {
+                    return BExpression.Condition(
+                        BExpression.NotEqual(evalArgumentsPlan, BExpression.Constant(null, evalArgumentsPlan.Type)),
+                        BExpression.Call(null, ResolveInheritedArgumentsMethod, evalArgumentsPlan, BExpression.Constant(IsStrictMode)),
+                        inheritedArguments,
+                        typeof(JSValue));
+                }
+
+                return inheritedArguments;
+            }
 
             // Module code is not a function body: at its top level `arguments` is an ordinary
             // free reference (to a global of that name, if any), not an arguments object.
@@ -383,8 +386,16 @@ partial class FastCompiler
                     ? JSContextBuilder.ResolveIdentifierStrict(KeyOfName(identifier.Name))
                     : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
 
-            if (scope.Top.Function?.IsArrowFunction == true
-            )
+            // Row FF3 (commit 3e; answer 141a): a Script has no arguments binding (EnvironmentFacts.Arguments is null for a
+            // Script, and an arrow has none of its own), so at a Script's program root, an arrow's at its top level among
+            // them, a reference, read or written, leaves this branch and resolves as any other name: a Script's var or Annex
+            // B binding of the name, a with object's property, the global object's, or none. A root the compiler was given
+            // host argument names for (a module wrapper compiled as a Script, whose root binds its call's arguments) keeps
+            // the object below.
+            if (scope.Top.RootScope.Function == null && hostArgumentNames == null)
+                return VisitIdentifierByResolution(identifier, throwIfMissing);
+
+            if (IsArrowOf(scope.Top.Function))
             {
                 // An arrow in a parameter initializer (`function g(h = () => arguments)`)
                 // refers to the enclosing function's `arguments` exactly like an arrow in
@@ -431,7 +442,15 @@ partial class FastCompiler
             return MaterializeArgumentsBinding().Expression;
         }
 
-        if (TryResolveEvalShadow(identifier.Name, out var shadow))
+        return VisitIdentifierByResolution(identifier, throwIfMissing);
+    }
+
+    // The resolution of a name the branches above leave (every name but `this`, a folded `undefined` and an `arguments`
+    // the branch keeps; from commit 3e a Script's top-level `arguments` too): an eval shadow, the static binding, else the
+    // run-time lookup.
+    private BExpression VisitIdentifierByResolution(AstIdentifier identifier, bool throwIfMissing)
+    {
+        if (TryResolveEvalShadow(identifier, out var shadow))
             // Same split as the static path below: a throwing read takes the dedicated read
             // expression, which raises ReferenceError once the forwarded-to global var has been
             // deleted; `typeof` (throwIfMissing == false) keeps the plain Expression, which must
@@ -452,6 +471,23 @@ partial class FastCompiler
                 ? JSContextBuilder.ResolveIdentifierStrict(KeyOfName(identifier.Name))
                 : JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name)))
             : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
+    }
+
+    // The base's with-aware read of `arguments` (an unqualified `arguments` first resolves against the with-object, whose
+    // own `arguments` property shadows the binding) with its fallback passed in: commit 3a's binding (design-3a 3.3).
+    private BExpression WithObjectLookupOr(AstIdentifier identifier, BExpression fallback)
+    {
+        var argumentsKey = KeyOfName(identifier.Name);
+        using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
+        var hasWithObject = BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
+        return BExpression.Block(
+            new Sequence<BParameterExpression> { withObjectTemp.Variable },
+            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(argumentsKey)),
+            BExpression.Condition(
+                hasWithObject,
+                JSValueBuilder.Index(withObjectTemp.Expression, argumentsKey),
+                fallback,
+                typeof(JSValue)));
     }
 
     // Finds a lexical `arguments` binding declared in an inner block scope (a
@@ -489,9 +525,11 @@ partial class FastCompiler
             return existing;
 
         var argumentsObject = JSArgumentsBuilder.New(functionScope.ArgumentsExpression);
-        if (!IsStrictMode
-            && functionScope.Function != null
-            && HasSimpleParameterList(functionScope.Function.Params))
+        // Row FF3 (commit 3e; answer 141a): mapped where the model says the function's object is (ArgumentsMapped: needed,
+        // and the function's own code sloppy with a simple parameter list), not by the strictness of the code where the
+        // first reference is compiled.
+        if (functionScope.Function != null
+            && FunctionFactsOf(functionScope.Function).ArgumentsMapped)
         {
             var parameters = new List<VariableDeclarator>();
             var parameterEnumerator = functionScope.Function.Params.GetFastEnumerator();

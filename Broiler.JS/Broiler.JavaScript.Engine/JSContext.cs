@@ -978,33 +978,67 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     internal bool DirectEvalCodeIsStrict => directEvalCodeIsStrict;
 
+    // The caller's records and inherited flags of the eval code being compiled now, as the compiled call passed them;
+    // null and 0 ("not described") at any other time (milestone SJL-15.5, commit 1).
+    private string[] directEvalCallerScopes;
+    private int directEvalInheritedContext;
+
     /// <summary>
-    /// Sets <see cref="DirectEvalCodeDepth"/> to <paramref name="depth"/> and <see cref="DirectEvalCodeIsStrict"/> to
-    /// <paramref name="strict"/> until the returned scope is disposed. <c>DirectEvalSupport.Execute</c> holds it around
-    /// the compile of the eval code alone, not around its evaluation, so a compilation that code starts as it runs reads
-    /// 0 and false.
+    /// The caller's records of the eval code being compiled now (rows DE3, FF6; milestone SJL-15.5, commit 1), as the
+    /// compiled direct eval passes them from its caller's semantic model, or the empty list of an indirect eval's code
+    /// (<see cref="EvaluateIndirectEvalCode"/>); null for every other compilation, a compilation the eval code starts as
+    /// it runs among them. The compiler gives them to the eval code's request; their encoding is the compiler's.
     /// </summary>
-    internal IDisposable CompileDirectEvalCodeAt(int depth, bool strict = false) => new DirectEvalCodeDepthScope(this, depth, strict);
+    internal string[] DirectEvalCallerScopes => directEvalCallerScopes;
+
+    /// <summary>
+    /// The inherited flags of the eval code being compiled now, as the compiled direct eval passes them from its caller's
+    /// semantic model (bit 4 set, "described"), or an indirect eval's (described, every flag false); 0, "not described",
+    /// for every other compilation, whose request then reads the flags the running direct eval pushed, as before.
+    /// </summary>
+    internal int DirectEvalInheritedContext => directEvalInheritedContext;
+
+    // An indirect eval's code is global code: its context is described with every flag false (bit 4 alone, as the
+    // compiler encodes it), and its caller's records are the empty list, not none (V046).
+    private const int IndirectEvalInheritedContext = 16;
+
+    /// <summary>
+    /// Sets <see cref="DirectEvalCodeDepth"/> to <paramref name="depth"/>, <see cref="DirectEvalCodeIsStrict"/> to
+    /// <paramref name="strict"/>, and the caller's records and inherited flags (<see cref="DirectEvalCallerScopes"/>,
+    /// <see cref="DirectEvalInheritedContext"/>) to <paramref name="callerScopes"/> and <paramref name="inheritedContext"/>
+    /// until the returned scope is disposed. <c>DirectEvalSupport.Execute</c> holds it around the compile of the eval code
+    /// alone, not around its evaluation, so a compilation that code starts as it runs reads 0, false, null and 0.
+    /// </summary>
+    internal IDisposable CompileDirectEvalCodeAt(int depth, bool strict = false, string[] callerScopes = null, int inheritedContext = 0)
+        => new DirectEvalCodeDepthScope(this, depth, strict, callerScopes, inheritedContext);
 
     private sealed class DirectEvalCodeDepthScope : IDisposable
     {
         private readonly JSContext context;
         private readonly int previous;
         private readonly bool previousStrict;
+        private readonly string[] previousCallerScopes;
+        private readonly int previousInheritedContext;
 
-        public DirectEvalCodeDepthScope(JSContext context, int depth, bool strict)
+        public DirectEvalCodeDepthScope(JSContext context, int depth, bool strict, string[] callerScopes, int inheritedContext)
         {
             this.context = context;
             previous = context.directEvalCodeDepth;
             previousStrict = context.directEvalCodeIsStrict;
+            previousCallerScopes = context.directEvalCallerScopes;
+            previousInheritedContext = context.directEvalInheritedContext;
             context.directEvalCodeDepth = depth;
             context.directEvalCodeIsStrict = strict;
+            context.directEvalCallerScopes = callerScopes;
+            context.directEvalInheritedContext = inheritedContext;
         }
 
         public void Dispose()
         {
             context.directEvalCodeDepth = previous;
             context.directEvalCodeIsStrict = previousStrict;
+            context.directEvalCallerScopes = previousCallerScopes;
+            context.directEvalInheritedContext = previousInheritedContext;
         }
     }
 
@@ -2704,6 +2738,20 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         => (JSValue)JSEngine.CreatePromiseFromDelegate((resolve, reject) => reject(reason));
 
     public JSValue Eval(string code, string codeFilePath = null, JSValue @this = null)
+        => Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
+
+    /// <summary>
+    /// Evaluates an indirect eval's code (milestone SJL-15.5, commit 1; V046, readings (h) and (n)): as <c>Eval</c> does,
+    /// through one private core, but with the caller's records of global code, the empty list, and the top level's
+    /// inherited flags held around its compile alone, so that a direct eval inside it receives the records of the code
+    /// that holds it, and a compilation its code starts as it runs reads none.
+    /// </summary>
+    internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
+        => Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
+
+    // Eval's body, shared with EvaluateIndirectEvalCode: the realm entry, the microtask execution scope, the compile with
+    // the context's code cache and the debugger branch are one code; an indirect eval's code differs in its compile alone.
+    private JSValue Evaluate(string code, string codeFilePath, JSValue @this, bool indirectEvalCode)
     {
         using var realmScope = JSEngine.EnterContext(this);
         // Marks this as a JavaScript execution, so jobs queued by anything it runs are drained on
@@ -2714,13 +2762,13 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // A script without top-level await, under this context's options.
         if (Debugger == null)
         {
-            var fx = CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
+            var fx = CompileForEvaluate(code, codeFilePath, indirectEvalCode);
             return JSTailCall.Resolve(fx(new Arguments(@this)));
         }
 
         try
         {
-            var f = CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
+            var f = CompileForEvaluate(code, codeFilePath, indirectEvalCode);
             Debugger.ScriptParsed(ID, code, codeFilePath);
             return JSTailCall.Resolve(f(new Arguments(@this)));
         }
@@ -2729,6 +2777,18 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             ReportError(ex);
             throw;
         }
+    }
+
+    // The compile of Evaluate: an indirect eval's code holds the empty list of caller's records and the top level's flags
+    // around its compile alone (reading (n)), at direct-eval depth 0 and not strict, as every compile outside a direct
+    // eval's reads them.
+    private JSFunctionDelegate CompileForEvaluate(string code, string codeFilePath, bool indirectEvalCode)
+    {
+        if (!indirectEvalCode)
+            return CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
+
+        using (CompileDirectEvalCodeAt(0, strict: false, Array.Empty<string>(), IndirectEvalInheritedContext))
+            return CoreScript.Compile(code, codeFilePath, codeCache: CodeCache, compilationOptions: CompilationOptions);
     }
 
     /// <summary>

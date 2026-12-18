@@ -313,10 +313,14 @@ public class PropertyStoreCacheTests
     }
 
     [Fact]
+    // Revised 2026-12-13 (SJL-15.5 commit 1a, the owner's answer 48d). The property was
+    //     var o = { __proto__: proto, run: function () { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
+    // a super property in a plain function's body, which the specification refuses at the parse; it is now the method
+    // `run() {...}`, so the test still checks that a super assignment targets the home object's prototype.
     public void ASuperAssignmentStillTargetsTheHomeObjectsPrototype()
         => Assert.Equal("9", Eval("""
             var proto = { set x(v) { this.got = v; } };
-            var o = { __proto__: proto, run: function () { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
+            var o = { __proto__: proto, run() { for (var i = 0; i <= 9; i++) super.x = i; return this.got; } };
             o.run();
             """));
 

@@ -50,8 +50,9 @@ partial class FastCompiler
                 () => (j, e) => j.SeedPendingError(e), pe.Expression);
 
             // `await using` is only valid where `await` is: an async function's body, or a module's
-            // top level, whose body the module linker runs as an async body too.
-            if (scope.HasAsyncDisposable && (scope.Function?.Async ?? isModuleCompilation))
+            // top level, whose body the module linker runs as an async body too. Row SC1 (commit 3d): the function's async
+            // kind is the model's fact its scope holds.
+            if (scope.HasAsyncDisposable && (scope.Function != null ? scope.IsAsyncFunction : isModuleCompilation))
             {
                 // An `await using` scope: each Await of the disposal is an `await` of this
                 // function —
@@ -100,7 +101,8 @@ partial class FastCompiler
     protected override BExpression VisitProgram(AstProgram program)
     {
         var blockList = new Sequence<BExpression>(program.Statements.Count);
-        ref var hoistingScope = ref program.HoistingScope;
+        // Rows DE1 and DE2 (commit 3d): the program's declarations are the model's, read once by the constructor.
+        var hoistingScope = programDeclarations;
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
         var lexicalBindings = CollectTopLevelLexicalBindings(program.Statements);
         var functionDeclarations = CollectTopLevelFunctionDeclarations(program.Statements);
@@ -280,12 +282,14 @@ partial class FastCompiler
         // site copies the function value out via AppendAnnexBOuterBindingAssignments.
         // Direct/strict eval program scopes handle their own var environment, so
         // skip them here.
-        if (!IsStrictMode && !isDirectEvalCompilation && program.AnnexBFunctionNames != null)
+        // Row AB1 (commit 3e; answer 141a): the names are the model's Script aliases (programAnnexBAliasNames, each
+        // BlockFunctionAlias of the Script in source order), in place of the parser bridge's list on the program.
+        if (!IsStrictMode && !isDirectEvalCompilation && programAnnexBAliasNames != null)
         {
             var top = this.scope.Top;
-            var annexBEn = program.AnnexBFunctionNames.GetFastEnumerator();
-            while (annexBEn.MoveNext(out var v))
+            foreach (var annexBName in programAnnexBAliasNames)
             {
+                var v = new StringSpan(annexBName);
                 if (lexicalBindings.Contains(v.Value) || scope.TryGetOwnVariable(v, out _))
                     continue;
 

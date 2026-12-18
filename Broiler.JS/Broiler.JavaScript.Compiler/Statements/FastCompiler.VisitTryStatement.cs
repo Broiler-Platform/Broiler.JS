@@ -16,7 +16,8 @@ partial class FastCompiler
         // Inside a generator the body is rewritten into a state machine; the script/eval completion
         // value is irrelevant there, so use the plain form (no completion tracking) to avoid
         // disturbing that rewrite — mirroring VisitIfStatement.
-        if (scope.Top.Function?.Generator == true)
+        // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
+        if (scope.Top.IsGeneratorFunction)
             return BuildTryCore(tryStatement, null);
 
         // A TryStatement's completion value is the value of its Block — or its Catch when the Block

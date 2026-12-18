@@ -1,0 +1,10 @@
+# SJL-15.5's B-1 redo, step c: the one-row admission list of 2026-12-11 under the owner's answer 93a (Q-155-50), beside
+# list/predeclared.md and its three addenda (none edited). Written 2026-12-11 at stage RB-1b, after the lost B-1 runs
+# were seen and before the redo's reference run; carried by dated-2026-12-11-commit1-stepc.md. A header and exactly one
+# row of seven fields, in the form scripts v13's step-c reading takes (answer 93a: "v13 gains a reviewed step-c
+# admission reading before RB-4"): the commit whose step c it admits, the step, the test's step-c row key
+# (c|<test project>|<test name in the trx>), the reference answer and the answer as rows.tsv writes outcome lists, a
+# pattern the failure's message must match (the SyntaxError's own text, EE0075's: see the dated text), and the source. Nothing else widens: any other step-c result is read as
+# answer 90a reads it, and this test failing at any other commit stops.
+commit	step	key	reference answer	answer	message	source
+1	c	c|Broiler.JavaScript.Compiler.Tests|Broiler.JavaScript.Compiler.Tests.PropertyStoreCacheTests.ASuperAssignmentStillTargetsTheHomeObjectsPrototype	exact:['Passed']	exact:['Failed']	glob:*'super' keyword unexpected here*	answer 93a (Q-155-50); text dated-2026-12-11-commit1-stepc.md; the test revised at commit 1a (48d)

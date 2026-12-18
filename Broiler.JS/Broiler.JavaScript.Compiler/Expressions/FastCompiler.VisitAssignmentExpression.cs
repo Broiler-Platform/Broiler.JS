@@ -190,18 +190,34 @@ partial class FastCompiler
         {
             var identifier = (AstIdentifier)left;
             var shouldSuppressAnonymousFunctionName = left.WasParenthesized && IsAnonymousFunctionDefinition(right);
+            // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right
+            // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
+            // operator, a parenthesised target and a right side that is no anonymous definition. The flag above stays
+            // only as the condition of the parenthesised logical target's clear.
+            var namedEvaluationName = assignmentOperator is TokenTypes.Assign or TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce
+                ? NamedEvaluationNameOf(right)
+                : null;
+
+            // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
+            // writes through the binding the read takes (TryGetArgumentsRoute): the holder's own binding, or the eval shadow
+            // at an arrow's boundary, each forwarding the write outward until it is initialised. Under a `with` the base's
+            // path stays.
+            if (identifier.Name.Equals("arguments")
+                && TryGetArgumentsRoute(identifier, out var argumentsTargetFacts, out var argumentsTarget)
+                && !argumentsTargetFacts.InnermostIsWith)
+                return ShadowAssign(argumentsTarget, identifier, right, assignmentOperator, namedEvaluationName);
 
             // A name that resolves outside a sloppy parameter-eval function is routed
             // through an EvalShadowVariable: writes go through SetValue so they forward
             // to the outer binding until the eval introduces the var.
-            if (TryResolveEvalShadow(identifier.Name, out var shadowVariable))
-                return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, shouldSuppressAnonymousFunctionName);
+            if (TryResolveEvalShadow(identifier, out var shadowVariable))
+                return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, namedEvaluationName);
 
             // Reassigning `arguments` in a non-arrow function must target the
             // function-local binding. Materialize it first so the assignment
             // resolves to the static variable instead of the dynamic context name.
             if (identifier.Name.Equals("arguments")
-                && scope.Top.Function?.IsArrowFunction != true
+                && !IsArrowOf(scope.Top.Function)
                 && scope.Top.RootScope.Function != null)
             {
                 VisitIdentifier(identifier, false);
@@ -209,29 +225,29 @@ partial class FastCompiler
 
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
-                if (assignmentOperator == TokenTypes.Assign && (!IsAnonymousFunctionDefinition(right) || shouldSuppressAnonymousFunctionName))
+                if (assignmentOperator == TokenTypes.Assign && namedEvaluationName == null)
                 {
                     var initExpr = Visit(right);
                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
                     return AssignIdentifier(identifier, initExpr);
                 }
-                return AssignIdentifier(identifier, right, assignmentOperator);
+                return AssignIdentifier(identifier, right, assignmentOperator, namedEvaluationName);
             }
 
             if (assignmentOperator == TokenTypes.Assign && variable.IsLexical && variable.Variable?.Type == typeof(JSVariable))
             {
                 var initExpr = Visit(right);
-                if (!IsAnonymousFunctionDefinition(right) || shouldSuppressAnonymousFunctionName)
+                if (namedEvaluationName == null)
                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
                 else
-                    // NamedEvaluation names the function from the target identifier here
+                    // NamedEvaluation names the function with the model's name (row NE1) here
                     // rather than relying on the binding setter: a read-only binding (a
                     // named function expression's own name, `namedLambda = function(){}`)
                     // rejects the write, so the setter never runs — yet the assignment's
                     // value must still be the named function (test262
-                    // sm/Function/function-name-assignment). For a writable binding this is
-                    // equivalent to the setter's own inference (same target name).
-                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(true));
+                    // sm/Function/function-name-assignment). For a writable binding named after the source
+                    // binding this equals the setter's own inference.
+                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
                 return JSVariableBuilder.Assign(variable.Variable, initExpr);
             }
 
@@ -270,13 +286,13 @@ partial class FastCompiler
                         ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                         : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
                     MissFor(identifier.Name.Value));
-                if (!IsAnonymousFunctionDefinition(right) || shouldSuppressAnonymousFunctionName)
+                if (namedEvaluationName == null)
                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
                 else if (!IsDestructuringAssignmentExpression(right))
-                    // NamedEvaluation from the target identifier (see the lexical branch above):
+                    // NamedEvaluation with the model's name (row NE1; see the lexical branch above):
                     // a read-only binding such as a named function expression's own name rejects
                     // the write, so name the function here rather than via the assignment setter.
-                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(true));
+                    initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
                 if (IsDestructuringAssignmentExpression(right))
                     return AssignMaterializedValue(variable.Expression, initExpr);
                 return NumericStoreResult(AssignToVariable(variable, initExpr), discardResult);
@@ -300,6 +316,22 @@ partial class FastCompiler
                         slot => BinaryOperation.Assign(slot, suppressedRight, assignmentOperator));
 
                 return BinaryOperation.Assign(variable.Expression, suppressedRight, assignmentOperator);
+            }
+
+            // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment to an unparenthesised name passes the
+            // model's name to an anonymous right side, named explicitly as part of evaluating it (which runs only when
+            // the assignment is performed), in the parenthesised arm's form, so that a store that infers no name (an
+            // eval code's root variable, a plain local or parameter) still names it. A numeric local holds only
+            // numbers, so no definition reaches the numeric arm below.
+            if (namedEvaluationName != null)
+            {
+                var namedRight = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+                    Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
+                if (variable.SpeculativeNumericFlag != null)
+                    return ThroughSpeculativeSlot(variable,
+                        slot => BinaryOperation.Assign(slot, namedRight, assignmentOperator));
+
+                return BinaryOperation.Assign(variable.Expression, namedRight, assignmentOperator);
             }
 
             // `x op= v` on a numeric local: the store targets the raw double.
@@ -367,8 +399,10 @@ partial class FastCompiler
 
     // Compiles an assignment whose target is an EvalShadowVariable. Reads/writes use
     // GetValue/SetValue (the binding may forward to its outer binding), so the target
-    // cannot be used as an ordinary assignable expression.
-    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator, bool suppressAnonymousFunctionName)
+    // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
+    // namedEvaluationName is the name the model's named evaluation passes the right side, or null; no clear is added
+    // for a parenthesised target of a logical operator here.
+    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
 
@@ -384,8 +418,12 @@ partial class FastCompiler
             var simpleReferenceTemp = scope.Top.GetTempVariable(typeof(bool));
             var simpleCaptureReference = BExpression.Assign(simpleReferenceTemp.Expression, EvalShadowBuilder.CaptureReference(target));
             var initExpr = Visit(right);
-            if (!IsAnonymousFunctionDefinition(right) || suppressAnonymousFunctionName)
+            if (namedEvaluationName == null)
                 initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(identifier.Name.Value), BExpression.Constant(false));
+            else
+                // Row NE1 (commit 3f): named explicitly, so that the name does not depend on the forwarded write's
+                // store.
+                initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
             var simpleResult = BExpression.Block(
                 simpleReferenceTemp.Variable.AsSequence(),
                 simpleCaptureReference,
@@ -414,13 +452,17 @@ partial class FastCompiler
                     TokenTypes.AssignBooleanAnd => JSValueBuilder.BooleanValue(currentTemp.Expression),
                     _ => BExpression.Not(JSValueBuilder.BooleanValue(currentTemp.Expression)),
                 };
+                // Row NE1 (commit 3f): the right side named explicitly where the model passes a name.
                 var logical = BExpression.Block(
                     new Sequence<BParameterExpression> { referenceTemp.Variable, currentTemp.Variable },
                     captureReference,
                     BExpression.Assign(currentTemp.Expression, current),
                     BExpression.Condition(
                         condition,
-                        EvalShadowBuilder.SetCaptured(target, referenceTemp.Expression, Visit(right)),
+                        EvalShadowBuilder.SetCaptured(target, referenceTemp.Expression, namedEvaluationName == null
+                            ? Visit(right)
+                            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+                                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true))),
                         currentTemp.Expression,
                         typeof(JSValue)));
                 referenceTemp.Dispose();
@@ -527,7 +569,9 @@ partial class FastCompiler
         _ => throw new NotSupportedException($"Unsupported compound assignment {assignmentOperator}"),
     };
 
-    private BExpression AssignIdentifier(AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator)
+    // Row NE1 (commit 3f; answers 131a and 148a): namedEvaluationName is the name the model's named evaluation passes
+    // the right side, which the caller gives for `=` and the logical operators only, or null.
+    private BExpression AssignIdentifier(AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         if (assignmentOperator == TokenTypes.Assign)
         {
@@ -538,12 +582,19 @@ partial class FastCompiler
             // name from the target identifier. The static-binding path names it via the
             // JSVariable setter; the dynamic path has no setter to do so, so name it here
             // (test262 sm/Function/function-name-assignment). The caller only routes a
-            // non-parenthesized anonymous RHS to this overload.
-            if (IsAnonymousFunctionDefinition(right))
+            // non-parenthesized anonymous RHS to this overload, with the model's name (row NE1).
+            if (namedEvaluationName != null)
                 value = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
-                    value, BExpression.Constant(identifier.Name.Value), BExpression.Constant(true));
+                    value, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
             return AssignIdentifier(identifier, value);
         }
+
+        // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment's right side, named explicitly where the
+        // model passes a name, in each of the two paths below.
+        BExpression NamedRight() => namedEvaluationName == null
+            ? Visit(right)
+            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
 
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
@@ -556,7 +607,7 @@ partial class FastCompiler
         var retainedWithAssignment = BExpression.Block(
             valueTemp.Variable.AsSequence(),
             BExpression.Assign(valueTemp.Expression, retainedWithReference),
-            BinaryOperation.Assign(valueTemp.Expression, Visit(right), assignmentOperator),
+            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
             JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode));
         // ResolveWithObject above already walked the with scopes; when it found no
         // binding, the read and the write resolve the remaining scopes directly. Re-running
@@ -565,7 +616,7 @@ partial class FastCompiler
         var dynamicAssignment = BExpression.Block(
             valueTemp.Variable.AsSequence(),
             BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-            BinaryOperation.Assign(valueTemp.Expression, Visit(right), assignmentOperator),
+            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
             JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode));
 
         return BExpression.Block(
@@ -705,7 +756,19 @@ partial class FastCompiler
                     }
                     else
                     {
-                        if (!forceDynamicAssignment && TryResolveEvalShadow(id.Name, out var shadowVar))
+                        // Row RS2 (commit 3a): a destructuring target `arguments` the model answers Dynamic, as above.
+                        if (!forceDynamicAssignment
+                            && id.Name.Equals("arguments")
+                            && TryGetArgumentsRoute(id, out var argumentsPatternFacts, out var argumentsPatternTarget)
+                            && !argumentsPatternFacts.InnermostIsWith)
+                        {
+                            if (suppressAnonymousFunctionNameInference)
+                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+                            inits.Add(EvalShadowBuilder.SetValue(argumentsPatternTarget.Variable, init));
+                            return;
+                        }
+
+                        if (!forceDynamicAssignment && TryResolveEvalShadow(id, out var shadowVar))
                         {
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));

@@ -14,7 +14,7 @@ namespace Broiler.JavaScript.Compiler;
 /// head declares <c>let</c>, <c>const</c>, <c>using</c> or <c>await using</c> bindings into the shape the
 /// compiler lowers, with per-iteration carriers, the head's temporal-dead-zone names and the block a
 /// C-style <c>using</c> loop is disposed by. It runs over the parser's tree, before
-/// <see cref="SyntaxValidation"/> reads it, wherever the compiler parses a program: in
+/// the lowering reads it, wherever the compiler parses a program: in
 /// <see cref="FastCompiler"/> and in <see cref="DirectEvalSupport"/>.
 /// </summary>
 /// <remarks>
@@ -76,6 +76,15 @@ namespace Broiler.JavaScript.Compiler;
 /// loop infinite.
 /// </para>
 /// <para>
+/// <b>What the lowering reads beside the tree</b> (milestone SJL-15.5, commit 3d; rows DE1 and DE2). The per-iteration
+/// block the pass builds carries the loop's names and the replaced body's hoisting list, as the parser's did, and the tree
+/// it returns is as it was; the lowering reads neither list. <see cref="PrepareRecording"/> records, beside the tree, each
+/// per-iteration block's loop names and the offset of the body it replaced, from which the lowering composes the block's
+/// declarations with the model's (<see cref="CombineHoisting"/>, as the pass composes them), and the blocks and
+/// <c>switch</c> statements it rebuilds when it renames a head's binding in a test or an update, which carry no list and
+/// are given none.
+/// </para>
+/// <para>
 /// <b>Order.</b> The parser rewrote a loop once its head and body were parsed, so a loop nested in
 /// another's head or body was rewritten first, and loops in source order otherwise. The pass keeps that
 /// order: it walks the tree in source order and prepares a loop after everything inside it. The
@@ -117,9 +126,50 @@ internal static class ForLoopPreparation
         ArgumentNullException.ThrowIfNull(program);
         ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
 
-        new Preparer(directEvalDepth).Visit(program);
+        new Preparer(directEvalDepth, null).Visit(program);
         return program;
     }
+
+    /// <summary>
+    /// Prepares <paramref name="program"/> as <see cref="Prepare"/> does, by the same walk and to the same tree, and records
+    /// in <paramref name="record"/> what the lowering reads beside it (milestone SJL-15.5, commit 3d; rows DE1 and DE2): each
+    /// per-iteration block the pass builds, and the blocks and <c>switch</c> statements a head's rename rebuilds.
+    /// </summary>
+    /// <param name="program">The parser's tree, which this changes.</param>
+    /// <param name="directEvalDepth">As for <see cref="Prepare"/>.</param>
+    /// <param name="record">The compile's record, which this fills.</param>
+    /// <exception cref="FastParseException">As for <see cref="Prepare"/>.</exception>
+    internal static AstProgram PrepareRecording(AstProgram program, int directEvalDepth, Record record)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        ArgumentOutOfRangeException.ThrowIfNegative(directEvalDepth);
+        ArgumentNullException.ThrowIfNull(record);
+
+        new Preparer(directEvalDepth, record).Visit(program);
+        return program;
+    }
+
+    /// <summary>
+    /// What one pass records for the lowering (milestone SJL-15.5, commit 3d; rows DE1 and DE2), each node by reference.
+    /// </summary>
+    internal sealed class Record
+    {
+        /// <summary>Each per-iteration block the pass built, with what the lowering composes its declarations from.</summary>
+        internal Dictionary<AstBlock, PerIterationBlock> PerIterationBlocks { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        /// <summary>
+        /// The blocks and <c>switch</c> statements a head's rename rebuilt (<see cref="AstIdentifierReplacer"/>, over a C-style
+        /// head's test or update): the rebuild copies no hoisting list, so the lowering gives them none.
+        /// </summary>
+        internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+    }
+
+    /// <summary>
+    /// A per-iteration block's record (milestone SJL-15.5, commit 3d): the loop's own names (null where the pass gives the
+    /// block none), and the offset of the source body whose declarations the block takes, -1 where it takes none (a loop
+    /// without a block body, or a body kept as a block of its own).
+    /// </summary>
+    internal readonly record struct PerIterationBlock(IFastEnumerable<StringSpan> LoopNames, int BodyOffset);
 
     /// <summary>
     /// The name of the <paramref name="number"/>th temporary a pass at <paramref name="directEvalDepth"/>
@@ -129,9 +179,49 @@ internal static class ForLoopPreparation
         => directEvalDepth.ToString(CultureInfo.InvariantCulture) + ":" + number.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// One pass over one program: the walk, and the temporaries' counter, which is this pass's alone.
+    /// A per-iteration block's names: the loop's own first, then the body's, each once by value; null where neither has a
+    /// name. The pass composes the tree's list with it and, from milestone SJL-15.5, commit 3d (rows DE1 and DE2), the
+    /// lowering the block's declarations, so that both compose alike.
     /// </summary>
-    private sealed class Preparer(int directEvalDepth) : AstMapVisitor<AstNode>
+    internal static IFastEnumerable<StringSpan> CombineHoisting(
+        IFastEnumerable<StringSpan> loopBindings,
+        IFastEnumerable<StringSpan> bodyHoisting)
+    {
+        var hasLoop = loopBindings != null && loopBindings.Count > 0;
+        var hasBody = bodyHoisting != null && bodyHoisting.Count > 0;
+
+        if (!hasLoop && !hasBody)
+            return null;
+        if (!hasBody)
+            return loopBindings;
+        if (!hasLoop)
+            return bodyHoisting;
+
+        var merged = new Sequence<StringSpan>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        var loopEn = loopBindings!.GetFastEnumerator();
+        while (loopEn.MoveNext(out var name))
+        {
+            if (seen.Add(name.Value))
+                merged.Add(name);
+        }
+
+        var bodyEn = bodyHoisting!.GetFastEnumerator();
+        while (bodyEn.MoveNext(out var name))
+        {
+            if (seen.Add(name.Value))
+                merged.Add(name);
+        }
+
+        return merged;
+    }
+
+    /// <summary>
+    /// One pass over one program: the walk, and the temporaries' counter, which is this pass's alone; from commit 3d, the
+    /// record it fills for the lowering, null where <see cref="Prepare"/> runs it.
+    /// </summary>
+    private sealed class Preparer(int directEvalDepth, Record passRecord) : AstMapVisitor<AstNode>
     {
         private readonly HashSet<object> preparedLists = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
@@ -930,7 +1020,7 @@ internal static class ForLoopPreparation
                     }
                     else
                     {
-                        test = AstIdentifierReplacer.Replace(test, changes) as AstExpression;
+                        test = RenameInHead(test, changes);
                     }
                 }
 
@@ -957,7 +1047,7 @@ internal static class ForLoopPreparation
                     }
                     else
                     {
-                        update = AstIdentifierReplacer.Replace(update, changes) as AstExpression;
+                        update = RenameInHead(update, changes);
                     }
                 }
             }
@@ -1006,6 +1096,12 @@ internal static class ForLoopPreparation
 
             if (!nestBody && sourceBlock?.AnnexBFunctionNames != null)
                 block.AnnexBFunctionNames = sourceBlock.AnnexBFunctionNames;
+
+            // Commit 3d (rows DE1 and DE2): what the lowering composes this block's declarations from, the source body's taken
+            // from the model by its offset, in place of the list copied above, which the lowering no longer reads.
+            if (passRecord != null)
+                passRecord.PerIterationBlocks[block] = new PerIterationBlock(useLoopEnv || requiresReplacement ? hoisted : null,
+                    nestBody || sourceBlock == null ? -1 : sourceBlock.Start.Span.Offset);
 
             return (r, block, update, test);
         }
@@ -1137,38 +1233,55 @@ internal static class ForLoopPreparation
             return detector.Found;
         }
 
-        private static IFastEnumerable<StringSpan> CombineHoisting(
-            IFastEnumerable<StringSpan> loopBindings,
-            IFastEnumerable<StringSpan> bodyHoisting)
+        // A head's rename in a C-style loop's test or update (AstIdentifierReplacer), which rebuilds every block, switch and
+        // function on the path to a renamed identifier and copies no hoisting list. With a record (commit 3d), the blocks and
+        // switch statements the result holds and the original did not are recorded, so that the lowering gives them none
+        // either; the two walks only read.
+        private AstExpression RenameInHead(AstExpression expression, IFastEnumerable<(string id, AstIdentifier temp)> changes)
         {
-            var hasLoop = loopBindings != null && loopBindings.Count > 0;
-            var hasBody = bodyHoisting != null && bodyHoisting.Count > 0;
+            if (passRecord == null)
+                return AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
 
-            if (!hasLoop && !hasBody)
-                return null;
-            if (!hasBody)
-                return loopBindings;
-            if (!hasLoop)
-                return bodyHoisting;
-
-            var merged = new Sequence<StringSpan>();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-
-            var loopEn = loopBindings!.GetFastEnumerator();
-            while (loopEn.MoveNext(out var name))
+            var original = ScopeNodeCollector.Collect(expression);
+            var renamed = AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
+            foreach (var node in ScopeNodeCollector.Collect(renamed))
             {
-                if (seen.Add(name.Value))
-                    merged.Add(name);
+                if (!original.Contains(node))
+                    passRecord.RebuiltNodes.Add(node);
             }
 
-            var bodyEn = bodyHoisting!.GetFastEnumerator();
-            while (bodyEn.MoveNext(out var name))
-            {
-                if (seen.Add(name.Value))
-                    merged.Add(name);
-            }
+            return renamed;
+        }
+    }
 
-            return merged;
+    /// <summary>
+    /// The blocks and <c>switch</c> statements a subtree holds, by reference, as <see cref="AstReduce"/> descends it
+    /// (milestone SJL-15.5, commit 3d): a head's rename descends alike, so every node it rebuilds is among those of its
+    /// result. Every override returns its input.
+    /// </summary>
+    private sealed class ScopeNodeCollector : AstReduce
+    {
+        private readonly HashSet<AstNode> nodes = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        internal static HashSet<AstNode> Collect(AstNode node)
+        {
+            var collector = new ScopeNodeCollector();
+            if (node != null)
+                collector.Visit(node);
+
+            return collector.nodes;
+        }
+
+        protected override AstNode VisitBlock(AstBlock block)
+        {
+            nodes.Add(block);
+            return base.VisitBlock(block);
+        }
+
+        protected override AstNode VisitSwitchStatement(AstSwitchStatement switchStatement)
+        {
+            nodes.Add(switchStatement);
+            return base.VisitSwitchStatement(switchStatement);
         }
     }
 }

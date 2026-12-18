@@ -91,9 +91,13 @@ public class FastParser(FastTokenStream stream) : IParser
         }
     }
 
-    /// <summary>Parses the stream's text, under the stream's options, through the bridge.</summary>
+    /// <summary>
+    /// Parses the stream's text, under the stream's options, through the bridge, with the semantic model requested
+    /// (milestone SJL-15.5, decision PR-155-6), so that the model's early errors refuse the text here as the compiler's
+    /// parse refuses it.
+    /// </summary>
     /// <exception cref="FastParseException">The text is not a program of the options' goal.</exception>
-    public AstProgram ParseProgram() => SharedSyntaxBridge.Parse(stream.Text, RequestFor(Options));
+    public AstProgram ParseProgram() => SharedSyntaxBridge.Parse(stream.Text, RequestFor(Options) with { BuildSemanticModel = true });
 
     /// <summary>
     /// Parses <paramref name="code"/> with the Module goal symbol. <see cref="AstProgram.IsAsync"/> reports whether the
@@ -105,7 +109,8 @@ public class FastParser(FastTokenStream stream) : IParser
     /// <summary>
     /// Parses <paramref name="code"/> with the Module goal symbol under <paramref name="options"/>, whose
     /// goal is <see cref="FastParserGoal.Module"/>: their top-level-<c>await</c> permission and their
-    /// provider apply.
+    /// provider apply. The semantic model is requested (milestone SJL-15.5, decision PR-155-6), so that the model's early
+    /// errors refuse the module here as the compiler's parse refuses it.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
     /// <exception cref="ArgumentException">The options' goal is not the Module goal.</exception>
@@ -116,10 +121,14 @@ public class FastParser(FastTokenStream stream) : IParser
         if (!options.IsModule)
             throw new ArgumentException("ParseModule parses the Module goal, and the options' goal is " + options.Goal + ".", nameof(options));
 
-        return SharedSyntaxBridge.Parse(code, RequestFor(options));
+        return SharedSyntaxBridge.Parse(code, RequestFor(options) with { BuildSemanticModel = true });
     }
 
-    /// <summary>The bridge's request for a parse under <paramref name="options"/>: the goal, the top-level-await permission and the provider.</summary>
+    /// <summary>
+    /// The bridge's request for a parse under <paramref name="options"/>: the goal, the top-level-await permission and the
+    /// provider, with the semantic model off. The token chains of <c>FastScanner</c> and <c>FastTokenStream</c> take it as
+    /// it is (decision PR-155-6 keeps them unmoved); the two whole-text parses above turn the model on.
+    /// </summary>
     internal static BridgeRequest RequestFor(FastParserOptions options) => new()
     {
         Goal = options.IsModule ? BridgeGoal.Module : BridgeGoal.Script,
@@ -198,6 +207,9 @@ public class FastParser(FastTokenStream stream) : IParser
         return new AstBinaryExpression(left, type, right);
     }
 
+    // A suffix of the text parsed for its first statement keeps the semantic model off (milestone SJL-15.5): the model's
+    // whole-program errors read over a suffix (an export of a name declared before it, a jump or a private name whose
+    // target lies outside it) would refuse correct programs.
     private AstStatement FirstStatementFrom(FastToken from, BridgeGoal goal)
     {
         var text = stream.Text;

@@ -53,12 +53,15 @@ partial class FastCompiler
     // function definition, NamedEvaluation names it after the field. Computed keys
     // resolve the name from the runtime key value; everything else uses the
     // compile-time field name (which already carries the "#" for a private field).
+    // Row NE1 (commit 3f; answers 131a, 132a and 148a): whether a name is passed, and whether the key's run-time value
+    // is it, are the model's answers for the initializer; a literal or private key's name string stays the compiler's
+    // own.
     private BExpression ApplyFieldFunctionName(AstClassProperty property, BExpression nameExpr, BExpression value)
     {
-        if (!IsAnonymousFunctionDefinition(property.Init))
+        if (!IsNamedEvaluation(property.Init, out var byKey))
             return value;
 
-        if (property.Computed)
+        if (byKey)
             return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, nameExpr);
 
         var fieldName = GetPropertyFunctionName(property);
@@ -80,7 +83,12 @@ partial class FastCompiler
     // argument reads it.
     private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, AstClassProperty p)
     {
-        if (keyIsLiteral || !IsAnonymousFunctionDefinition(p.Init))
+        // Row NE1 (commit 3f; answers 131a and 148a): for a data entry, whether the key's value names the entry's value
+        // is the model's answer; a method, a constructor, a getter and a setter keep the shape test (DefineMethod names
+        // them, which is no named evaluation).
+        if (keyIsLiteral || !(p.Kind == AstPropertyKind.Data
+                ? IsNamedEvaluation(p.Init, out var byKey) && byKey
+                : IsAnonymousFunctionDefinition(p.Init)))
             return keyExp;
 
         if (p.Kind is not (AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
@@ -224,8 +232,10 @@ partial class FastCompiler
                     // add) and the name reads the stored value.
                     var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, p);
 
-                    if (p.Kind is AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
-                        && IsAnonymousFunctionDefinition(p.Init))
+                    // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                    // constructor keep the shape test.
+                    if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
+                        || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
                     {
                         value = PrepareAnonymousFunctionName(value, keyForName);
                     }
@@ -271,8 +281,10 @@ partial class FastCompiler
                         throw new NotSupportedException();
                 }
 
-                    if (p.Kind is AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
-                        && IsAnonymousFunctionDefinition(p.Init))
+                    // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                    // constructor keep the shape test.
+                    if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
+                        || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
                     {
                         value = PrepareAnonymousFunctionName(value, key);
                     }
@@ -368,8 +380,10 @@ partial class FastCompiler
                 // evaluated exactly once when it is also used for NamedEvaluation.
                 var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, p);
 
-                if (p.Kind is AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
-                    && IsAnonymousFunctionDefinition(p.Init))
+                // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+                // constructor keep the shape test.
+                if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
+                    || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
                 {
                     value = PrepareAnonymousFunctionName(value, keyForName);
                 }
@@ -416,8 +430,10 @@ partial class FastCompiler
                 continue;
             }
 
-            if (p.Kind is AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
-                && IsAnonymousFunctionDefinition(p.Init))
+            // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
+            // constructor keep the shape test.
+            if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
+                || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
             {
                 value = PrepareAnonymousFunctionName(value, key);
             }
@@ -448,14 +464,16 @@ partial class FastCompiler
     // Detects whether any of the object literal's own methods/accessors reference
     // super (crossing arrow functions, which inherit the home object, but not
     // nested non-arrow functions / object / class literals, which have their own).
-    private static bool ObjectLiteralUsesSuper(AstObjectLiteral objectExpression)
+    // Row FF6 (commit 3e): the function kinds are the model's (IsArrowOf), here and in the detector.
+    private bool ObjectLiteralUsesSuper(AstObjectLiteral objectExpression)
     {
-        var detector = new SuperUsageDetector();
+        var detector = new SuperUsageDetector(this);
         var en = objectExpression.Properties.GetFastEnumerator();
         while (en.MoveNext(out var pn))
         {
             if (pn is not AstClassProperty p
-                || p.Init is not AstFunctionExpression { IsArrowFunction: false } function
+                || p.Init is not AstFunctionExpression function
+                || IsArrowOf(function)
                 || p.Kind is not (AstPropertyKind.Method or AstPropertyKind.Get or AstPropertyKind.Set or AstPropertyKind.Constructor))
             {
                 continue;
@@ -474,7 +492,7 @@ partial class FastCompiler
         return false;
     }
 
-    private sealed class SuperUsageDetector : AstReduce
+    private sealed class SuperUsageDetector(FastCompiler compiler) : AstReduce
     {
         public bool Found;
 
@@ -532,7 +550,7 @@ partial class FastCompiler
         {
             // Only arrow functions inherit the enclosing home object's super; a
             // nested non-arrow function introduces its own (absent) super binding.
-            if (functionExpression.IsArrowFunction)
+            if (compiler.IsArrowOf(functionExpression))
             {
                 VisitParams(functionExpression.Params);
                 Visit(functionExpression.Body);
