@@ -618,7 +618,8 @@ public static class DirectEvalSupport
 
     /// <summary>
     /// The value of <paramref name="expression"/> when it is a string literal or a template
-    /// with no substitutions, both of which are known without evaluating anything.
+    /// whose substitutions, if it has any, are literals whose text is known, so that nothing
+    /// is evaluated.
     /// </summary>
     private static bool TryGetConstantStringValue(AstExpression expression, out string value)
     {
@@ -637,14 +638,12 @@ public static class DirectEvalSupport
         var parts = template.Parts.GetFastEnumerator();
         while (parts.MoveNext(out var part))
         {
-            // A substitution is not constant, and an invalid escape sequence is an early
-            // SyntaxError the ordinary compile still owes the caller.
+            // A substitution that has to be evaluated is not constant, and an invalid escape
+            // sequence is an early SyntaxError the ordinary compile still owes the caller.
             if (part is not AstLiteral partLiteral || partLiteral.Start.CookedInvalid)
                 return false;
 
-            var partText = partLiteral.TokenType == TokenTypes.TemplatePart
-                ? partLiteral.Start.CookedText
-                : partLiteral.StringValue;
+            var partText = FastCompiler.TemplateTextOf(partLiteral);
             if (partText == null)
                 return false;
 

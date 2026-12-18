@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Literals substituted in a template (2026-12-18)
+
+A number, a BigInt, a decimal or a regular expression written directly in a template's substitution is now converted to a
+string as any other value is (ECMA-262 13.2.8.6). It was joined to the template as it is written in the source, or, for a
+regular expression, as its pattern alone:
+
+| Source | Was | Is |
+|---|---|---|
+| `` `${0x10}` `` | `0x10` | `16` |
+| `` `${1.50}` `` | `1.50` | `1.5` |
+| `` `${1_000}` `` | `1_000` | `1000` |
+| `` `${5n}` `` | `5n` | `5` |
+| `` `${/a/g}` `` | `a` | `/a/g` |
+
+A property key written as such a template changes with it. Tagged templates were right. No test262 path covers it;
+`TemplateLiteralSubstitutionTests` does.
+
 ### The cut-over to the shared syntax library (2026-11-19, milestone SJL-14, window W2, on branch `sjl-14-w2`, not merged)
 
 Every parse is the shared syntax library's, `Broiler.ECMAScript.Frontend` (the shared stream's `0.1.0-preview.12`,

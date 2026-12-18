@@ -81,8 +81,11 @@ partial class FastCompiler
     private static BExpression NumericStoreResult(BExpression store, bool discardResult)
         => discardResult || store.Type != typeof(double) ? store : JSNumberBuilder.New(store, NumberBoxingConversionSite.AssignmentResult);
 
-    private BExpression VisitAssignmentExpression(AstExpression left, TokenTypes assignmentOperator, AstExpression right)
+    // An assignment to a target read from either tree.
+    private BExpression VisitAssignmentExpression(TargetUse target, TokenTypes assignmentOperator, AstExpression right)
     {
+        var left = target.Node;
+
         // Consume the statement-position hint first: everything below may visit a
         // subexpression, and a nested assignment must see it cleared.
         var discardResult = discardAssignmentResult;
@@ -92,34 +95,32 @@ partial class FastCompiler
         // target is a runtime ReferenceError. The target is still evaluated for
         // its side effects, but the right-hand side is not, matching the
         // behaviour already used for update expressions such as `f()++`.
-        if (left.Type == FastNodeType.CallExpression)
+        if (target.Kind == TargetKind.Call)
         {
             return BExpression.Block(
                 Visit(left),
                 BExpression.Call(null, ThrowInvalidAssignmentReferenceMethod));
         }
 
-        switch (left.Type)
+        switch (target.Kind)
         {
-            case FastNodeType.ArrayPattern:
-            case FastNodeType.ObjectPattern:
+            case TargetKind.Pattern:
                 return CreateAssignment(left, Visit(right), suppressAnonymousFunctionNameInference: true);
 
-            case FastNodeType.Identifier:
-                var id = left as AstIdentifier;
+            case TargetKind.Name:
                 // `this` is a ThisExpression, not a binding: assigning to it (`this = x`,
                 // `this += x`) is always an early SyntaxError, in sloppy mode too. The
                 // parser surfaces it as an identifier named "this", so reject it here
                 // rather than silently writing to the captured this-binding.
-                if (id.Name.Equals("this"))
-                    throw new FastParseException(id.Start, "Invalid left-hand side in assignment");
-                id.VerifyIdentifierForUpdate(IsStrictMode);
+                if (target.Name.Name.Equals("this"))
+                    throw new FastParseException(left.Start, "Invalid left-hand side in assignment");
+                left.VerifyIdentifierForUpdate(IsStrictMode);
                 break;
         }
 
 
         // we need to rewrite left side if it is computed expression with member assignment...
-        if (assignmentOperator != TokenTypes.Assign && left.Type == FastNodeType.MemberExpression && left is AstMemberExpression mem)
+        if (assignmentOperator != TokenTypes.Assign && target.Member is { } mem)
         {
             var isSuperCompound = mem.Object?.Type == FastNodeType.Super;
             using var objectTemp = scope.Top.GetTempVariable(typeof(JSValue));
@@ -186,10 +187,10 @@ partial class FastCompiler
                 Assign(memberExp, right, assignmentOperator));
         }
 
-        if (left.Type == FastNodeType.Identifier)
+        if (target.Kind == TargetKind.Name)
         {
-            var identifier = (AstIdentifier)left;
-            var shouldSuppressAnonymousFunctionName = left.WasParenthesized && IsAnonymousFunctionDefinition(right);
+            var identifier = target.Name;
+            var shouldSuppressAnonymousFunctionName = target.IsParenthesized && IsAnonymousFunctionDefinition(right);
             // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right
             // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
             // operator, a parenthesised target and a right side that is no anonymous definition. The flag above stays
@@ -352,7 +353,7 @@ partial class FastCompiler
         // build the index node directly here for the write path. (The write path already
         // evaluates the key as part of the index target, so the spilling reorder is not
         // needed to make the existing super-assignment tests pass.)
-        if (left is AstMemberExpression { Computed: true, Object.Type: FastNodeType.Super } superMember)
+        if (target.Member is { Computed: true, Object.Type: FastNodeType.Super } superMember)
         {
             var superTarget = JSValueBuilder.Index(
                 scope.Top.ThisExpression, scope.Top.Super, VisitExpression(superMember.Property), superMember.Coalesce);
@@ -365,14 +366,13 @@ partial class FastCompiler
         // AssignmentTargetType, which is an early SyntaxError. Without this guard the
         // target lowers to an Expression.Assign onto a non-assignable node, which the IL
         // backend rejects with a leaked CLR NotImplementedException / InvalidProgramException.
-        if (left.Type != FastNodeType.MemberExpression)
+        if (target.Member is not { } simpleMember)
             throw new FastParseException(left.Start, "Invalid left-hand side in assignment");
 
         // A simple `obj.name = value` goes through the store inline cache; anything the cache
         // cannot key (a computed or private key, super, an optional chain) keeps the ordinary
         // assignable index reference. A compound assignment never reaches here — it returned
         // above, where the target has to stay assignable because it is read as well as written.
-        var simpleMember = (AstMemberExpression)left;
         if (assignmentOperator == TokenTypes.Assign
             && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
         {
@@ -402,7 +402,7 @@ partial class FastCompiler
     // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
     // namedEvaluationName is the name the model's named evaluation passes the right side, or null; no clear is added
     // for a parenthesised target of a logical operator here.
-    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
 
@@ -571,7 +571,7 @@ partial class FastCompiler
 
     // Row NE1 (commit 3f; answers 131a and 148a): namedEvaluationName is the name the model's named evaluation passes
     // the right side, which the caller gives for `=` and the logical operators only, or null.
-    private BExpression AssignIdentifier(AstIdentifier identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression AssignIdentifier(NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         if (assignmentOperator == TokenTypes.Assign)
         {
@@ -629,7 +629,7 @@ partial class FastCompiler
                 typeof(JSValue)));
     }
 
-    private BExpression AssignIdentifier(AstIdentifier identifier, BExpression value)
+    private BExpression AssignIdentifier(NameUse identifier, BExpression value)
     {
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));

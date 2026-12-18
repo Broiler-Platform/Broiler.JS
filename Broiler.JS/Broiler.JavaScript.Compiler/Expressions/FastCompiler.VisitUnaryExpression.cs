@@ -17,6 +17,9 @@ partial class FastCompiler
 
     protected override BExpression VisitUnaryExpression(AstUnaryExpression unaryExpression)
     {
+        if (TryLowerShared(unaryExpression, out var lowered))
+            return lowered;
+
         var target = unaryExpression.Argument;
 
         switch (unaryExpression.Operator)
@@ -60,135 +63,14 @@ partial class FastCompiler
                         return JSBooleanBuilder.True;
 
                     case FastNodeType.Identifier:
-                        var id = target as AstIdentifier;
-                        if (id.Name == "this")
-                            return JSBooleanBuilder.True;
-
-                        if (id.Name == "arguments"
-                            && scope.Top.RootScope.Function is { } argumentsRootFunction
-                            && !IsArrowOf(argumentsRootFunction))
-                        {
-                            // Inside a `with`, an unqualified `arguments` first resolves
-                            // against the with-object — whose own `arguments` property
-                            // shadows the function's (non-deletable) arguments binding — so
-                            // `delete arguments` deletes that property (and may succeed).
-                            // Outside any `with` the arguments binding is the only target and
-                            // it is non-deletable, so the result is always false.
-                            if (withBoundaries.Count > 0)
-                                return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
-
-                            return JSBooleanBuilder.False;
-                        }
-
-                        var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
-                        if (!hasStaticVariable || variable == null)
-                            return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
-
-                        if (variable != null && !variable.IsDeletable)
-                        {
-                            var canDeleteCapturedDirectEvalBinding = isDirectEvalCompilation
-                                && variable.OwnerFunction != scope.Top.Function
-                                && variable.Expression is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.GlobalValue) };
-                            if (canDeleteCapturedDirectEvalBinding)
-                                return JSBooleanBuilder.True;
-
-                            // An eval-shadow binding (a name a sloppy direct eval may have introduced
-                            // a deletable `var` under, captured by a nested closure so both share one
-                            // EvalShadowVariable — `eval("var x=1"); var f=()=>x; delete x;`) has no
-                            // statically known deletability: when the eval owns it, `delete` removes
-                            // it and the name re-resolves to the outer binding the shadow forwards to;
-                            // otherwise it targets that outer binding. Defer to DeleteIdentifier,
-                            // which resolves the shadow and tears down only an owned one, rather than
-                            // folding to `false` the way a genuine non-deletable local does.
-                            if (!canDeleteCapturedDirectEvalBinding
-                                && !variable.IsEvalShadow
-                                && variable.Expression is not BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.GlobalValue) })
-                                return JSBooleanBuilder.False;
-                        }
-
-                        return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+                        return DeleteName(target as AstIdentifier);
 
                     case FastNodeType.MemberExpression:
-                        break;
+                        return DeleteMember(target as AstMemberExpression);
 
                     default:
                         return BExpression.Block(Visit(target), JSBooleanBuilder.True);
                 }
-
-                var me = target as AstMemberExpression;
-
-                // delete of a SuperProperty reference is always a ReferenceError
-                // (delete operator runtime semantics step 5a: IsSuperReference).
-                // A computed key is still evaluated for its side effects first.
-                if (me.Object.Type == FastNodeType.Super)
-                {
-                    var refError = JSExceptionBuilder.ThrowReferenceError("Unsupported reference to 'super'");
-                    if (!me.Computed)
-                        return refError;
-
-                    // Evaluating the SuperProperty reference does GetThisBinding (step 2)
-                    // BEFORE the key Expression (step 3): in a derived constructor `this`
-                    // is in its TDZ until super() runs, so reading it must throw a
-                    // ReferenceError before any key side effect (`delete super[(super(),0)]`)
-                    // is evaluated. Read `this` first, then the key, then the
-                    // delete-of-super ReferenceError.
-                    using var thisTemp = scope.Top.GetTempVariable(typeof(JSValue));
-                    return BExpression.Block(
-                        BExpression.Assign(thisTemp.Expression, scope.Top.ThisExpression),
-                        VisitExpression(me.Property),
-                        refError);
-                }
-
-                // Build `delete base.<key>` for an already-evaluated base expression.
-                BExpression DeleteFrom(BExpression baseObj)
-                {
-                    if (me.Computed)
-                        return JSValueBuilder.Delete(baseObj, VisitExpression(me.Property));
-
-                    var mep = me.Property;
-                    switch (mep.Type)
-                    {
-                        case FastNodeType.Literal:
-                            AstLiteral l = mep as AstLiteral;
-                            if (l.TokenType == TokenTypes.Number)
-                                return JSValueBuilder.Delete(baseObj, BExpression.Constant((uint)l.NumericValue));
-                            if (l.TokenType == TokenTypes.String)
-                                return JSValueBuilder.Delete(baseObj, KeyOfName(l.StringValue));
-                            return null;
-
-                        case FastNodeType.Identifier:
-                            AstIdentifier id = mep as AstIdentifier;
-                            return JSValueBuilder.Delete(baseObj, KeyOfName(id.Name));
-
-                        default:
-                            return null;
-                    }
-                }
-
-                // `delete a?.b`: when the chain short-circuits (the base is nullish for a
-                // `?.` link, or already-skipped for a trailing link) the delete is a no-op
-                // that yields true; otherwise the property is deleted normally.
-                if (me.InOptionalChain)
-                {
-                    using var baseTemp = scope.Top.GetTempVariable(typeof(JSValue));
-                    var deleteExpr = DeleteFrom(baseTemp.Expression);
-                    if (deleteExpr != null)
-                    {
-                        return BExpression.Block(
-                            BExpression.Assign(baseTemp.Expression, VisitExpression(me.Object)),
-                            BExpression.Condition(
-                                JSValueBuilder.OptionalChainGuard(baseTemp.Expression, me.Coalesce),
-                                JSBooleanBuilder.True,
-                                deleteExpr));
-                    }
-                }
-                else
-                {
-                    var nonChainDelete = DeleteFrom(VisitExpression(me.Object));
-                    if (nonChainDelete != null)
-                        return nonChainDelete;
-                }
-                break;
 
             case UnaryOperator.@void:
                 if (target != null && target.Type != FastNodeType.Literal)
@@ -207,6 +89,135 @@ partial class FastCompiler
 
             case UnaryOperator.Decrement:
                 return InternalVisitUpdateExpression(unaryExpression);
+        }
+
+        throw new InvalidOperationException();
+    }
+
+    // `delete name`, the name read from either tree.
+    private BExpression DeleteName(NameUse id)
+    {
+        if (id.Name == "this")
+            return JSBooleanBuilder.True;
+
+        if (id.Name == "arguments"
+            && scope.Top.RootScope.Function is { } argumentsRootFunction
+            && !IsArrowOf(argumentsRootFunction))
+        {
+            // Inside a `with`, an unqualified `arguments` first resolves
+            // against the with-object — whose own `arguments` property
+            // shadows the function's (non-deletable) arguments binding — so
+            // `delete arguments` deletes that property (and may succeed).
+            // Outside any `with` the arguments binding is the only target and
+            // it is non-deletable, so the result is always false.
+            if (withBoundaries.Count > 0)
+                return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+
+            return JSBooleanBuilder.False;
+        }
+
+        var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
+        if (!hasStaticVariable || variable == null)
+            return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+
+        if (variable != null && !variable.IsDeletable)
+        {
+            var canDeleteCapturedDirectEvalBinding = isDirectEvalCompilation
+                && variable.OwnerFunction != scope.Top.Function
+                && variable.Expression is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.GlobalValue) };
+            if (canDeleteCapturedDirectEvalBinding)
+                return JSBooleanBuilder.True;
+
+            // An eval-shadow binding (a name a sloppy direct eval may have introduced
+            // a deletable `var` under, captured by a nested closure so both share one
+            // EvalShadowVariable — `eval("var x=1"); var f=()=>x; delete x;`) has no
+            // statically known deletability: when the eval owns it, `delete` removes
+            // it and the name re-resolves to the outer binding the shadow forwards to;
+            // otherwise it targets that outer binding. Defer to DeleteIdentifier,
+            // which resolves the shadow and tears down only an owned one, rather than
+            // folding to `false` the way a genuine non-deletable local does.
+            if (!canDeleteCapturedDirectEvalBinding
+                && !variable.IsEvalShadow
+                && variable.Expression is not BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.GlobalValue) })
+                return JSBooleanBuilder.False;
+        }
+
+        return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+    }
+
+    // `delete object.name` and `delete object[key]`.
+    private BExpression DeleteMember(AstMemberExpression me)
+    {
+        // delete of a SuperProperty reference is always a ReferenceError
+        // (delete operator runtime semantics step 5a: IsSuperReference).
+        // A computed key is still evaluated for its side effects first.
+        if (me.Object.Type == FastNodeType.Super)
+        {
+            var refError = JSExceptionBuilder.ThrowReferenceError("Unsupported reference to 'super'");
+            if (!me.Computed)
+                return refError;
+
+            // Evaluating the SuperProperty reference does GetThisBinding (step 2)
+            // BEFORE the key Expression (step 3): in a derived constructor `this`
+            // is in its TDZ until super() runs, so reading it must throw a
+            // ReferenceError before any key side effect (`delete super[(super(),0)]`)
+            // is evaluated. Read `this` first, then the key, then the
+            // delete-of-super ReferenceError.
+            using var thisTemp = scope.Top.GetTempVariable(typeof(JSValue));
+            return BExpression.Block(
+                BExpression.Assign(thisTemp.Expression, scope.Top.ThisExpression),
+                VisitExpression(me.Property),
+                refError);
+        }
+
+        // Build `delete base.<key>` for an already-evaluated base expression.
+        BExpression DeleteFrom(BExpression baseObj)
+        {
+            if (me.Computed)
+                return JSValueBuilder.Delete(baseObj, VisitExpression(me.Property));
+
+            var mep = me.Property;
+            switch (mep.Type)
+            {
+                case FastNodeType.Literal:
+                    AstLiteral l = mep as AstLiteral;
+                    if (l.TokenType == TokenTypes.Number)
+                        return JSValueBuilder.Delete(baseObj, BExpression.Constant((uint)l.NumericValue));
+                    if (l.TokenType == TokenTypes.String)
+                        return JSValueBuilder.Delete(baseObj, KeyOfName(l.StringValue));
+                    return null;
+
+                case FastNodeType.Identifier:
+                    AstIdentifier id = mep as AstIdentifier;
+                    return JSValueBuilder.Delete(baseObj, KeyOfName(id.Name));
+
+                default:
+                    return null;
+            }
+        }
+
+        // `delete a?.b`: when the chain short-circuits (the base is nullish for a
+        // `?.` link, or already-skipped for a trailing link) the delete is a no-op
+        // that yields true; otherwise the property is deleted normally.
+        if (me.InOptionalChain)
+        {
+            using var baseTemp = scope.Top.GetTempVariable(typeof(JSValue));
+            var deleteExpr = DeleteFrom(baseTemp.Expression);
+            if (deleteExpr != null)
+            {
+                return BExpression.Block(
+                    BExpression.Assign(baseTemp.Expression, VisitExpression(me.Object)),
+                    BExpression.Condition(
+                        JSValueBuilder.OptionalChainGuard(baseTemp.Expression, me.Coalesce),
+                        JSBooleanBuilder.True,
+                        deleteExpr));
+            }
+        }
+        else
+        {
+            var nonChainDelete = DeleteFrom(VisitExpression(me.Object));
+            if (nonChainDelete != null)
+                return nonChainDelete;
         }
 
         throw new InvalidOperationException();
