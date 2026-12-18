@@ -39,7 +39,7 @@ Every local step from a clean `git archive` of `159fd811` on disk, outside every
 build server, and run under `env -i`, so with `TZ=UTC` and no `LANG`, `LC_*` or `BROILER_*` variable
 ([`env.txt`](env.txt)), one step at a time through the machine's run script, which holds the build lock behind its idle
 gate (the same `run.sh`, `gate.sh`, `machine.sh` and `timed.py` as bundle `sjl-14-001`'s
-[`bridge/scripts/`](../../sjl-14-001/bridge/scripts/run.sh), byte for byte, the scripts part B's folders name, kept here
+`bridge/scripts/`, byte for byte, the scripts part B's folders name, kept here
 in [`scripts/`](scripts/run.sh)), each step's build tree deleted at its end. The steps of part G's part D local half and
 of bundle `sjl-13-001`'s part E archived the commit less its top-level `docs/` and `logs/`, records which none of their
 commands reads, to keep the machine's disk margin. test262 at `ccaac100` was read from Broiler.VM's archive, checked by

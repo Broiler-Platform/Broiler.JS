@@ -52,8 +52,8 @@ commits.
 | Clause | What holds it | At this change |
 |---|---|---|
 | 1. The pinned archive and crates are present | `tzdb/`, `calendars/` and `cldr/` hold IANA tzdb 2026e's data tarball, ICU4X's `icu_calendar` 2.3.0 and `calendrical_calculations` 0.2.4 crates, and CLDR 48.2.0's `bcp47/timezone.json`, each with its pin; the generator's `PinTests` hold every archive and member to its pin, and each pin file to a digest of Broiler.VM's | Every pin, archive, CLDR file and licence is byte-identical to Broiler.VM's at `9508bd5` (compared file by file with `cmp`) |
-| 2. Generation is byte-identical | Rule SL7 in the architecture tests regenerates `generated/` from the pins in memory and compares it byte for byte both ways; `BROILER_ECMASCRIPT_TIME_WRITE=1` writes it instead | The four tables equal the data of Broiler.VM's `JsTzdbTables.g.cs` and `JsCalendarTables.g.cs` at `9508bd5`, byte for byte ([`home/verification.txt`](home/verification.txt)) |
-| 3. The `zic` comparison passes across the validated range | [`tzdb/check-zic.py`](../../../Broiler.ECMAScript/data/time/tzdb/check-zic.py), also a Linux step of `Shared libraries` | PASS: 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them. The 4 others read their CLDR primaries by design and differ only before 1966-10-31. All 597 of the table's own zones agree ([`home/zic-check.txt`](home/zic-check.txt)) |
+| 2. Generation is byte-identical | Rule SL7 in the architecture tests regenerates `generated/` from the pins in memory and compares it byte for byte both ways; `BROILER_ECMASCRIPT_TIME_WRITE=1` writes it instead | The four tables equal the data of Broiler.VM's `JsTzdbTables.g.cs` and `JsCalendarTables.g.cs` at `9508bd5`, byte for byte (`home/verification.txt`) |
+| 3. The `zic` comparison passes across the validated range | [`tzdb/check-zic.py`](../../../Broiler.ECMAScript/data/time/tzdb/check-zic.py), also a Linux step of `Shared libraries` | PASS: 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them. The 4 others read their CLDR primaries by design and differ only before 1966-10-31. All 597 of the table's own zones agree (`home/zic-check.txt`) |
 | 4. Public versions are exposed | `TimeDataVersions`: `TzdbRelease`, `CldrVersion`, `IcuCalendarVersion`, `CalendricalCalculationsVersion` | Present, in the API baseline |
 | 5. The provider implementation is in place | `ITimeZoneDatabase`, `ITimeZoneRules` and `ICalendarTables` in `Broiler.ECMAScript.Algorithms`, with `TimeZoneDatabase` and `CalendarTables` decoding the bytes an engine hands in (section 2) | Present |
 | 6. The `SL` rules pass | The architecture tests, SL1 to SL10, with the generator registered | 32 of 32 pass |
@@ -113,8 +113,8 @@ library, over Broiler.VM's tables.
   - zone equality for every pair;
   - every year of the four calendars from -300,000 to 300,000.
 
-  The summary is [`algorithms/differential-summary.txt`](algorithms/differential-summary.txt). The harness's
-  program and its extracted copies are in [`algorithms/harness/`](algorithms/harness/), retained as text. The
+  The summary is `algorithms/differential-summary.txt`. The harness's
+  program and its extracted copies are in `algorithms/harness/`, retained as text. The
   verbatim copies are named above by path and commit.
 - **The code compared** is the library at the commit the summary names. This branch's library differs from it only
   in its assurance annotations' `Origin`, which became `Ported`, the rubric's word for code adapted from another
@@ -148,7 +148,7 @@ Parts A and B's bases were dispatched by `test262 evidence` at the rule's commit
 - part B in `America/New_York`: run 39038219059.
 
 Both are imported unchanged, with the digest of each zip as downloaded, which is the digest GitHub records:
-[`test262/base/`](test262/base/imported.txt) and [`test262/base-new-york/`](test262/base-new-york/imported.txt).
+`test262/base/` and `test262/base-new-york/`.
 - **What ran.** Each run tested `15a1bd8f`, dispatched from `main` at `bfafa77e`. The workflow and
   `scripts/compliance/` there are byte-identical to the rule commit's.
 - **Completeness.** Each run has:
@@ -171,7 +171,7 @@ The totals are equal in both zones, and the parts compare per row, never with ea
 `sjl-7-001`'s after run (98,146 passed), 35 more rows pass: the fixes merged since, #1041's and the move to
 Broiler.Unicode `0.1.0-preview.5`.
 
-**Part C's base** ([`datasets/`](datasets/README.md)) was taken at the rule's commit.
+**Part C's base** (`datasets/`) was taken at the rule's commit.
 - **The population.** Broiler.VM's two programs, with their retained answers and divergences files, are copied
   byte for byte from Broiler.VM's `9508bd5` into
   [`conformance/datasets/time/`](../../../conformance/datasets/time/README.md). `datasets.pin` holds each file's
@@ -198,7 +198,7 @@ Broiler.Unicode `0.1.0-preview.5`.
   standard error. The `timezones.js` answer is byte-identical to the correspondence's run of the program in this
   engine. A check at the harness's own commit gave byte-identical answers: no file of the engine differs.
 - **What the differing lines look like.** This is an observation, not a classification; the rule's classes are
-  assigned after the cut-over. [`datasets/base/observations.txt`](datasets/base/observations.txt) has it.
+  assigned after the cut-over. `datasets/base/observations.txt` has it.
   - **`timezones.js`:**
     - 404 lines differ by the offset's display without its seconds (Z16, SJL-9's);
     - 201 by the offset in 2150 (Z4, and the release, Z1);
@@ -274,15 +274,15 @@ the rows it calls agreement matches. SJL-8.6, this engine's cut-over, answers ea
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 23, UTC | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences | [`engine/run-revision-23-utc.log`](engine/run-revision-23-utc.log), [`engine/run-revision-23-utc.tsv.gz`](engine/run-revision-23-utc.tsv.gz) |
-| Revision 23, New York | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences | [`engine/run-revision-23-new-york.log`](engine/run-revision-23-new-york.log), [`engine/run-revision-23-new-york.tsv.gz`](engine/run-revision-23-new-york.tsv.gz) |
+| Revision 23, UTC | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences | `engine/run-revision-23-utc.log`, `engine/run-revision-23-utc.tsv.gz` |
+| Revision 23, New York | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences | `engine/run-revision-23-new-york.log`, `engine/run-revision-23-new-york.tsv.gz` |
 
 **Every vector of revision 23 has the result its class expects, in both zones.**
 - The 4 are the number area's, SJL-14's, and each still holds. No vector is reported as not implemented.
 - The two reports are byte for byte the same.
 - Each run's negative control flagged exactly its mutated vector, `numbers/to-fixed/0001`
-  ([`engine/negative-control-revision-23-utc.tsv`](engine/negative-control-revision-23-utc.tsv),
-  [`engine/negative-control-revision-23-new-york.tsv`](engine/negative-control-revision-23-new-york.tsv)).
+  (`engine/negative-control-revision-23-utc.tsv`,
+  `engine/negative-control-revision-23-new-york.tsv`).
 
 **Broiler.VM's runs** (observed, its bundle of the same name) match every vector at revision 21 and at revision 22,
 on a pin moved to revision 22. Its run on revision 23, on the pin moved there, matches every vector too.
@@ -293,11 +293,11 @@ on a pin moved to revision 22. Its run on revision 23, on the pin moved there, m
 |---|---|
 | Evidence bundle | SJL-8-001 (Broiler.JS's) |
 | Bases | Section 3: the workflow's runs at `15a1bd8f`, the commit that carries the rule, before any code of the area, part A's in UTC and part B's in `America/New_York`, each with its re-run of the rows that timed out; and part C's run at the same commit |
-| After | `79a0506c` (`79a0506c870302cefa6d7105146c65feab898879`), the merge into the default branch (Broiler-Platform/Broiler.JS#1048) that lands row Z16's correction (`4d558ee1`), the last change of SJL-8.6. It follows `5f96cd40` (#1047), the merge that landed SJL-8.6's cut-over (`f58f9b49` to `eb2ab599`) and corpus revision 23 (`2d496a55`). The owner brought Z16 into SJL-8.6 on 2026-10-18, so this is the commit "that lands SJL-8.6's cut-over" in the rule's words, as the plan records (below). **Its product sources are `4d558ee1`'s**, and they differ from `eb2ab599`'s in six files ([`identity.txt`](identity.txt), which lists every commit and every file): Z16's two, the formatter `JSIntlDateTimeFormatEngine.cs` and its test `Issue786Tests.cs`, and four that are not code, the two changelogs, the data home's README and `Broiler.ECMAScript/Directory.Build.props`, whose version suffix moved to `preview.5` when `0.1.0-preview.5` was published. Every local run of this bundle is taken from a clean checkout of it |
-| Rule commit | `15a1bd8f`, an ancestor of the after commit. The rule, the comparison script, the workflow and the two scripts it runs and merges with are unchanged between the two. Part C's harness, its driver and the copies of the datasets are unchanged since SJL-8.4 committed them (`584caa2f`), and the harness's SHA-256 is the base run's ([`identity.txt`](identity.txt)) |
+| After | `79a0506c` (`79a0506c870302cefa6d7105146c65feab898879`), the merge into the default branch (Broiler-Platform/Broiler.JS#1048) that lands row Z16's correction (`4d558ee1`), the last change of SJL-8.6. It follows `5f96cd40` (#1047), the merge that landed SJL-8.6's cut-over (`f58f9b49` to `eb2ab599`) and corpus revision 23 (`2d496a55`). The owner brought Z16 into SJL-8.6 on 2026-10-18, so this is the commit "that lands SJL-8.6's cut-over" in the rule's words, as the plan records (below). **Its product sources are `4d558ee1`'s**, and they differ from `eb2ab599`'s in six files (`identity.txt`, which lists every commit and every file): Z16's two, the formatter `JSIntlDateTimeFormatEngine.cs` and its test `Issue786Tests.cs`, and four that are not code, the two changelogs, the data home's README and `Broiler.ECMAScript/Directory.Build.props`, whose version suffix moved to `preview.5` when `0.1.0-preview.5` was published. Every local run of this bundle is taken from a clean checkout of it |
+| Rule commit | `15a1bd8f`, an ancestor of the after commit. The rule, the comparison script, the workflow and the two scripts it runs and merges with are unchanged between the two. Part C's harness, its driver and the copies of the datasets are unchanged since SJL-8.4 committed them (`584caa2f`), and the harness's SHA-256 is the base run's (`identity.txt`) |
 | Shared library | `Broiler.ECMAScript.Algorithms` at the after commit, whose code is the code of the package nuget.org serves as `0.1.0-preview.5`, published from `a04cd447` with `2d37a38a`'s library code: no file of the library or the generator differs between `2d37a38a` and `79a0506c` (section 10) |
 | Shared vectors | `conformance/vectors` at corpus revision 23, which retires this engine's 1,161 divergence fields of the area ([`engine/retired-divergences-revision-23.tsv`](engine/retired-divergences-revision-23.tsv)) |
-| Collector | [`collect.py`](collect.py) as this change commits it, which reuses bundle `sjl-7-001`'s collector, and through it `sjl-6-001`'s, `sjl-5-001`'s, `sjl-4-001`'s, `sjl-3-001`'s and `sjl-0-001`'s, run against clean checkouts of the after commit and, for the consumer's control, of the rule's commit. Part C was taken by its own harness, as its base was ([`datasets/README.md`](datasets/README.md)). Its `manifest` step wrote [`manifest.json`](manifest.json), the SHA-256 of every other file the bundle retains, this README's included |
+| Collector | `collect.py` as this change commits it, which reuses bundle `sjl-7-001`'s collector, and through it `sjl-6-001`'s, `sjl-5-001`'s, `sjl-4-001`'s, `sjl-3-001`'s and `sjl-0-001`'s, run against clean checkouts of the after commit and, for the consumer's control, of the rule's commit. Part C was taken by its own harness, as its base was (`datasets/README.md`). Its `manifest` step wrote [`manifest.json`](manifest.json), the SHA-256 of every other file the bundle retains, this README's included |
 | Taken | 2026-10-18. Parts A's and B's after runs by the workflow, dispatched together at 07:16Z and completed at 08:50Z and 08:52Z; locally, part C from 07:20Z, `vectors` from 07:21Z, `home` and `simplification` from 07:23Z, `area` from 07:25Z, `probe` from 07:25Z, `consumer` from 07:26Z and `identity` at 07:28Z; `test262` and `compare` at 09:07Z. The machine is section 3's; the vectors and the other steps ran beside each other, and nothing local here is timed |
 | RID | `linux-x64`: the workflow's runners for test262; locally, one machine with four logical processors |
 
@@ -306,10 +306,10 @@ merge of the cut-over and corpus revision 23, before Z16 came into SJL-8.6.
 - **Parts A and B:** runs 39077770126 and 39077771789 of `test262 evidence`, dispatched together at 23:07Z on
   2026-10-17 and completed at 00:41Z and 00:34Z on 2026-10-18. Neither is imported here, and neither is compared
   with anything.
-- **Part C** is retained in [`datasets/observed-5f96cd40/`](datasets/observed-5f96cd40/). `timezones.js` answered
+- **Part C** is retained in `datasets/observed-5f96cd40/`. `timezones.js` answered
   84 of its 610 lines as Broiler.VM expects. Of the 526 others, 24 differed only by the resolved identifier (Z8),
   374 only by the `longOffset` name's dropped seconds (Z16), and **128 by both**
-  ([`both-kinds.tsv`](datasets/observed-5f96cd40/both-kinds.tsv) lists them). `temporal.js` answered as at the
+  (`both-kinds.tsv` lists them). `temporal.js` answered as at the
   base. Part C admits a line whose difference is *only* the resolved identifier (D1) or *only* a zone's display
   text (D2), so the 128 were in no class, and part C was not met as written there.
 - **The owner's direction.** Offered a dated revision of part C that would admit those lines (weaker evidence),
@@ -326,14 +326,14 @@ merge of the cut-over and corpus revision 23, before Z16 came into SJL-8.6.
 |---|---|---|---|
 | 1 | The pinned archive and crates are present | section 10 | **Met** at `79a0506c`: the generator's `PinTests` pass (12 tests: each archive, crate and CLDR file to its pin, each pin to Broiler.VM's, and each changed byte, release or malformed pin refused), and each pin and input is byte-identical to Broiler.VM's at its head `638e0f7e` |
 | 2 | Generation is byte-identical | section 10 | **Met**: rule SL7 regenerates `generated/` from the pins in memory and compares it byte for byte both ways; no generated file changed since section 1 |
-| 3 | The `zic` comparison passes across the validated range | section 10, [`home/after/zic-check.log`](home/after/zic-check.log) | **Met**: PASS, 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them, the 4 others by design, and all 597 of the table's own zones agree |
+| 3 | The `zic` comparison passes across the validated range | section 10, `home/after/zic-check.log` | **Met**: PASS, 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them, the 4 others by design, and all 597 of the table's own zones agree |
 | 4 | Public versions are exposed | section 10 | **Met**: `TimeDataVersions`' four constants, in the API baseline, which SL6 holds in both directions |
 | 5 | The provider implementation is in place | sections 2 and 10 | **Met**: `TimeZoneDatabase` and `CalendarTables` over the bytes an engine hands in, in the package nuget.org serves, and this engine reads its tables through them (section 12) |
 | 6 | The `SL` rules pass | section 10 | **Met**: SL1 to SL10, 32 of 32, and the assurance check reports no violation |
 | 7 | The deletion list is absent | section 12 | **Met** at `79a0506c`, as JSD-0076's X6 reads the list: every entry is absent from the file or folder that held it. What remains is calls to the library, adapters, members of the same name, comments, the tests that assert the absence, and the changelog. `TemporalArithmeticCalendar` and `TemporalCalendarMath` remain without their Umm al-Qura and .NET dispatch, holding the formula calendars, which are SJL-10's. That reading of the entry is the verdict's, not this bundle's |
 | 8 | No host zone or .NET calendar is used by `Temporal`; `Date` follows the provider decision | section 12 | **Met**: `Temporal` names no .NET calendar and no CLDR package calendar, and reads every offset, rule and transition from the shared database. What it reads from the host is the name of the host's zone, `TimeZoneInfo.Local`'s IANA identifier, which `Temporal.Now` must report (SystemTimeZoneIdentifier) and which `TemporalTimeZones.Host()` resolves through the shared database, or `UTC` (A16). `Date`'s local time reads the same zone's offsets from the shared database (SJL-D-19 as SJL-8.6 applies it); its display names and the CLR views `JSDate.Value` and `DateTime` stay the host's, as `docs/public-api.md` records |
-| 9 | test262 for Temporal and Intl time zones meets the area rule | sections 7 and 8, [`test262/`](test262/) | **Met** under parts A and B of the rule as written, at `79a0506c`: in each zone both runs are complete and comparable, every shard in the zone, the host-zone records alike (tzdata 2026c in all four runs), and of 106,058 rows none changed, so none regressed and classes C1 and C5 list no row |
-| 10 | The reference datasets meet their rule | section 9, [`datasets/after/`](datasets/after/) | **Met** under part C of the rule as written, at `79a0506c`: both programs complete with every line. `timezones.js` answers 458 of its 610 lines as expected, and each of the other 152 differs only by the resolved identifier (D1); `temporal.js`'s 7 differing lines are D3's, its answer the base's byte for byte. Every one is listed |
+| 9 | test262 for Temporal and Intl time zones meets the area rule | sections 7 and 8, `test262/` | **Met** under parts A and B of the rule as written, at `79a0506c`: in each zone both runs are complete and comparable, every shard in the zone, the host-zone records alike (tzdata 2026c in all four runs), and of 106,058 rows none changed, so none regressed and classes C1 and C5 list no row |
+| 10 | The reference datasets meet their rule | section 9, `datasets/after/` | **Met** under part C of the rule as written, at `79a0506c`: both programs complete with every line. `timezones.js` answers 458 of its 610 lines as expected, and each of the other 152 differs only by the resolved identifier (D1); `temporal.js`'s 7 differing lines are D3's, its answer the base's byte for byte. Every one is listed |
 | 11 | Every correction is listed | section 13, [`Broiler.JS/CHANGELOG.md`](../../../Broiler.JS/CHANGELOG.md) | **Met**: every correction the correspondence names for this engine, Z10, Z11, Z12, A13, A16, K2, K7 and K12, with Z16, brought into SJL-8.6 at the owner's direction, and the two deletions of unreached code, A6 and A11; every policy change, Z1 to Z5, Z7, Z15, A5, A7, A10, K4 to K6, K11 and K14; and what stays this engine's, Z8. Sections 7 and 8 have no row in class C1 or C5 |
 
 Clauses 12 to 17 are Broiler.VM's, judged in its bundle of the same name. None is accepted: review is deferred,
@@ -342,34 +342,34 @@ and SJL-8 may not meet its gate before SJL-3 meets SJL-3's.
 ## 7. Test262 per path, in UTC (rule part A)
 
 **MET under part A of the rule as written, at the after commit `79a0506c`: no row changed.**
-[`test262/comparison-utc/comparison.json`](test262/comparison-utc/comparison.json) and
-[`test262/comparison-utc/comparison.log`](test262/comparison-utc/comparison.log): the after run against part A's
+`test262/comparison-utc/comparison.json` and
+`test262/comparison-utc/comparison.log`: the after run against part A's
 base of section 3, through `scripts/compliance/compare_test262_paths.py` as the rule committed it at SJL-0.9,
 with each run's timed-out rows replaced by their re-runs. **106,058 rows (53,029 paths, each in both variants): 0
 changed, 0 regressions**, so no classification file is needed, and none is retained.
 
 | Part A's condition | This run |
 |---|---|
-| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` ([`test262/comparison-utc/completeness.log`](test262/comparison-utc/completeness.log), read from each run's own files; [`test262/after/merge.log`](test262/after/merge.log)) |
-| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run ([`test262/after/shell-hashes.log`](test262/after/shell-hashes.log)). The two runs' shells differ, as they must: the after run's is built from the cut-over and Z16's correction ([`test262/after/shell-binaries.sha256`](test262/after/shell-binaries.sha256)) |
-| Every shard in the zone, and the two records alike | `TZ` unset, UTC +0000 at both instants, tzdata 2026c, in every shard of each run, and the records' lines the same ([`test262/comparison-utc/zone-records.log`](test262/comparison-utc/zone-records.log)). The runners' tzdata did not move between the base and the after run |
+| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` (`test262/comparison-utc/completeness.log`, read from each run's own files; `test262/after/merge.log`) |
+| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run (`test262/after/shell-hashes.log`). The two runs' shells differ, as they must: the after run's is built from the cut-over and Z16's correction (`test262/after/shell-binaries.sha256`) |
+| Every shard in the zone, and the two records alike | `TZ` unset, UTC +0000 at both instants, tzdata 2026c, in every shard of each run, and the records' lines the same (`test262/comparison-utc/zone-records.log`). The runners' tzdata did not move between the base and the after run |
 | `includeNegative` true in both | in `run.txt`, in the merged results and in the re-run, in each run |
-| The script finds them comparable | yes ([`test262/comparison-utc/compare-checks.log`](test262/comparison-utc/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| The script finds them comparable | yes (`test262/comparison-utc/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1 or C5, and listed | **met**: no verdict changed, and C1 and C5 list no row |
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `79a0506c`, in the rule's configuration
-([`test262/after/run.txt`](test262/after/run.txt)): run
+(`test262/after/run.txt`): run
 [39107043317](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39107043317), attempt 1, dispatched
 2026-10-18 07:16Z from `main` at `79a0506c` with `time_zone` empty and `include_negative` true, and completed
 08:50Z. It ran `--all-script-host-verifiable` over eight shards, with terser 5.50.0, 30 seconds per test, no memory
 limit, four workers and the .NET SDK 10.0.402, on runner image ubuntu24 20261012.334.1, the base's. It is imported
-into [`test262/after/`](test262/after/) unchanged, every file of the workflow's artifact, with
-[`imported.txt`](test262/after/imported.txt), which records the digest of the zip as downloaded, `9daad340`, the
+into `test262/after/` unchanged, every file of the workflow's artifact, with
+`imported.txt`, which records the digest of the zip as downloaded, `9daad340`, the
 digest GitHub records.
 - **Timeouts.** As at the base, one path timed out in both variants,
   `test/staging/sm/regress/regress-1507322-deep-weakmap.js`. The workflow ran it again alone with one worker at the
-  same commit, and it timed out again in both ([`test262/after/rerun-timeouts.log`](test262/after/rerun-timeouts.log)),
+  same commit, and it timed out again in both (`test262/after/rerun-timeouts.log`),
   so the rows compare timed out against timed out.
 - **The merged totals**, which do not decide part A, are the base's: 98,181 variant cases passed, 2,004 failed,
   2 timed out and 5,871 skipped.
@@ -387,8 +387,8 @@ digest GitHub records.
 ## 8. Test262 per path, in `America/New_York` (rule part B)
 
 **MET under part B of the rule as written, at the after commit `79a0506c`: no row changed.**
-[`test262/comparison-new-york/comparison.json`](test262/comparison-new-york/comparison.json) and
-[`test262/comparison-new-york/comparison.log`](test262/comparison-new-york/comparison.log): the after run against
+`test262/comparison-new-york/comparison.json` and
+`test262/comparison-new-york/comparison.log`: the after run against
 part B's base of section 3, through the same script, with each run's timed-out rows replaced by their re-runs.
 **106,058 rows: 0 changed, 0 regressions**, so no classification file is needed, and none is retained. This is the
 area's run under a host zone with daylight-saving time, where `Date`'s local time now reads the host zone's offsets
@@ -396,25 +396,25 @@ from the shared data (A15).
 
 | Part B's condition | This run |
 |---|---|
-| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` ([`test262/comparison-new-york/completeness.log`](test262/comparison-new-york/completeness.log); [`test262/after-new-york/merge.log`](test262/after-new-york/merge.log)) |
-| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run ([`test262/after-new-york/shell-hashes.log`](test262/after-new-york/shell-hashes.log)); the after run's shell is part A's after run's, by its hashes |
-| Every shard in the zone, and the two records alike | every shard of each with `TZ` `America/New_York`, and the records' lines the same: EST -0500 at 2021-01-15T12:00:00Z, EDT -0400 at 2021-07-15T12:00:00Z, tzdata 2026c ([`test262/comparison-new-york/zone-records.log`](test262/comparison-new-york/zone-records.log)). The runners' tzdata did not move |
+| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` (`test262/comparison-new-york/completeness.log`; `test262/after-new-york/merge.log`) |
+| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run (`test262/after-new-york/shell-hashes.log`); the after run's shell is part A's after run's, by its hashes |
+| Every shard in the zone, and the two records alike | every shard of each with `TZ` `America/New_York`, and the records' lines the same: EST -0500 at 2021-01-15T12:00:00Z, EDT -0400 at 2021-07-15T12:00:00Z, tzdata 2026c (`test262/comparison-new-york/zone-records.log`). The runners' tzdata did not move |
 | `includeNegative` true in both | in `run.txt`, in the merged results and in the re-run, in each run |
-| The script finds them comparable | yes ([`test262/comparison-new-york/compare-checks.log`](test262/comparison-new-york/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| The script finds them comparable | yes (`test262/comparison-new-york/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1 or C5, and listed | **met**: no verdict changed, and C1 and C5, A15's rows among them, list no row |
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `79a0506c`, in part B's configuration
-([`test262/after-new-york/run.txt`](test262/after-new-york/run.txt)): run
+(`test262/after-new-york/run.txt`): run
 [39107045326](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/39107045326), attempt 1, dispatched
 2026-10-18 07:16Z from `main` at `79a0506c` with `time_zone` `America/New_York` and `include_negative` true, and
 completed 08:52Z, in the configuration of part A's run and on the same runner image. It is imported into
-[`test262/after-new-york/`](test262/after-new-york/) unchanged, every file of the workflow's artifact, with
-[`imported.txt`](test262/after-new-york/imported.txt), which records the digest of the zip as downloaded,
+`test262/after-new-york/` unchanged, every file of the workflow's artifact, with
+`imported.txt`, which records the digest of the zip as downloaded,
 `a096fac8`, the digest GitHub records.
 - **Timeouts.** As at part B's base, one path timed out in both variants,
   `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, and timed out again alone with one worker
-  ([`test262/after-new-york/rerun-timeouts.log`](test262/after-new-york/rerun-timeouts.log)).
+  (`test262/after-new-york/rerun-timeouts.log`).
 - **The merged totals**, which do not decide part B, are part B's base's: 98,181 variant cases passed, 2,004
   failed, 2 timed out and 5,871 skipped. The two parts' runs are not compared with each other, as the rule says.
 
@@ -428,9 +428,9 @@ five `proto-from-ctor-realm` paths, in both runs.
 **MET under part C of the rule as written, at the after commit `79a0506c`.** Both programs complete with every
 line, and every line that differs from its expected answer is in D1 or D3 and is listed.
 
-The after run ([`datasets/after/`](datasets/after/)) was taken with the shell built in Release from a clean
+The after run (`datasets/after/`) was taken with the shell built in Release from a clean
 checkout of `79a0506c`, by the harness as SJL-8.4 committed it, with `TZ=UTC` and no `LANG`, as the base was.
-`compare` joined it with the base line by line ([`datasets/after/compare-with-base/`](datasets/after/compare-with-base/)).
+`compare` joined it with the base line by line (`datasets/after/compare-with-base/`).
 
 | Program | Lines | Equal to the expected answer | Differing | Against the base |
 |---|---|---|---|---|
@@ -440,7 +440,7 @@ checkout of `79a0506c`, by the harness as SJL-8.4 committed it, with `TZ=UTC` an
 Both programs completed with nothing on standard error. Each negative control showed its changed line, and no
 other, as a difference. The counts are those the plan's record of 2026-10-18 gives for the correction.
 
-**How each differing line differs.** [`classify.py`](datasets/after/classify.py) splits each line of
+**How each differing line differs.** `classify.py` splits each line of
 `timezones.js` into its two parts, the identifier `resolvedOptions().timeZone` reports and the eight `longOffset`
 names, and reports which part differs and how. It assigns no class.
 
@@ -453,15 +453,15 @@ names, and reports which part differs and how. It assigns no class.
   non-primary name. The shell reports the name as given, and Broiler.VM's answer is its primary, which the shell
   lists. `Temporal` finds the two one zone (`ZonedDateTime.equals`). The eight `longOffset` names of every one of
   them equal the expected ones. Each line is listed with these checks in
-  [`classification.tsv`](datasets/after/classification.tsv), and the probe that made them is
-  [`probe.js`](datasets/after/probe.js), with its answer [`probe.answer.tsv`](datasets/after/probe.answer.tsv).
+  `classification.tsv`, and the probe that made them is
+  `probe.js`, with its answer `probe.answer.tsv`.
   The resolved identifier of each is what the base answered.
 - **The 7 lines, class D3.** `P1Y2M3W4DT5H6M7.008009010S` rounded to months relative to `2020-01-31` in the modes
   `ceil`, `expand`, `halfCeil`, `halfFloor`, `halfExpand`, `halfTrunc` and `halfEven`. Broiler.VM expects `P1Y3M`;
   this engine answers `P1Y2M30D`, at the base and after. That is duration rounding, SJL-10's.
 - **No line differs by a `longOffset` name**, so D2 lists no line.
 
-**What moved since the base**, against the base's observations ([`datasets/base/observations.txt`](datasets/base/observations.txt)).
+**What moved since the base**, against the base's observations (`datasets/base/observations.txt`).
 - **The 407 lines now equal** are the base's differing lines that did not differ by the resolved identifier. Each
   differed by the parts the cut-over and Z16 corrected: the dropped seconds (Z16), the offset in 2150 (Z4, and Z1
   for the names the release changed), an offset in 1850, 1900 or 1940 (Z3), or, for the 8 list lines, the region
@@ -479,21 +479,21 @@ the same, byte for byte, and so is `temporal.js`'s.
 ## 10. The home at the after commit (data-home clauses 1 to 6)
 
 The home is this repository's: [`Broiler.ECMAScript/data/time/`](../../../Broiler.ECMAScript/data/time/README.md),
-its generator and the library. From a clean checkout of `79a0506c`, into [`home/after/`](home/after/):
+its generator and the library. From a clean checkout of `79a0506c`, into `home/after/`:
 
 | Check | Result | Where |
 |---|---|---|
-| The home's files | Since section 1 read the clauses (`19e74588`), only the home's README changed (three lines naming this engine's cut-over). No generated file changed, and the four tables have the SHA-256 section 1 recorded | [`home/after/data-home.log`](home/after/data-home.log) |
-| The pins and inputs against Broiler.VM's | `tzdb.pin`, the tz archive, `calendars.pin`, both crates and CLDR's `timezone.json` are each byte-identical to Broiler.VM's at its head `638e0f7e` | [`home/after/data-home.log`](home/after/data-home.log) |
-| The shared folder, built in Release | 0 warnings, 0 errors | [`home/after/build.log`](home/after/build.log) |
-| Its tests | **719 passed, none failed**: `Broiler.ECMAScript.Generation.Tests` 28 (the 12 `PinTests` among them), `Broiler.ECMAScript.Conformance.Tests` 112, `Broiler.ECMAScript.Algorithms.Tests` 547 and `Broiler.ECMAScript.Architecture.Tests` 32 (SL1 to SL10, with SL6's API baseline in both directions and SL7's regeneration of the generated files, byte for byte both ways) | [`home/after/tests.log`](home/after/tests.log) |
-| The `zic` comparison | PASS, as at section 1, word for word: 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them; `CST6CDT`, `EST5EDT`, `MST7MDT` and `PST8PDT` read their CLDR primaries by design and differ only before 1966-10-31; all 597 of the table's own zones agree | [`home/after/zic-check.log`](home/after/zic-check.log) |
-| The assurance check | `Broiler.ECMAScript: no violations.`, by Broiler.Code's CLI at `afd4ffb2` | [`home/after/assurance.log`](home/after/assurance.log) |
-| The public versions | `TimeDataVersions`: `TzdbRelease` `2026e`, `CldrVersion` `48.2.0`, `IcuCalendarVersion` `2.3.0`, `CalendricalCalculationsVersion` `0.2.4`, in the generator's API baseline | [`home/after/data-home.log`](home/after/data-home.log) |
-| The packages as nuget.org serves them | `Broiler.ECMAScript.Algorithms` and `Broiler.ECMAScript.Generation` `0.1.0-preview.5` each carry nuget.org's repository signature, which `dotnet nuget verify` accepts, and name this repository at `a04cd447`; neither declares a dependency. **No entry of either holds 32 bytes taken from the start, the middle or the end of any generated table or pinned archive** (decision SJL-D-6 (c)) | [`home/after/packages.log`](home/after/packages.log) |
-| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 23, **92,434 vectors in 43 files, no failure**: 54,477 match, every one of the area's 3,969 among them, 0 differ, and 37,957 name operations the library-level runner does not implement (37,738 of them the Unicode area's, which is Broiler.Unicode's). Its report is byte-identical to the same probe's under the JIT | [`home/after/probe-publish-linux-x64.log`](home/after/probe-publish-linux-x64.log), [`home/after/probe-run-linux-x64.log`](home/after/probe-run-linux-x64.log), [`home/after/probe-report-aot.tsv.gz`](home/after/probe-report-aot.tsv.gz) |
-| The shared set's pristine consumer | packed at `0.1.0-preview.5` from the after commit, restored from a local feed alone into an isolated cache, and run | [`home/after/pristine-consumer-shared.log`](home/after/pristine-consumer-shared.log) |
-| The tables this engine embeds, and the area's tests in it | built in Release and run under `TZ=UTC`: **387 tests, none failed**. In `Broiler.JavaScript.BuiltIns.Tests`, 84: `SharedTimeZoneTests` (each embedded file held to the home's bytes and to the manifest's digests, the deleted types and resource absent, and every time-zone row), `SharedTimeZoneHostTests` (A15, A16) and `SharedCalendarTableTests` (the calendar rows). In `Broiler.JavaScript.Integration.Tests`, 303: `Issue773Tests`, `Issue775Tests`, `Issue783Tests` and `Issue794Tests`, which the cut-over changed, and `Issue786Tests`, which Z16's correction changed, its offset names with seconds among them. The builds had no error; the 6 warnings are xUnit's analyzers on integration tests outside the area | [`home/after/engine-build.log`](home/after/engine-build.log), [`home/after/engine-tests.log`](home/after/engine-tests.log) |
+| The home's files | Since section 1 read the clauses (`19e74588`), only the home's README changed (three lines naming this engine's cut-over). No generated file changed, and the four tables have the SHA-256 section 1 recorded | `home/after/data-home.log` |
+| The pins and inputs against Broiler.VM's | `tzdb.pin`, the tz archive, `calendars.pin`, both crates and CLDR's `timezone.json` are each byte-identical to Broiler.VM's at its head `638e0f7e` | `home/after/data-home.log` |
+| The shared folder, built in Release | 0 warnings, 0 errors | `home/after/build.log` |
+| Its tests | **719 passed, none failed**: `Broiler.ECMAScript.Generation.Tests` 28 (the 12 `PinTests` among them), `Broiler.ECMAScript.Conformance.Tests` 112, `Broiler.ECMAScript.Algorithms.Tests` 547 and `Broiler.ECMAScript.Architecture.Tests` 32 (SL1 to SL10, with SL6's API baseline in both directions and SL7's regeneration of the generated files, byte for byte both ways) | `home/after/tests.log` |
+| The `zic` comparison | PASS, as at section 1, word for word: 593 of 597 identifiers agree with `zic -b fat` from 1800 to 2037 as an engine reads them; `CST6CDT`, `EST5EDT`, `MST7MDT` and `PST8PDT` read their CLDR primaries by design and differ only before 1966-10-31; all 597 of the table's own zones agree | `home/after/zic-check.log` |
+| The assurance check | `Broiler.ECMAScript: no violations.`, by Broiler.Code's CLI at `afd4ffb2` | `home/after/assurance.log` |
+| The public versions | `TimeDataVersions`: `TzdbRelease` `2026e`, `CldrVersion` `48.2.0`, `IcuCalendarVersion` `2.3.0`, `CalendricalCalculationsVersion` `0.2.4`, in the generator's API baseline | `home/after/data-home.log` |
+| The packages as nuget.org serves them | `Broiler.ECMAScript.Algorithms` and `Broiler.ECMAScript.Generation` `0.1.0-preview.5` each carry nuget.org's repository signature, which `dotnet nuget verify` accepts, and name this repository at `a04cd447`; neither declares a dependency. **No entry of either holds 32 bytes taken from the start, the middle or the end of any generated table or pinned archive** (decision SJL-D-6 (c)) | `home/after/packages.log` |
+| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 23, **92,434 vectors in 43 files, no failure**: 54,477 match, every one of the area's 3,969 among them, 0 differ, and 37,957 name operations the library-level runner does not implement (37,738 of them the Unicode area's, which is Broiler.Unicode's). Its report is byte-identical to the same probe's under the JIT | `home/after/probe-publish-linux-x64.log`, `home/after/probe-run-linux-x64.log`, `home/after/probe-report-aot.tsv.gz` |
+| The shared set's pristine consumer | packed at `0.1.0-preview.5` from the after commit, restored from a local feed alone into an isolated cache, and run | `home/after/pristine-consumer-shared.log` |
+| The tables this engine embeds, and the area's tests in it | built in Release and run under `TZ=UTC`: **387 tests, none failed**. In `Broiler.JavaScript.BuiltIns.Tests`, 84: `SharedTimeZoneTests` (each embedded file held to the home's bytes and to the manifest's digests, the deleted types and resource absent, and every time-zone row), `SharedTimeZoneHostTests` (A15, A16) and `SharedCalendarTableTests` (the calendar rows). In `Broiler.JavaScript.Integration.Tests`, 303: `Issue773Tests`, `Issue775Tests`, `Issue783Tests` and `Issue794Tests`, which the cut-over changed, and `Issue786Tests`, which Z16's correction changed, its offset names with seconds among them. The builds had no error; the 6 warnings are xUnit's analyzers on integration tests outside the area | `home/after/engine-build.log`, `home/after/engine-tests.log` |
 
 The provider implementation (clause 5) is section 2's, unchanged: no file of the library differs between
 `2d37a38a`, whose code nuget.org's `0.1.0-preview.5` holds, and the after commit. Every result above is the one
@@ -502,11 +502,11 @@ the same steps gave at `5f96cd40`, but for Broiler.VM's head and the `Issue786Te
 
 ## 11. The pristine consumer
 
-**The consumer runs, and so does the area through it.** [`engine/pristine-consumer.log`](engine/pristine-consumer.log):
+**The consumer runs, and so does the area through it.** `engine/pristine-consumer.log`:
 the runtime graph of `Broiler.JavaScript.All` packed from `79a0506c` into 18 local packages, restored into a clean
 consumer from that feed and nuget.org into an isolated package cache, and run: it printed `42`.
 
-[`engine/pristine-consumer-time.log`](engine/pristine-consumer-time.log): the same consumer, from the same isolated
+`engine/pristine-consumer-time.log`: the same consumer, from the same isolated
 cache and offline, under `TZ=America/New_York` and no `LANG`, then evaluated fifteen expressions, each a correction
 or a policy change of SJL-8.6, and printed **`ok 15`**:
 - the release, backzone and the 2037 cliff: Vancouver in 2027, Amsterdam in 1937, New York in 2040 and its next
@@ -526,7 +526,7 @@ local feed. It carries no signature, and its assembly is the after commit's buil
 package of the same version; the code of the two is the same (section 10). `Broiler.ECMAScript.Generation` is not in
 the consumer's closure. A consumer that restores the engine from nuget.org would take nuget.org's build.
 
-**A control of the checks**, [`engine/pristine-consumer-checks-control.txt`](engine/pristine-consumer-checks-control.txt):
+**A control of the checks**, `engine/pristine-consumer-checks-control.txt`:
 the same fifteen expressions, as one program, in the shell built at the rule's commit `15a1bd8f` and at
 `79a0506c`, under `TZ=America/New_York`. At the base all fifteen fail.
 `getTimeZoneTransition` answers `null` after 2037, and K7's date throws the CLDR package's .NET
@@ -535,7 +535,7 @@ build.
 
 ## 12. The simplification check (clauses 7 and 8)
 
-**The deletion check.** [`simplification/deletion-check.log`](simplification/deletion-check.log) searches each
+**The deletion check.** `simplification/deletion-check.log` searches each
 entry of the area's Broiler.JS deletion list in the file or folder that held it, with a pattern naming the members
 the entry held at the rule's commit. The list is the milestone's, SJL-8.6, as JSD-0076's X6 reads and extends it.
 **Every entry is absent.** No file remains under `Temporal/Tz/` or `scripts/tzdata/`, and no `tzdata.bin` anywhere.
@@ -561,7 +561,7 @@ They hold the formula calendars (`coptic`, `ethiopic`, `ethioaa`, `islamic`, `is
 `hebrew`, `indian`), which are SJL-10's and which the library does not have yet, and the dispatch between them and
 the table-backed calendars.
 
-**The host search (clause 8).** [`simplification/host-search.log`](simplification/host-search.log) searches
+**The host search (clause 8).** `simplification/host-search.log` searches
 `Temporal` and then the rest of the engine's product sources for the host's zone and for a .NET or CLDR calendar.
 - **In `Temporal`, 7 lines, all in `TemporalTimeZones.Host()`.** It reads `TimeZoneInfo.Local` (or `Utc` if the host
   has none) to learn the host zone's IANA name, converting a Windows identifier if it must, and resolves that name
@@ -578,7 +578,7 @@ the table-backed calendars.
   `DateTimeOffset` holds whole minutes; `docs/public-api.md`); and the changelog. `Date`'s local time reads the
   shared database through `HostLocalTimeProvider` (SJL-D-19 as SJL-8.6 applies it).
 
-**The duplicate search.** [`simplification/duplicate-search.log`](simplification/duplicate-search.log) searches
+**The duplicate search.** `simplification/duplicate-search.log` searches
 the engine's product sources for a surviving copy of the area outside the library, in three parts.
 
 | Part | Hits | What they are |
@@ -622,13 +622,13 @@ the `UTCOffset` grammar, under A13. Sections 7 and 8 have no row in class C1 or 
 engine-level runner, `Broiler.JS/Broiler.JavaScript.Vectors.Tests` in Release, built once from a clean checkout of
 `79a0506c` and run under `TZ=UTC` and `TZ=America/New_York` at once, from 07:22Z to 07:59Z on 2026-10-18. The machine
 ran this bundle's other steps beside it; nothing in the run is timed. The build's log is
-[`engine/after-build.log`](engine/after-build.log).
+`engine/after-build.log`.
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 23, UTC | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences, 0 not implemented, and no divergence that no longer holds; the test's four cases pass | [`engine/after-revision-23-utc.log`](engine/after-revision-23-utc.log), [`engine/after-revision-23-utc.tsv.gz`](engine/after-revision-23-utc.tsv.gz) |
-| Revision 23, New York | the same | [`engine/after-revision-23-new-york.log`](engine/after-revision-23-new-york.log), [`engine/after-revision-23-new-york.tsv.gz`](engine/after-revision-23-new-york.tsv.gz) |
-| Their negative controls | one vector's expected value changed in a copy of the corpus, `numbers/to-fixed/0001`, reported as the one unclassified difference | [`engine/negative-control-after-revision-23-utc.tsv`](engine/negative-control-after-revision-23-utc.tsv), [`engine/negative-control-after-revision-23-new-york.tsv`](engine/negative-control-after-revision-23-new-york.tsv) |
+| Revision 23, UTC | 92,434 vectors: 92,430 match, 4 classified divergences, 0 unclassified differences, 0 not implemented, and no divergence that no longer holds; the test's four cases pass | `engine/after-revision-23-utc.log`, `engine/after-revision-23-utc.tsv.gz` |
+| Revision 23, New York | the same | `engine/after-revision-23-new-york.log`, `engine/after-revision-23-new-york.tsv.gz` |
+| Their negative controls | one vector's expected value changed in a copy of the corpus, `numbers/to-fixed/0001`, reported as the one unclassified difference | `engine/negative-control-after-revision-23-utc.tsv`, `engine/negative-control-after-revision-23-new-york.tsv` |
 
 The 4 are the number area's `numbers/literal/0082`, `0084`, `0088` and `0090`, which stay with SJL-14. **The two
 reports hold the same rows, and each holds the same rows as section 4's run of revision 23 in its zone**, taken at

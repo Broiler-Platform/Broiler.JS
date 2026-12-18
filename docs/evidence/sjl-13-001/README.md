@@ -42,9 +42,9 @@ the library commit.")*
 [`decision-rule-revised-2026-11-02.md`](decision-rule-revised-2026-11-02.md), which quotes it whole, the owner's
 decisions of that day taken as recommended under the direction of 2026-10-18 - (a) part A's provider also refuses a
 literal the classification refuses for a regular-expression reason whatever row it names, by the list
-[`readings/provider-readings.tsv`](readings/provider-readings.tsv) that [`tools/provider_readings.py`](tools/provider_readings.py)
+`readings/provider-readings.tsv` that [`tools/provider_readings.py`](tools/provider_readings.py)
 writes; (b) the classification's errors are read by the listed mapping
-[`readings/classification-readings.tsv`](readings/classification-readings.tsv), the classification unedited; (c) part
+`readings/classification-readings.tsv`, the classification unedited; (c) part
 C's control K2 is expected to make the cross-process comparison of the runs' hashes report a difference, not rule SL9 to
 fail; (d) parts A and G read decision D14 as stage 4f decided it; (e) EX0008 and EX0009 are admitted for each other
 where the classification names either; (f) a limit's refusal reported at its bound is read as past it. `decision-rule.md`
@@ -53,9 +53,9 @@ is unchanged; the revision is weaker evidence for the decisions it changes, as t
 *(Noted 2026-11-02, at SJL-13.2f, after review of that revision and before any run it judges: the rule is revised a
 second time by [`decision-rule-revised-2026-11-02-second.md`](decision-rule-revised-2026-11-02-second.md), which quotes
 the first revision whole. (f') replaces (f): a limit's refusal reported at its bound is L only for an input
-[`readings/limit-readings.tsv`](readings/limit-readings.tsv) lists, whose own source
+`readings/limit-readings.tsv` lists, whose own source
 [`tools/limit_readings.py`](tools/limit_readings.py) measures past the bound; (e') replaces (e): EX0008 and EX0009 are
-read for each other only for the lines [`readings/grammar-readings.tsv`](readings/grammar-readings.tsv) lists. It also
+read for each other only for the lines `readings/grammar-readings.tsv` lists. It also
 corrects the first revision's text, and records that (e) and (f) were the stage's own proposals, not decisions the
 brief recommended. Neither earlier rule file is edited.)*
 
@@ -126,7 +126,7 @@ difference of both engines' first runs on it but one, and corrects the vectors t
 classifies every difference of both engines' first runs on it but one,": `dc9e09e5` completes revision 30 in place
 before its merge, and classifies the difference no row of the correspondence held until then)*. These are the runs [`SharedLibraries.md`](../../roadmap/SharedLibraries.md)'s "The work, in order",
 item 2, asks for, the basis of revision 30's `divergence` fields. They are no part of the rule's parts A to H: part B reads the same vectors at library level,
-at the library commit. Nothing here is a verdict. [`engine/commands.txt`](engine/commands.txt) records how each run was
+at the library commit. Nothing here is a verdict. `engine/commands.txt` records how each run was
 taken, and every run here was taken on one host, Ubuntu 24.04.5 LTS (Linux 6.18.44, x86_64, 4 logical CPUs).
 
 **The vectors.** Each pins one source text's parse: `op` is `ParseScript` (the source as a Script) or `PerformEval`
@@ -149,7 +149,7 @@ agrees but on one, `syntax/annex-b/eg0008/0002`, a call as an assignment target 
 specification refuses and the reference parses, throwing a ReferenceError when the assignment runs; the vector follows
 the specification.
 
-**This engine's runs** of `Broiler.JS/Broiler.JavaScript.Vectors.Tests` are in [`engine/`](engine/). Each was built
+**This engine's runs** of `Broiler.JS/Broiler.JavaScript.Vectors.Tests` are in `engine/`. Each was built
 once in Release with `--disable-build-servers`, in a scratch tree written by `git archive` of the corpus commit, and
 run with `--no-build` in one evaluating process, with no `LANG`, under `TZ=UTC` and under `TZ=America/New_York`. No
 commit of this change touches a path under `Broiler.JS/`: the engine is the branch base's, `238069ab`. The two zones'
@@ -384,7 +384,7 @@ the same day), so the commits after `920f18f4` change the library's parser and t
 sentence above, "The commits after it on the branch add this section and the runs' files under this bundle and change no
 other path", no longer holds. The parts taken at `920f18f4` stand as they were taken, none a verdict; the checks the
 change touches were taken again at `25678837`, from the branch's worktree (uncommitted edits to records only), built in
-Release with `--disable-build-servers`, no `LANG`, `TZ=UTC`, and retained in [`review/`](review/):
+Release with `--disable-build-servers`, no `LANG`, `TZ=UTC`, and retained in `review/`:
 
 | Check | What it gives at `25678837` |
 |---|---|
@@ -406,13 +406,13 @@ with every test project.
 
 *(Added 2026-11-02, at SJL-13.2f, after the runs above were seen.)* Every one of the 1,922 failures of part A's
 comparison at `920f18f4` was read: the input, the library's refusing site, the catalogue's and the stage table's rows,
-and the rows the classification names. [`readings/triage.tsv`](readings/triage.tsv) gives each group of
+and the rows the classification names. `readings/triage.tsv` gives each group of
 `corpus/failure-groups.tsv` with what answers it:
 
 | Outcome | Parses | What |
 |---|---|---|
 | (i) a library site reporting the wrong row, fixed | 112 | 40 refusals of an `await` binding in a class static block, refused by EE0140 where EE0009 holds (EE0140 looks into no function); 72 of an arrow head's literal that covers no AssignmentPattern, refused by EE0032 where EE0087 holds. Commit `9d4c7ef323eb5184412379d15a0b087f4f2abe78`, with tests that failed before it (design.md section 9.4's note, the CHANGELOG) |
-| (ii) the classification naming rows that do not hold | 652 | readings H1 to H9 (626 first codes: a `#` that begins no token, EX0001, 562; EX0010 for `import`/`export` in a script, 20; EE0033, EE0047, EE0155, EE0009 and EX0008 where the rows named do not hold, 44) and S1, S2 (26 refusals the library does not make, which stage 4f's records called library defects: the rule that holds is EE0054 or EE0171, both `semantics`, and the row named, EG0008 or EE0182, does not hold); listed in [`readings/classification-readings.tsv`](readings/classification-readings.tsv) |
+| (ii) the classification naming rows that do not hold | 652 | readings H1 to H9 (626 first codes: a `#` that begins no token, EX0001, 562; EX0010 for `import`/`export` in a script, 20; EE0033, EE0047, EE0155, EE0009 and EX0008 where the rows named do not hold, 44) and S1, S2 (26 refusals the library does not make, which stage 4f's records called library defects: the rule that holds is EE0054 or EE0171, both `semantics`, and the row named, EG0008 or EE0182, does not hold); listed in `readings/classification-readings.tsv` |
 | (iii) EX0008 for EX0009, or the reverse | 442 | the catalogue's two generic grammar rows at a token the grammar does not admit where the parser stands |
 | the provider's reading | 710 | regular-expression literals the classification refuses under non-provider rows: in J, 255 test262 inputs under Broiler.JS's scanner codes; in V and J, 50 Broiler.JS inputs under Broiler.VM's code-2101 rows |
 | a limit reported at its bound | 6 | J000243, J000799 (nesting, 512) and J000451 (tree depth, 10,000), strict and sloppy, in J |
@@ -430,7 +430,7 @@ judges), parts A and C were taken again at `a321cd7e`, from a clean tree written
 in Release with `--disable-build-servers`, no `LANG`, `TZ=UTC`, on the same host, as part A's and part C's configurations
 read under the revision. **These runs are void under the rule, as every run before the library commit is: they are not
 at the library commit, and they show only what the parts would read there if nothing moves.** Files in
-[`revised-runs/`](revised-runs/commands.txt), with its `commands.txt`.
+`revised-runs/`, with its `commands.txt`.
 
 | Part | What the runs give at `a321cd7e` | As the revised rule reads it |
 |---|---|---|
@@ -460,7 +460,7 @@ CHANGELOG, design.md section 9.4), the rule's second revision
 `1c6a3f2b55cb3e10580ed7d09113706aee669a0f`, before any run it judges), parts A and C were taken again at `1c6a3f2b`, from
 a clean tree written by `git archive` of that commit, as the section above took them. **These runs are void under the
 rule, as every run before the library commit is: they are not at the library commit, and they show only what the parts
-would read there if nothing moves.** Files in [`second-revision-runs/`](second-revision-runs/commands.txt).
+would read there if nothing moves.** Files in `second-revision-runs/`.
 
 | Part | What the runs give at `1c6a3f2b` | As the rule revised twice reads it |
 |---|---|---|
@@ -500,8 +500,8 @@ commit's.
 `--disable-build-servers`, with no `LANG` and `TZ=UTC`, one build at a time, on one host (Linux 6.18.44, x86_64, 4
 logical CPUs; .NET SDK 10.0.401), on 2026-11-03; test262 at `ccaac100`. The solution filter builds with no warning and
 every test project passes, the Frontend's 982 tests among them (`library-commit/checks/`). The commands are in
-[`library-commit/commands.txt`](library-commit/commands.txt), and every file named below is under
-[`library-commit/`](library-commit/commands.txt); in the retained logs the scratch folder that held the tree is written
+`library-commit/commands.txt`, and every file named below is under
+`library-commit/`; in the retained logs the scratch folder that held the tree is written
 `<scratch>`, the tree `<tree>` and the test262 checkout `<test262>`.
 
 | Part | Configuration as run | Verdict, by the rule's text |
@@ -510,7 +510,7 @@ every test project passes, the Frontend's 982 tests among them (`library-commit/
 | B, the `syntax` vectors (template T3) | the Native AOT probe under the JIT (the solution filter's build), whose library-level runner parses each vector through the frontend adapter under the library's default request; the vectors at corpus revision 34, whose `syntax` area is the vectors commit's | **Met**: every one of the 549 vectors agrees at the parse; the control (`syntax/statements/ee0040/0002`'s out changed to `value: undefined` in a copy of the corpus, `vectors/control-vector.diff`) is reported as the one failure (`vectors/control.log`, `vectors/control-report.diff`) |
 | C, determinism (L13, SL9) | rule SL9's test (the architecture tests, `determinism/sl2-sl9.log`); the probe's dump mode `--digest-corpus` over part A's population in V, in three processes: run 1 in the manifest's order, run 2 reversed, run 3 on two threads, each input parsed twice at once; K1 (`determinism/K1/control.patch`: a process-wide counter in a numeric literal's raw text) and K2 as decision (c) restates it (`determinism/K2/control.patch`: a side table in the order of a HashSet<string>'s hash codes), each on a scratch archive of the library commit, never merged, then reverted; every dump retained whole, gzipped | **Met.** SL9 passes; runs 1, 2 and 3 have one SHA-256, `5b8cd282…`, the three files the same bytes, and run 3 reports no difference between its two concurrent parses: every input gives one hash in all four parses. K1: run 2 differs from run 1 in 194,361 lines, and rule SL2 refuses the patched library (`SL2_No_shared_library_holds_mutable_static_state` fails, `K1/sl2.log`). K2: run 2 differs from run 1 in 136,646 lines, so the comparison of the runs' hashes, taken in separate processes, reports the difference, as K2 now reads; SL9 passes under it (`K2/sl9.log`), which the restated K2 does not ask to fail. Each reverted: `Broiler.ECMAScript/` equals the run tree's and run 1 taken again is the run's bytes (`K1/revert-check.txt`, `K2/revert-check.txt`) |
 | D, the Native AOT probe (L10) | locally on linux-x64: `dotnet publish -c Release -r linux-x64` (Native AOT) and `dotnet publish -c Release -p:PublishAot=false` (JIT), the probe's project carrying Broiler.VM's root settings (`PublishAot`, `TrimMode` full, invariant globalization, system resource keys; warnings as errors from `Broiler.ECMAScript/Directory.Build.props`), each run over the vector corpus beside the JIT build's run (`probe/`); and the shared workflow's run at the library commit, [run 41553360489](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/41553360489) of `.github/workflows/shared-libraries.yml`, on the push of the library commit to `main` (`probe/workflow/`: its jobs and steps, every job's log, gzipped, and its artifacts' publish logs and reports' SHA-256) | **Not met.** The configuration has the probe "published with Native AOT and with JIT ... by .github/workflows/shared-libraries.yml at the library commit, and the same locally on linux-x64", and the MET line asks that "both publications succeed". The workflow at the library commit publishes the probe with Native AOT only: its job "Native AOT probe" runs `dotnet publish ... -r <rid>` and then, in the step "Run the corpus under the JIT, and compare", `dotnet build ... -c Release` and the built assembly, so its JIT run is a build's output and no JIT publication is taken by the workflow; the workflow's half of the configuration cannot be taken as written. Everything else the part names holds: the run's six jobs succeeded; its Native AOT publications for linux-x64 and win-x64 report no warning, and each job's Native AOT and JIT reports are the same bytes (its `cmp`), `86166c99…`, with no failure; locally both publications succeed with no warning (`probe/warnings.txt`), and the Native AOT image's, the JIT publication's and the JIT build's reports are the same bytes, `86166c99…`, with no failure, the same as the workflow's. The same gap was read at the stage's head (the section "The rule's parts at stage SJL-13.2f's head": "the JIT run is the solution build's output, as the shared workflow's is") |
-| E, the shared libraries' rules | the architecture tests in Release (`rules/architecture-tests.log`); `eng/pack.ps1 -ProjectSet Shared` rendered in bash ([`library-commit/rules/pack-shared.sh`](library-commit/rules/pack-shared.sh), as at `920f18f4`; the host has no PowerShell), every packable project packed with package validation into one empty folder and each package checked as `pack.ps1` checks it, and the pristine consumer; the assurance check as the shared workflow runs it, `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.JS/Broiler.ECMAScript`, Broiler.Code `origin/main` (`2c1ad0640aa52f7e996a1daa4fc19a251e43681c`) beside the clean tree | **Met**: 32 of 32 architecture tests pass, SL1 to SL10 with the frontend in scope (`The_rules_read_every_shared_library_and_the_probe`, SL1's layering row among SL1's), every witness refused, the public API equal to `PublicAPI.txt` in both directions (`SL6_The_public_API_matches_the_baseline_in_both_directions`); four packages packed and validated at `0.1.0-preview.8`, `Broiler.ECMAScript.Frontend` among them, and the pristine consumer passes (`rules/pack.log`, `rules/pristine-consumer.log`); the assurance check: "Broiler.ECMAScript: no violations." (`rules/assurance-check.log`). The workflow's run at the library commit also ran `eng/pack.ps1 -ProjectSet Shared` itself, the pristine consumer and the assurance check, each job succeeding with the same answers (`probe/workflow/`) |
+| E, the shared libraries' rules | the architecture tests in Release (`rules/architecture-tests.log`); `eng/pack.ps1 -ProjectSet Shared` rendered in bash (`library-commit/rules/pack-shared.sh`, as at `920f18f4`; the host has no PowerShell), every packable project packed with package validation into one empty folder and each package checked as `pack.ps1` checks it, and the pristine consumer; the assurance check as the shared workflow runs it, `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.JS/Broiler.ECMAScript`, Broiler.Code `origin/main` (`2c1ad0640aa52f7e996a1daa4fc19a251e43681c`) beside the clean tree | **Met**: 32 of 32 architecture tests pass, SL1 to SL10 with the frontend in scope (`The_rules_read_every_shared_library_and_the_probe`, SL1's layering row among SL1's), every witness refused, the public API equal to `PublicAPI.txt` in both directions (`SL6_The_public_API_matches_the_baseline_in_both_directions`); four packages packed and validated at `0.1.0-preview.8`, `Broiler.ECMAScript.Frontend` among them, and the pristine consumer passes (`rules/pack.log`, `rules/pristine-consumer.log`); the assurance check: "Broiler.ECMAScript: no violations." (`rules/assurance-check.log`). The workflow's run at the library commit also ran `eng/pack.ps1 -ProjectSet Shared` itself, the pristine consumer and the assurance check, each job succeeding with the same answers (`probe/workflow/`) |
 | F, fuzzing (L9) | the probe's `--fuzz` over [`inputs/fuzz-seeds.txt`](inputs/fuzz-seeds.txt) (548 lines, its mutants and time bound per parse) on a thread of `ParseLimits.StackBytes`, under the JIT and as the Native AOT image; the control a scratch archive whose parser throws on a ConditionalExpression (`fuzz/control/control.patch`), then reverted | **Met**: no finding under either runtime, and the two runs' tallies are the same (`fuzz/fuzz-jit.txt`, `fuzz/fuzz-aot.txt`), as at `25678837` (`review/fuzz-*.txt`); the control reports 238 findings, each the control's exception (`fuzz/control/`), and the reverted copy's run is the run's, line for line, with no finding (`fuzz/control/revert/`) |
 | G, the limits | [`tools/deep_nesting.py`](tools/deep_nesting.py) `run` over [`inputs/deep/`](inputs/deep/manifest.tsv), each of the 54 sources alone in its own process, under the JIT and as the image; the derivation, [`Broiler.ECMAScript/docs/frontend/limits/derivation.md`](../../../Broiler.ECMAScript/docs/frontend/limits/derivation.md), with its frames per level measured again five ways (`limits/frames-*.tsv`) and the stack each measurement uses at the supported maximum against the derivation's (`limits/margins.txt`) | **Met**: 54 of 54 rows hold under both runtimes, every process ending with its row's exit code, the same lines as at `25678837` (`review/deep-*.tsv`); the costliest construct at 512 levels uses 2,614,400 bytes at the JIT's first tier and in its default run, 3,408,144 promoted, 2,360,976 optimised and 1,650,112 under Native AOT, each within the derivation's figures (2,638,720, 3,416,352, 2,393,700 and 1,682,944), margins of 6.4, 6.4, 4.9, 7.1 and 10.2 on 16 MiB against its 6.4, 6.4, 4.9, 7.0 and 10.0; every tree row is refused at 10,000 with at most 10,032 bytes of stack used. The derivation admits the constant the library states, 10,000, on the stack it documents |
 | H, the contract's checklist | [`tools/contract_check.py`](tools/contract_check.py) as committed, over the library's `PublicAPI.txt`, its project file, `Rows.cs` and the stage table, and JSD-0080 as Broiler.VM `d1c56275aa787f71a1f5ad0fa21e0a8cc3b07207` holds it (`contract/jsd-0080.sha256`, the digest recorded at `920f18f4`); two controls on scratch archives of the library commit | **Met**: every row and item of JSD-0080's tables, limits and providers has a member, but the caller's lexical names, listed absent with decision D16's reason; no public type or reference names an engine; none of the stage table's 17 `engine` rows has a producer (`contract/listing.txt`, the same bytes as at `920f18f4`); control 1 (`ParseLimits.DiagnosticCap` removed from the code and from `PublicAPI.txt`) is reported, the cap listed absent, and control 2 (a public `Broiler.VM.Witness.EngineStub` in the code and in `PublicAPI.txt`) is reported as an engine line (`contract/control-1.txt`, `contract/control-2.txt`) |
@@ -549,7 +549,7 @@ changed before the library commit merged. The revision was written after this ru
 for part D. Nothing above changes: at the library commit, under the rule as revised twice, part D is not met and
 clause 3 is not met, as recorded.)*
 
-**The files**, under [`library-commit/`](library-commit/commands.txt): `env.txt` and `checks/` (the host, the build and
+**The files**, under `library-commit/`: `env.txt` and `checks/` (the host, the build and
 the tests); `corpus/` (A: the runner's report, gzipped, its log, the comparison's summary and its per-line list, the
 readings' check, and the control); `vectors/` (B: the run's log and the reports' SHA-256, the control vector and the
 control's report against the run's); `determinism/` (C: the three runs' dumps, whole and gzipped, their logs and
@@ -591,7 +591,7 @@ the step "Publish with the JIT"), the revision's `group:` line under `concurrenc
 "Publish with the JIT" (8) and "Run the corpus under the JIT publication, and compare" (4) in job `native-aot-probe`,
 and `probe-publish-jit.log` and `probe-jit-published.tsv` in that
 job's step "Keep the logs". No step of the library commit's job, of another job or of the triggers changes. The test
-and the condition are applied by [`part-d-commit/partd.py`](part-d-commit/partd.py), kept beside its output as
+and the condition are applied by `part-d-commit/partd.py`, kept beside its output as
 `library-commit/rules/pack-shared.sh` is beside its own: the bundle's `tools/` holds the scripts the rule and its
 revisions name, each committed before the runs it judges, and the third revision names none. Its output lists every
 removed or added line with the reason the revision admits it, and checks its path test on names that are and are not
@@ -607,7 +607,7 @@ C as taken at the library commit and part D as revised: part C is met (the secti
 commit was seen and is weaker evidence for that; under the rule as revised twice, clause 3 is not met, as recorded at
 the library commit.
 
-**The files**, under [`part-d-commit/`](part-d-commit/commands.txt): `commands.txt`; `condition/` (the merges the test
+**The files**, under `part-d-commit/`: `commands.txt`; `condition/` (the merges the test
 walks, the condition's `git diff --name-only` and its `git diff -U0` of the workflow file); `partd.py` and its output,
 `partd-test.txt`; `probe/workflow/` (`run.txt`, the run's jobs and steps; `jobs/`, every job's log, gzipped;
 `artifacts/`, each `native-aot-probe` artifact's two publish logs and the SHA-256 of every report and package;

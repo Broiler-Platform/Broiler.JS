@@ -4,7 +4,7 @@
 `Broiler.VM/docs/javascript-shared-libraries/milestones/sjl-0-records-decisions-and-baselines.md`:
 the Broiler.JS half of work package SJL-0.8's baselines, which clause 9 asks to be retained at a named
 commit. **Collected:** 2026-10-12, from a separate clean checkout of the base commit `44a214dc`, by
-[`collect.py`](collect.py) in this directory. **What it decides:** nothing, except the one
+`collect.py` in this directory. **What it decides:** nothing, except the one
 predeclared reading of the measurement sub-bundle in [`measurement/`](measurement/). A base is not a
 verdict: every later comparison of the programme reads it under a rule committed before the code it
 judges. **Nothing here is accepted**: one person holds every role the programme names, and nothing

@@ -47,14 +47,14 @@ half in its own. This bundle reads neither's runs.
 | | |
 |---|---|
 | Commit | `3916bd2b`, the commit that carries the rule, before any code of SJL-7 landed. Against SJL-6's after commit `4d70821e`, it changes four files outside the documents: the workflow's `include_negative` input, and part B's workloads and their `--unicode-answers` in the benchmark project, all of which the rule commits |
-| Taken | 2026-10-16, 15:22Z to 16:59Z, by `.github/workflows/test262-evidence.yml` ([run 38923462925](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38923462925), attempt 1). It was dispatched from this branch at `3916bd2b` itself, so the workflow is the rule commit's, and the commit was named by all forty digits ([`run.txt`](test262/base/run.txt)) |
+| Taken | 2026-10-16, 15:22Z to 16:59Z, by `.github/workflows/test262-evidence.yml` ([run 38923462925](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38923462925), attempt 1). It was dispatched from this branch at `3916bd2b` itself, so the workflow is the rule commit's, and the commit was named by all forty digits (`run.txt`) |
 | Configuration | The rule's: eight shards over `--all-script-host-verifiable` with `--include-negative`, terser 5.50.0 at its pinned version, the per-test timeout of 30 seconds, no memory limit, four workers, and the suite at `ccaac100`. `time_zone` was empty, and `includeNegative` is true in `run.txt`, in the merged results and in the re-run |
 | Runner | Image `ubuntu24` 20261012.334.1, Linux X64, four logical processors, .NET 10.0.402 |
-| Retained | [`test262/base/`](test262/base/): the workflow's artifact `test262-evidence`, every file unchanged. [`imported.txt`](test262/base/imported.txt) records the digest of the zip as downloaded, which is the digest GitHub records |
-| Complete | All eight expected shards reported; none is incomplete, none was retried, and there is no configuration failure. The merged results name one suite revision ([`merge.log`](test262/base/merge.log), and `suiteRefs` in `test262-results.json.gz`) |
-| Zone | Every shard in the expected zone: TZ unset, UTC +0000 at both instants, tzdata 2026c ([`host-zone.log`](test262/base/host-zone.log)) |
-| Shell | One digest of the shell's binaries across the eight shards and the re-run ([`shell-hashes.log`](test262/base/shell-hashes.log)) |
-| Timed out | One path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants. Run again alone with one worker, it timed out again, and the re-run replaces its rows ([`rerun-timeouts.log`](test262/base/rerun-timeouts.log)) |
+| Retained | `test262/base/`: the workflow's artifact `test262-evidence`, every file unchanged. `imported.txt` records the digest of the zip as downloaded, which is the digest GitHub records |
+| Complete | All eight expected shards reported; none is incomplete, none was retried, and there is no configuration failure. The merged results name one suite revision (`merge.log`, and `suiteRefs` in `test262-results.json.gz`) |
+| Zone | Every shard in the expected zone: TZ unset, UTC +0000 at both instants, tzdata 2026c (`host-zone.log`) |
+| Shell | One digest of the shell's binaries across the eight shards and the re-run (`shell-hashes.log`) |
+| Timed out | One path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants. Run again alone with one worker, it timed out again, and the re-run replaces its rows (`rerun-timeouts.log`) |
 
 **What the run holds.** These figures are a reading; under the rule, totals decide nothing.
 - 53,029 paths in two variants: 106,058 rows.
@@ -81,8 +81,8 @@ repository's tests run. None of the area's vectors depends on the time zone.
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 18, UTC | 88,465 vectors: 84,783 match, 4 classified divergences, 3,678 unclassified differences | [`engine/run-revision-18-utc.log`](engine/run-revision-18-utc.log), [`engine/run-revision-18-utc.tsv.gz`](engine/run-revision-18-utc.tsv.gz) |
-| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | [`engine/negative-control-revision-18.tsv`](engine/negative-control-revision-18.tsv) |
+| Revision 18, UTC | 88,465 vectors: 84,783 match, 4 classified divergences, 3,678 unclassified differences | `engine/run-revision-18-utc.log`, `engine/run-revision-18-utc.tsv.gz` |
+| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | `engine/negative-control-revision-18.tsv` |
 
 The 4 are the number area's `strict-non-octal-decimal` fields, which stay with SJL-14. Every one of the 3,678
 is in the Unicode area. Broiler.VM's run on the same revision matched every vector; its bundle of the same name
@@ -120,8 +120,8 @@ Unicode 17. The Beria Erfe vectors show that it does not, and Broiler.VM's corre
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 19, UTC | 88,465 vectors: 84,783 match, 3,682 classified divergences, no unclassified difference, and no divergence that no longer holds | [`engine/run-revision-19-utc.log`](engine/run-revision-19-utc.log), [`engine/run-revision-19-utc.tsv.gz`](engine/run-revision-19-utc.tsv.gz) |
-| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | [`engine/negative-control-revision-19.tsv`](engine/negative-control-revision-19.tsv) |
+| Revision 19, UTC | 88,465 vectors: 84,783 match, 3,682 classified divergences, no unclassified difference, and no divergence that no longer holds | `engine/run-revision-19-utc.log`, `engine/run-revision-19-utc.tsv.gz` |
+| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | `engine/negative-control-revision-19.tsv` |
 
 Each of the 3,678 Unicode-area divergences holds until this engine's cut-over, SJL-7.5. A run after it reports
 each one it corrects as no longer holding, and the corpus revision that follows retires them.
@@ -152,8 +152,8 @@ which are SJL-11's.
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 19, UTC | 88,465 vectors: 88,461 match, 4 classified divergences, 0 unclassified differences, 0 not implemented | [`engine/cut-over-revision-19-utc.log`](engine/cut-over-revision-19-utc.log), [`engine/cut-over-revision-19-utc.tsv.gz`](engine/cut-over-revision-19-utc.tsv.gz) |
-| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | [`engine/negative-control-cut-over-revision-19.tsv`](engine/negative-control-cut-over-revision-19.tsv) |
+| Revision 19, UTC | 88,465 vectors: 88,461 match, 4 classified divergences, 0 unclassified differences, 0 not implemented | `engine/cut-over-revision-19-utc.log`, `engine/cut-over-revision-19-utc.tsv.gz` |
+| Its negative control | one vector's expected value changed in memory, reported as an unclassified difference | `engine/negative-control-cut-over-revision-19.tsv` |
 
 **Each of the 3,678 fields of section 2 reports "divergence no longer holds"**, and they are exactly the
 fields `unicode-divergences.txt` lists. The 4 are the number area's `numbers/literal/0082`, `0084`, `0088` and
@@ -161,9 +161,9 @@ fields `unicode-divergences.txt` lists. The 4 are the number area's `numbers/lit
 
 **The milestone's searches**, at `c7a19d35`, each with its command as its first line:
 
-- **The deletion list is absent** ([`cutover/deletion-search.txt`](cutover/deletion-search.txt)): the search
+- **The deletion list is absent** (`cutover/deletion-search.txt`): the search
   for its members finds nothing under `Broiler.JS/`, the changelog included.
-- **No host Unicode API is left in the areas covered** ([`cutover/host-api-search.txt`](cutover/host-api-search.txt)).
+- **No host Unicode API is left in the areas covered** (`cutover/host-api-search.txt`).
   Its 315 lines are each outside them:
 
   | Where | Lines | Whose |
@@ -178,13 +178,13 @@ fields `unicode-divergences.txt` lists. The 4 are the number area's `numbers/lit
   | The changelog's lines naming the deleted code | 7 | Records |
 
 **Tests.** `eng/run-tests.sh Release` under `TZ=UTC` at `c7a19d35`: 17 assemblies, 11,340 tests, none failed
-([`cutover/run-tests.log`](cutover/run-tests.log)). One existing test changed: `BuiltInsTests`' unsupported
+(`cutover/run-tests.log`). One existing test changed: `BuiltInsTests`' unsupported
 property escape asserted the translator's "not supported" message, and a `u`-mode `\p{RGI_Emoji}` is now an
 early error, so it asserts the SyntaxError. The corpus's Python tests pass.
 
 **Part B's answers are unchanged.** `--unicode-answers` printed the same answers and the same configuration
-block at `c976cbea` and at `c7a19d35`, byte for byte ([`cutover/benchmark-answers-base.txt`](cutover/benchmark-answers-base.txt),
-[`cutover/benchmark-answers-after.txt`](cutover/benchmark-answers-after.txt)): Casing and its control
+block at `c976cbea` and at `c7a19d35`, byte for byte (`cutover/benchmark-answers-base.txt`,
+`cutover/benchmark-answers-after.txt`): Casing and its control
 24,000, Identifiers and its control 200, Normalize and its control 24,000.
 
 **A local subset of test262, before the hosted after run.** Not part A's evidence, which is the hosted run at
@@ -194,11 +194,11 @@ with the shell built at `c976cbea` and at `c7a19d35`, over part A's likely-affec
 
 | Part | Rows | Changed | Comparison |
 |---|---|---|---|
-| `language/{statements,expressions}/class/elements/` | 5,924 | 0 | [`cutover/test262-subset/compare-class-elements.json`](cutover/test262-subset/compare-class-elements.json) |
-| `built-ins/RegExp/{property-escapes,unicodeSets,named-groups,escape}`, `built-ins/RegExp/prototype/unicodeSets`, `language/{identifiers,white-space,line-terminators,comments,literals/regexp}`, `built-ins/String/prototype/{normalize,toLowerCase,toUpperCase,toLocaleLowerCase,toLocaleUpperCase,localeCompare}`, `intl402/{String/prototype,Collator,Segmenter}`, `built-ins/Function/prototype/toString`, `staging/sm/{RegExp,String}` | 4,010 | 140, each failed → passed | [`cutover/test262-subset/compare-unicode-directories.json`](cutover/test262-subset/compare-unicode-directories.json) |
+| `language/{statements,expressions}/class/elements/` | 5,924 | 0 | `cutover/test262-subset/compare-class-elements.json` |
+| `built-ins/RegExp/{property-escapes,unicodeSets,named-groups,escape}`, `built-ins/RegExp/prototype/unicodeSets`, `language/{identifiers,white-space,line-terminators,comments,literals/regexp}`, `built-ins/String/prototype/{normalize,toLowerCase,toUpperCase,toLocaleLowerCase,toLocaleUpperCase,localeCompare}`, `intl402/{String/prototype,Collator,Segmenter}`, `built-ins/Function/prototype/toString`, `staging/sm/{RegExp,String}` | 4,010 | 140, each failed → passed | `cutover/test262-subset/compare-unicode-directories.json` |
 
 `scripts/compliance/compare_test262_paths.py` reports no regression; the 140 are admitted as class C1 by
-[`cutover/test262-subset/classification.json`](cutover/test262-subset/classification.json), all in the original
+`cutover/test262-subset/classification.json`, all in the original
 variant: 136 negative tests under `built-ins/RegExp/property-escapes/` that the parser now refuses (rows P1, P3
 and S2), and 4 under `language/identifiers/vertical-tilde-*` (row I1). The local base agrees with the hosted
 base of section 1 on 9,926 of these 9,934 rows; the 8 others are the terser variant of the `*-unicode-17.0.0*`
@@ -214,8 +214,8 @@ refuse valid patterns such as `[^\p{RGI_Emoji}&&a]`; the `RegExp` constructor st
 |---|---|
 | Evidence bundle | SJL-7-001 (Broiler.JS's) |
 | Base | Section 1: the workflow's run at `3916bd2b`, the commit that carries the rule, before any code of SJL-7 landed, with its re-run of the rows that timed out |
-| After | `a34b1f78` (`a34b1f78cc4bda6bcdfe68ed943af6cc069c1b71`), on this branch: SJL-7.5's cut-over, `3374c933` to `c7a19d35`, and the three commits after it, which add the changelog's rows P3 and P4 (`93f729c5`), this bundle's record of the cut-over and the plan's (`97de502e`), and corpus revision 20 (`a34b1f78`). **Its product sources are `c7a19d35`'s**: under `Broiler.JS/`, `Broiler.ECMAScript/` and `data/unicode/`, and among the package and build properties, `NuGet.config` and `global.json`, the one file that differs is `Broiler.JS/CHANGELOG.md`, a document ([`identity.txt`](identity.txt), which lists every commit and every file). Unlike SJL-6's after commit it is not a merge into the default branch: part A's after run was dispatched from this branch at this commit, named by all forty digits, as the base was at the rule's. Every local run of this bundle is taken from a clean checkout of it |
-| Rule commit | `3916bd2b`, an ancestor of the after commit. The rule, the comparison script, the workflow and part B's three files, `UnicodeBenchmarks.cs`, the benchmark `Program.cs` and `BenchmarkConfiguration.cs`, are unchanged between the two, by blob; no file of the benchmark project changed ([`identity.txt`](identity.txt)) |
+| After | `a34b1f78` (`a34b1f78cc4bda6bcdfe68ed943af6cc069c1b71`), on this branch: SJL-7.5's cut-over, `3374c933` to `c7a19d35`, and the three commits after it, which add the changelog's rows P3 and P4 (`93f729c5`), this bundle's record of the cut-over and the plan's (`97de502e`), and corpus revision 20 (`a34b1f78`). **Its product sources are `c7a19d35`'s**: under `Broiler.JS/`, `Broiler.ECMAScript/` and `data/unicode/`, and among the package and build properties, `NuGet.config` and `global.json`, the one file that differs is `Broiler.JS/CHANGELOG.md`, a document (`identity.txt`, which lists every commit and every file). Unlike SJL-6's after commit it is not a merge into the default branch: part A's after run was dispatched from this branch at this commit, named by all forty digits, as the base was at the rule's. Every local run of this bundle is taken from a clean checkout of it |
+| Rule commit | `3916bd2b`, an ancestor of the after commit. The rule, the comparison script, the workflow and part B's three files, `UnicodeBenchmarks.cs`, the benchmark `Program.cs` and `BenchmarkConfiguration.cs`, are unchanged between the two, by blob; no file of the benchmark project changed (`identity.txt`) |
 | Owner | Broiler.Unicode's `Broiler.Unicode.Algorithms` and `Broiler.Unicode.Segmentation` `0.1.0-preview.4`, published to nuget.org from Broiler.Unicode's `6e14f93`, over the Unicode 17.0.0 tables this engine embeds from its own pin (section 7) |
 | Shared vectors | `conformance/vectors` at corpus revision 20, which retires this engine's 3,678 divergence fields of the Unicode area ([`engine/retired-divergences-revision-20.tsv`](engine/retired-divergences-revision-20.tsv)) |
 | Collector | [`collect.py`](collect.py) as this change commits it, which reuses bundle `sjl-6-001`'s collector, and through it `sjl-5-001`'s, `sjl-4-001`'s, `sjl-3-001`'s and `sjl-0-001`'s, run against the clean checkout; its `measure` step, part B's, follows `sjl-3-001`'s |
@@ -228,7 +228,7 @@ refuse valid patterns such as `[^\p{RGI_Emoji}&&a]`; the `RegExp` constructor st
 |---|---|---|---|
 | 5 | The deletion list is absent | section 9 | **Met** at `a34b1f78`: every entry of the milestone's list for this engine, with JSD-0074's three additions, is absent from the file or folder that held it; what remains is calls to the owner, adapters and comments, and the cut-over's search for the members' names, repeated, finds nothing |
 | 6 | No host Unicode API remains in the areas covered | section 9 | **Met as the area record bounds the areas**: the cut-over's search, repeated at the after commit, finds the same 315 lines, each outside the areas covered, as section 3 lists them. The wider search for a duplicate of the owner's API finds three things the record leaves to other milestones or that lie outside the area: the translator's General_Category inside a class (SJL-11), the line terminators spelled in the scanner and the translator (SJL-14, SJL-11), and the CLR binding's names cased in the host's culture; section 9 names each |
-| 7 | test262 per path meets the area rule | section 6, [`test262/`](test262/) | **Met** under part A of the rule as written, at `a34b1f78`: both runs complete and comparable; of 106,058 rows of the whole suite, 140 changed, each from failed to passed, each a correction of class C1 that the changelog lists (rows P1, P3 and I1); none regressed, and C3 and C5 list no row |
+| 7 | test262 per path meets the area rule | section 6, `test262/` | **Met** under part A of the rule as written, at `a34b1f78`: both runs complete and comparable; of 106,058 rows of the whole suite, 140 changed, each from failed to passed, each a correction of class C1 that the changelog lists (rows P1, P3 and I1); none regressed, and C3 and C5 list no row |
 | 8 | Every correction is listed | [`Broiler.JS/CHANGELOG.md`](../../../Broiler.JS/CHANGELOG.md) | **Met**: every correction the area record names for this engine, under its row of the correspondence, P1 to P4, S2, I1, I3, W1, C1, C4 to C8, N1, G1 and G2, with the data-policy rows I2, C2, C3, N2, N3 and G3 and the word status G4; and every row of section 6 in class C1 falls under one of them |
 
 **SJL-7.6's measurement**, part B of the rule, which answers JSD-0031 §4(b)'s fifth reason for this engine: **void**, on a lane that is not controlled, and its arithmetic finds `Normalize` and `Casing` far slower after the cut-over (section 11); the reason stays open for this engine. Clauses 1 to 4 are the owner's, judged in Broiler.Unicode's bundle of the same name, and 9 to 13 are Broiler.VM's, judged in its own. None is accepted: review is deferred, and SJL-7 may not meet its gate before SJL-3 meets SJL-3's.
@@ -236,21 +236,21 @@ refuse valid patterns such as `[^\p{RGI_Emoji}&&a]`; the `RegExp` constructor st
 ## 6. Test262 per path (rule part A)
 
 **MET under part A of the rule as written, at the after commit `a34b1f78`; no row regressed.**
-[`test262/comparison/comparison.json`](test262/comparison/comparison.json) and
-[`test262/comparison/comparison.log`](test262/comparison/comparison.log): the after run against section 1's base,
+`test262/comparison/comparison.json` and
+`test262/comparison/comparison.log`: the after run against section 1's base,
 through `scripts/compliance/compare_test262_paths.py` as the rule committed it at SJL-0.9, with each run's
-timed-out rows replaced by their re-runs and [`test262/comparison/classifications.json`](test262/comparison/classifications.json)
+timed-out rows replaced by their re-runs and `test262/comparison/classifications.json`
 read. **106,058 rows (53,029 paths, each in both variants): 140 changed, every one failed at the base and
 passes after, every one admitted as C1; 0 unclassified, 0 regressions, and no classification the comparison did
 not use.** The script exits 0.
 
 | Part A's condition | This run |
 |---|---|
-| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` ([`test262/comparison/completeness.log`](test262/comparison/completeness.log), read from each run's own files; [`test262/after/merge.log`](test262/after/merge.log)) |
-| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run ([`test262/after/shell-hashes.log`](test262/after/shell-hashes.log)). The two runs' shells differ, as they must: the after run's carries `Broiler.Unicode.Algorithms.dll` and `Broiler.Unicode.Segmentation.dll`, each byte for byte the assembly of the package nuget.org serves (section 7), and not the generator ([`test262/after/shell-binaries.sha256`](test262/after/shell-binaries.sha256)) |
-| Every shard in the zone, and the two records alike | `TZ` unset, UTC +0000 at both instants, tzdata 2026c, in every shard of each run, and the records' lines the same ([`test262/comparison/zone-records.log`](test262/comparison/zone-records.log)) |
+| Both runs complete | eight of eight expected shards reported in each, none incomplete or retried, no configuration failure, one suite revision, `ccaac100` (`test262/comparison/completeness.log`, read from each run's own files; `test262/after/merge.log`) |
+| One shell in each | the hashes of the shell's binaries are the same in every shard and in the re-run, in each run (`test262/after/shell-hashes.log`). The two runs' shells differ, as they must: the after run's carries `Broiler.Unicode.Algorithms.dll` and `Broiler.Unicode.Segmentation.dll`, each byte for byte the assembly of the package nuget.org serves (section 7), and not the generator (`test262/after/shell-binaries.sha256`) |
+| Every shard in the zone, and the two records alike | `TZ` unset, UTC +0000 at both instants, tzdata 2026c, in every shard of each run, and the records' lines the same (`test262/comparison/zone-records.log`) |
 | `includeNegative` true in both | in `run.txt`, in the merged results and in the re-run, in each run |
-| The script finds them comparable | yes ([`test262/comparison/compare-checks.log`](test262/comparison/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| The script finds them comparable | yes (`test262/comparison/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1, C3 or C5, and listed | **met**: the 140 rows below, all C1, each with its path, its variant, its correspondence row and the specification clause in the classification file; each row's correction is in the changelog. Classes C3 and C5 list no row |
 
@@ -449,19 +449,19 @@ too. The corrections of normalization, casing and segmentation (N1 to N3, C1 to 
   nothing here claims it.
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `a34b1f78`, in the rule's configuration
-([`test262/after/run.txt`](test262/after/run.txt)): run
+(`test262/after/run.txt`): run
 [38983995623](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38983995623), attempt 1, dispatched
 2026-10-16 23:56Z from this branch at `a34b1f78`, named by all forty digits, and completed 2026-10-17 01:31Z, with
 `suite_ref` `ccaac100`, four workers, 30 seconds per test, `rerun_timeouts` true, `time_zone` empty and
 `include_negative` true: `--all-script-host-verifiable --include-negative` over eight shards, terser 5.50.0, no
 memory limit, the .NET SDK 10.0.402, on runner image ubuntu24 20261012.334.1, the base's. **The runner's ICU** is
 the image's, `libicu` 74.2-1ubuntu3.1 (ICU 74, Unicode 15.1): neither run printed it, and the image's own software
-list names it ([`test262/comparison/runner-icu.txt`](test262/comparison/runner-icu.txt)). It is imported into
-[`test262/after/`](test262/after/) unchanged, all 26 entries of the workflow's artifact `test262-evidence` (id
-12085520993), with [`imported.txt`](test262/after/imported.txt), which records the digest of the zip as
+list names it (`test262/comparison/runner-icu.txt`). It is imported into
+`test262/after/` unchanged, all 26 entries of the workflow's artifact `test262-evidence` (id
+12085520993), with `imported.txt`, which records the digest of the zip as
 downloaded, `357f3140…`, the digest GitHub records. **Timeouts.** As at the base, one path timed out in both
 variants, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`; the workflow ran it again alone with one
-worker, and it timed out again in both ([`test262/after/rerun-timeouts.log`](test262/after/rerun-timeouts.log)), so
+worker, and it timed out again in both (`test262/after/rerun-timeouts.log`), so
 the rows compare timed out against timed out. **The merged totals**, which do not decide part A: 98,146 variant
 cases passed, 2,039 failed, 2 timed out and 5,871 skipped, where the base's were 98,006, 2,179, 2 and 5,871; by
 path, 51,550 passed and 1,478 failed, where the base's were 51,410 and 1,618.
@@ -475,14 +475,14 @@ only; the measurement is part B's (section 11).
 The home is another repository's: the owner's code packages as nuget.org serves them, over tables this engine
 generates with the owner's generator from its own pin and embeds in `Broiler.JavaScript.Runtime`. The owner's
 own clauses, its test files, its generation and its reference arms, are judged in its bundle. From a clean
-checkout of `a34b1f78`, into [`home/`](home/):
+checkout of `a34b1f78`, into `home/`:
 
 | Check | Result | Where |
 |---|---|---|
-| The references | `Directory.Packages.props` pins `Broiler.Unicode.Algorithms`, `Broiler.Unicode.Segmentation` and `Broiler.Unicode.Generation` at `0.1.0-preview.4`. `Broiler.JavaScript.Runtime` references the first, `Broiler.JavaScript.BuiltIns` the second, and only the test project `Broiler.JavaScript.Runtime.Tests` the generator. The engine's closure, `Broiler.JavaScript.All`'s, holds the two code packages and, through `Broiler.Regex` `0.1.0-preview.4`, `Broiler.Unicode.Properties` and `Broiler.Unicode.Emoji.StringProperties` `0.1.0-preview.3`, which carry their own data and which no code of this engine calls (the last entry of section 9's deletion check). This engine references no package that carries tables | [`home/packages.log`](home/packages.log) |
-| The packages as nuget.org serves them | For each of the owner's three packages at `0.1.0-preview.4`, nuget.org's copy carries nuget.org's repository signature, which `dotnet nuget verify` accepts, and holds, entry by entry, the bytes of the copy this repository restores, plus that signature: the two have one content hash. Each nuspec names the owner's repository at `6e14f93`; `Algorithms` depends on nothing, and `Segmentation` and `Generation` on `Algorithms` alone. *This machine's* package folder took the three from Broiler.VM's committed feed, whose copies carry no signature; that is why `verify` refuses those copies, and why the content hash, not the file's, is compared. The pristine consumer (section 8) restores them from nuget.org itself. **Part A's after run ran them**: its shell's `Broiler.Unicode.Algorithms.dll` and `Broiler.Unicode.Segmentation.dll` are byte for byte the assemblies in these packages, by SHA-256 ([`test262/after/shell-binaries.sha256`](test262/after/shell-binaries.sha256)) | [`home/packages.log`](home/packages.log) |
-| The pin | `data/unicode/pins/` against the owner's at `6e14f93`, file by file by git blob: 28 of the owner's 31 files are here byte for byte, `unicode.pin` among them; the owner's README is replaced by this repository's, and its `broiler-vm/` (two files) is not copied, as [the pin's README](../../../data/unicode/pins/README.md) says | [`home/pin.log`](home/pin.log) |
-| The embedded tables, and the area's tests | built in Release and run under `TZ=UTC`: **184 tests, none failed**. `UnicodeTableRegenerationTests` (8): the embedded tables regenerate byte for byte from the pin with the owner's generator, two generations write the same bytes, the pin equals the generator package's by file name, length and hash, the provider answers the generated bytes for every table but the folding tables, every owner type this engine reads constructs over the provider and folding does not, and three controls (a changed byte of a pinned input, a changed hash in the pin, a changed byte of the committed tables) are each refused or reported. With them `JSUnicodeTests` (23), `SharedUnicodeTests` (104), `UnicodeDependencyTests` (5), `UnicodeLexicalClassTests` (40) and `StringSpanTrimTests` (4) | [`home/build.log`](home/build.log), [`home/tests.log`](home/tests.log) |
+| The references | `Directory.Packages.props` pins `Broiler.Unicode.Algorithms`, `Broiler.Unicode.Segmentation` and `Broiler.Unicode.Generation` at `0.1.0-preview.4`. `Broiler.JavaScript.Runtime` references the first, `Broiler.JavaScript.BuiltIns` the second, and only the test project `Broiler.JavaScript.Runtime.Tests` the generator. The engine's closure, `Broiler.JavaScript.All`'s, holds the two code packages and, through `Broiler.Regex` `0.1.0-preview.4`, `Broiler.Unicode.Properties` and `Broiler.Unicode.Emoji.StringProperties` `0.1.0-preview.3`, which carry their own data and which no code of this engine calls (the last entry of section 9's deletion check). This engine references no package that carries tables | `home/packages.log` |
+| The packages as nuget.org serves them | For each of the owner's three packages at `0.1.0-preview.4`, nuget.org's copy carries nuget.org's repository signature, which `dotnet nuget verify` accepts, and holds, entry by entry, the bytes of the copy this repository restores, plus that signature: the two have one content hash. Each nuspec names the owner's repository at `6e14f93`; `Algorithms` depends on nothing, and `Segmentation` and `Generation` on `Algorithms` alone. *This machine's* package folder took the three from Broiler.VM's committed feed, whose copies carry no signature; that is why `verify` refuses those copies, and why the content hash, not the file's, is compared. The pristine consumer (section 8) restores them from nuget.org itself. **Part A's after run ran them**: its shell's `Broiler.Unicode.Algorithms.dll` and `Broiler.Unicode.Segmentation.dll` are byte for byte the assemblies in these packages, by SHA-256 (`test262/after/shell-binaries.sha256`) | `home/packages.log` |
+| The pin | `data/unicode/pins/` against the owner's at `6e14f93`, file by file by git blob: 28 of the owner's 31 files are here byte for byte, `unicode.pin` among them; the owner's README is replaced by this repository's, and its `broiler-vm/` (two files) is not copied, as [the pin's README](../../../data/unicode/pins/README.md) says | `home/pin.log` |
+| The embedded tables, and the area's tests | built in Release and run under `TZ=UTC`: **184 tests, none failed**. `UnicodeTableRegenerationTests` (8): the embedded tables regenerate byte for byte from the pin with the owner's generator, two generations write the same bytes, the pin equals the generator package's by file name, length and hash, the provider answers the generated bytes for every table but the folding tables, every owner type this engine reads constructs over the provider and folding does not, and three controls (a changed byte of a pinned input, a changed hash in the pin, a changed byte of the committed tables) are each refused or reported. With them `JSUnicodeTests` (23), `SharedUnicodeTests` (104), `UnicodeDependencyTests` (5), `UnicodeLexicalClassTests` (40) and `StringSpanTrimTests` (4) | `home/build.log`, `home/tests.log` |
 
 The cut-over's whole test run, 17 assemblies and 11,340 tests at `c7a19d35` (section 3), is not repeated: the
 after commit's product sources are that commit's.
@@ -490,12 +490,12 @@ after commit's product sources are that commit's.
 ## 8. The pristine consumer
 
 **The consumer runs, and so does the Unicode area through it.**
-[`engine/pristine-consumer.log`](engine/pristine-consumer.log): the runtime graph of `Broiler.JavaScript.All`
+`engine/pristine-consumer.log`: the runtime graph of `Broiler.JavaScript.All`
 packed from `a34b1f78` into 18 local packages, restored into a clean consumer from that feed and nuget.org
 into an isolated package cache, and run: it printed `42`. The packaging script checks that the `Runtime`
 package declares `Broiler.Unicode.Algorithms` and the `BuiltIns` package `Broiler.Unicode.Segmentation`.
 
-[`engine/pristine-consumer-unicode.log`](engine/pristine-consumer-unicode.log): the same consumer, from the same
+`engine/pristine-consumer-unicode.log`: the same consumer, from the same
 isolated cache and offline, then evaluated twelve expressions, each a correction or a pinned-data answer of the
 cut-over, and printed **`ok 12`**: a lone surrogate through `normalize` (N1), a Unicode 16 decomposition (N2),
 the final sigma after U+00AA (C1), a list of locales (C7), a loose property name refused (P1),
@@ -504,21 +504,21 @@ refused as white space (W1), UAX #29's sentences and words (G1, G2) and a graphe
 owner's two packages, `Broiler.Unicode.Properties` and the emoji package came from nuget.org, signed, and each
 has the content hash of the copy this repository restores.
 
-**A control of the checks**, [`engine/pristine-consumer-checks-control.txt`](engine/pristine-consumer-checks-control.txt):
+**A control of the checks**, `engine/pristine-consumer-checks-control.txt`:
 the same twelve expressions in the shell built at the base `3916bd2b` and at `a34b1f78`. At the base ten fail
 or throw; S1 and G3, which the correspondence reads as agreements, hold at both. So the consumer's `ok 12` is
 the cut-over's, not a property of any build.
 
 ## 9. The simplification check
 
-**The cut-over's searches, repeated.** [`simplification/cutover-searches.log`](simplification/cutover-searches.log)
+**The cut-over's searches, repeated.** `simplification/cutover-searches.log`
 runs each of section 3's two searches by the command its file records, at `a34b1f78`, and sets its lines against
 the cut-over's. **The deletion list's members**: no line, as at `c7a19d35`. **The host Unicode APIs**: 315
 lines, 311 of them the cut-over's; the other four are the same four lines of the changelog, six lines further
 down since `93f729c5` added rows P3 and P4. Section 3's table of where each line sits, and whose it is, holds
 unchanged.
 
-**The deletion check.** [`simplification/deletion-check.log`](simplification/deletion-check.log) searches each
+**The deletion check.** `simplification/deletion-check.log` searches each
 entry of the area's Broiler.JS deletion list (Broiler.VM `docs/javascript-shared-libraries/milestones/sjl-7-unicode.md`,
 SJL-7.5, with the three entries JSD-0074 adds) in the file or folder that held it, with a pattern for what the
 entry deleted and for the call that replaced it. **Every entry is absent.**
@@ -536,7 +536,7 @@ entry deleted and for the call that replaced it. **Every entry is absent.**
 | JSD-0074: the translator's loose property lookup with its `NormalizeKey` | `JSUnicodePropertyNames.FirstRefused` before either engine reads the pattern, and the owner's `TryResolve` | absent |
 | The code's direct calls of `Broiler.Unicode.Properties` and the emoji package | in product code, nothing: a test's list of the retired assemblies, an integration test's comment and the changelog | absent |
 
-**The duplicate search.** [`simplification/duplicate-search.log`](simplification/duplicate-search.log) searches
+**The duplicate search.** `simplification/duplicate-search.log` searches
 the engine's product sources (`Broiler.JS/`; test projects, benchmarks, samples and the generated tables
 excluded) in four parts, for anything that would duplicate the owner's API: platform Unicode APIs the cut-over's
 search does not name (100 hits), code points of the area's sets and algorithms spelled in code (23), definitions
@@ -551,7 +551,7 @@ property names and aliases spelled as strings (33).
 | 33 | `JSRegExp` | `GeneralCategoryNames`: General_Category's names and aliases mapped to .NET's short spelling (a finding for SJL-11, below) |
 | 22 | `JSRegExp` (12), `FastScanner` (8), `CharExtensions.IsLineTerminator` (2: its definition and its body) | the line terminators U+2028 and U+2029 spelled in the scanner, in `source`'s escaping and in the translator's dot and multiline classes, a comment on a group name's U+200C, and the translator's `\s` set (rows W5 and W3) (a finding, below) |
 | 14 | `StringExtensions.ToCamelCase` (2), `StringSpan.ToLower` and `ToCamelCase` (3), `StringSpanExtensions` (2), the class generator's `ListExtensions` (2), `CoreInternalHelpers` (2), `MarshalExtensions` (2), `ClrType` (1) | the CLR binding's names: a .NET member's name lower-cased into a script name, and a script object's keys matched to a .NET property's name ignoring case (a finding, below) |
-| 2 | the expression compiler's `VariableInfo` and `ILCodeGenerator.VisitParameter` | its own variables looked up by name ignoring case; variables that differ only in case, `a` and `A`, `k` and `K`, `İ`, `i`, `ı` and `I`, stayed apart in the shell at `a34b1f78` ([`probes.txt`](simplification/probes.txt)) |
+| 2 | the expression compiler's `VariableInfo` and `ILCodeGenerator.VisitParameter` | its own variables looked up by name ignoring case; variables that differ only in case, `a` and `A`, `k` and `K`, `İ`, `i`, `ı` and `I`, stayed apart in the shell at `a34b1f78` (`probes.txt`) |
 | 12 | `KeyValueStore` (5), `BroilerJSContext` (2), `PackageManager` (2), `JSModuleContext`, `NuGetMetadataReferenceResolver`, the REPL's prompt | the host's HTTP header names, file extensions, package names and completion |
 | 1 | `FastScanner` | `char.IsControl` choosing a diagnostic's wording for an unexpected character |
 | 4 | `JSUnicode` | the control: `IsIdentifierStart`, `IsIdentifierPart`, `IsWhiteSpace` and `IsLineTerminator`, each the owner's |
@@ -568,7 +568,7 @@ property names and aliases spelled as strings (33).
   its ranges from the owner's tables. The code says so (`JSRegExp.Broiler.cs`), and Broiler.Regex takes every
   `u` and `v` pattern it can build, so this path is a fallback: `[\p{Lu}]`, `[\p{L}]` and `[\p{Ll}]` under `u`,
   on Unicode 16 and 17 letters and on U+1D400, matched in the shell at `a34b1f78`
-  ([`simplification/probes.txt`](simplification/probes.txt)). The map was at the base too.
+  (`simplification/probes.txt`). The map was at the base too.
   The record leaves the translator to SJL-11 ("the translator itself stays SJL-11's"), so clause 6 does not read
   it; a stricter reading of "property lookup" would.
 - **The line terminators are spelled where the owner's `EcmaScriptLexical.IsLineTerminator` holds them** (rows
@@ -590,8 +590,8 @@ Broiler.VM's vectors and builds beside it; nothing in the run is timed.
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 20, UTC | 88,465 vectors: 88,461 match, 4 classified divergences, 0 unclassified differences, 0 not implemented, and no divergence that no longer holds | [`engine/run-revision-20-utc.log`](engine/run-revision-20-utc.log), [`engine/run-revision-20-utc.tsv.gz`](engine/run-revision-20-utc.tsv.gz) |
-| Its negative control | one vector's expected value changed in memory, `numbers/to-fixed/0001`, reported as an unclassified difference | [`engine/negative-control-revision-20.tsv`](engine/negative-control-revision-20.tsv) |
+| Revision 20, UTC | 88,465 vectors: 88,461 match, 4 classified divergences, 0 unclassified differences, 0 not implemented, and no divergence that no longer holds | `engine/run-revision-20-utc.log`, `engine/run-revision-20-utc.tsv.gz` |
+| Its negative control | one vector's expected value changed in memory, `numbers/to-fixed/0001`, reported as an unclassified difference | `engine/negative-control-revision-20.tsv` |
 
 The 4 are the number area's `numbers/literal/0082`, `0084`, `0088` and `0090`, which stay with SJL-14. The 3,678
 fields revision 20 retired ([`engine/retired-divergences-revision-20.tsv`](engine/retired-divergences-revision-20.tsv))

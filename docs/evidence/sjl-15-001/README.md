@@ -4,7 +4,7 @@
 
 *(Noted 2026-11-24, after part B's runs at the first model commit.)* The line above reads "Nothing here is a verdict, and
 no run of the rule has been taken." The rule's first runs are now here: part B's at the first model commit `be6c4a5c` and
-its first parent, in [`part-b-be6c4a5c/`](part-b-be6c4a5c/README.md), with a per-part reading limited to the model
+its first parent, in `part-b-be6c4a5c/`, with a per-part reading limited to the model
 commits taken so far (the note of 2026-11-24 on part B's runs, below); nothing here is a verdict of the milestone. The
 line is left as written.
 
@@ -30,15 +30,15 @@ default branch on 2026-11-17.
 | [`probes/`](probes/README.md) | The probes that settle the rows a reading cannot, run on both engines' default branches, every answer recorded beside the specification's |
 | [`corrections.md`](corrections.md) and [`corrections/`](corrections/class-t.tsv) | The classes E and T and the corrections C1, each by row, before any run, written by [`tools/write_lists.py`](tools/write_lists.py) from the stage table and the probes |
 | [`engine/`](engine/commands.txt) | The `semantics` vectors' runs: each engine's first run on corpus revision 42, with its negative control; both engines' runs on revision 43 as drafted, for the vectors it adds; and both engines' runs on revision 43, with their negative controls. Not runs of the rule *(noted 2026-11-24, at corpus revision 44: the folder also holds both engines' runs on revision 44 as drafted, for the vectors it adds, and both engines' runs on revision 44, with their negative controls; the cell is left as written)* |
-| [`part-b-be6c4a5c/`](part-b-be6c4a5c/README.md) | Part B's runs at the first model commit `be6c4a5c` and at its first parent `8b1fa311`, with their comparison and the push runs at `be6c4a5c` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-24, after those runs)* |
-| [`part-b-6c61879b/`](part-b-6c61879b/README.md) | Part B's runs at the second model commit `6c61879b` and at its first parent `2259fd4a`, with their comparison and the push runs at `6c61879b` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
-| [`part-b-d87044c9/`](part-b-d87044c9/README.md) | Part B's runs at the third model commit `d87044c9` and at its first parent `77fe27aa`, with their comparison and the push runs at `d87044c9` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
-| [`part-b-56272150/`](part-b-56272150/README.md) | Part B's runs at the fourth model commit `56272150` and at its first parent `9ae6aee0`, with their comparison and the push runs at `56272150` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
-| [`part-b-4d8aa93a/`](part-b-4d8aa93a/README.md) | Part B's runs at the fifth model commit `4d8aa93a` and at its first parent `746591d2`, with their comparison and the push runs at `4d8aa93a` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
-| [`part-b-84d84cc3/`](part-b-84d84cc3/README.md) | Part B's runs at the sixth model commit `84d84cc3` and at its first parent `d3e64b4d`, with their comparison and the push runs at `84d84cc3` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
-| [`part-b-30af0dad/`](part-b-30af0dad/README.md) | Part B's runs at the seventh model commit `30af0dad` and at its first parent `4e27f13d`, with their comparison and the push runs at `30af0dad` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
-| [`part-b-2c48beb1/`](part-b-2c48beb1/README.md) | Part B's runs at the eighth model commit `2c48beb1` and at its first parent `59ccb11c`, with their comparison and the push runs at `2c48beb1` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-27, after those runs)* |
-| [`part-b-950bea8f/`](part-b-950bea8f/README.md) | Part B's runs at the ninth model commit `950bea8f` and at its first parent `26c6d6ec`, with their comparison and the push runs at `950bea8f` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-27, after those runs)* |
+| `part-b-be6c4a5c/` | Part B's runs at the first model commit `be6c4a5c` and at its first parent `8b1fa311`, with their comparison and the push runs at `be6c4a5c` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-24, after those runs)* |
+| `part-b-6c61879b/` | Part B's runs at the second model commit `6c61879b` and at its first parent `2259fd4a`, with their comparison and the push runs at `6c61879b` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
+| `part-b-d87044c9/` | Part B's runs at the third model commit `d87044c9` and at its first parent `77fe27aa`, with their comparison and the push runs at `d87044c9` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
+| `part-b-56272150/` | Part B's runs at the fourth model commit `56272150` and at its first parent `9ae6aee0`, with their comparison and the push runs at `56272150` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-25, after those runs)* |
+| `part-b-4d8aa93a/` | Part B's runs at the fifth model commit `4d8aa93a` and at its first parent `746591d2`, with their comparison and the push runs at `4d8aa93a` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
+| `part-b-84d84cc3/` | Part B's runs at the sixth model commit `84d84cc3` and at its first parent `d3e64b4d`, with their comparison and the push runs at `84d84cc3` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
+| `part-b-30af0dad/` | Part B's runs at the seventh model commit `30af0dad` and at its first parent `4e27f13d`, with their comparison and the push runs at `30af0dad` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-26, after those runs)* |
+| `part-b-2c48beb1/` | Part B's runs at the eighth model commit `2c48beb1` and at its first parent `59ccb11c`, with their comparison and the push runs at `2c48beb1` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-27, after those runs)* |
+| `part-b-950bea8f/` | Part B's runs at the ninth model commit `950bea8f` and at its first parent `26c6d6ec`, with their comparison and the push runs at `950bea8f` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-27, after those runs)* |
 | [`part-b-159fd811/`](part-b-159fd811/README.md) | Part B's runs at the tenth model commit `159fd811` and at its first parent `b92ef028`, with their comparison and the push runs at `159fd811` of both workflows that run the test projects of `Broiler.JS.slnx`; runs of the rule *(row added 2026-11-28, after those runs)* |
 | [`library-runs-159fd811/`](library-runs-159fd811/README.md) | Parts F and G of the rule, and bundle `sjl-13-001`'s part E as the rule applies it, at stage 8's commit `159fd811` (decision D-js-library-runs): part F's checklist, site listing, bundle `sjl-13-001`'s part H's controls, library-level run and control; part G's part C runs with K1 and K2, its part D local publications and Shared libraries' push run at `159fd811`; and the rules' checks; runs of the rule *(row added 2026-11-28, after those runs)* |
 | [`tools/model_check.py`](tools/model_check.py) | Part F's checklist: the semantic model's public members against the milestone's facts and JSD-0080's rows, extending bundle `sjl-13-001`'s `contract_check.py` without editing it, with an outcome line per listing and per control of bundle `sjl-13-001`'s part H (decision D-js-part-f-tools) *(row added 2026-11-27, before any run of part F)* |
@@ -175,7 +175,7 @@ exist yet.
 
 *(Noted 2026-11-24, after part B's runs at `be6c4a5c`.)* **Part B at the first model commit.** The note of 2026-11-24 at
 SJL-15.2 stage 1 reads "Part B is taken after that merge, against its first parent". It is taken, in
-[`part-b-be6c4a5c/`](part-b-be6c4a5c/README.md): bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at both commits,
+`part-b-be6c4a5c/`: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at both commits,
 built and run as the rule says from a clean `git archive` of `be6c4a5c` and of `8b1fa311`, entry points P and K and the
 `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive checked by its
 SHA-256 before each run; compared by `scripts/compliance/compare_parse_corpus.py acceptance` with no classification
@@ -236,7 +236,7 @@ Windows runs can show whether these steps now pass. None of it is part of part B
 
 **The method's notes.** A first attempt at `8b1fa311` was stopped at the disk gate before its dump run, the shortfall
 being its own build tree with the suite extracted on disk beside it; it is kept in
-[`part-b-be6c4a5c/8b1fa311-attempt1-disk-gate/`](part-b-be6c4a5c/8b1fa311-attempt1-disk-gate/logs/commit.txt), set
+`part-b-be6c4a5c/8b1fa311-attempt1-disk-gate/`, set
 aside and not compared. From the run that followed, the suite is extracted afresh from its checked archive to
 `/dev/shm` before each run, as bundle `sjl-14-001`'s `bridge/scripts/commit.sh` kept its suite. No rule file is added
 or edited, and no earlier output changes.
@@ -280,7 +280,7 @@ written: the library commit, the base commit and the after commit do not exist y
 *(Noted 2026-11-25, after part B's runs at `6c61879b`.)* **Part B at the second model commit.** The note of 2026-11-25
 at SJL-15.2 stage 2 reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with both
 workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to the
-model commits taken so far." It is taken, in [`part-b-6c61879b/`](part-b-6c61879b/README.md), as part B at the first
+model commits taken so far." It is taken, in `part-b-6c61879b/`, as part B at the first
 model commit was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at both commits,
 built and run as the rule says from a clean `git archive` of `6c61879b` and of `2259fd4a`, entry points P and K and the
 `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive checked by its
@@ -351,7 +351,7 @@ base commit and the after commit do not exist yet.
 *(Noted 2026-11-25, after part B's runs at `d87044c9`.)* **Part B at the third model commit.** The note of 2026-11-25
 at SJL-15.2 stage 3 reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with both
 workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to the
-model commits taken so far." It is taken, in [`part-b-d87044c9/`](part-b-d87044c9/README.md), as part B at the first and
+model commits taken so far." It is taken, in `part-b-d87044c9/`, as part B at the first and
 second model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at both
 commits, built and run as the rule says from a clean `git archive` of `d87044c9` and of `77fe27aa`, entry points P and K
 and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive checked
@@ -368,7 +368,7 @@ runs say:
   library's canonical dump, which is written only when a parse builds the model; this tool writes its own dump of
   Broiler.JS's tree, reaches the Frontend only through Broiler.JS's parser, and nothing under `Broiler.JS/` or in bundle
   `sjl-12-001` changes between the two commits or sets `ParseRequest.BuildSemanticModel`
-  ([`part-b-d87044c9/identity/model-target.txt`](part-b-d87044c9/identity/model-target.txt)). The `--dump` output is
+  (`part-b-d87044c9/identity/model-target.txt`). The `--dump` output is
   identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -428,7 +428,7 @@ exists", is left as written: the library commit, the base commit and the after c
 *(Noted 2026-11-25, after part B's runs at `56272150`.)* **Part B at the fourth model commit.** The note of 2026-11-25
 at SJL-15.2 stage 4 reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with both
 workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to the
-model commits taken so far." It is taken, in [`part-b-56272150/`](part-b-56272150/README.md), as part B at the first,
+model commits taken so far." It is taken, in `part-b-56272150/`, as part B at the first,
 second and third model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`)
 at both commits, built and run as the rule says from a clean `git archive` of `56272150` and of `9ae6aee0`, entry points
 P and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -447,7 +447,7 @@ runs say:
   visible private names, which Broiler.JS's bridge passes, only when it does; this tool writes its own dump of
   Broiler.JS's tree, reaches the Frontend only through Broiler.JS's parser, and nothing under `Broiler.JS/` or in bundle
   `sjl-12-001` changes between the two commits or sets `ParseRequest.BuildSemanticModel`
-  ([`part-b-56272150/identity/model-private.txt`](part-b-56272150/identity/model-private.txt)). The `--dump` output is
+  (`part-b-56272150/identity/model-private.txt`). The `--dump` output is
   identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -509,7 +509,7 @@ here when each exists", is left as written: the library commit, the base commit 
 *(Noted 2026-11-26, after part B's runs at `4d8aa93a`.)* **Part B at the fifth model commit.** The note of 2026-11-26
 at SJL-15.2 stage 5a reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with
 both workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to
-the model commits taken so far." It is taken, in [`part-b-4d8aa93a/`](part-b-4d8aa93a/README.md), as part B at the
+the model commits taken so far." It is taken, in `part-b-4d8aa93a/`, as part B at the
 first four model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at
 both commits, built and run as the rule says from a clean `git archive` of `4d8aa93a` and of `746591d2`, entry points P
 and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -528,7 +528,7 @@ runs say:
   the direct-`eval` candidates and finish the resolutions and the environment facts only when it does; this tool writes
   its own dump of Broiler.JS's tree, reaches the Frontend only through Broiler.JS's parser, and nothing under
   `Broiler.JS/` or in bundle `sjl-12-001` changes between the two commits, sets `ParseRequest.BuildSemanticModel` or reads
-  a member stage 5a adds ([`part-b-4d8aa93a/identity/model-resolution.txt`](part-b-4d8aa93a/identity/model-resolution.txt)).
+  a member stage 5a adds (`part-b-4d8aa93a/identity/model-resolution.txt`).
   The `--dump` output is identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -590,7 +590,7 @@ when each exists", is left as written: the library commit, the base commit and t
 *(Noted 2026-11-26, after part B's runs at `84d84cc3`.)* **Part B at the sixth model commit.** The note of 2026-11-26
 at SJL-15.2 stage 5b reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with
 both workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to
-the model commits taken so far." It is taken, in [`part-b-84d84cc3/`](part-b-84d84cc3/README.md), as part B at the
+the model commits taken so far." It is taken, in `part-b-84d84cc3/`, as part B at the
 first five model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at
 both commits, built and run as the rule says from a clean `git archive` of `84d84cc3` and of `d3e64b4d`, entry points P
 and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -609,7 +609,7 @@ runs say:
   declarations walk compute the Annex B aliases only when it does; this tool writes its own dump of Broiler.JS's tree,
   reaches the Frontend only through Broiler.JS's parser, and nothing under `Broiler.JS/` or in bundle `sjl-12-001`
   changes between the two commits, sets `ParseRequest.BuildSemanticModel` or reads a member stage 5b adds
-  ([`part-b-84d84cc3/identity/model-annexb.txt`](part-b-84d84cc3/identity/model-annexb.txt)). The `--dump` output is
+  (`part-b-84d84cc3/identity/model-annexb.txt`). The `--dump` output is
   identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -674,7 +674,7 @@ exist yet.
 *(Noted 2026-11-26, after part B's runs at `30af0dad`.)* **Part B at the seventh model commit.** The note of 2026-11-26
 at SJL-15.2 stage 5c reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with
 both workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to
-the model commits taken so far." It is taken, in [`part-b-30af0dad/`](part-b-30af0dad/README.md), as part B at the
+the model commits taken so far." It is taken, in `part-b-30af0dad/`, as part B at the
 first six model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at
 both commits, built and run as the rule says from a clean `git archive` of `30af0dad` and of `4e27f13d`, entry points P
 and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -694,7 +694,7 @@ runs say:
   caller's records only when it does; this tool writes its own dump of Broiler.JS's tree, reaches the Frontend only
   through Broiler.JS's parser, and nothing under `Broiler.JS/` or in bundle `sjl-12-001` changes between the two
   commits, sets `ParseRequest.BuildSemanticModel` or `InheritedContext.CallerScopes`, or reads a member stage 5c adds
-  ([`part-b-30af0dad/identity/model-caller-scope.txt`](part-b-30af0dad/identity/model-caller-scope.txt)). The `--dump`
+  (`part-b-30af0dad/identity/model-caller-scope.txt`). The `--dump`
   output is identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -755,7 +755,7 @@ exists", is left as written: the library commit, the base commit and the after c
 *(Noted 2026-11-27, after part B's runs at `2c48beb1`.)* **Part B at the eighth model commit.** The note of 2026-11-27
 at SJL-15.2 stage 6 reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with
 both workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to
-the model commits taken so far." It is taken, in [`part-b-2c48beb1/`](part-b-2c48beb1/README.md), as part B at the
+the model commits taken so far." It is taken, in `part-b-2c48beb1/`, as part B at the
 first seven model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at
 both commits, built and run as the rule says from a clean `git archive` of `2c48beb1` and of `59ccb11c`, entry points P
 and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -778,7 +778,7 @@ runs say:
   under `Broiler.JS/` or in bundle `sjl-12-001` changes between the two commits, sets `ParseRequest.BuildSemanticModel`,
   or names the model, the module record or a type stage 6 adds; Broiler.JS's own `ModuleRequest`, `ImportEntry` and
   `ExportEntry` records are its engine's, outside the Frontend's `Semantics` namespace
-  ([`part-b-2c48beb1/identity/model-module.txt`](part-b-2c48beb1/identity/model-module.txt)). The `--dump` output and
+  (`part-b-2c48beb1/identity/model-module.txt`). The `--dump` output and
   P's and K's answers are identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -847,7 +847,7 @@ written: the library commit, the base commit and the after commit do not exist y
 *(Noted 2026-11-27, after part B's runs at `950bea8f`.)* **Part B at the ninth model commit.** The note of 2026-11-27
 at SJL-15.2 stage 7 reads "Part B is taken after it, against its own first parent (decision D-js-part-b-method), with
 both workflows' push runs imported and decision D-js-part-b-attempt applying" and "The reading at it will be limited to
-the model commits taken so far." It is taken, in [`part-b-950bea8f/`](part-b-950bea8f/README.md), as part B at the
+the model commits taken so far." It is taken, in `part-b-950bea8f/`, as part B at the
 first eight model commits was taken and in the same layout: bundle `sjl-12-001`'s tool, the same tree (`5ede6114`) at
 both commits, built and run as the rule says from a clean `git archive` of `950bea8f` and of `26c6d6ec`, entry points P
 and K and the `--dump` mode over every input and variant of `conformance/parse/corpus.manifest`, the suite's archive
@@ -871,7 +871,7 @@ runs say:
   Frontend only through Broiler.JS's parser, and nothing under `Broiler.JS/` or in bundle `sjl-12-001` changes between
   the two commits, sets `ParseRequest.BuildSemanticModel`, or names the model or a member stage 7 adds; the words
   `FreeNames` and `Captured` in Broiler.JS are its engine's own, outside the Frontend's `Semantics` namespace
-  ([`part-b-950bea8f/identity/model-captures.txt`](part-b-950bea8f/identity/model-captures.txt)). The `--dump` output
+  (`part-b-950bea8f/identity/model-captures.txt`). The `--dump` output
   and P's and K's answers are identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green; its Build and SL rules
   jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test projects, each passed on both systems.
@@ -931,7 +931,7 @@ a rehearsal or a run is seen is the owner's.
   says.
 - **Part G's text.** The rule reads bundle `sjl-13-001`'s parts C and D "as bundle sjl-13-001's rule defines them, read
   at the library commit", and was written after that bundle's revisions, whose library commit was read by its rule "as
-  revised by" its first and second revisions ([`commands.txt`](../sjl-13-001/library-commit/commands.txt)). Part C is
+  revised by" its first and second revisions (`commands.txt`). Part C is
   read as that bundle's first revision restates control K2
   ([`decision-rule-revised-2026-11-02.md`](../sjl-13-001/decision-rule-revised-2026-11-02.md): "run 1 against run 2
   must differ, so that this part's comparison of the runs' hashes, which runs in separate processes as the dumps are
@@ -1036,7 +1036,7 @@ holds. They are, by input and variant, with the row behind each, and its shared 
   refused by EE0054 (`JSE1415`, `assignment.target.invalid`); T041636 and T041638 (variant module), refused by EE0171
   (`JSE1612`, `module.export.undeclared`); and T048863, T048869, T049556 and T049562 (variants strict and sloppy each),
   refused by EE0054 (`JSE1415`). Bundle `sjl-13-001`'s
-  [`classification-readings.tsv`](../sjl-13-001/readings/classification-readings.tsv) reads each of these lines `either`
+  `classification-readings.tsv` reads each of these lines `either`
   (reading S1, or S2 for T041636 and T041638), which the bound, written from the classification file alone, left out.
 - **The line refused both ways whose digest moves**, T041624 (variant module): its first diagnostic is EE0168
   (`JSE1609`, `scope.lexical.duplicate`, a row of `Rows.cs`) with the member off and EE0170 (`JSE1611`,
@@ -1111,7 +1111,7 @@ runs say:
   projects' references); it writes its own dump of Broiler.JS's tree, reaches the Frontend only through Broiler.JS's
   parser, and nothing under `Broiler.JS/` or in bundle `sjl-12-001` changes between the two commits or sets
   `ParseRequest.BuildSemanticModel`, so the earlier stages' model lines, as
-  [`part-b-950bea8f/identity/model-captures.txt`](part-b-950bea8f/identity/model-captures.txt) showed for stage 7's, are
+  `part-b-950bea8f/identity/model-captures.txt` showed for stage 7's, are
   written for neither commit's parses
   ([`part-b-159fd811/identity/digest-model.txt`](part-b-159fd811/identity/digest-model.txt)). The `--dump` output and
   P's and K's answers are identical at both commits.
@@ -1160,7 +1160,7 @@ dispatched, cancelled or re-run. The steps that did not run through, none produc
 kept in the folder's [`first-attempt/`](library-runs-159fd811/first-attempt/README.txt) and were taken again whole; part
 D's local half and bundle `sjl-13-001`'s part E archived the commit less its top-level `docs/` and `logs/`, which none
 of their commands reads; and the bash rendering of `eng/pack.ps1`, bundle `sjl-13-001`'s
-[`pack-shared.sh`](../sjl-13-001/library-commit/rules/pack-shared.sh) re-checked against `eng/pack.ps1` at `159fd811`,
+`pack-shared.sh` re-checked against `eng/pack.ps1` at `159fd811`,
 adds the checks of it that rendering left out, its diff kept beside it. The rehearsals stage 8 took on its branch decide
 nothing and are no part of these runs.
 

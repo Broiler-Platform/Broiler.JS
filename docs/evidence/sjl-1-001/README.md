@@ -18,21 +18,21 @@ MET**.
 
 | Rule clause | What the bundle holds |
 |---|---|
-| Validator accepted the named revision | [`tests.log`](tests.log): `The_corpus_validates` passed on revision 3; `Every_vector_has_a_source_independent_of_both_engines` passed |
-| Validator refused its malformed negative-control files | [`tests.log`](tests.log): `A_negative_control_is_refused_for_its_stated_reason`, twelve cases, each refused for the one reason its file name states and no other |
-| Validator refused a vector with engine-observed provenance only | [`tests.log`](tests.log): the `engine-observed.vectors` control, `A_vector_whose_only_provenance_is_engine_observed_is_refused`, and a real vector changed to `prov: observed:broiler-vm` |
-| Every vector of the population has a result | [`run-revision-3.tsv`](run-revision-3.tsv): 10,132 rows, one per vector of revision 3 |
-| Every difference is in class (d) and listed | 700 differences, each on a vector classed `divergence` with a `divergence.broiler-js` field that names its reason and the plan that answers it; listed in [`classification.tsv`](classification.tsv) and, verdict by verdict, in the run |
+| Validator accepted the named revision | `tests.log`: `The_corpus_validates` passed on revision 3; `Every_vector_has_a_source_independent_of_both_engines` passed |
+| Validator refused its malformed negative-control files | `tests.log`: `A_negative_control_is_refused_for_its_stated_reason`, twelve cases, each refused for the one reason its file name states and no other |
+| Validator refused a vector with engine-observed provenance only | `tests.log`: the `engine-observed.vectors` control, `A_vector_whose_only_provenance_is_engine_observed_is_refused`, and a real vector changed to `prov: observed:broiler-vm` |
+| Every vector of the population has a result | `run-revision-3.tsv`: 10,132 rows, one per vector of revision 3 |
+| Every difference is in class (d) and listed | 700 differences, each on a vector classed `divergence` with a `divergence.broiler-js` field that names its reason and the plan that answers it; listed in `classification.tsv` and, verdict by verdict, in the run |
 | Every match in class (i) is listed | 122 `impl-defined` vectors, all matching their `per-engine.broiler-js` expectation; listed by identifier and class in the run |
-| No expected value is engine-observed only | Every vector's provenance names the specification and `ref:numref@1`, the exact reference computation; [`reference-tests.log`](reference-tests.log) is its own test run, which checks it against CPython |
-| The negative control was reported unclassified | [`negative-control.tsv`](negative-control.tsv): in a copy of the corpus, `numbers/to-fixed/0001` was changed to expect `"00"`; the runner, given the copy, reported it as the one `difference` of that file and classified nothing |
+| No expected value is engine-observed only | Every vector's provenance names the specification and `ref:numref@1`, the exact reference computation; `reference-tests.log` is its own test run, which checks it against CPython |
+| The negative control was reported unclassified | `negative-control.tsv`: in a copy of the corpus, `numbers/to-fixed/0001` was changed to expect `"00"`; the runner, given the copy, reported it as the one `difference` of that file and classified nothing |
 
 ## The runs
 
 | Run | Corpus | Match | Classified divergence | Difference |
 |---|---|---|---|---|
-| First, [`run-revision-1.tsv.gz`](run-revision-1.tsv.gz) | Revision 1, commit `966140a` | 9,432 | 0 | 700 |
-| Judged, [`run-revision-3.tsv`](run-revision-3.tsv) | Revision 3, commit `593f2c5` | 9,432 | 700 | 0 |
+| First, `run-revision-1.tsv.gz` | Revision 1, commit `966140a` | 9,432 | 0 | 700 |
+| Judged, `run-revision-3.tsv` | Revision 3, commit `593f2c5` | 9,432 | 700 | 0 |
 
 Every rendered outcome of the judged run is byte-identical to the first run's; only the corpus
 changed. Revision 2 classified these 700; revision 3 added Broiler.VM's classifications and changed
@@ -82,10 +82,10 @@ nothing this engine is compared with.
 | File | What it is |
 |---|---|
 | [`decision-rule.md`](decision-rule.md) | The rule, committed at SJL-0 |
-| [`identity.txt`](identity.txt) | The commits, the corpus digest, the toolchain and the machine |
-| [`tests.log`](tests.log) | The test project's run on revision 3: validator, controls, library-level runner, renderer, the engine-level run and its negative control |
-| [`run-revision-3.tsv`](run-revision-3.tsv) | The judged run: per vector, its identifier, class, expected outcome, rendered outcome and verdict |
-| [`run-revision-1.tsv.gz`](run-revision-1.tsv.gz) | The first run, before any classification |
-| [`classification.tsv`](classification.tsv) | Every difference of the first run, its verdict on revision 3 and its reason |
-| [`negative-control.tsv`](negative-control.tsv) | The runner's report on the mutated copy's file, its difference line kept |
-| [`reference-tests.log`](reference-tests.log) | The reference computation's tests, the generator's included |
+| `identity.txt` | The commits, the corpus digest, the toolchain and the machine |
+| `tests.log` | The test project's run on revision 3: validator, controls, library-level runner, renderer, the engine-level run and its negative control |
+| `run-revision-3.tsv` | The judged run: per vector, its identifier, class, expected outcome, rendered outcome and verdict |
+| `run-revision-1.tsv.gz` | The first run, before any classification |
+| `classification.tsv` | Every difference of the first run, its verdict on revision 3 and its reason |
+| `negative-control.tsv` | The runner's report on the mutated copy's file, its difference line kept |
+| `reference-tests.log` | The reference computation's tests, the generator's included |

@@ -12,7 +12,7 @@ arithmetic shows the after arm far slower on two workloads (below).
 
 - **Arms.** B, the base: the benchmark project of the rule commit `3916bd2b`. A, the after commit `a34b1f78`,
   whose `UnicodeBenchmarks.cs`, benchmark `Program.cs` and `BenchmarkConfiguration.cs` are the rule commit's byte
-  for byte, with no file of the benchmark project changed ([`manifest.txt`](manifest.txt) checks both). A-again:
+  for byte, with no file of the benchmark project changed (`manifest.txt` checks both). A-again:
   A's build, measured again under another lane name, the A/A lane. The manifest names every assembly of each arm
   by hash, with the lane's record, and was written and made read-only at 01:42:14Z, before the first run.
 - **Workloads.** The six of `UnicodeBenchmarks`: `Normalize`, `Casing` and `Identifiers`, each with its control.
@@ -34,12 +34,12 @@ clauses are read below for what they show.
 
 | Clause | On this run |
 |---|---|
-| 2. Every run's condition passes, before and after, for every arm | **holds**: all 43 checks find the answers and the configuration equal to B's first check ([`conditions.tsv`](conditions.tsv), [`answers.json`](answers.json)) |
-| 3. Every configuration check identical | **holds**: one effective configuration in all 43 checks, and one BenchmarkDotNet host environment record, with its hardware intrinsics, across all 21 runs ([`environments.txt`](environments.txt)) |
-| 4. Every run completed every workload, and none has issues | **holds**: 21 runs of six workloads each, 126 rows in [`runs.tsv`](runs.tsv); no run reports a workload with issues ([`issues.tsv`](issues.tsv)) |
+| 2. Every run's condition passes, before and after, for every arm | **holds**: all 43 checks find the answers and the configuration equal to B's first check (`conditions.tsv`, `answers.json`) |
+| 3. Every configuration check identical | **holds**: one effective configuration in all 43 checks, and one BenchmarkDotNet host environment record, with its hardware intrinsics, across all 21 runs (`environments.txt`) |
+| 4. Every run completed every workload, and none has issues | **holds**: 21 runs of six workloads each, 126 rows in `runs.tsv`; no run reports a workload with issues (`issues.tsv`) |
 | 5. D <= N for `Normalize`, `Casing` and `Identifiers` | holds for `Identifiers`; **not for `Normalize` and `Casing`**, by far |
 
-[`summary.tsv`](summary.tsv), in milliseconds, Q the median over an arm's seven runs of BenchmarkDotNet's median
+`summary.tsv`, in milliseconds, Q the median over an arm's seven runs of BenchmarkDotNet's median
 time per operation:
 
 | Workload | Q(B) | Q(A) | Q(A-again) | N | D | E(B) | E(A) |
@@ -76,13 +76,13 @@ is the owner's to decide.
 
 | File | What it is |
 |---|---|
-| [`manifest.txt`](manifest.txt) | the commits, the identity checks, the SHA-256 of every assembly of each arm, the protocol and the lane's record; written and made read-only before the first run |
-| [`conditions.tsv`](conditions.tsv) | every answers check: repetition, lane, before or after, whether the answers and the configuration equal B's first check |
-| [`answers.json`](answers.json) | B's first check: each workload's answer and the process's effective configuration |
-| [`runs.tsv`](runs.tsv) | every workload of every run: BenchmarkDotNet's median and mean time per operation, allocated bytes per operation and collection counts |
-| [`issues.tsv`](issues.tsv) | every run: its exit, when it started, how many workloads it reported, and BenchmarkDotNet's lines on issues |
-| [`environments.txt`](environments.txt) | the distinct BenchmarkDotNet host environment and hardware-intrinsics records across all runs |
-| [`summary.tsv`](summary.tsv) | Q per arm, N, D and E, in nanoseconds |
-| [`runs/`](runs/) | each run's full BenchmarkDotNet JSON report and its console output, compressed |
-| [`collect.log.gz`](collect.log.gz) | every command the step ran |
-| [`hashes.txt`](hashes.txt) | the SHA-256 of every file the step wrote; this README was written after the step, and the bundle's `manifest.json` covers it |
+| `manifest.txt` | the commits, the identity checks, the SHA-256 of every assembly of each arm, the protocol and the lane's record; written and made read-only before the first run |
+| `conditions.tsv` | every answers check: repetition, lane, before or after, whether the answers and the configuration equal B's first check |
+| `answers.json` | B's first check: each workload's answer and the process's effective configuration |
+| `runs.tsv` | every workload of every run: BenchmarkDotNet's median and mean time per operation, allocated bytes per operation and collection counts |
+| `issues.tsv` | every run: its exit, when it started, how many workloads it reported, and BenchmarkDotNet's lines on issues |
+| `environments.txt` | the distinct BenchmarkDotNet host environment and hardware-intrinsics records across all runs |
+| `summary.tsv` | Q per arm, N, D and E, in nanoseconds |
+| `runs/` | each run's full BenchmarkDotNet JSON report and its console output, compressed |
+| `collect.log.gz` | every command the step ran |
+| `hashes.txt` | the SHA-256 of every file the step wrote; this README was written after the step, and the bundle's `manifest.json` covers it |

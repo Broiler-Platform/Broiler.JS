@@ -1,1 +1,0 @@
-test/staging/sm/regress/regress-610026.js

@@ -143,7 +143,7 @@ paragraph names the `0.1.0-preview.4` restored when it was written. The filed ru
 
 *Dated note, 2026-11-17, at the inputs commit, on branch `sjl-11-5`; the block above is not rewritten.* It reads
 "**State, 2026-10-25, at SJL-11.1: rules only. Nothing here is a verdict, and nothing has been taken.**" Since
-2026-11-01, [`engine/`](engine/) holds both engines' first runs on the regular-expression vectors at corpus
+2026-11-01, `engine/` holds both engines' first runs on the regular-expression vectors at corpus
 revisions 31 and 32, with each engine's negative control and this engine's three cultures, as the note of that day
 below says; they are retained and read, not judged, and none of them is taken at a commit the rule names. So
 "nothing has been taken" no longer holds as written: **no run the rule judges has been taken** (no base, no after,
@@ -258,8 +258,8 @@ Nothing here names the after commit, and no run here is a verdict.
 rewritten.* It reads "`base/`: part A's base run, imported unchanged with the digest of its zip, and parts C and D's
 base runs". Every base run the rule asks of parts A, C and D was taken on 2026-11-18 at
 `5429c4065e8b273e5c7965598b8a2f5490a8ad98`, during the hold, with the default branch's head at that commit before
-and after each, and is retained in [`base/`](base/), with [`base/hashes.txt`](base/hashes.txt) (the SHA-256 of every
-file there) and [`base/manifest.json`](base/manifest.json). They are base runs only, read and not judged: each part
+and after each, and is retained in `base/`, with `base/hashes.txt` (the SHA-256 of every
+file there) and `base/manifest.json`. They are base runs only, read and not judged: each part
 is judged on its after runs, which do not exist yet, and nothing here is a verdict.
 - **Part A**, by `.github/workflows/test262-evidence.yml` as the default branch carries it at that commit, blob
   `fc38229782ee1b2e93ecca9e990d182f5e44dbf2`, the blob the second revision admits: workflow run
@@ -270,8 +270,8 @@ is judged on its after runs, which do not exist yet, and nothing here is a verdi
   tested commit and its dispatched ref all read `5429c406`; its conclusion is success, and so is every job's. Its
   artifact `test262-evidence` (id 14465668792) was downloaded, and the zip's SHA-256,
   `94779ac9e0dba0fa11aa24a4d29443291ea9ad40c986eb7898374444dd02a9a0`, equals the digest GitHub records for it; the
-  zip is named here by that digest, and every file in it is retained unchanged in [`base/part-a/`](base/part-a/),
-  with [`imported.txt`](base/part-a/imported.txt), `runner-images.txt` and `part-a-artifacts.txt` added. Its own
+  zip is named here by that digest, and every file in it is retained unchanged in `base/part-a/`,
+  with `imported.txt`, `runner-images.txt` and `part-a-artifacts.txt` added. Its own
   records read "shards: 8; distinct lists: 1" (one shell), "shards: 8; in the expected zone: 8" (UTC, tzdata 2026e)
   and "0 incomplete shard(s)". The shard jobs ran on three versions of the `ubuntu-24.04` image, as
   `runner-images.txt` lists; the rule fixes the shell and the zone, which the records show, and not the image version.
@@ -279,7 +279,7 @@ is judged on its after runs, which do not exist yet, and nothing here is a verdi
   every case of [`inputs/adversarial/manifest.tsv`](inputs/adversarial/manifest.tsv), one process each with
   `--script-host`, its program checked against the manifest's SHA-256 first (every one matched; the folder is the
   rule commit's, tree `3b1c1a60`), under the manifest's wall-clock limit, the invariant culture and `TZ=UTC`, by
-  [`base/run-part-c.py`](base/run-part-c.py); exit 0. [`base/part-c/results.tsv`](base/part-c/results.tsv) gives each
+  `base/run-part-c.py`; exit 0. `base/part-c/results.tsv` gives each
   case's exit and outcome and `base/part-c/cases/` each process's whole output. At the base, cases M01 and M02
   complete where their declared outcome is a `RangeError`, N02, N04, N08, N10, N11, N14 and N16 complete where theirs is
   a `SyntaxError`, and N05 passes the wall-clock limit where its is a `SyntaxError`; every other case gives its
@@ -287,10 +287,10 @@ is judged on its after runs, which do not exist yet, and nothing here is a verdi
 - **Part D**, locally, from the same tree: the vector runner `Broiler.JavaScript.Vectors.Tests` built in Release, run
   three times, under the invariant culture, `tr-TR` and `lt-LT`, one evaluating process each, `TZ=UTC`; exits 0, 1 and
   1. Each report is the whole corpus at the tree's corpus revision, 43, kept as
-  [`base/part-d/run-*.tsv.gz`](base/part-d/) with each run's negative control beside it. The `regexp/` vectors of
+  `base/part-d/run-*.tsv.gz` with each run's negative control beside it. The `regexp/` vectors of
   revision 43 are revision 32's, the revision part D names, with the same ids, inputs and `out` lines; revision 39
   retired some of their `divergence` fields and reclassed them, which changes only their `class` and `divergence.*`
-  lines (`git diff de8d7b54 5429c406 -- conformance/vectors/regexp`). [`base/part-d/reading.txt`](base/part-d/reading.txt)
+  lines (`git diff de8d7b54 5429c406 -- conformance/vectors/regexp`). `base/part-d/reading.txt`
   reads the three reports: their `regexp/` lines are byte-identical, and every line that differs between the cultures
   is an `intl/` vector, outside part D's population, which is why the `tr-TR` and `lt-LT` runs exit 1. Part D's "How
   it is read", "the base runs show it (row M2a, under `tr-TR` and under `lt-LT`), and the after runs must not", does not
@@ -300,7 +300,7 @@ is judged on its after runs, which do not exist yet, and nothing here is a verdi
   order, so it needs the after commit. Whether it is taken on the owner's lane or recorded void is the owner's.
 - **Part E** has no base run: its population is "the after commit's sources".
 
-[`base/commands.txt`](base/commands.txt) gives every local command as it was run, and `base/logs/` each step's gate,
+`base/commands.txt` gives every local command as it was run, and `base/logs/` each step's gate,
 machine record, exit, output and time. The test262 checkout the local parts would need is none: neither part C nor
 part D reads test262.
 
@@ -336,7 +336,7 @@ no file in `base/` changes.*
   `divergence.*` lines removed and one added). So each base report's verdict for those vectors, and its count
   "divergence no longer holds", is read against revision 43's classes, not revision 32's. That reading was the base
   stage's alone. Which one part D takes is the owner's: against revision 32's `class` lines, through a scratch
-  corpus pin like the one [`engine/commands.txt`](engine/commands.txt) describes, with the base reports read or taken
+  corpus pin like the one `engine/commands.txt` describes, with the base reports read or taken
   again that way; or against the tree's revision 43, with the equivalence above recorded. Part D's after runs take
   the same choice as its base, and the MET clause's "the outcome its class expects" reads that revision's `class`
   lines.
@@ -423,16 +423,16 @@ None of this names the after commit or takes a run; nothing here is a verdict.
 
 *Dated note, 2026-11-19, on branch `sjl-11-5`, part D's base read at corpus revision 32, by answer 5 above; the notes
 above are not rewritten, and no retained run output changes.* The note of the base runs reads "Each report is the whole
-corpus at the tree's corpus revision, 43", and [`base/part-d/reading.txt`](base/part-d/reading.txt) reads the three
+corpus at the tree's corpus revision, 43", and `base/part-d/reading.txt` reads the three
 reports at that revision. They are now read again against revision 32's `class` lines, with no new run:
-- **The scratch pin**, [`base/part-d/revision-32.pin`](base/part-d/revision-32.pin): `git archive` of
+- **The scratch pin**, `base/part-d/revision-32.pin`: `git archive` of
   `conformance/vectors/regexp/` at `b2c2e2243a086285d806866a64b83297791a8ec5`, Broiler-Platform/Broiler.JS#1089's
   merge, the first default-branch commit that holds revision 32 (its `regexp/` tree is that of `de8d7b54`, revision
   32's last change), written twice, byte for byte the same, the second extracted and each file hashed, as
-  [`engine/commands.txt`](engine/commands.txt) describes its scratch pins. Nothing is run from it: its `class` and
+  `engine/commands.txt` describes its scratch pins. Nothing is run from it: its `class` and
   `divergence` lines are read against the reports.
-- **The reading**, [`base/part-d/reading-revision-32.txt`](base/part-d/reading-revision-32.txt), written with the pin
-  by [`base/part-d/read-revision-32.py`](base/part-d/read-revision-32.py) (`python3 -I
+- **The reading**, `base/part-d/reading-revision-32.txt`, written with the pin
+  by `base/part-d/read-revision-32.py` (`python3 -I
   docs/evidence/sjl-11-001/base/part-d/read-revision-32.py --repo . --scratch <an empty directory> --out
   docs/evidence/sjl-11-001/base/part-d`), which reads only git objects and the three retained reports; run twice into
   two directories, it wrote both files byte for byte the same. It checks that revision 32's and revision 43's
@@ -470,10 +470,10 @@ reports at that revision. They are now read again against revision 32's `class` 
   otherwise writes the after reports' lines read again and the part's clauses on them. Its reading of each vector's
   result against "the outcome its class expects" takes revision 32's class: `normative`, its `out`; `impl-defined`, its
   `per-engine.broiler-js`; and a `divergence.broiler-js` field that the cut-over answers reports that it no longer holds.
-  The MET line is then read on those lines; the reading at revision 43 in [`base/part-d/reading.txt`](base/part-d/reading.txt)
+  The MET line is then read on those lines; the reading at revision 43 in `base/part-d/reading.txt`
   is retained and is not part D's.
 
-[`base/hashes.txt`](base/hashes.txt) and [`base/manifest.json`](base/manifest.json) list the three new files, which
+`base/hashes.txt` and `base/manifest.json` list the three new files, which
 are added beside the retained reports and change none of them. Nothing here is a verdict.
 
 *Dated note, 2026-11-19, on branch `sjl-11-5`, after review of the two notes above; they are not rewritten, and no
@@ -497,10 +497,10 @@ retained run output changes.*
   those are read here." What its first "Read at the base" then reads is `:219`'s reading of the base reports laid
   against the terms of `:220`'s comparison, "the three after reports, byte for byte; and each vector's result after
   against its class's expectation for broiler-js". That comparison is the after runs', and the rule judges it on the
-  after runs alone, as [`base/part-d/reading-revision-32.txt`](base/part-d/reading-revision-32.txt) says ("read at the
+  after runs alone, as `base/part-d/reading-revision-32.txt` says ("read at the
   base (revision 32's class; the rule judges it on the after runs alone)"); nothing in it is judged at the base.
-- **The scratch pin.** The note above says [`base/part-d/revision-32.pin`](base/part-d/revision-32.pin) is written
-  "as [`engine/commands.txt`](engine/commands.txt) describes its scratch pins". It follows that procedure, the archive
+- **The scratch pin.** The note above says `base/part-d/revision-32.pin` is written
+  "as `engine/commands.txt` describes its scratch pins". It follows that procedure, the archive
   written twice, byte for byte the same, the second extracted and hashed; its layout and its `content-sha256`
   convention are its own, stated in its `content-sha256` line, and are not those of `engine/broiler-vm-revision-32.pin`.
 
@@ -517,7 +517,7 @@ rule's words, "**The after commit** is that merge. If its first parent is not th
 the base runs are void and are taken again before any after run is seen":
 - **The after commit** is `b2b226cd3158f0b7d990a3f4fecbe75b259b4fa1`.
 - **The base commit** is `5429c4065e8b273e5c7965598b8a2f5490a8ad98`, the after commit's first parent, and the base
-  runs in [`base/`](base/), all taken there, stand.
+  runs in `base/`, all taken there, stand.
 - **The hold of decision D16 ended** with that merge: it held merges "until the merge that lands SJL-11.5", as the
   note of its start says.
 
@@ -527,20 +527,20 @@ The after runs follow in the next note. Nothing here is a verdict.
 and the list "What the bundle will hold" below are not rewritten.* The list reads "`after/`: the after runs of every
 part, each comparison's report, and the table of every C1, C3 and C5 row" and "`controls/`: each control's patch and
 its output, and its revert". The after runs of parts C, D and E were taken on 2026-11-19 at the after commit
-`b2b226cd3158f0b7d990a3f4fecbe75b259b4fa1` and are retained in [`after/`](after/), with
-[`after/hashes.txt`](after/hashes.txt) (SHA-256 `ff541d5c633fd161146f493a06824d3f8086fec74dae2494d11e09e2262a1f46`)
-and [`after/manifest.json`](after/manifest.json); the controls of parts C and E are in [`controls/`](controls/), with
-[`controls/hashes.txt`](controls/hashes.txt) (`2d4079c15993899e086a480f00ac15ee5e6dfd12a9cbaa5c89497bd75c01de2e`) and
+`b2b226cd3158f0b7d990a3f4fecbe75b259b4fa1` and are retained in `after/`, with
+`after/hashes.txt` (SHA-256 `ff541d5c633fd161146f493a06824d3f8086fec74dae2494d11e09e2262a1f46`)
+and `after/manifest.json`; the controls of parts C and E are in `controls/`, with
+`controls/hashes.txt` (`2d4079c15993899e086a480f00ac15ee5e6dfd12a9cbaa5c89497bd75c01de2e`) and
 its manifest. Every file named below is named by its SHA-256 in its folder's `hashes.txt`. Each folder's
 `.gitattributes` keeps its files' bytes as committed and has git's whitespace checks skip them, as run outputs keep the
 whitespace they were written with.
 - **How they were taken.** Locally, from a clean `git archive` of the after commit on disk, behind the same gate and
   wrapper as the base runs, with the base runs' commands and scripts: part C by
-  [`base/run-part-c.py`](base/run-part-c.py), byte for byte, and part D by the same three `dotnet test` runs, under the
+  `base/run-part-c.py`, byte for byte, and part D by the same three `dotnet test` runs, under the
   invariant culture, `tr-TR` and `lt-LT`. Both parts ran with `TZ=UTC` and under .NET SDK 10.0.404 and runtime
   Microsoft.NETCore.App 10.0.15, as the note of 2026-11-18 on the zone and the toolchain says the after runs would.
-  Both builds had no warning and no error. [`after/commands.txt`](after/commands.txt) gives every command,
-  [`after/archive.txt`](after/archive.txt) the commit, its parents and tree, and `git ls-remote origin refs/heads/main`
+  Both builds had no warning and no error. `after/commands.txt` gives every command,
+  `after/archive.txt` the commit, its parents and tree, and `git ls-remote origin refs/heads/main`
   before and after the runs (the after commit both times), and `after/logs/` each step's records. Part C ran before
   part D here, after it at the base.
 - **Part A's after run is not taken here.** It is a dispatch of `.github/workflows/test262-evidence.yml` (blob
@@ -558,18 +558,18 @@ answer, a no match where the specification matches, a shorter match, a flipped l
 whose outcome after is its declared one"), C3 ("a case that completed at the base and after throws the RangeError or
 SyntaxError its declaration names, for a limit of decisions D7 and D10") and "no other class".
 - **After, every case gives its declared outcome**, no process ends abnormally and none passes the wall-clock limit:
-  [`after/part-c/results.tsv`](after/part-c/results.tsv) (`e87ca5b437a016c11c97dcabc01cc4ac1f9172ae0354c975e6b3b429237da466`),
+  `after/part-c/results.tsv` (`e87ca5b437a016c11c97dcabc01cc4ac1f9172ae0354c975e6b3b429237da466`),
   every program checked against the manifest's SHA-256 first, every exit 0, every row "matches-declared yes".
 - **The control is reported as stated**: with the adapter answering no match where Broiler.Regex reports
-  `LimitExceeded` ([`controls/part-c/control.patch`](controls/part-c/control.patch),
+  `LimitExceeded` (`controls/part-c/control.patch`,
   `902626d4af0afd644be8dfbbe7ae05735056a7b2ed831f4e453080637a14ac23`), M01 and M02, the M cases, each give "completed
-  null" where their declared outcome is "threw RangeError" ([`controls/part-c/control/results.tsv`](controls/part-c/control/results.tsv),
+  null" where their declared outcome is "threw RangeError" (`controls/part-c/control/results.tsv`,
   `3fccd4c898996e2aea98a3c18a1baaaf7de469797286dd2c87e2c78a8527f096`). Reverted, the file is the after commit's blob and
   the copy matches a clean archive but for `bin/` and `obj/` (`controls/part-c/revert-check.txt`,
   `6d3051877e3e183f164f2dfeee7e0e47722327932c695f1cda853dc5a233487c`), and the reverted build gives both their
   declared outcome (`controls/part-c/reverted/results.tsv`,
   `bc01a3374630f855142bf04d7dfae3e704aab0e52e2014e5c3a83c0d5a392a72`).
-- **Against the base** ([`base/part-c/results.tsv`](base/part-c/results.tsv),
+- **Against the base** (`base/part-c/results.tsv`,
   `710aa4f2296fcc8643adb6b0bb6125a9ed222ce149f81a4177cb73d2c6eb761c`), ten cases' outcomes differ, the ten the base-run
   note names; every other case gives the same outcome at both:
 
@@ -595,22 +595,22 @@ and every vector's result after is the outcome its class expects (normative: out
 row M4's empty match among them by JSD-0081 decision D41; a divergence.broiler-js field that the cut-over answers
 reports that it no longer holds)", over the population its note of 2026-11-01 gives ("the non-status vectors", "The
 three after reports are compared byte for byte over them") at corpus revision 32, by the owner's answer 5.
-- **The reports**: [`after/part-d/`](after/part-d/), `run-invariant.tsv.gz`
+- **The reports**: `after/part-d/`, `run-invariant.tsv.gz`
   (`7bc9bde2dae7fe9b3f9b4eab58448f8dbad4d6936bd7045c25eac24a39261398`), `run-tr-TR.tsv.gz`
   (`ff13bce63804984a3e6d297e5795618f28a3665c53d55bdb47416e1b45179cae`) and `run-lt-LT.tsv.gz`
   (`31cb3079873eb3d36c2c72a6fb4424d414d9d739b4868cb7229681e015dfd603`), each the whole corpus at the tree's revision
   43, with exits 0, 1 and 1, as at the base: every line that differs between the cultures is an `intl/` vector,
-  outside part D's population ([`after/part-d/reading.txt`](after/part-d/reading.txt), which reads them at revision 43
-  as [`base/part-d/reading.txt`](base/part-d/reading.txt) does, and is not part D's reading). Each run's negative
+  outside part D's population (`after/part-d/reading.txt`, which reads them at revision 43
+  as `base/part-d/reading.txt` does, and is not part D's reading). Each run's negative
   control is byte for byte the base's.
-- **The reading at revision 32**: [`after/part-d/reading-revision-32.txt`](after/part-d/reading-revision-32.txt)
+- **The reading at revision 32**: `after/part-d/reading-revision-32.txt`
   (`1892820387a2e0191a79876bed628d459adf6f2c31809d26677a1bf1abf26bdc`), written by
-  [`base/part-d/read-revision-32.py`](base/part-d/read-revision-32.py) with `--runs after --tree-commit
+  `base/part-d/read-revision-32.py` with `--runs after --tree-commit
   b2b226cd3158f0b7d990a3f4fecbe75b259b4fa1`, as the note of 2026-11-19 on part D's base says the after runs would be
   read, run twice into two directories with both outputs byte for byte the same, through the scratch pin
-  [`after/part-d/revision-32.pin`](after/part-d/revision-32.pin)
+  `after/part-d/revision-32.pin`
   (`35fad111993a5eafc170eeb125e71d6413686b93f1f24db2ba17f6c5109c534a`), byte for byte
-  [`base/part-d/revision-32.pin`](base/part-d/revision-32.pin). The after commit's `regexp/` vectors are revision
+  `base/part-d/revision-32.pin`. The after commit's `regexp/` vectors are revision
   32's in every field but `class` and `divergence.*`, with the same expected outcome for `broiler-js`, so the script
   did not stop.
 - **Byte-identical**: in each of the three reports, 1,402 `regexp/` lines, one for each of revision 32's non-status
@@ -627,7 +627,7 @@ three after reports are compared byte for byte over them") at corpus revision 32
 
 **Part E: read MET on the retained runs.** The rule: "MET if and only if E-1 to E-4 find nothing outside their
 exceptions and the control is reported."
-- **E-1**, [`after/part-e/e1.txt`](after/part-e/e1.txt) (`e97447ccbaa4e1719b13b0549cda0b55db0e6f54cbfcd006c313c139ebe54534`):
+- **E-1**, `after/part-e/e1.txt` (`e97447ccbaa4e1719b13b0549cda0b55db0e6f54cbfcd006c313c139ebe54534`):
   `git grep -w -n` at the after commit over `Broiler.JS/` but `CHANGELOG.md`, one name at a time. No name but
   `HexValue` has a hit, and `JSRegExp.UnicodeSets.cs` is absent. `HexValue`'s hits are the rule's exception "a hit the
   bundle lists with the declaration that shows it is another type's member of the same name": the declaration
@@ -638,10 +638,10 @@ exceptions and the control is reported."
   `RegExpUnicodeValidator`, the forwarder the list keeps (decision D21, SJL-D-25 (a)), is no hit of a word search for
   any name above; its body, `Broiler.JS/Broiler.JavaScript.Ast/RegExpUnicodeValidator.cs:37-39`, is one call of
   `BroilerRegex.Validate`.
-- **E-2**, [`after/part-e/e2.txt`](after/part-e/e2.txt) (`e073b0c6d9250750271d8fcdde6a49bfbed8e044d4b03e5fbfd20c3a80104349`):
-  the metadata reader in [`after/part-e/e2check/`](after/part-e/e2check/) (System.Reflection.Metadata; it runs no code
+- **E-2**, `after/part-e/e2.txt` (`e073b0c6d9250750271d8fcdde6a49bfbed8e044d4b03e5fbfd20c3a80104349`):
+  the metadata reader in `after/part-e/e2check/` (System.Reflection.Metadata; it runs no code
   of what it reads) over the after commit's Release assemblies, by SHA-256 in
-  [`after/part-e/assemblies.sha256`](after/part-e/assemblies.sha256). It reads every TypeRef and MemberRef, and every
+  `after/part-e/assemblies.sha256`. It reads every TypeRef and MemberRef, and every
   type's and member's signatures, IL operand tokens, local signatures and attributes, widely enough that it can only
   over-report. The Parser and Ast assemblies hold no reference into `System.Text.RegularExpressions`; the BuiltIns
   assembly holds none at all, so none from the types of `Broiler.JavaScript.BuiltIns.RegExp` or from JSStringPrototype's
@@ -651,7 +651,7 @@ exceptions and the control is reported."
   references being `DateParser`'s alone. A first run of the reader looked for JSStringPrototype's members under a type
   of that name, which metadata does not have; it was corrected and run again, and only the second run is retained
   (`after/commands.txt`). Both found no such reference in the BuiltIns assembly.
-- **E-3**, [`after/part-e/sources.txt`](after/part-e/sources.txt) (`6c53a91e5723113b78328f2f808650d0910d8cdf6b56197d4d872f490bf7e0b7`),
+- **E-3**, `after/part-e/sources.txt` (`6c53a91e5723113b78328f2f808650d0910d8cdf6b56197d4d872f490bf7e0b7`),
   which gives every line read here from git at the after commit: `FastScanner.IsValidRegularExpressionLiteral`
   (`Broiler.JS/Broiler.JavaScript.Parser/FastScanner.cs:1048-1050`) is one call of `Broiler.Regex.BroilerRegex.Validate`,
   and the regular-expression scan calls it (`:1363`); `DecodeBracedUnicodeEscapes`, `TryDecodeBracedUnicodeEscapes`
@@ -663,9 +663,9 @@ exceptions and the control is reported."
   an Invoke of `@@search` (`:213` and `:217`), with no call of a `JSRegExp` member that matches; E-2's reader finds
   the constructor the only `Broiler.JavaScript.BuiltIns.RegExp` member `JSString::Search` names.
 - **The control is reported**: with `JSRegExp`'s `BuildFlagsString`, as the base commit has it, re-added to a scratch
-  copy ([`controls/part-e/control.patch`](controls/part-e/control.patch),
+  copy (`controls/part-e/control.patch`,
   `b0a7fd233c36278cdf4ee2aed18c56f8b084dafd4cca043f628678c1c35b423b`), E-1 reports it, at `JSRegExp.cs:453` of the
-  copy ([`controls/part-e/e1-control.txt`](controls/part-e/e1-control.txt),
+  copy (`controls/part-e/e1-control.txt`,
   `3c7206ea0cc3386c1576f917c1113d0d8311bb56b04cb528db4a992b42c80c45`). Reverted, the file is the after commit's blob,
   the copy matches a clean archive, and E-1 over it is byte for byte E-1 over the clean archive
   (`controls/part-e/revert-check.txt`, `191400d682d5e8c1625ad597cec401eaa12a4685a10b90c44299de3f1863661d`;
@@ -710,9 +710,9 @@ What it means here:
   with part D's after runs under way, none of them part B's, so its decision is weaker evidence in the sense of the
   rule's section "Revisions".
   `decision-rule.md` and the earlier revisions are not edited; the four are read together.
-- **The condition holds at the after commit.** [`after/part-b-arm-a/check.txt`](after/part-b-arm-a/check.txt)
+- **The condition holds at the after commit.** `after/part-b-arm-a/check.txt`
   (`4ed579dbe4ccd749c98b1cbf5787eae8b8ca0a45ffee516972a1f40061b23549`), written by
-  [`after/part-b-arm-a/check-program-cs.py`](after/part-b-arm-a/check-program-cs.py)
+  `after/part-b-arm-a/check-program-cs.py`
   (`96456659d7c32b2cb51ee62cdd02f96060c3ab50a8d807c161bc5ada119fa7c7`) from git objects alone, reads: the inputs
   commit's `Program.cs` is blob `6074646340c64176f4c918b1c963dbd1347cdcff`; with its one `--regex-tiering` block
   removed (its lines 59 to 64, the `if` statement that calls `RegexTieringMetrics.Write()` and the blank line after
@@ -742,7 +742,7 @@ they leave out; the notes above are not rewritten, no retained file changes and 
   - **M01 and M02, on the control.** The adapter's match throws a RangeError only where Broiler.Regex reports
     `LimitExceeded`, naming the trail or the frames (`:147-150`, under the ceilings `:28-29` passes, the policy `:19-21`
     names as decisions D7 and D10). The control patch replaces exactly that throw with a no match
-    ([`controls/part-c/control.patch`](controls/part-c/control.patch),
+    (`controls/part-c/control.patch`,
     `902626d4af0afd644be8dfbbe7ae05735056a7b2ed831f4e453080637a14ac23`), and with it both cases give "completed null"
     (`controls/part-c/control/results.tsv`, `3fccd4c898996e2aea98a3c18a1baaaf7de469797286dd2c87e2c78a8527f096`);
     reverted, both throw their RangeError again (`controls/part-c/reverted/results.tsv`,
@@ -796,7 +796,7 @@ they leave out; the notes above are not rewritten, no retained file changes and 
   `found:` list was empty, under the type name `Broiler.JavaScript.BuiltIns.String.JSStringPrototype`. The second is the
   E-4 support lines. In both runs every assembly's TypeRefs and MemberRefs into `System.Text.RegularExpressions` are the
   same, none in the BuiltIns assembly. The first version of the tool was corrected in place and is not kept; only the
-  version in [`after/part-e/e2check/`](after/part-e/e2check/) is.
+  version in `after/part-e/e2check/` is.
 
 Part A's after run is still not taken and part A has no reading, as the note above says. Nothing here is a verdict.
 
@@ -818,16 +818,16 @@ still not taken and part A has no reading, as the note above says." The run has 
   read 2026-11-19T10:34Z). The workflow is blob `fc38229782ee1b2e93ecca9e990d182f5e44dbf2` at the after commit, the
   blob the rule's revision of 2026-11-18 admits and the base run ran, and nothing under `.github/` or `scripts/`
   differs between the base commit and the after commit (`git diff 5429c406 b2b226cd -- .github/ scripts/` is empty).
-- **Retained** in [`after/part-a/`](after/part-a/imported.txt) as `base/part-a/` retains the base run: every file of
+- **Retained** in `after/part-a/` as `base/part-a/` retains the base run: every file of
   the artifact `test262-evidence` (id 14520196133), 26 entries, each compared with its entry in the zip, unchanged;
   the zip's SHA-256, `2b641877918f2e3dd8e1020df5d01659fb2ea67d0d51ce42ef21411218c04185`, equals the digest GitHub
-  records for it, and the zip is named by that digest and not committed. [`imported.txt`](after/part-a/imported.txt)
+  records for it, and the zip is named by that digest and not committed. `imported.txt`
   (`9075235084696661520ddaa12d3b2f48a2f1cb418a46c610fe8bf5932f391e5c`), `runner-images.txt` (copied from each job's
   own log by the procedure that wrote the base's, which it reproduces byte for byte from the base's logs) and
   `part-a-artifacts.txt` (`1fa09419d85457c0445bb5393c95680f7cb310f52860de9aaeac21bd013d2fab`; the run's 18
   artifacts, each downloaded and equal to GitHub's digest) are added, with
-  [`after/part-a/hashes.txt`](after/part-a/hashes.txt) (`c7bdadebb9f7dcbdbbe061e6f504656e2aeb16f31c9192e4e68508a07f441cd7`)
-  over the folder and `comparison/`, the rule's comparison. [`after/hashes.txt`](after/hashes.txt), now
+  `after/part-a/hashes.txt` (`c7bdadebb9f7dcbdbbe061e6f504656e2aeb16f31c9192e4e68508a07f441cd7`)
+  over the folder and `comparison/`, the rule's comparison. `after/hashes.txt`, now
   `8aa93fc70d1a711a370cf48508756c5d947edd47748b1a05a70e00b80184ed9c`, and `after/manifest.json` list them; no file they
   listed changes. The manifest's `runs.partA` read "not taken here: its after run is a dispatch of
   .github/workflows/test262-evidence.yml at the after commit with the base run's inputs, which this change does not
@@ -850,19 +850,19 @@ and `after/part-a/test262-results.json.gz` (`805c8609a5cfc43d1cb6c6eeb9340742714
 decompressed, each run's timed-out rows replaced by its re-run (`--base-rerun base/part-a/rerun-timeouts.json`,
 `cd39ed5336b188e1e46a1abefa63d14f9ce714289cc6c01f7e798d9904648450`; `--after-rerun after/part-a/rerun-timeouts.json`,
 `1a8e6ff9d77b1ca9368b10f5ecc3c96579174ea1938ea2ec6f7dcc686f108a49`), with the classification file beside its report,
-[`comparison/classifications.json`](after/part-a/comparison/classifications.json)
+`comparison/classifications.json`
 (`26e886506c4abde1469df7819cf46f95978fced53cfa36450b2b50b592b06d67`). The script decides no class; the classification
 file is this note's, one entry per changed row, written only after a first look at the comparison without it, which
 reported the same rows, every one unclassified, and is not retained.
 
 | Part A's condition | The retained runs |
 | --- | --- |
-| Both runs complete: every expected shard reported, no configuration failure, one suite revision | Eight of eight expected shards reported in each run, none incomplete and none retried, every status file phase `full`, exit code 1, for failing tests; no configuration failure; `ccaac100` alone in each ([`comparison/completeness.log`](after/part-a/comparison/completeness.log), `db53c9e3883f1464c9a54abb2e22e777fc65ab6b1c2beed43bad824c29b54a9a`, read from each run's own files; `after/part-a/merge.log`, `b929864c7416568c160e44d35763a6cdf4e1055c4cd1a2c73158c7ec4924bcdb`) |
+| Both runs complete: every expected shard reported, no configuration failure, one suite revision | Eight of eight expected shards reported in each run, none incomplete and none retried, every status file phase `full`, exit code 1, for failing tests; no configuration failure; `ccaac100` alone in each (`comparison/completeness.log`, `db53c9e3883f1464c9a54abb2e22e777fc65ab6b1c2beed43bad824c29b54a9a`, read from each run's own files; `after/part-a/merge.log`, `b929864c7416568c160e44d35763a6cdf4e1055c4cd1a2c73158c7ec4924bcdb`) |
 | One shell | In each run every shard and the re-run hash the shell's binaries alike: one distinct list, `4ff7c231…` after and `4d744985…` at the base (`after/part-a/shell-hashes.log`, `725446de8b7230688f26b43d3155bab67e0ae39a6ff1d7ffb46d4f541d29cdae`); the two differ, as they must, each built from its run's commit |
 | Every shard in the zone; `includeNegative` true in both | All eight in the runner's zone, UTC, in each run; `includeNegative` true in `run.txt`, the merged results and the re-run, in each (`completeness.log`) |
-| The two runs' host-zone records read alike, line for line | Yes, and byte for byte: `after/part-a/host-zone.log` and `base/part-a/host-zone.log` are both `b4cebfcad5e8d2108521538f2033a51275353b258f445f7cdd0240af148d736b`, `TZ` unset, UTC +0000 at both instants and tzdata 2026e ([`comparison/zone-records.log`](after/part-a/comparison/zone-records.log), `8892a8cde0d20d8f29dadafd80016f32671c174bf1b4512f17c0af052ed6110b`); so the rule's clause for a moved record does not apply |
-| The script finds them comparable | Yes, exit 0 ([`comparison/comparison.log`](after/part-a/comparison/comparison.log), `e1277dfe176393c0f5e8b92eab3d7429b9e73d9db91801407630944bd39f1303`; [`comparison/comparison.json`](after/part-a/comparison/comparison.json), `d481c1d733be59a2a877edcbdac0edda65b8344c670262193d835f22a13fa3a6`). Its checks ([`comparison/compare-checks.log`](after/part-a/comparison/compare-checks.log), `f631ac1bb56a069cc831186deeffb54d73c31f82f94aa3e6d3755e3164094611`): the after run against itself changes nothing, and a copy with one passing row turned to failed is one regression, exit 1. The fields it records and does not compare are the same in both runs |
-| Every duplicate-named-groups row passes at both commits | Yes: every row whose features, the runner's reading of the file's front matter, list `regexp-duplicate-named-groups` passed at both, in both variants ([`comparison/duplicate-named-groups.log`](after/part-a/comparison/duplicate-named-groups.log), `9927506a56f0e4bf983d392e6afceaf81ecdb4644f906b7ac5f9235b2c505593`) |
+| The two runs' host-zone records read alike, line for line | Yes, and byte for byte: `after/part-a/host-zone.log` and `base/part-a/host-zone.log` are both `b4cebfcad5e8d2108521538f2033a51275353b258f445f7cdd0240af148d736b`, `TZ` unset, UTC +0000 at both instants and tzdata 2026e (`comparison/zone-records.log`, `8892a8cde0d20d8f29dadafd80016f32671c174bf1b4512f17c0af052ed6110b`); so the rule's clause for a moved record does not apply |
+| The script finds them comparable | Yes, exit 0 (`comparison/comparison.log`, `e1277dfe176393c0f5e8b92eab3d7429b9e73d9db91801407630944bd39f1303`; `comparison/comparison.json`, `d481c1d733be59a2a877edcbdac0edda65b8344c670262193d835f22a13fa3a6`). Its checks (`comparison/compare-checks.log`, `f631ac1bb56a069cc831186deeffb54d73c31f82f94aa3e6d3755e3164094611`): the after run against itself changes nothing, and a copy with one passing row turned to failed is one regression, exit 1. The fields it records and does not compare are the same in both runs |
+| Every duplicate-named-groups row passes at both commits | Yes: every row whose features, the runner's reading of the file's front matter, list `regexp-duplicate-named-groups` passed at both, in both variants (`comparison/duplicate-named-groups.log`, `9927506a56f0e4bf983d392e6afceaf81ecdb4644f906b7ac5f9235b2c505593`) |
 | No row passing at the base fails, times out or is skipped after outside C3 | None: no row passing at the base changed; the script reports no regression |
 | Every changed verdict in C1, C3 or C5, and listed | Yes: every changed row is a C1 row the rule's list names with its file, listed below and in the classification file; the script reports every one admitted and none unclassified, and no classification unused |
 
@@ -956,10 +956,10 @@ What it means here:
   not changed.
 
 **Part C, read a second time, under the revision of 2026-11-19 (b): read MET on the retained runs.** It is read on
-the runs the first reading read, nothing rerun: [`base/part-c/results.tsv`](base/part-c/results.tsv)
-(`710aa4f2296fcc8643adb6b0bb6125a9ed222ce149f81a4177cb73d2c6eb761c`), [`after/part-c/results.tsv`](after/part-c/results.tsv)
+the runs the first reading read, nothing rerun: `base/part-c/results.tsv`
+(`710aa4f2296fcc8643adb6b0bb6125a9ed222ce149f81a4177cb73d2c6eb761c`), `after/part-c/results.tsv`
 (`e87ca5b437a016c11c97dcabc01cc4ac1f9172ae0354c975e6b3b429237da466`) and the control in
-[`controls/part-c/`](controls/part-c/). The MET line, as the revision reads it: "MET if and only if, after, every case
+`controls/part-c/`. The MET line, as the revision reads it: "MET if and only if, after, every case
 gives its declared outcome, no process ends abnormally and none passes the wall-clock limit; every case whose outcome
 differs from the base's is in C1 or C3, or is case N05 under its exception, and is listed; and the control is reported
 as stated."
@@ -981,7 +981,7 @@ as stated."
   and 20,000 are refused; the exception does not ask which refusal N05's SyntaxError is, and this reading does not
   class it.
 - **The control is reported as stated**, as the first reading found: with the patch, M01 and M02 each give "completed
-  null" where their declared outcome is "threw RangeError" ([`controls/part-c/control/results.tsv`](controls/part-c/control/results.tsv),
+  null" where their declared outcome is "threw RangeError" (`controls/part-c/control/results.tsv`,
   `3fccd4c898996e2aea98a3c18a1baaaf7de469797286dd2c87e2c78a8527f096`); reverted and the revert checked, both give
   their declared outcome again (`controls/part-c/reverted/results.tsv`,
   `bc01a3374630f855142bf04d7dfae3e704aab0e52e2014e5c3a83c0d5a392a72`; `controls/part-c/revert-check.txt`,
@@ -1003,10 +1003,10 @@ runs on the regular-expression vectors (`conformance/vectors/REVISIONS.md` row 3
   The rule carries the decision as a dated note under part D and is not rewritten.
 - **The runner.** This engine's runner, `CorpusRun`, skips each status vector since `d8cb8406`, and its summary line
   names each one.
-- **[`engine/`](engine/) holds both engines' first runs on revision 31**, with each engine's negative control.
+- **`engine/` holds both engines' first runs on revision 31**, with each engine's negative control.
   Broiler.JS was run under the invariant culture in UTC and in New York, and under `tr-TR` and `lt-LT`. Broiler.VM was
   run from a scratch archive and scratch pin. It also holds both engines' runs on revision 32, and
-  [`engine/commands.txt`](engine/commands.txt) says how each was taken.
+  `engine/commands.txt` says how each was taken.
 - **Revision 31, the base-like reading of the cultures.** This engine's `regexp/` lines under `tr-TR` and `lt-LT`
   differ from the invariant culture's only in row M2a's vectors. That is the culture dependence part D's after runs
   must not show (row M2a, a correction SJL-11.5 makes). The reading is retained and read, not judged: it is taken at

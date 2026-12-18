@@ -37,10 +37,10 @@ holds its class (b) kinds (section 3)." until SJL-6.5.)*
 | Commit | `5fef116`, the commit that carries the rule, before any code of SJL-6 landed | the same |
 | Taken | 2026-10-15, 14:33Z to 16:00Z, by `.github/workflows/test262-evidence.yml` (run 38752508689), dispatched from `main` at `e8b801f` with `time_zone` empty | 2026-10-15, 14:33Z to 16:04Z, by the same workflow (run 38752514354), dispatched from `main` at `e8b801f` with `time_zone` `America/New_York` |
 | Configuration | the rule's: eight shards over `--all-script-host-verifiable`, terser at its pinned version, the per-test timeout of 30 seconds, no memory limit, four workers, the suite at `ccaac100` | the same |
-| Retained | [`test262/base/`](test262/base/): the workflow's artifact `test262-evidence`, every file unchanged, with [`imported.txt`](test262/base/imported.txt), which records its digest | [`test262/base-new-york/`](test262/base-new-york/), likewise, with [`imported.txt`](test262/base-new-york/imported.txt) |
-| Zone | every shard in the expected zone: TZ unset, UTC +0000 at both instants, tzdata 2026c ([`host-zone.log`](test262/base/host-zone.log)) | every shard in the expected zone: TZ `America/New_York`, EST -0500 on 2021-01-15 and EDT -0400 on 2021-07-15, tzdata 2026c ([`host-zone.log`](test262/base-new-york/host-zone.log)) |
-| Shell | one digest of the shell's binaries across the eight shards and the re-run ([`shell-hashes.log`](test262/base/shell-hashes.log)) | one digest, the same as part A's ([`shell-hashes.log`](test262/base-new-york/shell-hashes.log)) |
-| Timed out | one path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants; run again alone with one worker, it timed out again, and the re-run replaces its rows ([`rerun-timeouts.log`](test262/base/rerun-timeouts.log)) | the same path, with the same re-run ([`rerun-timeouts.log`](test262/base-new-york/rerun-timeouts.log)) |
+| Retained | `test262/base/`: the workflow's artifact `test262-evidence`, every file unchanged, with `imported.txt`, which records its digest | `test262/base-new-york/`, likewise, with `imported.txt` |
+| Zone | every shard in the expected zone: TZ unset, UTC +0000 at both instants, tzdata 2026c (`host-zone.log`) | every shard in the expected zone: TZ `America/New_York`, EST -0500 on 2021-01-15 and EDT -0400 on 2021-07-15, tzdata 2026c (`host-zone.log`) |
+| Shell | one digest of the shell's binaries across the eight shards and the re-run (`shell-hashes.log`) | one digest, the same as part A's (`shell-hashes.log`) |
+| Timed out | one path, `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, in both variants; run again alone with one worker, it timed out again, and the re-run replaces its rows (`rerun-timeouts.log`) | the same path, with the same re-run (`rerun-timeouts.log`) |
 
 The two parts' runs are never compared with each other: the rule says so. Each is compared with its own
 after run, at the commit that lands SJL-6.5's cut-over, in the same zone.
@@ -55,8 +55,8 @@ from one build, once under `TZ=UTC`, as this repository's tests run, and once un
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 14, UTC | 50,715 vectors: 50,646 match, 4 classified divergences, 65 unclassified differences | [`engine/run-revision-14-utc.log`](engine/run-revision-14-utc.log), [`engine/run-revision-14-utc.tsv.gz`](engine/run-revision-14-utc.tsv.gz) |
-| Revision 14, New York | 50,715 vectors: 49,695 match, 4 classified divergences, 1,016 unclassified differences | [`engine/run-revision-14-new-york.log`](engine/run-revision-14-new-york.log), [`engine/run-revision-14-new-york.tsv.gz`](engine/run-revision-14-new-york.tsv.gz) |
+| Revision 14, UTC | 50,715 vectors: 50,646 match, 4 classified divergences, 65 unclassified differences | `engine/run-revision-14-utc.log`, `engine/run-revision-14-utc.tsv.gz` |
+| Revision 14, New York | 50,715 vectors: 49,695 match, 4 classified divergences, 1,016 unclassified differences | `engine/run-revision-14-new-york.log`, `engine/run-revision-14-new-york.tsv.gz` |
 
 The 4 are the number area's `strict-non-octal-decimal` fields, which stay with SJL-14. Every one of the 65
 also differs in New York. Corpus revision 15 (`a3452d9`) classifies the 1,016, each under the row of
@@ -79,14 +79,14 @@ On revision 15, with the same build:
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 15, New York | 50,715 vectors: 49,695 match, 1,020 classified divergences, 0 unclassified differences | [`engine/run-revision-15-new-york.log`](engine/run-revision-15-new-york.log), [`engine/run-revision-15-new-york.tsv.gz`](engine/run-revision-15-new-york.tsv.gz) |
-| Revision 15, UTC | 50,715 vectors: 50,646 match, 69 classified divergences, 0 unclassified differences; the 951 fields of rows L2 and P1 match there and are reported as no longer holding | [`engine/run-revision-15-utc.log`](engine/run-revision-15-utc.log), [`engine/run-revision-15-utc.tsv.gz`](engine/run-revision-15-utc.tsv.gz) |
+| Revision 15, New York | 50,715 vectors: 49,695 match, 1,020 classified divergences, 0 unclassified differences | `engine/run-revision-15-new-york.log`, `engine/run-revision-15-new-york.tsv.gz` |
+| Revision 15, UTC | 50,715 vectors: 50,646 match, 69 classified divergences, 0 unclassified differences; the 951 fields of rows L2 and P1 match there and are reported as no longer holding | `engine/run-revision-15-utc.log`, `engine/run-revision-15-utc.tsv.gz` |
 
 **Every vector of revision 15 has a classified result in this engine, in both zones.** The 951 are
 correct under UTC: their difference needs an offset other than zero. A field that no longer holds under
 UTC is retired only when its correction is listed and the run in New York shows it gone. The negative
-control ([`engine/negative-control-revision-15.log`](engine/negative-control-revision-15.log),
-[`engine/negative-control-revision-15.tsv`](engine/negative-control-revision-15.tsv)) runs the 280 vectors
+control (`engine/negative-control-revision-15.log`,
+`engine/negative-control-revision-15.tsv`) runs the 280 vectors
 of `numbers/to-fixed.vectors` from a copy of the corpus in which `numbers/to-fixed/0001`'s expected value is
 changed; that vector is the one verdict that moves, and it moves to a difference.
 
@@ -107,7 +107,7 @@ run ([`reference-arms-revised-2026-10-15.md`](reference-arms-revised-2026-10-15.
 judged run was seen
 ([`reference-arms-revised-2026-10-15-after-first-run.md`](reference-arms-revised-2026-10-15-after-first-run.md),
 weaker evidence on the two points it decides). The run, its first run, the three culture runs and the
-negative controls are in [`reference-arms-run/`](reference-arms-run/README.md), whose README reads the MET
+negative controls are in `reference-arms-run/`, whose README reads the MET
 line clause by clause. In short: the Date area of `Broiler.ECMAScript.Algorithms` (`c69b70c`, with two
 defects the first run showed fixed at `b75d12e9`) against arm J, this engine's code at `bc3597f` with its
 eight other civil copies, and arm V, Broiler.VM's at `9c3d809`, over 13 population files; every difference
@@ -123,8 +123,8 @@ ports it. The engine-level runner was run on revision 16 from one build of `6f29
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 16, UTC | 50,727 vectors: 50,658 match, 69 classified divergences, 0 unclassified differences; the 951 fields of rows L2 and P1 are again reported as no longer holding | [`engine/run-revision-16-utc.log`](engine/run-revision-16-utc.log), [`engine/run-revision-16-utc.tsv.gz`](engine/run-revision-16-utc.tsv.gz) |
-| Revision 16, New York | 50,727 vectors: 49,707 match, 1,020 classified divergences, 0 unclassified differences | [`engine/run-revision-16-new-york.log`](engine/run-revision-16-new-york.log), [`engine/run-revision-16-new-york.tsv.gz`](engine/run-revision-16-new-york.tsv.gz) |
+| Revision 16, UTC | 50,727 vectors: 50,658 match, 69 classified divergences, 0 unclassified differences; the 951 fields of rows L2 and P1 are again reported as no longer holding | `engine/run-revision-16-utc.log`, `engine/run-revision-16-utc.tsv.gz` |
+| Revision 16, New York | 50,727 vectors: 49,707 match, 1,020 classified divergences, 0 unclassified differences | `engine/run-revision-16-new-york.log`, `engine/run-revision-16-new-york.tsv.gz` |
 
 The 12 new vectors match in both zones, the two read through the local fields included; every other verdict
 is revision 15's. The runs were taken together, from 19:08Z to 19:31Z.
@@ -136,8 +136,8 @@ build, once under `TZ=UTC` and once under `TZ=America/New_York`:
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 16, UTC | 50,727 vectors: 50,721 match, 4 classified divergences, 2 unclassified differences | [`engine/cut-over-revision-16-utc.log`](engine/cut-over-revision-16-utc.log), [`engine/cut-over-revision-16-utc.tsv.gz`](engine/cut-over-revision-16-utc.tsv.gz) |
-| Revision 16, New York | 50,727 vectors: 50,721 match, 4 classified divergences, 2 unclassified differences | [`engine/cut-over-revision-16-new-york.log`](engine/cut-over-revision-16-new-york.log), [`engine/cut-over-revision-16-new-york.tsv.gz`](engine/cut-over-revision-16-new-york.tsv.gz) |
+| Revision 16, UTC | 50,727 vectors: 50,721 match, 4 classified divergences, 2 unclassified differences | `engine/cut-over-revision-16-utc.log`, `engine/cut-over-revision-16-utc.tsv.gz` |
+| Revision 16, New York | 50,727 vectors: 50,721 match, 4 classified divergences, 2 unclassified differences | `engine/cut-over-revision-16-new-york.log`, `engine/cut-over-revision-16-new-york.tsv.gz` |
 
 **Each of the 1,016 fields of section 2 reports "divergence no longer holds" in both zones**, the 951 of
 rows L2 and P1 in New York, where they held before the cut-over, as well as in UTC; every correction is
@@ -157,8 +157,8 @@ engine's reading of the two strings, with the same product sources, from a clean
 
 | Run | Result | Files |
 |---|---|---|
-| Revision 17, UTC | 50,727 vectors: 50,723 match, 4 classified divergences, 0 unclassified differences | [`engine/run-revision-17-utc.log`](engine/run-revision-17-utc.log), [`engine/run-revision-17-utc.tsv.gz`](engine/run-revision-17-utc.tsv.gz) |
-| Revision 17, New York | 50,727 vectors: 50,723 match, 4 classified divergences, 0 unclassified differences | [`engine/run-revision-17-new-york.log`](engine/run-revision-17-new-york.log), [`engine/run-revision-17-new-york.tsv.gz`](engine/run-revision-17-new-york.tsv.gz) |
+| Revision 17, UTC | 50,727 vectors: 50,723 match, 4 classified divergences, 0 unclassified differences | `engine/run-revision-17-utc.log`, `engine/run-revision-17-utc.tsv.gz` |
+| Revision 17, New York | 50,727 vectors: 50,723 match, 4 classified divergences, 0 unclassified differences | `engine/run-revision-17-new-york.log`, `engine/run-revision-17-new-york.tsv.gz` |
 
 The 4 are the number area's. The runner's test passes in both zones. The runs were taken together, from
 09:08Z to 09:29Z.
@@ -169,11 +169,11 @@ The 4 are the number area's. The runner's test passes in both zones. The runs we
 |---|---|
 | Evidence bundle | SJL-6-001 (Broiler.JS's) |
 | Bases | Section 1: the workflow's runs at `5fef116`, the commit that carries the rule, before any code of SJL-6 landed, part A's in UTC and part B's in `America/New_York`, each with its re-run of the rows that timed out |
-| After | `4d70821e`: SJL-6.5's cut-over (`31c0480`) and corpus revision 17 (`520ecf9`), as merged into the default branch in `4d70821e` (Broiler-Platform/Broiler.JS#1035), the merge that landed them, as bundle `sjl-5-001` took its first after run at the merge that landed its cut-over. Its product sources differ from the cut-over's in three files, which [`identity.txt`](identity.txt) lists: the runners' Date adapter (`Broiler.ECMAScript/runners/AlgorithmsLibrary.Date.cs`, revision 17's reading of a string outside the format), a test (`SharedDateAlgorithmTests.cs`, its zone collection set on Windows too) and the changelog; none is product code. Every local run of this bundle is taken from a clean checkout of it |
-| Rule commit | `5fef116`, an ancestor of the after commit; the rule, the comparison script and the workflow are unchanged between the two ([`identity.txt`](identity.txt)) |
+| After | `4d70821e`: SJL-6.5's cut-over (`31c0480`) and corpus revision 17 (`520ecf9`), as merged into the default branch in `4d70821e` (Broiler-Platform/Broiler.JS#1035), the merge that landed them, as bundle `sjl-5-001` took its first after run at the merge that landed its cut-over. Its product sources differ from the cut-over's in three files, which `identity.txt` lists: the runners' Date adapter (`Broiler.ECMAScript/runners/AlgorithmsLibrary.Date.cs`, revision 17's reading of a string outside the format), a test (`SharedDateAlgorithmTests.cs`, its zone collection set on Windows too) and the changelog; none is product code. Every local run of this bundle is taken from a clean checkout of it |
+| Rule commit | `5fef116`, an ancestor of the after commit; the rule, the comparison script and the workflow are unchanged between the two (`identity.txt`) |
 | Shared library | `Broiler.ECMAScript.Algorithms` at the after commit, whose code is that of the package published to nuget.org as `0.1.0-preview.4`, from `d1e4b11`, whose library code is `e04874d`'s: `git diff e04874d 4d70821e -- Broiler.ECMAScript/Broiler.ECMAScript.Algorithms` is empty. Section 7's pack is of that code under the same version, into an isolated feed |
 | Shared vectors | `conformance/vectors` at corpus revision 17 ([`REVISIONS.md`](../../../conformance/vectors/REVISIONS.md)) |
-| Collector | [`collect.py`](collect.py) as this change commits it, which reuses bundle `sjl-5-001`'s collector, and through it `sjl-4-001`'s, `sjl-3-001`'s and `sjl-0-001`'s, run against the clean checkout |
+| Collector | `collect.py` as this change commits it, which reuses bundle `sjl-5-001`'s collector, and through it `sjl-4-001`'s, `sjl-3-001`'s and `sjl-0-001`'s, run against the clean checkout |
 | Taken | 2026-10-16. Both after runs by the workflow from 10:36Z, dispatched together with Broiler.VM's after run, part A's completing at 12:01Z and part B's at 12:08Z; locally, `identity` and `simplification` at 10:43Z, then, after Broiler.VM's local steps, `home` from 11:31Z, `vectors` from 11:33Z to 12:17Z, `test262 --part A` at 12:08Z and `--part B` at 12:11Z as each run completed, and `consumer` at 12:17Z, on the machine Broiler.VM's bundle names |
 | RID | `linux-x64`: the workflow's runners for test262, and for the local runs one machine with four logical processors |
 
@@ -185,7 +185,7 @@ The 4 are the number area's. The runner's test passes in both zones. The runs we
 | Home | The `SL` rules, the API baseline and package validation pass, and the Native AOT probe runs | section 7 | **Met** at `4d70821e` |
 | 1 | The deletion list is absent | section 12 | **Met**: every entry absent at `4d70821e`; what remains is calls to the library, adapters, other members of the same name and comments |
 | 2 | Date storage is migrated | [`docs/public-api.md`](../../public-api.md), "Public API changes, 2026-10-16"; sections 4 and 8 | **Met**: a `Date`'s storage is its time value alone since `31c0480`, and the vectors outside the years 1 to 9999 pass in both zones |
-| 3 | test262 for `Date` and its `Temporal` interop meets the area rule, per path | section 9, [`test262/`](test262/) | **Met** under part A of the rule as written: no row of the whole suite changed, the `Date` and `Temporal` paths among them |
+| 3 | test262 for `Date` and its `Temporal` interop meets the area rule, per path | section 9, `test262/` | **Met** under part A of the rule as written: no row of the whole suite changed, the `Date` and `Temporal` paths among them |
 | 4 | The non-UTC host run meets its rule | section 10 | **Met** under part B of the rule as written: 12 rows changed, all C1, none regressed |
 | 5 | Every correction is listed | [`Broiler.JS/CHANGELOG.md`](../../../Broiler.JS/CHANGELOG.md) | **Met**: every correction the area record names for this engine, each under its row of the correspondence, T3, T4, G2, P1, P8, P9, R3, D1 to D5 and L2 to L4, with the readings decided at SJL-6.5 (P4 to P6, R5) and the `Temporal.PlainMonthDay` bound check the record did not name |
 
@@ -194,14 +194,14 @@ and SJL-6 may not meet its gate before SJL-3 meets SJL-3's.
 
 ## 7. The home: the library at the after commit
 
-From a clean checkout of `4d70821e`, into [`home/`](home/):
+From a clean checkout of `4d70821e`, into `home/`:
 
 | Check | Result | Where |
 |---|---|---|
-| The shared filter's tests, built in Release | **456 passed, none failed** (111, 313 and 32 in the three projects): SL1 to SL10 each in both directions and the register holding them `Active`, the API baseline in both directions and package validation on for every packed shared library (SL6), the generated data byte-identical to its generator (SL7), the area's own tests, and `Every_date_vector_passes_against_the_algorithms_library` with the number, numerics and text areas' | [`home/build.log`](home/build.log), [`home/tests.log`](home/tests.log) |
-| The corpus generators' own tests | 121, OK | [`home/generator-tests.log`](home/generator-tests.log) |
-| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 17, **50,727 vectors, no failure**, and its report is byte-identical to the same probe's under the JIT | [`home/probe-publish-linux-x64.log`](home/probe-publish-linux-x64.log), [`home/probe-run-linux-x64.log`](home/probe-run-linux-x64.log), [`home/probe-report-aot.tsv.gz`](home/probe-report-aot.tsv.gz) |
-| The shared set at `0.1.0-preview.4` | packed from the after commit with package validation, restored from a local feed alone into an isolated cache, and its consumer run | [`home/pristine-consumer-shared.log`](home/pristine-consumer-shared.log) |
+| The shared filter's tests, built in Release | **456 passed, none failed** (111, 313 and 32 in the three projects): SL1 to SL10 each in both directions and the register holding them `Active`, the API baseline in both directions and package validation on for every packed shared library (SL6), the generated data byte-identical to its generator (SL7), the area's own tests, and `Every_date_vector_passes_against_the_algorithms_library` with the number, numerics and text areas' | `home/build.log`, `home/tests.log` |
+| The corpus generators' own tests | 121, OK | `home/generator-tests.log` |
+| The Native AOT probe, `linux-x64` | published with no warning, and the publish directory holds no managed assembly; the image ran corpus revision 17, **50,727 vectors, no failure**, and its report is byte-identical to the same probe's under the JIT | `home/probe-publish-linux-x64.log`, `home/probe-run-linux-x64.log`, `home/probe-report-aot.tsv.gz` |
+| The shared set at `0.1.0-preview.4` | packed from the after commit with package validation, restored from a local feed alone into an isolated cache, and its consumer run | `home/pristine-consumer-shared.log` |
 
 ## 8. Engine-level vectors at the after commit
 
@@ -210,43 +210,43 @@ under `TZ=UTC` and once under `TZ=America/New_York`, over corpus revision 17:
 
 | Run | Result | Files |
 |---|---|---|
-| UTC | **50,727 vectors: 50,723 match, 4 classified divergences, 0 differences**; the test's four cases pass, its negative control among them | [`engine/after-revision-17-utc.log`](engine/after-revision-17-utc.log), [`engine/after-revision-17-utc.tsv.gz`](engine/after-revision-17-utc.tsv.gz) |
-| New York | **50,727 vectors: 50,723 match, 4 classified divergences, 0 differences**; the test's four cases pass, its negative control among them | [`engine/after-revision-17-new-york.log`](engine/after-revision-17-new-york.log), [`engine/after-revision-17-new-york.tsv.gz`](engine/after-revision-17-new-york.tsv.gz) |
+| UTC | **50,727 vectors: 50,723 match, 4 classified divergences, 0 differences**; the test's four cases pass, its negative control among them | `engine/after-revision-17-utc.log`, `engine/after-revision-17-utc.tsv.gz` |
+| New York | **50,727 vectors: 50,723 match, 4 classified divergences, 0 differences**; the test's four cases pass, its negative control among them | `engine/after-revision-17-new-york.log`, `engine/after-revision-17-new-york.tsv.gz` |
 
 The four are `numbers/literal/0082`, `0084`, `0088` and `0090`, a `NonOctalDecimalIntegerLiteral` accepted in
 strict mode code, which the changelog lists as not corrected here and SJL-14 answers, as at SJL-3 to SJL-5.
 Each report holds the same rows as section 4's run of revision 17 in its zone, taken at `520ecf9`, line for
 line (the compressed files differ in their gzip headers alone), and the two zones' reports hold the same rows.
-The build's log is [`engine/after-build.log`](engine/after-build.log).
+The build's log is `engine/after-build.log`.
 
 ## 9. Test262 per path, in UTC (rule part A)
 
 **MET under the rule as written, at the after commit `4d70821e`: no row changed.**
-[`test262/comparison-utc/comparison.json`](test262/comparison-utc/comparison.json) and
-[`test262/comparison-utc/comparison.log`](test262/comparison-utc/comparison.log): the after run against part A's
+`test262/comparison-utc/comparison.json` and
+`test262/comparison-utc/comparison.log`: the after run against part A's
 base of section 1, through `scripts/compliance/compare_test262_paths.py` as the rule committed it at SJL-0.9,
 with each run's timed-out rows replaced by their re-runs. **96,720 rows (48,360 paths, each in both variants): 0
 changed, 0 regressions**, so no classification file is needed, and none is retained.
 
 | Part A's condition | This run |
 |---|---|
-| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run ([`test262/after/merge.log`](test262/after/merge.log), [`test262/after/shell-hashes.log`](test262/after/shell-hashes.log); the base's in [`test262/base/`](test262/base/)) |
-| Every shard in the zone, and the two runs' host-zone records alike | every shard of each in the runner's own zone, and the records' lines the same: `TZ` unset, UTC +0000 at both instants, tzdata 2026c ([`test262/comparison-utc/zone-records.log`](test262/comparison-utc/zone-records.log), from each run's `host-zone.log`) |
-| The script finds them comparable | yes ([`test262/comparison-utc/compare-checks.log`](test262/comparison-utc/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run (`test262/after/merge.log`, `test262/after/shell-hashes.log`; the base's in `test262/base/`) |
+| Every shard in the zone, and the two runs' host-zone records alike | every shard of each in the runner's own zone, and the records' lines the same: `TZ` unset, UTC +0000 at both instants, tzdata 2026c (`test262/comparison-utc/zone-records.log`, from each run's `host-zone.log`) |
+| The script finds them comparable | yes (`test262/comparison-utc/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1, C3 or C5, and listed | **met**: no verdict changed |
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `4d70821e`, in the rule's configuration
-([`test262/after/run.txt`](test262/after/run.txt)): run
+(`test262/after/run.txt`): run
 [38888323117](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38888323117), attempt 1, dispatched
 2026-10-16 10:36Z from `main` at `4d70821e` with `time_zone` empty, and completed 12:01Z,
 `--all-script-host-verifiable` over eight shards, terser 5.50.0, 30 seconds per test, no memory limit, four
 workers, the .NET SDK 10.0.402, on runner image ubuntu24 20261012.334.1, the base's. It is imported into
-[`test262/after/`](test262/after/) unchanged, every file of the workflow's artifact, with
-[`imported.txt`](test262/after/imported.txt), which records the digest of the zip as downloaded, the digest
+`test262/after/` unchanged, every file of the workflow's artifact, with
+`imported.txt`, which records the digest of the zip as downloaded, the digest
 GitHub records. **Timeouts.** As at the base, one path timed out in both variants,
 `test/staging/sm/regress/regress-1507322-deep-weakmap.js`; the workflow ran it again alone with one worker at the
-same commit, and it timed out again in both ([`test262/after/rerun-timeouts.log`](test262/after/rerun-timeouts.log)),
+same commit, and it timed out again in both (`test262/after/rerun-timeouts.log`),
 so the rows compare timed out against timed out. The merged totals, which do not decide part A, are the base's:
 94,245 variant cases passed, 1,244 failed, 2 timed out and 1,229 skipped.
 
@@ -260,19 +260,19 @@ vectors and `SharedDateAlgorithmTests` do.
 ## 10. Test262 per path, in `America/New_York` (rule part B)
 
 **MET under the rule as written, at the after commit `4d70821e`; no row regressed.**
-[`test262/comparison-new-york/comparison.json`](test262/comparison-new-york/comparison.json) and
-[`test262/comparison-new-york/comparison.log`](test262/comparison-new-york/comparison.log): the after run against
+`test262/comparison-new-york/comparison.json` and
+`test262/comparison-new-york/comparison.log`: the after run against
 part B's base of section 1, through the same script, with each run's timed-out rows replaced by their re-runs
-and [`test262/comparison-new-york/classifications.json`](test262/comparison-new-york/classifications.json) read.
+and `test262/comparison-new-york/classifications.json` read.
 **96,720 rows: 12 changed, every one admitted as C1, 0 unclassified, and no row passing at the base fails, times
 out or is skipped after.** This is milestone clause 4's run: the area's evidence under a host zone with
 daylight-saving time, where this engine's provider is exercised.
 
 | Part B's condition | This run |
 |---|---|
-| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run ([`test262/after-new-york/merge.log`](test262/after-new-york/merge.log), [`test262/after-new-york/shell-hashes.log`](test262/after-new-york/shell-hashes.log)); the after run's shell is part A's after run's, by its hashes |
-| Every shard in the zone, and the two runs' host-zone records alike | every shard of each with `TZ` `America/New_York`, and the records' lines the same: EST -0500 on 2021-01-15, EDT -0400 on 2021-07-15, tzdata 2026c ([`test262/comparison-new-york/zone-records.log`](test262/comparison-new-york/zone-records.log)) |
-| The script finds them comparable | yes ([`test262/comparison-new-york/compare-checks.log`](test262/comparison-new-york/compare-checks.log): the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
+| Both runs complete | eight of eight shards reported in each, no incomplete shard, no configuration failure, one suite revision, `ccaac100`, and one shell in each, its binaries' hashes the same in every shard and in the re-run (`test262/after-new-york/merge.log`, `test262/after-new-york/shell-hashes.log`); the after run's shell is part A's after run's, by its hashes |
+| Every shard in the zone, and the two runs' host-zone records alike | every shard of each with `TZ` `America/New_York`, and the records' lines the same: EST -0500 on 2021-01-15, EDT -0400 on 2021-07-15, tzdata 2026c (`test262/comparison-new-york/zone-records.log`) |
+| The script finds them comparable | yes (`test262/comparison-new-york/compare-checks.log`: the after run against itself changes nothing, and a planted regression is reported, exit 1); the fields it records and does not compare are the same in both: .NET SDK 10.0.402, four workers, eight shards, Linux, X64 |
 | No row passing at the base fails, times out or is skipped after | none |
 | Every changed verdict in C1, C3 or C5, and listed | **met**: the 12 rows below, all C1, each with its reason in the classification file, which names no row the comparison did not change |
 
@@ -296,29 +296,29 @@ correction. No row of the corrections that need no offset other than zero change
 part A.
 
 **The after run.** Taken by `.github/workflows/test262-evidence.yml` at `4d70821e`, in part B's configuration
-([`test262/after-new-york/run.txt`](test262/after-new-york/run.txt)): run
+(`test262/after-new-york/run.txt`): run
 [38888327712](https://github.com/Broiler-Platform/Broiler.JS/actions/runs/38888327712), attempt 1, dispatched
 2026-10-16 10:36Z from `main` at `4d70821e` with `time_zone` `America/New_York`, and completed 12:08Z, in the
 configuration of part A's run and on the same runner image. It is imported into
-[`test262/after-new-york/`](test262/after-new-york/) unchanged, every file of the workflow's artifact, with
-[`imported.txt`](test262/after-new-york/imported.txt), which records the digest of the zip as downloaded, the
+`test262/after-new-york/` unchanged, every file of the workflow's artifact, with
+`imported.txt`, which records the digest of the zip as downloaded, the
 digest GitHub records. **Timeouts.** As at part B's base, one path timed out in both variants,
 `test/staging/sm/regress/regress-1507322-deep-weakmap.js`, and timed out again alone with one worker
-([`test262/after-new-york/rerun-timeouts.log`](test262/after-new-york/rerun-timeouts.log)). The merged totals,
+(`test262/after-new-york/rerun-timeouts.log`). The merged totals,
 which do not decide part B: 94,245 variant cases passed, 1,244 failed, 2 timed out and 1,229 skipped, where
 part B's base's were 94,233, 1,256, 2 and 1,229. The two parts' runs are not compared with each other, as the
 rule says.
 
 ## 11. The pristine consumer
 
-**The consumer runs.** [`engine/pristine-consumer.log`](engine/pristine-consumer.log): the runtime graph of
+**The consumer runs.** `engine/pristine-consumer.log`: the runtime graph of
 `Broiler.JavaScript.All` packed from `4d70821e` into 18 local packages, the shared
 `Broiler.ECMAScript.Algorithms` `0.1.0-preview.4` among them, restored into a clean consumer from that feed
 alone and run: it printed `42`. The shared set's own consumer is section 7's.
 
 ## 12. The simplification check
 
-**The deletion check.** [`simplification/deletion-check.log`](simplification/deletion-check.log) searches
+**The deletion check.** `simplification/deletion-check.log` searches
 each entry of the area's Broiler.JS deletion list (Broiler.VM `docs/javascript-shared-libraries/milestones/
 sjl-6-date.md`, SJL-6.5, as JSD-0072's X6 extends it per sub-area) in the file or folder that held it, with a
 pattern for what the entry deleted. **Every entry is absent.** The lines that remain are calls to the
@@ -340,7 +340,7 @@ library, adapters, other members of the same name and comments:
 the time value or with their bodies replaced, `DateParser` kept as its type (SJL-D-25); no public member is
 removed.
 
-**The duplicate search.** [`simplification/duplicate-search.log`](simplification/duplicate-search.log) searches
+**The duplicate search.** `simplification/duplicate-search.log` searches
 the engine's product sources (`Broiler.JS/`, test projects, benchmarks and samples excluded) for the constructs
 that would mean a surviving copy of the area: the 400-year cycle's days, the civil epoch's shift, the day's
 milliseconds and the time value's limit spelled as code, the civil-day helpers by name, the month and weekday

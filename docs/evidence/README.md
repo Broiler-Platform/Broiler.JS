@@ -1,0 +1,38 @@
+# Evidence bundles
+
+One folder per bundle. Each `README.md` says what the bundle shows, what it leaves out and what it does not claim. The
+state of the programme they belong to is in
+[`SharedLibraries.status.md`](../roadmap/SharedLibraries.status.md).
+
+## The `sjl-*` bundles are pruned
+
+On 2026-12-18 the raw run output of finished work was taken out of the tree: test262 shards, logs, per-run dumps and
+comparisons. **All of it is in git at commit `a7367d0e`.**
+
+| Kept | Why |
+|---|---|
+| Every bundle's `README.md`, rule files, correspondence, dispositions and `manifest.json` | They are the records |
+| Every `retired-divergences*.tsv` | `scripts/conformance/*-divergences.txt` and the corpus's revision log name them |
+| `sjl-11-001/inputs/`, `sjl-13-001/inputs/` | `RegExpBenchmarks`, `LimitsTests` and the fuzz seeds read them |
+| `sjl-12-001/tools/`, `catalogue/` and `corpus/`; `sjl-13-001/tools/` and `classification/` | Later bundles' tools build on them, and so do `scripts/frontend/` and `scripts/compliance/` |
+| `sjl-14-001/`'s tools, inputs, corrections and lane collector | Part I is still to be taken |
+| `sjl-15-001/`, but for the runs at nine superseded model commits | SJL-15.5 and SJL-15.6 are in progress |
+| `lanes/` | The controlled lane's record, which every lane measurement hashes |
+
+To read one pruned file, or to put a whole bundle back beside what is kept:
+
+```sh
+git show a7367d0e:docs/evidence/sjl-10-001/identity.txt
+git restore --source=a7367d0e -- docs/evidence/sjl-10-001
+```
+
+**In a pruned bundle:**
+
+- **The README still describes the bundle as it was collected.** Where it names a file that is no longer here, the name
+  is plain text and not a link.
+- **`manifest.json` and any hash list are unchanged.** They list the files at `a7367d0e`, so a restored file can be checked
+  against them.
+- **Rule files are byte for byte as they were filed**, because a run records the rule's hash. Their links to pruned
+  files are dead.
+
+**When a new bundle is judged,** keep the same set and prune the rest in the change that records the reading.
