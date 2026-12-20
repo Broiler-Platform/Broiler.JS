@@ -257,16 +257,16 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     }
 
     /// <summary>
-    /// <see cref="CaptureWithAndEvalScopes"/> for a function eval code creates outside any <c>with</c> of its own: where
-    /// <c>with</c> objects are around the direct eval call, it closes over them and the variables between them.
+    /// <see cref="CaptureWithAndEvalScopes"/> for a function eval code creates outside any <c>with</c> of its own: it
+    /// closes over the scopes around the direct eval call, in their order, where the eval code has them.
     /// </summary>
     public static JSValue CaptureEvalCodeScopes(JSValue functionValue)
     {
-        if (functionValue is JSFunction function
-            && JSEngine.Current is JSContext { IsEvalCodeInsideWith: true } context
-            && context.CaptureWithAndEvalScopes(insideWith: false) is { WithObjects.Length: > 0 } scopes)
+        if (functionValue is JSFunction function && JSEngine.Current is JSContext { HasScopes: true } context)
         {
-            (function.CapturedWithObjects, function.capturedEvalEnvironments) = scopes;
+            var (withObjects, evalEnvironments) = context.CaptureWithAndEvalScopes(insideWith: false);
+            if (withObjects.Length > 0 || evalEnvironments != null)
+                (function.CapturedWithObjects, function.capturedEvalEnvironments) = (withObjects, evalEnvironments);
         }
 
         return functionValue;

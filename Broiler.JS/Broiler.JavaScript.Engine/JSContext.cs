@@ -146,8 +146,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private readonly List<JSValue> directEvalSuperValues = [];
     private WithScope withScope;
 
-    // Whether a direct eval inside a `with` has run in this context, so that variables around such a call may be among the
-    // scopes (PushEvalCodeScopes).
+    // Whether a direct eval has run in this context whose code looks up the variables around the call among the scopes
+    // (PushEvalCodeScopes).
     private bool anyEvalCodeScopes;
 
     internal sealed class WithScope : IDisposable
@@ -888,13 +888,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             if (located && !capturedSearched)
             {
                 capturedSearched = true;
-                // Outside a `with`, eval code's names are looked up by name alone, which cannot tell whether a variable of the
-                // functions around the eval is inside such an environment or outside it; it keeps the variable.
-                if ((i == Frames.Depth - 1 || !IsActiveEvalOverlayBinding(name))
-                    && TryResolveCapturedEvalEnvironment(name, i, code, outermostFunction, out variable))
-                {
+                if (TryResolveCapturedEvalEnvironment(name, i, code, outermostFunction, out variable))
                     return true;
-                }
             }
         }
 
@@ -922,9 +917,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         return false;
     }
 
-    // The variable an identifier names beyond the `with` objects that hide it (TryResolveWithObject): in eval code called inside
-    // a `with`, and in the functions it creates, one around the call or one a direct eval introduced, whichever is the inner
-    // one; else one a direct eval introduced.
+    // The variable an identifier names beyond the `with` objects that hide it (TryResolveWithObject): in eval code and
+    // the functions it creates, one around the eval call or one a direct eval introduced, whichever is the inner one
+    // (PushEvalCodeScopes); else one a direct eval introduced.
     private bool TryResolveIdentifierVariable(in KeyString name, out JSVariable variable)
         => TryResolveEvalCodeVariable(name, out variable, out _) || TryResolveDirectEvalBinding(name, out variable);
 
@@ -1791,15 +1786,16 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// <summary>
     /// Puts eval code a direct eval is about to run into the scopes around the call, in their order: the <c>with</c> objects,
     /// the variables of the functions and blocks around the call, and the environments direct evals add variables to. Its
-    /// names, and those of the functions it creates, are looked up in them one by one. Null where the call is in neither a
-    /// <c>with</c> nor other eval code, and the names are looked up by name alone.
+    /// names, and those of the functions it creates, are looked up in them one by one. Null where the call is in
+    /// no <c>with</c>, no other eval code and no function that holds a sloppy direct eval: nothing then lies between the
+    /// variables, and the names are looked up by name alone.
     /// </summary>
     /// <param name="variables">The variables visible at the call, innermost first.</param>
     /// <param name="positions">
-    /// Two numbers for each variable: how many <c>with</c> objects lie between the call and the variable, or -1 for a variable
-    /// left out, which nothing on the chain is outside of; and where the outermost function between the two begins in its
-    /// source, or <see cref="int.MaxValue"/> for none. Null where the call is written inside no <c>with</c> statement and not
-    /// in eval code.
+    /// 1 where the call is written inside a <c>with</c> statement or in eval code, else 0; then two numbers for each variable:
+    /// how many <c>with</c> objects lie between the call and the variable, or -1 for a variable left out, which nothing on the chain is outside of; and where the outermost function between the two begins in its
+    /// source, or <see cref="int.MaxValue"/> for none. Null where the call is written inside no <c>with</c> statement, not in
+    /// eval code and in no function that holds a sloppy direct eval.
     /// </param>
     internal IDisposable PushEvalCodeScopes(JSVariable[] variables, int[] positions)
     {
@@ -1807,7 +1803,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             return null;
 
         var function = Frames.InnermostFunction(out var suspendable);
-        var (withObjects, environments) = CollectWithAndEvalScopes(function, suspendable, insideWith: positions != null);
+        var (withObjects, environments) = CollectWithAndEvalScopes(function, suspendable, insideWith: positions is [1, ..]);
         if (positions != null)
         {
             anyEvalCodeScopes = true;
@@ -1832,13 +1828,13 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         var next = 0;
         for (var i = 0; i < variables.Length; i++)
         {
-            var withObjects = positions[2 * i];
+            var withObjects = positions[2 * i + 1];
             if (variables[i] == null || withObjects < 0)
                 continue;
 
             // The variable goes after the environments of the functions between it and the call. Those are in its own source:
             // an environment of another one is around the whole of this source.
-            var outermostFunction = positions[2 * i + 1];
+            var outermostFunction = positions[2 * i + 2];
             while (next < environments.Count
                 && (environments[next].OuterWithObjects < withObjects
                     || (environments[next].OuterWithObjects == withObjects
@@ -1863,6 +1859,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         merged.AddRange(environments[next..]);
         return merged;
     }
+
+    /// <summary>Whether any scope that is searched by name is on the chain.</summary>
+    internal bool HasScopes => withScope != null;
 
     /// <summary>Whether a <c>with</c> object is on the chain: for eval code compiled now, one around the direct eval call.</summary>
     internal bool IsEvalCodeInsideWith
@@ -2040,35 +2039,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             // get/set sequences).
             @object = current.Object;
             return true;
-        }
-
-        return false;
-    }
-
-    // Whether <paramref name="name"/> names a function-OWNED binding overlaid by a
-    // direct eval — a local of the function the eval is running in (the "shadowed"
-    // subset, PushDirectEvalScope). Such a binding is lexically INNER to any
-    // closure-captured `with` object that function carries, so it must win over one. A
-    // merely-visible outer/global binding (Shadowed = false, e.g. a program-level
-    // `var`) is OUTER to the captured `with` and must NOT win — distinguishing the two
-    // is exactly what keeps `directWith` (inner `var a` beats the with-object) separate
-    // from a no-local closure that reads the with-object's property.
-    private bool IsActiveEvalOverlayBinding(in KeyString name)
-    {
-        for (var i = activeDirectEvalScopes.Count - 1; i >= 0; i--)
-        {
-            var scope = activeDirectEvalScopes[i];
-            // A `with`-fallback overlay is the closure's OUTER lexical environment
-            // (re-established at invocation), which is itself outer to a captured `with`
-            // — so a name it carries must not steal the with-object's binding (e.g.
-            // `function make_adder(x){ with({x:9000}) return y => x + y; }` must read the
-            // with-object's x, not the param). Only the eval's OWN overlay names the
-            // running function's locals.
-            if (scope.IsWithFallback)
-                continue;
-
-            if (scope.TryGetOverlayShadowing(name, out var isShadowing))
-                return isShadowing;
         }
 
         return false;
