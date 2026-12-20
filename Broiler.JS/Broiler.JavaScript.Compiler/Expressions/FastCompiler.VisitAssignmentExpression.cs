@@ -217,15 +217,7 @@ partial class FastCompiler
             if (TryResolveBeyondWiths(identifier, out var beyondWiths))
                 return AssignBeyondWiths(identifier, beyondWiths, right, assignmentOperator, namedEvaluationName);
 
-            // Reassigning `arguments` in a non-arrow function must target the
-            // function-local binding. Materialize it first so the assignment
-            // resolves to the static variable instead of the dynamic context name.
-            if (identifier.Name.Equals("arguments")
-                && !IsArrowOf(scope.Top.Function)
-                && scope.Top.RootScope.Function != null)
-            {
-                VisitIdentifier(identifier, false);
-            }
+            MakeArgumentsBindingFor(identifier);
 
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
@@ -823,6 +815,8 @@ partial class FastCompiler
                                 reference.Store(value.Expression)));
                             return;
                         }
+
+                        MakeArgumentsBindingFor(id);
 
                         if (forceDynamicAssignment || !TryGetStaticIdentifierVariable(id, out var variable) || variable == null)
                         {

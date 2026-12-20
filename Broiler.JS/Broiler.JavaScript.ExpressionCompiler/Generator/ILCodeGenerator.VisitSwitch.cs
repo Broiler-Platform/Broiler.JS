@@ -136,7 +136,9 @@ public partial class ILCodeGenerator
         {
             void CompareInteger(BExpression test, ILWriterLabel target)
             {
+                Pend(node.Target.Type);
                 Visit(test);
+                Unpend(1);
                 il.Emit(OpCodes.Beq, target);
             }
 
@@ -169,7 +171,9 @@ public partial class ILCodeGenerator
 
             void Compare(BExpression test, ILWriterLabel target)
             {
+                Pend(node.Target.Type);
                 Visit(test);
+                Unpend(1);
                 il.EmitCall(cm);
                 il.Emit(OpCodes.Brtrue, target);
             }
