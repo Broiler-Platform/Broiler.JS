@@ -292,6 +292,34 @@ cases too:
 
 Of test262, `language/eval-code` and `annexB/language/eval-code` passed before and pass now: no path of theirs has a binding
 of the name outside the calling function. `EvalFunctionDeclarationTests` covers it.
+### Writes to `arguments` beside a direct eval and a block function of that name (2026-12-20)
+
+An assignment, a compound, logical or destructuring assignment, `++` and `--` on `arguments` now compile in a sloppy function
+with a parameter expression whose body holds both a direct eval and a block-level `function arguments(){}`, in functions,
+methods and generators and in arrow functions and eval code inside them. They write the binding a read of the name takes
+(ECMA-262 B.3.2.1 and 13.15.2):
+
+| Source | Was | Is |
+|---|---|---|
+| `(function(a=1){eval("");arguments=1;{function arguments(){}}return typeof arguments})()` | an `Error` | `function` |
+| `(function(a=1){eval("");{function arguments(){}}arguments=1;return typeof arguments})()` | an `Error` | `number` |
+
+Without the parameter expression, the eval or the block function they were right. No test262 path covers it;
+`ArgumentsWriteBesideEvalAndBlockFunctionTests` does.
+
+### `++` and `--` as the first use of `arguments` (2026-12-18)
+
+`++` and `--`, prefix and postfix, on `arguments` now step the function's own binding where no reference to `arguments`
+stands before them in the function (ECMA-262 13.4.2 to 13.4.5), in functions, methods and generators and in arrow functions
+inside them. They looked for a global of that name, and threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { arguments++; return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { (() => arguments++)(); return arguments })()` | a `ReferenceError` | `NaN` |
+
+After an earlier read of `arguments` in the function they were right. Strict code reports its early error as before. No
+test262 path covers it; `ArgumentsFirstUseUpdateTests` does.
 
 ### `++` and `--` on a name a direct eval introduces (2026-12-18)
 
