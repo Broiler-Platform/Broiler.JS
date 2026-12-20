@@ -325,23 +325,28 @@ public class MethodRewriter : BExpressionMapVisitor
         if (newExpression.HasYield())
             newExpression = newExpression.Update(newExpression.constructor, HoistAll(newExpression.args, bb));
 
-        // scope of improvement
+        // Each member is added before the next one is evaluated. Adding has effects of its own: it iterates a spread, copies
+        // the properties of one in an object literal and converts a template's substitution to a string.
+        var instance = Expression.Parameter(node.Type);
+        bb.AddVariable(instance);
+        bb.AddExpression(Expression.Assign(instance, newExpression));
 
-        // The arguments of all members, in order, so that each is hoisted with regard to every one after it.
-        var values = new Sequence<Exp>();
-        var me = node.Members.GetFastEnumerator();
-        while (me.MoveNext(out var element))
-            values.AddRange(element.Arguments);
-
-        values = HoistAll(values, bb);
-        var next = 0;
-
-        var args = new Sequence<BElementInit>(node.Members.Count);
         var en = node.Members.GetFastEnumerator();
         while (en.MoveNext(out var member))
-            args.Add(new BElementInit(member.AddMethod, Take(values, ref next, member.Arguments.Count)));
+        {
+            var args = AnyYields(member.Arguments) ? HoistAll(member.Arguments, bb) : member.Arguments;
+            if (member.AddMethod.IsStatic)
+            {
+                var withInstance = new Sequence<Exp>(args.Count + 1) { instance };
+                withInstance.AddRange(args);
+                bb.AddExpression(Expression.Call(null, member.AddMethod, withInstance));
+                continue;
+            }
 
-        bb.AddExpression(new BListInitExpression(newExpression, args));
+            bb.AddExpression(Expression.Call(instance, member.AddMethod, args));
+        }
+
+        bb.AddExpression(instance);
         return bb.Build();
     }
 

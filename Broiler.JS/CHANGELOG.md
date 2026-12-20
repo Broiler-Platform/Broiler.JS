@@ -10,6 +10,25 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The order in which a spread is iterated (2026-12-20)
+
+A spread argument is now iterated where it stands (ECMA-262 13.3.8.1), in every call, `new` and `super(...)`. It was iterated
+after the last argument had been evaluated. In generators and async functions the same holds for an array literal in which a
+later element suspends (ECMA-262 13.2.4.1). With `it` an iterable and `g` a function:
+
+| Source | Was | Is |
+|---|---|---|
+| `f(...it, g())`, `new C(...it, g())` | runs `g`, then iterates `it` | iterates `it`, then runs `g` |
+| `f(...1, g())` | runs `g`, then throws the `TypeError` | throws the `TypeError` |
+| `(a => Math.max(...a, a.push(9)))([1, 2])` | `9` | `3` |
+| `f(...it, yield)`, `[...it, yield]`, in a generator | yields, then iterates `it` | iterates `it`, then yields |
+
+Two results beside it change as well. The spread value's `length` is no longer read. In a generator or async function, an
+object literal's spread is copied, and a template's substitution converted to a string, before a later part of the literal
+suspends: `({ ...o, a: yield })` and `` `${o}${yield}` `` ran the getters and the `toString` of `o` after the `yield`.
+
+`SpreadArgumentOrderTests` covers it.
+
 ### The value of an array pattern inside a larger expression (2026-12-20)
 
 An array destructuring assignment, also a nested one or one in an object pattern, can now stand anywhere in an expression:

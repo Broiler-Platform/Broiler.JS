@@ -313,8 +313,6 @@ public abstract partial class JSValue : IDynamicMetaObjectProvider, IPropertyAcc
     /// <summary>Gets the underlying <c>decimal</c> value. Only valid when <see cref="IsDecimal"/> is <c>true</c>.</summary>
     public virtual decimal DecimalValue => throw new InvalidOperationException("Not a decimal value");
 
-    internal virtual bool IsSpread => false;
-
     [EditorBrowsable(EditorBrowsableState.Never)]
     public object Convert(Type type, object def)
     {
