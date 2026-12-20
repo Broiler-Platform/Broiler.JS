@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Writes to `arguments` beside a direct eval and a block function of that name (2026-12-20)
+
+An assignment, a compound, logical or destructuring assignment, `++` and `--` on `arguments` now compile in a sloppy function
+with a parameter expression whose body holds both a direct eval and a block-level `function arguments(){}`, in functions,
+methods and generators and in arrow functions and eval code inside them. They write the binding a read of the name takes
+(ECMA-262 B.3.2.1 and 13.15.2):
+
+| Source | Was | Is |
+|---|---|---|
+| `(function(a=1){eval("");arguments=1;{function arguments(){}}return typeof arguments})()` | an `Error` | `function` |
+| `(function(a=1){eval("");{function arguments(){}}arguments=1;return typeof arguments})()` | an `Error` | `number` |
+
+Without the parameter expression, the eval or the block function they were right. No test262 path covers it;
+`ArgumentsWriteBesideEvalAndBlockFunctionTests` does.
+
 ### `++` and `--` as the first use of `arguments` (2026-12-18)
 
 `++` and `--`, prefix and postfix, on `arguments` now step the function's own binding where no reference to `arguments`
