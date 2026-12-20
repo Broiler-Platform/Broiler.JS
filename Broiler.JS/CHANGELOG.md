@@ -10,6 +10,19 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Functions eval code creates inside a `with` (2026-12-20)
+
+A function that direct eval code creates now closes over the `with` objects around the eval call, with the variables between
+them (ECMA-262 10.2.3, 19.2.1.3). It carried the variables alone, so a name that only an object has was a `ReferenceError`
+once the function was called, and a variable outside the `with` hid the object's property:
+
+| Program | Was | Is |
+|---|---|---|
+| `(function () { with ({ x: 7 }) { return eval('(function () { return x; })'); } })()()` | a `ReferenceError` | `7` |
+| `(function () { var x = 1; with ({ x: 7 }) { return eval('() => x'); } })()()` | `1` | `7` |
+
+No test262 path covers it; `EvalInWithTests` does.
+
 ### Names in eval code called inside a `with` (2026-12-20)
 
 A name in direct eval code now finds the innermost binding around the call: the `with` objects, the variables of the functions

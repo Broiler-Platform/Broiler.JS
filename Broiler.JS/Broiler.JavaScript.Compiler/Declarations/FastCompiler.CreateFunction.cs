@@ -626,6 +626,10 @@ partial class FastCompiler
                     jsf = JSFunctionBuilder.CaptureWithAndEvalScopes(jsf, withBoundaries.Count > 0);
                 else if (withBoundaries.Count > 0)
                     jsf = JSFunctionBuilder.CaptureWithScopes(jsf);
+                // A function eval code creates also closes over the `with` objects around the eval call, with the variables
+                // between them, which only the running context knows of.
+                else if (IsEvalCode)
+                    jsf = JSFunctionBuilder.CaptureEvalCodeScopes(jsf);
 
                 // A function created by directly-evalled code must capture the eval site's
                 // bindings for the same reason: a direct eval's scope is lexical, so

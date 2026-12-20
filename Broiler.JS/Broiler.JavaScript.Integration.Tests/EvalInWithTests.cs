@@ -27,6 +27,7 @@ public class EvalInWithTests
     [InlineData("eval('x++')", "2|3|100")]
     [InlineData("eval('[x] = [5]; x')", "5|5|100")]
     [InlineData("eval('[delete x, x].join()')", "true,100||100")]
+    [InlineData("eval('(() => ++x)()')", "3|3|100")]
     [InlineData("eval(\"eval('x')\")", "2|2|100")]
     [InlineData("eval('with ({ y: 1 }) { x; }')", "2|2|100")]
     public void A_Name_In_Eval_Code_Is_Looked_Up_In_The_With_Before_A_Variable_Outside_It(string code, string expected)
@@ -54,6 +55,7 @@ public class EvalInWithTests
     [InlineData("eval('x++')", "50|51")]
     [InlineData("eval('[x] = [5]; x')", "5|5")]
     [InlineData("eval('delete x')", "false|50")]
+    [InlineData("eval('(() => ++x)()')", "51|51")]
     [InlineData("eval(\"eval('x')\")", "50|50")]
     public void A_Variable_Inside_The_With_Hides_The_Object_From_Eval_Code(string code, string expected)
     {
@@ -85,13 +87,60 @@ public class EvalInWithTests
     // A block function eval code declares goes to the function's variable or parameter, not to the object.
     [InlineData("(function () { var x = 1, o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })()", "function2")]
     [InlineData("(function (x) { var o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })(1)", "function2")]
-    // A class field's initializer.
+    // A class field's initializer and a loop's variable.
     [InlineData("(function () { with ({ x: 1 }) { class C { a = eval('x'); static b = (() => eval('x + 1'))(); } return [new C().a, C.b].join(); } })()", "1,2")]
+    [InlineData("(function () { var r = []; with ({ x: 1 }) { for (let x of [5, 6]) r.push(eval('x'), eval('() => x')); } return r.map(v => typeof v == 'function' ? v() : v).join(); })()", "5,5,6,6")]
     // A caller's with is not around the eval, nor around a function's own variable.
     [InlineData("(function () { var f = function () { var x = 5; return eval('x'); }, o = { x: 1 }; with (o) { return [f(), o.x].join(); } })()", "5,1")]
     [InlineData("(function () { var f = function () { eval(''); var x = 5; return x; }, o = { x: 1 }; with (o) { return [f(), o.x].join(); } })()", "5,1")]
     // Global code does not see it.
     [InlineData("(function () { with ({ x: 1 }) { return (function () { var x = 3; return eval(`(0, eval)('typeof x')`); })(); } })()", "undefined")]
     public void A_Name_In_Eval_Code_Follows_The_Specification_Beside_A_With(string source, string expected)
+        => Check(expected, source);
+
+    [Theory]
+    [InlineData("function () { return x; }", "7|7", "50|7")]
+    [InlineData("function () { return typeof x; }", "number|7", "number|7")]
+    [InlineData("function () { x = 5; return x; }", "5|5", "5|7")]
+    [InlineData("function () { return x++; }", "7|8", "50|7")]
+    [InlineData("function () { return x += 1; }", "8|8", "51|7")]
+    [InlineData("() => x", "7|7", "50|7")]
+    [InlineData("function () { return (() => x)(); }", "7|7", "50|7")]
+    [InlineData("function () { return eval('x'); }", "7|7", "50|7")]
+    [InlineData("function () { with ({ y: 1 }) { return x; } }", "7|7", "50|7")]
+    [InlineData("function () { with ({ x: 9 }) { return x; } }", "9|7", "9|7")]
+    [InlineData("function () { 'use strict'; return x; }", "7|7", "50|7")]
+    [InlineData("function () { eval('var x = 70'); return x; }", "70|7", "70|7")]
+    [InlineData("function (x = 30) { return eval('x'); }", "30|7", "30|7")]
+    public void A_Function_Eval_Code_Creates_Closes_Over_The_With_And_The_Variables_Around_It(string function, string inObject, string inVariable)
+    {
+        var code = System.Text.Json.JsonSerializer.Serialize("(" + function + ")");
+        foreach (var outer in new[] { "", "var x = 100; " })
+        {
+            void CheckCreatedBy(string expected, string statement)
+                => Check(expected, $"(function () {{ {outer}var o = {{ x: 7 }}, f; {statement} return [f(), o.x].join('|'); }})()");
+
+            CheckCreatedBy(inObject, $"with (o) {{ f = eval({code}); }}");
+            CheckCreatedBy(inObject, $"with (o) {{ f = (() => eval({code}))(); }}");
+            CheckCreatedBy(inObject, $"with ({{ x: 1 }}) with (o) with ({{}}) {{ f = eval({code}); }}");
+            CheckCreatedBy(inObject, $"with ({{ x: 1 }}) {{ f = (function () {{ var x = 50; with (o) {{ return eval({code}); }} }})(); }}");
+            CheckCreatedBy(inObject, $"with (o) {{ f = eval('eval(' + JSON.stringify({code}) + ')'); }}");
+
+            CheckCreatedBy(inVariable, $"with (o) {{ f = (function () {{ var x = 50; return eval({code}); }})(); }}");
+            CheckCreatedBy(inVariable, $"with (o) {{ f = (function (x) {{ return eval({code}); }})(50); }}");
+            CheckCreatedBy(inVariable, $"with (o) {{ {{ let x = 50; f = eval({code}); }} }}");
+            CheckCreatedBy(inVariable, $"with (o) {{ f = (function () {{ var x = 50; with ({{}}) {{ return eval({code}); }} }})(); }}");
+            CheckCreatedBy(inVariable, $"with (o) {{ f = (function () {{ eval('var x = 50'); return eval({code}); }})(); }}");
+            CheckCreatedBy(inVariable, $"with (o) {{ f = eval('let x = 50; ' + {code}); }}");
+        }
+    }
+
+    [Theory]
+    [InlineData("(function () { var f; with ({ x: 7 }) { f = (function () { var x = 50; return eval('(function () { return [delete x, x].join(); })'); })(); } return f(); })()", "false,50")]
+    [InlineData("(function () { var f; with ({ x: 7 }) { f = (function () { eval('var x = 50'); return eval('(function () { return [delete x, x].join(); })'); })(); } return f(); })()", "true,7")]
+    [InlineData("(function () { var f; with ({ x: 7 }) { f = (function () { const x = 50; return eval('() => { x = 3; }'); })(); } try { f(); } catch (e) { return e.name; } })()", "TypeError")]
+    // Two functions share the variable.
+    [InlineData("(function () { var f; with ({ x: 7 }) { f = (function () { var x = 50; return [eval('() => ++x'), () => x]; })(); } f[0](); return f[1](); })()", "51")]
+    public void A_Function_Eval_Code_Creates_Keeps_The_Bindings_It_Closes_Over(string source, string expected)
         => Check(expected, source);
 }

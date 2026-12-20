@@ -257,6 +257,22 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     }
 
     /// <summary>
+    /// <see cref="CaptureWithAndEvalScopes"/> for a function eval code creates outside any <c>with</c> of its own: where
+    /// <c>with</c> objects are around the direct eval call, it closes over them and the variables between them.
+    /// </summary>
+    public static JSValue CaptureEvalCodeScopes(JSValue functionValue)
+    {
+        if (functionValue is JSFunction function
+            && JSEngine.Current is JSContext { IsEvalCodeInsideWith: true } context
+            && context.CaptureWithAndEvalScopes(insideWith: false) is { WithObjects.Length: > 0 } scopes)
+        {
+            (function.CapturedWithObjects, function.capturedEvalEnvironments) = scopes;
+        }
+
+        return functionValue;
+    }
+
+    /// <summary>
     /// Adds the legacy, non-strict <c>caller</c> and <c>arguments</c> own data
     /// properties (value <c>null</c>, non-writable, non-enumerable,
     /// non-configurable) that web reality engines define on ordinary
