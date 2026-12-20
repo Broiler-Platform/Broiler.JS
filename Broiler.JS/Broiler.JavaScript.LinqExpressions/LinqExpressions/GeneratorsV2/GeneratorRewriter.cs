@@ -39,6 +39,12 @@ public class GeneratorRewriter(ParameterExpression pe, LabelTarget @return, Para
     // colliding key — so each original is boxed exactly once and later references reuse that box.
     private readonly HashSet<ParameterExpression> liftedOriginals = new(CoreReferenceEqualityComparer.Instance);
 
+    // How many loops of the body the expression being visited is inside, and the parameters the
+    // body's nested functions refer to, collected when a loop first needs them.
+    private int loopDepth;
+    private Expression body;
+    private HashSet<ParameterExpression> captured;
+
     // private readonly ParameterExpression replaceScriptInfo;
     private Sequence<(LabelTarget label, int id)> jumps = [];
 
@@ -49,6 +55,7 @@ public class GeneratorRewriter(ParameterExpression pe, LabelTarget @return, Para
        gw.AddScriptInfoCapture();
 
        body = MethodRewriter.Rewrite(body);
+       gw.body = body;
 
         var flatten = new FlattenBlocks();
         var innerBody = flatten.Visit(gw.Visit(body));
@@ -156,6 +163,12 @@ public class GeneratorRewriter(ParameterExpression pe, LabelTarget @return, Para
         var nonYieldingCatchParameters = NonYieldingCatchParameterFinder.Find(node);
         var ve = node.Variables.GetFastEnumerator();
 
+        // Entering a block makes new bindings (§14.2.2, and §14.7.4.4 for a `for (let …)` loop's
+        // iterations), and the functions created in it keep the ones of their own entry. A box is
+        // the generator's for its whole life, so a block a loop enters again needs a new one for
+        // each variable such a function refers to.
+        var renewCaptured = loopDepth > 0;
+
         while (ve.MoveNext(out var v))
         {
             if (v == _replaceScriptInfo)
@@ -172,12 +185,17 @@ public class GeneratorRewriter(ParameterExpression pe, LabelTarget @return, Para
 
             // A compiler temp may be declared by more than one yield-containing sibling block; box
             // it once and let later references resolve through the existing box (see liftedOriginals).
-            if (!liftedOriginals.Add(v))
-                continue;
+            if (liftedOriginals.Add(v))
+            {
+                var newBox = Expression.Parameter(typeof(Box<>).MakeGenericType(v.Type));
+                lifted.Add((v, newBox, lifted.Count, Expression.Field(newBox, "Value")));
+            }
 
-            int index = lifted.Count;
-            var box = Expression.Parameter(typeof(Box<>).MakeGenericType(v.Type));
-            lifted.Add((v, box, index, Expression.Field(box, "Value")));
+            if (renewCaptured && IsCaptured(v))
+            {
+                var (_, box, index, _) = lifted.First(x => x.original == v);
+                list.Add(Expression.Assign(box, ClrGeneratorV2Builder.NewVariable(pe, index, v.Type)));
+            }
         }
 
         var vne = node.Expressions.GetFastEnumerator();
@@ -191,6 +209,47 @@ public class GeneratorRewriter(ParameterExpression pe, LabelTarget @return, Para
             : Expression.Block(retainedVariables, list);
     }
 
+
+    protected override Expression VisitLoop(BLoopExpression node)
+    {
+        loopDepth++;
+        var result = base.VisitLoop(node);
+        loopDepth--;
+        return result;
+    }
+
+    private bool IsCaptured(ParameterExpression variable)
+        => (captured ??= CapturedParameterFinder.Find(body)).Contains(variable);
+
+    /// <summary>The parameters the functions nested in a body refer to, their own included.</summary>
+    private sealed class CapturedParameterFinder : BExpressionMapVisitor
+    {
+        private readonly HashSet<ParameterExpression> parameters = new(CoreReferenceEqualityComparer.Instance);
+        private int lambdaDepth;
+
+        public static HashSet<ParameterExpression> Find(Expression body)
+        {
+            var finder = new CapturedParameterFinder();
+            finder.Visit(body);
+            return finder.parameters;
+        }
+
+        protected override Expression VisitLambda(LambdaExpression node)
+        {
+            lambdaDepth++;
+            var result = base.VisitLambda(node);
+            lambdaDepth--;
+            return result;
+        }
+
+        protected override Expression VisitParameter(ParameterExpression node)
+        {
+            if (lambdaDepth > 0)
+                parameters.Add(node);
+
+            return node;
+        }
+    }
 
     private sealed class NonYieldingCatchParameterFinder : BExpressionMapVisitor
     {

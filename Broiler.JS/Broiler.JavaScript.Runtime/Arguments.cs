@@ -159,8 +159,6 @@ public readonly partial struct Arguments
     public static Arguments Spread(JSValue @this, params JSValue[] list)
         => new Arguments(@this, list, 0);
 
-    internal static Func<JSValue, JSValue> GetSpreadTarget;
-
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Arguments(JSValue @this, JSValue[] list, int length)
@@ -219,23 +217,25 @@ public readonly partial struct Arguments
 
     private static JSValue[] ExpandSpreadArguments(JSValue[] list)
     {
-        var args = new List<JSValue>(list.Length);
+        var length = 0;
+        foreach (var item in list)
+            length += item is JSSpreadValue spread ? spread.Items.Count : 1;
 
+        var args = new JSValue[length];
+        var next = 0;
         foreach (var item in list)
         {
-            if (!item.IsSpread)
+            if (item is JSSpreadValue spread)
             {
-                args.Add(item);
+                spread.Items.CopyTo(args, next);
+                next += spread.Items.Count;
                 continue;
             }
 
-            var spreadTarget = GetSpreadTarget(item);
-            var enumerator = spreadTarget.GetIterableEnumerator();
-            while (enumerator.MoveNext(out var value))
-                args.Add(value);
+            args[next++] = item;
         }
 
-        return [.. args];
+        return args;
     }
 
 

@@ -11,8 +11,7 @@ public partial class ILCodeGenerator
 
         Type type = invokeExpression.Target.Type;
         MethodInfo method = type.GetMethod("Invoke");
-        Visit(invokeExpression.Target);
-        var a = EmitParameters(method, invokeExpression.Arguments, method.ReturnType);
+        var a = EmitTargetAndParameters(invokeExpression.Target, method, invokeExpression.Arguments, method.ReturnType);
 
 
         il.EmitCall(method);

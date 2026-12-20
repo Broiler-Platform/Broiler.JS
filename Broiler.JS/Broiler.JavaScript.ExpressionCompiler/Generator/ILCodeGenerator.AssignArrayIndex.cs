@@ -8,10 +8,11 @@ public partial class ILCodeGenerator
 {
     private CodeInfo AssignArrayIndex(DataSource exp, BArrayIndexExpression yArrayIndexExpression, int savedIndex = -1)
     {
-        Visit(yArrayIndexExpression.Target);
-        Visit(yArrayIndexExpression.Index);
+        VisitPending(yArrayIndexExpression.Target);
+        VisitPending(yArrayIndexExpression.Index);
 
         VisitSave(exp, savedIndex);
+        Unpend(2);
 
         var code = Type.GetTypeCode(yArrayIndexExpression.Type);
         switch (code)
