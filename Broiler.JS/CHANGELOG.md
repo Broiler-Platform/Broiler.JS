@@ -10,6 +10,19 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A function expression's own name in generators and async functions (2026-12-20)
+
+A named function expression evaluated in a generator, an async function or an async generator can now refer to itself by its name
+(ECMA-262 15.2.5). Any use of the name threw "Object reference not set to an instance of an object.", a `ReferenceError` to the
+program, with or without a suspension in the surrounding body. The function was created before the variable that holds its name, and
+so closed over nothing. Named generator and async function expressions failed the same way where they are strict code. Expressions in
+ordinary functions, and named class expressions, were right already.
+
+| Program | Was | Is |
+|---|---|---|
+| `(function* () { let f = function me() { return me ? 1 : 0; }; return f(); })().next().value` | ReferenceError | `1` |
+| `return [3].map(function me(n) { return n ? n + me(n - 1) : 0; })[0]` in an async function | ReferenceError | `6` |
+
 ### `break` and `continue` beside a suspension in generators and async functions (2026-12-20)
 
 A `break` or `continue` that runs a `finally` block, or the engine's own per-iteration work, in a generator or an async function no
