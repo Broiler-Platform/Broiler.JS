@@ -42,7 +42,11 @@ public partial class ILCodeGenerator
             {
                 il.Emit(OpCodes.Dup);
                 il.EmitConstant(i);
+                Pend(yNewArrayExpression.Type);
+                Pend(yNewArrayExpression.Type);
+                Pend(typeof(int));
                 Visit(e);
+                Unpend(3);
                 il.Emit(OpCodes.Stelem, elementType);
             }
 
