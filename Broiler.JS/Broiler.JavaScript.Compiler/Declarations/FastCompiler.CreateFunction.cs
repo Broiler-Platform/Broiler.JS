@@ -119,6 +119,12 @@ partial class FastCompiler
         var vList = new Sequence<BParameterExpression>();
 
         var current = scope.Top.RootScope;
+        // A named function expression's name is bound in a scope of its own between the function and the code around it
+        // (ECMA-262 15.2.5, funcEnv): a parameter or a var of that name is another binding, which the function's variable
+        // environment makes beside it.
+        var functionNameScope = functionName != null && !functionDeclaration.IsStatement
+            ? scope.Push(new FastFunctionScope(previousScope) { IsFunctionNameScope = true })
+            : null;
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
         var cs = scope.Push(new FastFunctionScope(
             pool,
@@ -222,7 +228,7 @@ partial class FastCompiler
                 if (isDirectEvalCompilation && !usesDirectEvalLocalVarEnvironment && jsFVarScope != null)
                     jsFVarScope.IsDeletable = true;
             }
-            else if (functionName != null && !functionDeclaration.IsStatement)
+            else if (functionNameScope != null)
             {
                 // BROILER-PATCH: For named function *expressions* only, create a
                 // closure variable in the parent scope that the function body
@@ -249,7 +255,7 @@ partial class FastCompiler
                     Create = false
                 };
 
-                cs.AddExternalVariable(functionName, fexprVarScope);
+                functionNameScope.AddExternalVariable(functionName, fexprVarScope);
             }
 
             var s = cs;
@@ -291,7 +297,7 @@ partial class FastCompiler
                 if (scalarParameterNames.Contains(parameterName.Value))
                     cs.CreateVariable(parameterName, null, true, typeof(JSValue), initialize: true);
                 else
-                    cs.CreateVariable(parameterName, null, true, initialize: false);
+                    cs.CreateVariable(parameterName, null, true, initialize: false).IsParameter = true;
             }
 
             var directEvalParameterBindings = CollectDirectEvalParameterBindings(functionDeclaration, parameterNames);
@@ -356,7 +362,10 @@ partial class FastCompiler
             // is tested first: the per-function map's eval facts are not read for it (class code, module code).
             var previousEvalShadowBoundary = evalShadowBoundary;
             var sloppyFacts = isStrictFunction ? null : facts;
-            if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || sloppyFacts.DirectEvalInBody))
+            // Where the body has a variable environment of its own (step 28), what an eval in the body declares hides a
+            // parameter too, and is not seen from the parameter list: the body's environment is then a boundary itself.
+            var hasBodyEvalEnvironment = sloppyFacts is { DirectEvalInBody: true, HasSeparateVariableEnvironment: true };
+            if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || (sloppyFacts.DirectEvalInBody && !hasBodyEvalEnvironment)))
             {
                 evalShadowBoundary = cs;
                 cs.IsEvalShadowBoundary = true;
@@ -443,7 +452,7 @@ partial class FastCompiler
 
             BExpression lambdaBody;
             using (completionScopes.Push(null))
-                lambdaBody = VisitStatement(functionDeclaration.Body);
+                lambdaBody = hasBodyEvalEnvironment ? VisitBodyInEvalEnvironment(functionDeclaration.Body) : VisitStatement(functionDeclaration.Body);
 
             pendingCreatedArgumentsHolder = null;
             pendingSeparateVariables = null;
@@ -539,6 +548,21 @@ partial class FastCompiler
             BLambdaExpression lambda;
             BExpression jsf;
 
+            // A function created inside a `with` block must capture the current
+            // with-scope chain so it stays resolvable when the function is later
+            // invoked with the dynamic with-scopes suspended (script-host / PTC
+            // mode). This holds even when the `with` is part of directly-eval'd
+            // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
+            // capture must not be skipped for direct-eval compilation.
+            // Inside a function that holds a sloppy direct eval it also captures the variables that eval
+            // introduces, which hide the properties of the with objects outside that function; so does, outside
+            // a `with`, a function with a name that is looked up at run time: it may be one of those variables,
+            // and nothing else keeps them once the function that ran the eval has returned.
+            // A class constructor runs the field initializers too, whose names are not among its own.
+            // A generator function, and an async function's inner one, captures them for every step of its body.
+            BExpression CaptureEnclosing(BExpression function)
+                => CaptureEnclosingScopes(function, createClass || LooksUpNames(facts));
+
             if (facts.IsGenerator)
             {
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
@@ -553,6 +577,8 @@ partial class FastCompiler
                 // handled above by the builder argument.
                 if (isStrictFunction)
                     jsf = JSFunctionBuilder.EnableStrictMode(jsf);
+
+                jsf = CaptureEnclosing(jsf);
             }
             else if (facts.IsAsync)
             {
@@ -576,7 +602,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     innerGenerator = JSFunctionBuilder.EnableStrictMode(innerGenerator);
 
-                jsf = JSAsyncFunctionBuilder.Create(innerGenerator);
+                jsf = JSAsyncFunctionBuilder.Create(CaptureEnclosing(innerGenerator));
             }
             else
             {
@@ -598,7 +624,7 @@ partial class FastCompiler
                     else
                         ExpressionCompiler.DeferredCaptureLayout.Predict(
                             lambda,
-                            PredictCaptures(functionDeclaration, facts, previousScope, cs));
+                            PredictCaptures(functionDeclaration, facts, previousScope, functionNameScope));
                 }
                 jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
@@ -613,14 +639,7 @@ partial class FastCompiler
                 if (!isStrictFunction && !facts.IsArrow && createPrototype)
                     jsf = JSFunctionBuilder.EnableLegacyCallerAndArguments(jsf);
 
-                // A function created inside a `with` block must capture the current
-                // with-scope chain so it stays resolvable when the function is later
-                // invoked with the dynamic with-scopes suspended (script-host / PTC
-                // mode). This holds even when the `with` is part of directly-eval'd
-                // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
-                // capture must not be skipped for direct-eval compilation.
-                if (withBoundaries.Count > 0)
-                    jsf = JSFunctionBuilder.CaptureWithScopes(jsf);
+                jsf = CaptureEnclosing(jsf);
 
                 // A function created by directly-evalled code must capture the eval site's
                 // bindings for the same reason: a direct eval's scope is lexical, so
@@ -661,6 +680,7 @@ partial class FastCompiler
             inMemberInitializer = previousInMemberInitializer;
 
             cs.Dispose();
+            functionNameScope?.Dispose();
 
             if (jsFVarScope != null)
             {
@@ -693,6 +713,9 @@ partial class FastCompiler
                 // environment (InitializeEnvironment), never properties of the global object.
                 if (previousScope.Function == null && isProgramTopLevel && !isStrictEvalProgram && !isLocalVarEnvEval && !isModuleCompilation)
                     jsFVarScope.SetPostInit(JSContextBuilder.DeclareGlobalFunction(KeyOfName(functionName), jsf));
+                else if (isLocalVarEnvEval && isProgramTopLevel && previousScope.Function == null && IsDirectEvalCatchShadowedName(functionName))
+                    // The eval code's name is the caller's catch parameter (B.3.4); the function is the variable environment's.
+                    jsFVarScope.SetPostInitStore(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(functionName), jsf));
                 else
                     jsFVarScope.SetPostInit(jsf);
 
@@ -830,7 +853,7 @@ partial class FastCompiler
         AstFunctionExpression function,
         FunctionParameterFacts facts,
         FastFunctionScope enclosing,
-        FastFunctionScope own)
+        FastFunctionScope functionNameScope)
     {
         // **Ordered, because the thing being predicted is an index.** `0104` predicted a set and
         // checked membership; a captured name's Box[] slot is the order the closure rewrite's walk
@@ -874,7 +897,7 @@ partial class FastCompiler
         // The specification binds it inside the function, so the model is right to leave it out
         // of the free set — and this engine gives it a JSVariable parameter in the ENCLOSING scope
         // that the body captures, so the layout has to carry it anyway. The binding is registered
-        // on this function's own scope with a deliberately null Variable, exposed through
+        // on the function's name scope with a deliberately null Variable, exposed through
         // EvalCaptureExpression alone, which is what the first attempt at this missed.
         //
         // Gated on the model's FunctionNameReferenced (rows RS1 and FC1; commit 3g, answers 131a
@@ -886,10 +909,9 @@ partial class FastCompiler
         //
         // Item 0097's rule, deciding a mechanism rather than a measurement for the first time:
         // ask what the compiler BUILT, not what the analysis PROVED.
-        if (own != null
+        if (functionNameScope != null
             && facts.FunctionNameReferenced
-            && function.Id != null
-            && own.TryGetOwnVariable(function.Id.Name.Value, out var self)
+            && functionNameScope.TryGetOwnVariable(function.Id.Name.Value, out var self)
             && (self.Variable ?? self.EvalCaptureExpression as BParameterExpression) is { } selfCell)
         {
             if (seen.Add(selfCell))
@@ -1020,6 +1042,48 @@ partial class FastCompiler
 
             sList.Add(BExpression.Call(@this, init.Member as MethodInfo, init.Arguments));
         }
+    }
+
+    // The scopes a function being created here closes over that its compiled body does not hold (see where CreateFunction
+    // captures them). looksUpNames is whether a name in the function is looked up at run time.
+    private BExpression CaptureEnclosingScopes(BExpression function, bool looksUpNames)
+    {
+        var insideWith = withBoundaries.Count > 0;
+        if (evalShadowBoundary != null ? insideWith || looksUpNames : insideWith && isDirectEvalCompilation)
+            return JSFunctionBuilder.CaptureWithAndEvalScopes(function, insideWith);
+
+        if (insideWith)
+            return JSFunctionBuilder.CaptureWithScopes(function);
+
+        // A function eval code creates also closes over the scopes around the eval call, the `with` objects and the variables,
+        // which only the running context knows of.
+        return IsEvalCode ? JSFunctionBuilder.CaptureEvalCodeScopes(function) : function;
+    }
+
+    // Whether code in the function, or in one inside it, names what the run-time lookup resolves: what eval code or a `with`
+    // in it names, and a name no declaration of this compile binds, which gets no eval shadow.
+    private static bool LooksUpNames(FunctionParameterFacts facts)
+        => facts.DirectEvalOrWithWithin || Array.Exists(facts.FreeNameKinds, static kind => kind != FreeNameKind.Static);
+
+    // The body of a function where a direct eval declares into a variable environment the body has apart from the parameters'
+    // (ECMA-262 10.2.11, step 28). Its scope holds the eval shadows of the names the body takes from outside it, the
+    // parameters' included; they are registered on the frame as the body begins.
+    private BExpression VisitBodyInEvalEnvironment(AstStatement body)
+    {
+        var environment = scope.Push(new FastFunctionScope(scope.Top) { IsEvalShadowBoundary = true, IsBodyEnvironment = true });
+        evalShadowBoundary = environment;
+        var visited = VisitStatement(body);
+        var statements = new Sequence<BExpression>
+        {
+            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, body.Start.Span.Offset)
+        };
+        foreach (var evalShadow in environment.EvalShadows)
+            statements.Add(EvalShadowBuilder.Register(environment.Context, environment.StackItem, evalShadow.Variable));
+
+        statements.Add(visited);
+        var result = Scoped(environment, statements);
+        environment.Dispose();
+        return result;
     }
 
     private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)

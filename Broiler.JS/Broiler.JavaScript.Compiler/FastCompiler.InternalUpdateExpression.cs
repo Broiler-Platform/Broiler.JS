@@ -64,24 +64,84 @@ partial class FastCompiler
     }
 
     private BExpression InternalVisitUpdateExpression(AstUnaryExpression updateExpression, bool discardResult = false)
+        => Update(updateExpression.Argument, updateExpression.Operator == UnaryOperator.Increment, updateExpression.Prefix, discardResult);
+
+    // An update whose target is an EvalShadowVariable: the counterpart of ShadowAssign, reading and writing through the
+    // binding's GetValue and SetValue because it may forward to its outer binding. The binding the read observes is
+    // captured first, so the write goes to the same one whatever the operand's coercion runs. Nothing runs between the
+    // capture and the read, so the read is the throwing one a plain reference takes.
+    private BExpression ShadowUpdate(FastFunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
+    {
+        using var reference = scope.Top.GetTempVariable(typeof(bool));
+        using var current = scope.Top.GetTempVariable(typeof(JSValue));
+        using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
+        var variables = new Sequence<BParameterExpression> { reference.Variable, current.Variable };
+        var statements = new Sequence<BExpression>
+        {
+            BExpression.Assign(reference.Variable, EvalShadowBuilder.CaptureReference(shadow.Variable)),
+            // Coerce to Number/BigInt once: the postfix result is the coerced old value.
+            BExpression.Assign(current.Variable, JSValueBuilder.ToNumeric(EvalShadowBuilder.GetValueChecked(shadow.Variable)))
+        };
+
+        if (previous != null)
+        {
+            variables.Add(previous.Variable);
+            statements.Add(BExpression.Assign(previous.Variable, current.Expression));
+        }
+
+        statements.Add(BExpression.Assign(
+            current.Variable,
+            isIncrement
+                ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)
+                : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)));
+        statements.Add(EvalShadowBuilder.SetCaptured(shadow.Variable, reference.Expression, current.Expression));
+        statements.Add(previous?.Expression ?? current.Expression);
+
+        return BExpression.Block(variables, statements);
+    }
+
+    // An update of a target read from either tree.
+    private BExpression Update(TargetUse operand, bool isIncrement, bool isPrefix, bool discardResult = false)
     {
         // added support for a++, a--
-        updateExpression.Argument.VerifyIdentifierForUpdate(IsStrictMode);
+        operand.Node.VerifyIdentifierForUpdate(IsStrictMode);
 
-        if (updateExpression.Argument is AstCallExpression)
+        if (operand.Kind == TargetKind.Call)
         {
             return BExpression.Block(
-                VisitExpression(updateExpression.Argument),
+                VisitExpression(operand.Node),
                 BExpression.Call(null, ThrowInvalidUpdateReferenceMethod));
         }
 
-        if (updateExpression.Argument is AstIdentifier identifier)
+        if (operand.Kind == TargetKind.Name)
         {
+            var identifier = operand.Name;
+
+            // `arguments` whose binding a direct eval or a block function may replace: the step reads and writes the binding
+            // a read takes, as an assignment to it does. Where a `with` lies between, TryResolveBeyondWiths below takes it.
+            if (identifier.Name.Equals("arguments")
+                && TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsTarget)
+                && argumentsFacts.WithEntryCount == 0)
+                return ShadowUpdate(argumentsTarget, isIncrement, isPrefix);
+
+            // A name a sloppy direct eval may introduce over a binding outside its function. It comes before the static
+            // lookup, which finds the outer binding, or the shadow itself where another reference already made it.
+            if (TryResolveEvalShadow(identifier, out var shadowVariable))
+                return ShadowUpdate(shadowVariable, isIncrement, isPrefix);
+
+            if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+                return UpdateBeyondWiths(identifier, beyondWiths, isIncrement, isPrefix);
+
+            // `arguments` as its first use in a function, or in an arrow inside one: the static lookup finds its binding only
+            // once a reference has made it, so make it first, as a read does. At a program's root there is none to make.
+            if (identifier.Name.Equals("arguments") && scope.Top.RootScope.Function != null)
+                VisitIdentifier(identifier, false);
+
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
                 using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
                 using var current = scope.Top.GetTempVariable(typeof(JSValue));
-                using var previous = updateExpression.Prefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
+                using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
                 var variables = new Sequence<BParameterExpression> { withObject.Variable, current.Variable };
                 var globalKey = KeyOfName(identifier.Name);
 
@@ -101,7 +161,7 @@ partial class FastCompiler
 
                 dynamicStatements.Add(BExpression.Assign(
                     current.Variable,
-                    updateExpression.Operator == UnaryOperator.Increment
+                    isIncrement
                         ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)
                         : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)));
                 dynamicStatements.Add(JSContextBuilder.AssignIdentifier(globalKey, current.Expression));
@@ -119,7 +179,7 @@ partial class FastCompiler
 
                 withStatements.Add(BExpression.Assign(
                     current.Variable,
-                    updateExpression.Operator == UnaryOperator.Increment
+                    isIncrement
                         ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)
                         : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)));
                 withStatements.Add(JSContextBuilder.AssignWithObjectIdentifier(withObject.Expression, globalKey, current.Expression, IsStrictMode));
@@ -141,7 +201,7 @@ partial class FastCompiler
             if (variable.NumericStorage != null)
             {
                 var storage = variable.NumericStorage;
-                var delta = BExpression.Constant(updateExpression.Operator == UnaryOperator.Increment ? 1d : -1d);
+                var delta = BExpression.Constant(isIncrement ? 1d : -1d);
 
                 var advance = BExpression.Assign(storage, BExpression.Add(storage, delta));
                 if (discardResult)
@@ -149,7 +209,7 @@ partial class FastCompiler
 
                 // Outside a statement position the expression still has to produce a
                 // JSValue, so the result — and only the result — is boxed.
-                if (updateExpression.Prefix)
+                if (isPrefix)
                     return JSNumberBuilder.New(advance, NumberBoxingConversionSite.UpdateStep);
 
                 using var previousValue = scope.Top.GetTempVariable(typeof(double));
@@ -171,7 +231,7 @@ partial class FastCompiler
                 var raw = variable.SpeculativeNumericStorage;
                 var slot = variable.SpeculativeSlot;
                 var step = BExpression.Constant(
-                    updateExpression.Operator == UnaryOperator.Increment ? 1d : -1d);
+                    isIncrement ? 1d : -1d);
 
                 // The generic arm, written against the slot: coerce once, keep the coerced OLD
                 // value for a postfix result, step, store back, and re-derive the halves.
@@ -181,11 +241,11 @@ partial class FastCompiler
                     BExpression.Assign(previous.Variable, slot),
                     BExpression.Assign(
                         slot,
-                        updateExpression.Operator == UnaryOperator.Increment
+                        isIncrement
                             ? JSValueBuilder.Increment(slot, ArithmeticOperandDiagnostics.UpdateTarget.LocalSlot)
                             : JSValueBuilder.Decrement(slot, ArithmeticOperandDiagnostics.UpdateTarget.LocalSlot)),
                     ResyncSpeculative(variable),
-                    updateExpression.Prefix ? slot : previous.Expression);
+                    isPrefix ? slot : previous.Expression);
 
                 if (discardResult)
                 {
@@ -204,12 +264,12 @@ partial class FastCompiler
 
                 // The value is used, so the winning arm still has to hand back a JSValue — but
                 // only the RESULT is boxed, and the binding itself stays unboxed.
-                using var before = updateExpression.Prefix ? null : scope.Top.GetTempVariable(typeof(double));
+                using var before = isPrefix ? null : scope.Top.GetTempVariable(typeof(double));
                 var locals = new Sequence<BParameterExpression> { previous.Variable };
                 if (before != null)
                     locals.Add(before.Variable);
 
-                var nativeArm = updateExpression.Prefix
+                var nativeArm = isPrefix
                     ? BExpression.Block(
                         BExpression.Assign(raw, BExpression.Add(raw, step)),
                         JSNumberBuilder.New(raw, NumberBoxingConversionSite.UpdateStep))
@@ -225,7 +285,7 @@ partial class FastCompiler
             if (variable.Variable?.Type == typeof(JSVariable) && !variable.IsDeletable)
             {
                 using var current = scope.Top.GetTempVariable(typeof(JSValue));
-                using var previous = updateExpression.Prefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
+                using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
                 var variables = new Sequence<BParameterExpression> { current.Variable };
                 var statements = new Sequence<BExpression>
                 {
@@ -243,7 +303,7 @@ partial class FastCompiler
 
                 statements.Add(BExpression.Assign(
                     current.Variable,
-                    updateExpression.Operator == UnaryOperator.Increment
+                    isIncrement
                         ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)
                         : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)));
                 statements.Add(BExpression.Assign(variable.Expression, current.Expression));
@@ -262,7 +322,7 @@ partial class FastCompiler
             if (variable.ReadExpression != null)
             {
                 using var current = scope.Top.GetTempVariable(typeof(JSValue));
-                using var previous = updateExpression.Prefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
+                using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
                 var variables = new Sequence<BParameterExpression> { current.Variable };
                 var statements = new Sequence<BExpression>
                 {
@@ -279,7 +339,7 @@ partial class FastCompiler
 
                 statements.Add(BExpression.Assign(
                     current.Variable,
-                    updateExpression.Operator == UnaryOperator.Increment
+                    isIncrement
                         ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)
                         : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.GlobalOrWith)));
                 statements.Add(BExpression.Assign(variable.Expression, current.Expression));
@@ -318,13 +378,13 @@ partial class FastCompiler
         // numeric analysis did not prove numeric. That turns out to be the largest row on this
         // corpus, and the first version of this census put all of it in `Other`, which is what
         // said the census was wrong rather than the engine being surprising.
-        var updateTarget = updateExpression.Argument is AstIdentifier
+        var updateTarget = operand.Kind == TargetKind.Name
             ? ArithmeticOperandDiagnostics.UpdateTarget.LocalSlot
             : ArithmeticOperandDiagnostics.UpdateTarget.Other;
 
-        var right = VisitExpression(updateExpression.Argument);
+        var right = VisitExpression(operand.Node);
 
-        if (updateExpression.Argument is AstMemberExpression memberExpression)
+        if (operand.Member is { } memberExpression)
         {
             var isSuper = memberExpression.Object?.Type == FastNodeType.Super;
 
@@ -410,7 +470,7 @@ partial class FastCompiler
         var coerced = scope.Top.GetTempVariable(typeof(JSValue));
         list.Add(BExpression.Assign(coerced.Variable, JSValueBuilder.ToNumeric(right)));
 
-        var newValue = updateExpression.Operator == UnaryOperator.Increment
+        var newValue = isIncrement
             ? JSValueBuilder.Increment(coerced.Expression, updateTarget)
             : JSValueBuilder.Decrement(coerced.Expression, updateTarget);
 
@@ -422,7 +482,7 @@ partial class FastCompiler
                 ? JSValueBuilder.CachedStore(target.Expression, cachedKey, value, in cachedAccess, in cachedAccessProperty)
                 : BExpression.Assign(right, value);
 
-        if (updateExpression.Prefix)
+        if (isPrefix)
         {
             // For prefix update on member expressions, save the computed new value
             // before writing it back. The write may silently fail (e.g. non-writable

@@ -436,11 +436,33 @@ partial class FastCompiler
         return names;
     }
 
+    // Whether one of a block's own declarations, labelled or not, is a plain function named `name`: the only kind Annex B
+    // gives a binding outside the block.
+    private bool DeclaresPlainFunction(IFastEnumerable<AstStatement> statements, in StringSpan name)
+    {
+        var enumerator = statements.GetFastEnumerator();
+        while (enumerator.MoveNext(out var current))
+        {
+            while (current is AstLabeledStatement labeled)
+                current = labeled.Body;
+
+            if (current is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } id } function }
+                && id.Name.Equals(name)
+                && FunctionFactsOf(function) is { IsGenerator: false, IsAsync: false })
+                return true;
+        }
+
+        return false;
+    }
+
     private FastFunctionScope.VariableScope GetOrCreateDirectEvalRootVariable(in StringSpan name, bool functionBinding = false)
     {
         var top = scope.Top;
         while (top.Parent != null && top.Parent.Function == top.Function)
             top = top.Parent;
+
+        if (usesDirectEvalLocalVarEnvironment && !IsStrictMode)
+            return GetOrCreateDirectEvalLocalRootVariable(top, name);
 
         var isLexicalDirectEvalBinding = directEvalLexicalBindingNames?.Contains(name.Value) == true;
         var existing = isLexicalDirectEvalBinding
@@ -474,6 +496,24 @@ partial class FastCompiler
         // When no such global exists the read yields `undefined`, matching the
         // previous behaviour.
         variable.SetInit(JSVariableBuilder.New(globalValue, name.Value));
+        return variable;
+    }
+
+    // The same in a function's variable environment: an Annex B block function's binding, which EvalDeclarationInstantiation
+    // makes at the eval's entry (B.3.2.3), as VisitProgram makes a `var`'s. The cell is the environment's own, so neither the
+    // name's value around the function nor a registration of this compilation's variable comes into it.
+    private FastFunctionScope.VariableScope GetOrCreateDirectEvalLocalRootVariable(FastFunctionScope root, in StringSpan name)
+    {
+        if (root.TryGetOwnVariable(name, out var variable))
+            return variable;
+
+        variable = root.CreateVariable(name, null, true);
+        variable.IsLexical = false;
+        variable.IsDeletable = true;
+        variable.SkipRegistration = true;
+        variable.SetInit(IsDirectEvalCatchShadowedName(name)
+            ? JSContextBuilder.DeclareDirectEvalCatchShadowedVar(KeyOfName(name), localVarEnvironment: true)
+            : JSContextBuilder.GetOrCreateDirectEvalLocalBinding(KeyOfName(name), JSUndefinedBuilder.Value));
         return variable;
     }
 

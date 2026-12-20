@@ -13,6 +13,9 @@ partial class FastCompiler
 {
     protected override BExpression VisitBinaryExpression(AstBinaryExpression binaryExpression)
     {
+        if (TryLowerShared(binaryExpression, out var lowered))
+            return lowered;
+
         var @operator = binaryExpression.Operator;
 
         if (@operator > TokenTypes.BeginAssignTokens && @operator < TokenTypes.EndAssignTokens)
@@ -32,6 +35,13 @@ partial class FastCompiler
                 ToJSValueExpression(Visit(binaryExpression.Right)));
         }
 
+        return Operation(binaryExpression, @operator, binaryExpression.Left, binaryExpression.Right);
+    }
+
+    // A binary or a logical operation, its operator and operands read from either tree. `binaryExpression` is the operation's
+    // bridged node, which the guarded numeric trees are built from.
+    private BExpression Operation(AstBinaryExpression binaryExpression, TokenTypes @operator, AstExpression leftOperand, AstExpression rightOperand)
+    {
         // Item 3-1's guarded numeric tree, asked BEFORE either operand is visited: the decision is
         // made on the syntax, and a speculative compile whose result was discarded would leak what
         // the visit allocated. It answers null unless the whole tree is arithmetic over operands
@@ -39,8 +49,8 @@ partial class FastCompiler
         if (TryCreateSpeculativeNumericTree(binaryExpression) is { } speculative)
             return speculative;
 
-        var (isLeftString, isLeftNumber, left) = ToNativeExpression(binaryExpression.Left);
-        var (isRightString, isRightNumber, right) = ToNativeExpression(binaryExpression.Right);
+        var (isLeftString, isLeftNumber, left) = ToNativeExpression(leftOperand);
+        var (isRightString, isRightNumber, right) = ToNativeExpression(rightOperand);
 
         // With both operands already native doubles the whole tree stays unboxed and only
         // its final value is boxed. Without this a numeric local would be RE-boxed for any
