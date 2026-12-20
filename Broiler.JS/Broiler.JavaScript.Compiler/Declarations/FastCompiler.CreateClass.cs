@@ -16,6 +16,23 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
+    // Whether the fields are given nothing but primitive literals, or no value at all. Storing those in the object a class
+    // without a superclass has just created runs no code that could tell whether the initializers have a frame, and a frame is
+    // a good part of what constructing such an object costs. (A superclass can hand back a Proxy, whose traps can tell.)
+    private static bool InitializersRunNoCode(IFastEnumerable<AstClassProperty> fields)
+    {
+        var en = fields.GetFastEnumerator();
+        while (en.MoveNext(out var field))
+        {
+            if (field.Init != null
+                && field.Init is not AstLiteral { TokenType: TokenTypes.Number or TokenTypes.String or TokenTypes.BigInt
+                    or TokenTypes.True or TokenTypes.False or TokenTypes.Null })
+                return false;
+        }
+
+        return true;
+    }
+
     private static string FormatLiteralPropertyName(AstLiteral literal)
     {
         if (literal.TokenType == TokenTypes.String)
@@ -724,16 +741,20 @@ partial class FastCompiler
 
                 inits.AddRange(s.InitList);
                 if (hasSuperClass)
-                    // The synthetic default constructor calls super() directly (never from
-                    // an arrow), so the runtime new.target fallback is correct here.
-                    inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSUndefinedBuilder.Value, @this, args));
+                    // The synthetic default constructor calls super() before it has a frame, so its new.target is the
+                    // pending one still. The innermost frame is that of the code that constructs the object.
+                    inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSContextBuilder.PendingNewTarget, @this, args));
 
-                // Where the initializers close over scopes the run-time lookup walks, the lookup needs a frame that tells it
-                // whose they are, as a written constructor has.
-                var capturesScopes = withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith;
                 var variables = new Sequence<BParameterExpression>();
-                if (capturesScopes)
+                if (!hasSuperClass && InitializersRunNoCode(memberInits))
                 {
+                    InitMembers(inits, s);
+                }
+                else
+                {
+                    // The initializers run in a frame of their own, as a written constructor's do: entering it takes the pending
+                    // new.target over, which a `new` or a call in an initializer would find otherwise, and the run-time lookup
+                    // of names tells from it whose code is running.
                     variables.Add(s.Context);
                     variables.Add(s.StackItem);
                     var position = body.Start.Start;
@@ -745,17 +766,14 @@ partial class FastCompiler
                     members.Add(BExpression.Empty);
                     inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
                 }
-                else
-                {
-                    InitMembers(inits, s);
-                }
 
                 inits.Add(@this);
                 variables.AddRange(s.VariableParameters);
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);
                 BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
-                if (capturesScopes)
+                // Only initializers inside a scope the run-time lookup walks have one to keep.
+                if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
                     fx = CaptureEnclosingScopes(fx, looksUpNames: true);
 
                 // A written constructor gets the variables of the function that ran the eval in CreateFunction

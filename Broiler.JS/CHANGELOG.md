@@ -66,6 +66,38 @@ write them at every step, also after that function has returned. With `var b = 5
 As for an ordinary function, a property of the global object with the variable's name is still found first. No test262 path
 covers it; `EvalGeneratorCaptureTests` does.
 
+### A derived class with fields and no constructor, constructed in a constructor (2026-12-20)
+
+The `super(...)` of a derived class that has fields and no written constructor now passes on the class's own `new.target`
+(ECMA-262 15.7.14, step 14). Where the class was constructed by code in another constructor it passed on that constructor's, so
+the object got the wrong prototype. With `class B { constructor() { this.p = new.target } }` and
+`class D extends B { x = 1 }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (function () { this.r = new D() instanceof D })().r` | `false` | `true` |
+| `new (function () { this.r = new D().p === D })().r` | `false` | `true` |
+
+No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
+### `new` in a field initializer of a class without a constructor (2026-12-20)
+
+A field initializer of a class that has no written constructor no longer passes the class's own `new.target` on to the first
+thing it constructs or calls (ECMA-262 7.3.34, 13.3.12.1). That object got the outer class's prototype. With
+`class L { get t() { return 1 } }`, `class N { constructor() { this.n = new.target === N } }` and
+`function f() { return typeof new.target }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (class { x = new L().t })().x` | `undefined` | `1` |
+| `new (class { x = new N().n })().x` | `false` | `true` |
+| `new (class { x = f() })().x` | `function` | `undefined` |
+| `new (function () { this.r = new (class { x = typeof new.target })().x })().r` | `function` | `undefined` |
+| `class A { x = new A() }`, then `new A()` | a stack overflow that ended the process | a `RangeError` |
+
+The fourth row read the `new.target` of the constructor that created the object; elsewhere `new.target` in an initializer was
+`undefined` already. No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
 ### A variable of a direct eval in a closure that outlives the function (2026-12-20)
 
 A closure now keeps a variable that a sloppy direct eval introduced in a function around it after that function has returned,
