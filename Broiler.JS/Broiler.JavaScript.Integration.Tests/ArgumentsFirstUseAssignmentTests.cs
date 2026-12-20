@@ -34,8 +34,6 @@ public class ArgumentsFirstUseAssignmentTests
         // One context for the row: a global a write leaves fails the case that left it.
         using var context = new JSContext();
         var expected = held + ",undefined";
-        // An array pattern in a parameter's initializer compiles to invalid code whatever it names, so it is left out there.
-        var inParameters = write.StartsWith('[') ? "0" : $"({write})";
         string[] bodies =
         [
             $"{write}; return {Shown};",
@@ -43,7 +41,7 @@ public class ArgumentsFirstUseAssignmentTests
             // In an arrow, a nested one, and an arrow's parameter list.
             $"(() => ({write}))(); return {Shown};",
             $"(() => (() => ({write}))())(); return {Shown};",
-            $"((p = {inParameters}) => {{ if (p === 0) ({write}); }})(); return {Shown};",
+            $"((p = ({write})) => {{ }})(); return {Shown};",
             $"return (() => {{ ({write}); return {Shown}; }})();",
             // Beside a direct eval, before and after it.
             $"eval(''); (() => ({write}))(); return {Shown};",
@@ -62,8 +60,7 @@ public class ArgumentsFirstUseAssignmentTests
         }
 
         // In the function's own parameter list.
-        if (!write.StartsWith('['))
-            Assert.Equal(expected, context.Eval($"(function (a = ({write})) {{ return {Shown}; }})()").ToString());
+        Assert.Equal(expected, context.Eval($"(function (a = ({write})) {{ return {Shown}; }})()").ToString());
         Assert.Equal(expected, context.Eval($"(function (a = (() => ({write}))()) {{ return {Shown}; }})()").ToString());
     }
 

@@ -88,7 +88,7 @@ public partial class ILCodeGenerator
 
     private CodeInfo AssignIndex(DataSource exp, BIndexExpression yIndexExpression, int savedIndex = -1)
     {
-        Visit(yIndexExpression.Target);
+        VisitPending(yIndexExpression.Target);
         var pa = yIndexExpression.SetMethod!.GetParameters();
         for (int i = 0; i < pa.Length - 1; i++)
         {
@@ -99,6 +99,7 @@ public partial class ILCodeGenerator
                 if(p.ParameterType.IsValueType)
                 {
                     LoadAddress(pe);
+                    Pend(AddressType(pe));
                     continue;
                 }
             }
@@ -109,12 +110,14 @@ public partial class ILCodeGenerator
                 var ti = t.LocalIndex;
                 VisitAssign((pe as BAssignExpression)!, ti);
                 il.EmitLoadLocal(ti);
+                Pend(pe.Type);
                 continue;
             }
 
-            Visit(pe);
+            VisitPending(pe);
         }
         VisitSave(exp, savedIndex);
+        Unpend(pa.Length);
         il.EmitCall(yIndexExpression.SetMethod);
         return true;
     }
@@ -122,8 +125,10 @@ public partial class ILCodeGenerator
     private CodeInfo AssignProperty(DataSource exp, BPropertyExpression yPropertyExpression, int savedIndex = -1)
     {
         if (!yPropertyExpression.IsStatic)
-            Visit(yPropertyExpression.Target);
+            VisitPending(yPropertyExpression.Target);
         VisitSave(exp, savedIndex);
+        if (!yPropertyExpression.IsStatic)
+            Unpend(1);
         il.EmitCall(yPropertyExpression.SetMethod);
         return true;
     }
@@ -155,9 +160,11 @@ public partial class ILCodeGenerator
                 return true;
             }
 
-            Visit(yFieldExpression.Target);
+            VisitPending(yFieldExpression.Target);
         }
         VisitSave(exp, savedIndex);
+        if (!yFieldExpression.FieldInfo.IsStatic)
+            Unpend(1);
         il.Emit(OpCodes.Stfld, yFieldExpression.FieldInfo);
         return true;
     }

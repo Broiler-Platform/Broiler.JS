@@ -18,10 +18,7 @@ public partial class ILCodeGenerator
         if (parameters.Any(p => p.IsOut))
             return false;
 
-        if (callExpression.Target != null)
-            Visit(callExpression.Target);
-
-        EmitParameters(callExpression.Method, callExpression.Arguments, callExpression.Type);
+        EmitTargetAndParameters(callExpression.Target, callExpression.Method, callExpression.Arguments, callExpression.Type);
         // .net tail call works only in single threaded mode
         // we are unable to run unit tests with following
         // uncommented, still looking for the answer !!
@@ -82,8 +79,9 @@ public partial class ILCodeGenerator
         if (tailCallConstructor == null)
             return false;
 
-        Visit(callExpression.Target);
+        VisitPending(callExpression.Target);
         Visit(callExpression.Arguments[0]);
+        Unpend(1);
         il.Emit(OpCodes.Newobj, tailCallConstructor);
         return true;
     }
@@ -93,12 +91,7 @@ public partial class ILCodeGenerator
     {
         using (tempVariables.Push())
         {
-            if(yCallExpression.Target != null)
-            {
-                Visit(yCallExpression.Target);
-            }
-
-            var a = EmitParameters(yCallExpression.Method, yCallExpression.Arguments, yCallExpression.Type);
+            var a = EmitTargetAndParameters(yCallExpression.Target, yCallExpression.Method, yCallExpression.Arguments, yCallExpression.Type);
             il.EmitCall(yCallExpression.Method);
             a();
         }
