@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Variables eval code declares inside a `with` (2026-12-20)
+
+A `var` or a function that sloppy direct eval code declares belongs to the function that calls the eval, so a `with` statement
+around the call lies between the name and the variable (ECMA-262 19.2.1.3). Eval code now looks such a name up in the `with`
+object first, as its initializer already did; every other use took the variable. In `with (o)`, with `o = { x: 2 }`:
+
+| Eval code | Was | Is |
+|---|---|---|
+| `var x = 4; x` | `undefined` | `4` |
+| `var x; x = 4` | `4` in the variable | `4` in `o.x` |
+| `function x() {} typeof x` | `function` | `number` |
+
+Two more results change: a method of the object called by its name in eval code gets the object as `this`, and the object may
+supply an `undefined`. No test262 path covers these; `EvalInWithTests` does.
+
 ### Functions eval code creates inside a `with` (2026-12-20)
 
 A function that direct eval code creates now closes over the `with` objects around the eval call, with the variables between

@@ -668,7 +668,8 @@ partial class FastCompiler
     // Whether a direct eval may have introduced the name somewhere between the reference and the binding it resolves to, with
     // `with` objects between them too, so that the run-time lookup finds it.
     private bool MayNameDirectEvalVariable(NameUse identifier)
-        => TryGetReferenceFacts(identifier, out var facts) && facts.HasSloppyDirectEvalEntry && facts.WithEntryCount != 0;
+        => isEvalCodeInsideWith
+            || (TryGetReferenceFacts(identifier, out var facts) && facts.HasSloppyDirectEvalEntry && facts.WithEntryCount != 0);
 
     /// <summary>
     /// Builds `local op= value` for a numeric local, storing back into its raw double.
@@ -769,6 +770,13 @@ partial class FastCompiler
                         {
                             init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
                         }
+
+                        if (!newScope && NamesVariableBeyondCallersWith(id))
+                        {
+                            inits.Add(AssignIdentifier(id, init));
+                            return;
+                        }
+
                         inits.Add(BExpression.Assign(target, init));
                         if (readOnlyAfterAssign)
                             inits.Add(JSVariableBuilder.SetReadOnly(v.Variable, true));

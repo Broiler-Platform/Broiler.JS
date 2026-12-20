@@ -600,7 +600,7 @@ partial class FastCompiler
             // name that is not a binding declared inside the with body — those are
             // ordinary locals with an undefined `this`.
             if (callee.Type == FastNodeType.Identifier
-                && withBoundaries.Count != 0
+                && (withBoundaries.Count != 0 || isEvalCodeInsideWith)
                 && callee is AstIdentifier withCallee
                 && !withCallee.Name.Equals("eval")
                 && !(TryGetStaticIdentifierVariable(withCallee, out var withStatic) && withStatic != null)

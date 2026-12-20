@@ -247,9 +247,26 @@ partial class FastCompiler
     }
 
     // How many `with` objects a name declared here, or referenced, has between it and its binding; null where the model gives
-    // no dynamic answer for it, and every open one is asked.
+    // no dynamic answer for it, or does not know of some, and every open one is asked.
     private int? WithCountOf(NameUse name)
-        => TryGetReferenceFacts(name, out var facts) ? facts.WithEntryCount : null;
+        => TryGetReferenceFacts(name, out var facts) && !NamesVariableBeyondCallersWith(name) ? facts.WithEntryCount : null;
+
+    // Whether the name is a variable or function sloppy eval code declares at its top level, where the eval is called inside a
+    // `with`. Such a variable belongs to the function that calls the eval, so the `with` object lies between the two, and the
+    // run-time lookup finds which of them the name means (ECMA-262 19.2.1.3).
+    private bool NamesVariableBeyondCallersWith(NameUse name)
+    {
+        if (!isEvalCodeInsideWith)
+            return false;
+
+        for (var current = scope.Top; current != null; current = current.Parent)
+        {
+            if (current.TryGetOwnVariable(name.Name, out var own) && own.Variable != null && !own.IsEvalShadow)
+                return current.Function == null && own.IsDeletable && !own.IsLexical;
+        }
+
+        return false;
+    }
 
     private BExpression ResolveWithObject(NameUse name)
         => WithCountOf(name) is { } withCount

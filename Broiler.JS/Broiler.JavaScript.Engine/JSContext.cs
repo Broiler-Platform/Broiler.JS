@@ -2118,7 +2118,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (TryResolveIdentifierVariable(name, out var directEvalBinding))
             return directEvalBinding.GetValue();
 
-        if (globalVars.TryGetValue(name.Key, out var variable))
+        // An overlay may still hold a variable that `delete` has removed.
+        if (globalVars.TryGetValue(name.Key, out var variable) && !variable.IsDeleted)
             return variable.Value;
 
         if (!GetInternalProperty(name).IsEmpty)

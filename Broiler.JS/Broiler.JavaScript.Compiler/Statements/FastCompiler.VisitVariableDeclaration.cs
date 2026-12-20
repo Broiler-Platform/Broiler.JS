@@ -23,6 +23,7 @@ partial class FastCompiler
         if (dispose && async)
             top.HasAsyncDisposable = true;
         var newScope = variableDeclaration.Kind == FastVariableKind.Const || variableDeclaration.Kind == FastVariableKind.Let;
+        var isInsideWith = withBoundaries.Count > 0 || isEvalCodeInsideWith;
         var ed = variableDeclaration.Declarators.GetFastEnumerator();
         while (ed.MoveNext(out var d))
         {
@@ -81,7 +82,7 @@ partial class FastCompiler
                         // compiled. Taken afterwards it was the one an identifier write in the initializer
                         // had just released, and `with (o) { var a = x++; }` stored into the object the
                         // write had resolved `x` to.
-                        using var resolvedTargetTemp = !newScope && withBoundaries.Count > 0
+                        using var resolvedTargetTemp = !newScope && isInsideWith
                             ? top.GetTempVariable(typeof(JSObject))
                             : null;
 
@@ -128,13 +129,13 @@ partial class FastCompiler
                                 BExpression.Assign(lexicalInitTemp.Expression, initExpr),
                                 AssignToVariable(v, lexicalInitTemp.Expression)));
                         }
-                        else if (withBoundaries.Count == 0 && top.Function != null)
+                        else if (top.Function != null && withBoundaries.Count == 0)
                         {
                             // A function's own variable with no `with` between. The lookup below would ask a caller's `with`
                             // objects in a context that is not a script host's, and those around the function in eval code.
                             list.Add(AssignToVariable(v, initExpr));
                         }
-                        else if (withBoundaries.Count > 0
+                        else if (isInsideWith
                             && TryGetStaticIdentifierVariable(id, out var staticVar) && staticVar != null)
                         {
                             // The name statically resolves to a local declared inside the
@@ -153,7 +154,7 @@ partial class FastCompiler
                             using var outsideWithTemp = resolvedTargetTemp == null ? top.GetTempVariable(typeof(JSObject)) : null;
                             var withObjectTemp = resolvedTargetTemp ?? outsideWithTemp;
                             using var initTemp = top.GetTempVariable(typeof(JSValue));
-                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, withBoundaries.Count > 0 ? ResolveWithObject(id) : JSContextBuilder.ResolveWithObject(key));
+                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, isInsideWith ? ResolveWithObject(id) : JSContextBuilder.ResolveWithObject(key));
                             var initStep = BExpression.Assign(initTemp.Expression, initExpr);
                             // Inside a `with`, ResolveBinding (which with-object, if any, holds
                             // the name) happens BEFORE the Initializer runs, per VariableDeclaration
@@ -164,8 +165,8 @@ partial class FastCompiler
                             // deleted it. Outside any `with` (the common global/function-scope var),
                             // keep the original init-then-resolve order — ResolveWithObject only
                             // matters at global scope there, and reordering it is a needless change.
-                            var first = withBoundaries.Count > 0 ? resolveStep : initStep;
-                            var second = withBoundaries.Count > 0 ? initStep : resolveStep;
+                            var first = isInsideWith ? resolveStep : initStep;
+                            var second = isInsideWith ? initStep : resolveStep;
                             list.Add(
                                 BExpression.Block(
                                     new Sequence<BParameterExpression> { withObjectTemp.Variable, initTemp.Variable },

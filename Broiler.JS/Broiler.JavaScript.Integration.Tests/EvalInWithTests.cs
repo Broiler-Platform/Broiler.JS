@@ -80,10 +80,15 @@ public class EvalInWithTests
     // So it is for an eval in eval code, where no with is around it.
     [InlineData("(function () { return eval(\"let x = 4; eval('x = 5'); x\"); })()", "5")]
     [InlineData("(function () { with ({}) { return (() => { var r = eval(\"eval('var x = 7'); x\"); var x; return r; })(); } })()", "7")]
+    // A with of the eval code's own leaves a variable the code declares deletable.
+    [InlineData("(function () { return eval('var y = 4; with ({}) { [delete y, typeof y].join(); }'); })()", "true,undefined")]
     // A constant and a binding before its declaration keep their errors, and a function its own name.
     [InlineData("(function () { with ({ x: 1 }) { return (function () { const x = 2; try { eval('x = 3'); } catch (e) { return e.name; } })(); } })()", "TypeError")]
     [InlineData("(function () { with ({ x: 1 }) { return (function () { try { eval('x = 3'); } catch (e) { return e.name; } let x = 2; })(); } })()", "ReferenceError")]
     [InlineData("(function () { with ({ g: 1 }) { return (function g() { return eval('typeof g'); })(); } })()", "function")]
+    // A method of the object is called on it, and the object may have an `undefined`.
+    [InlineData("(function () { with ({ m() { return this.k; }, k: 8 }) { return eval('m()') + eval('(() => m())()'); } })()", "16")]
+    [InlineData("(function () { with ({ undefined: 8 }) { return eval('undefined'); } })()", "8")]
     // A block function eval code declares goes to the function's variable or parameter, not to the object.
     [InlineData("(function () { var x = 1, o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })()", "function2")]
     [InlineData("(function (x) { var o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })(1)", "function2")]
@@ -97,6 +102,37 @@ public class EvalInWithTests
     [InlineData("(function () { with ({ x: 1 }) { return (function () { var x = 3; return eval(`(0, eval)('typeof x')`); })(); } })()", "undefined")]
     public void A_Name_In_Eval_Code_Follows_The_Specification_Beside_A_With(string source, string expected)
         => Check(expected, source);
+
+    [Theory]
+    // The result, the object's property and the eval's variable, which stays undefined where the object has the name.
+    [InlineData("var x = 4; x", "4|4|undefined")]
+    [InlineData("var x = 4; typeof x", "number|4|undefined")]
+    [InlineData("var x; x", "2|2|undefined")]
+    [InlineData("var x; x = 4; x", "4|4|undefined")]
+    [InlineData("var x = 4; x += 1; x", "5|5|undefined")]
+    [InlineData("var x = 4; x ||= 9; x", "4|4|undefined")]
+    [InlineData("var x = 4; x++; x", "5|5|undefined")]
+    [InlineData("var x = 4; [x] = [8]; x", "8|8|undefined")]
+    [InlineData("var { x } = { x: 4 }; x", "4|4|undefined")]
+    [InlineData("for (var x of [1, 4]); x", "4|4|undefined")]
+    [InlineData("for (var x in { k: 1 }); x", "k|k|undefined")]
+    [InlineData("var x = 4; delete x", "true||undefined")]
+    [InlineData("var x = 4; (() => x)()", "4|4|undefined")]
+    [InlineData("var x = 4; (function () { eval(''); return x; })()", "4|4|undefined")]
+    [InlineData("var x = 4; eval('x')", "4|4|undefined")]
+    [InlineData("var x = 4; with ({ x: 9 }) { x; }", "9|4|undefined")]
+    [InlineData("function x() {} typeof x", "number|2|function")]
+    [InlineData("{ function x() {} } typeof x", "number|2|function")]
+    // Its own block's, its functions' and a strict eval's variables are inside the with.
+    [InlineData("let x = 4; x", "4|2|no")]
+    [InlineData("'use strict'; var x = 4; x", "4|2|no")]
+    [InlineData("(function () { var x = 4; return x; })()", "4|2|no")]
+    public void A_Variable_Eval_Code_Declares_Is_Outside_The_With_Around_The_Call(string code, string expected)
+    {
+        var source = "var o = { x: 2 }, r; with (o) { r = eval(" + System.Text.Json.JsonSerializer.Serialize(code) + "); } var t; try { t = typeof x; if (t == 'undefined') x; } catch (e) { t = 'no'; }";
+        Check(expected, $"(function () {{ {source} return [r, o.x, t].join('|'); }})()");
+        Check(expected, $"{source} [r, o.x, t].join('|')");
+    }
 
     [Theory]
     [InlineData("function () { return x; }", "7|7", "50|7")]

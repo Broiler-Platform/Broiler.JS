@@ -53,6 +53,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // starts as it runs, the Function constructor's, whose code is global.
     private bool IsEvalCode => isDirectEvalCompilation && directEvalDepth > 0;
 
+    // Whether that code runs inside a `with` statement around the call.
+    private readonly bool isEvalCodeInsideWith;
+
     // The direct-eval depth this program is compiled at (Broiler.VM's JSD-0080, decision D22): the d of
     // its for-loop temporaries, and one less than the depth every direct eval it emits compiles its code
     // at. 0 but for direct eval code, which DirectEvalSupport.Execute compiles at its caller's depth + 1.
@@ -197,6 +200,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var context = JSEngine.Current as JSContext;
         isDirectEvalCompilation = context?.IsCompilingDirectEval ?? false;
         directEvalDepth = context?.DirectEvalCodeDepth ?? 0;
+        isEvalCodeInsideWith = IsEvalCode && context.IsEvalCodeInsideWith;
         usesDirectEvalLocalVarEnvironment = context?.UsesDirectEvalLocalVarEnvironment ?? false;
         directEvalBindingNames = isDirectEvalCompilation ? context?.DirectEvalBindingNamesInScope : null;
         directEvalLexicalBindingNames = isDirectEvalCompilation ? context?.DirectEvalLexicalBindingNamesInScope : null;
@@ -445,7 +449,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         {
             if (v.Variable != null && v.Variable.Type == typeof(JSVariable))
             {
-                if (v.SkipRegistration)
+                if (v.SkipRegistration || v.IsTemp)
                     continue;
 
                 if (argsList?.Contains(v.Name) ?? false)

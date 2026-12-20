@@ -41,7 +41,7 @@ partial class FastCompiler
         if (name.Equals("arguments"))
             return false;
 
-        if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry)
+        if (!TryGetReferenceFacts(reference, out var facts) || !facts.HasSloppyDirectEvalEntry || NamesVariableBeyondCallersWith(reference))
             return false;
 
         // A `with` object between the reference and the binding may have the name, so the run-time lookup resolves it
@@ -228,6 +228,9 @@ partial class FastCompiler
     private bool TryGetStaticByWalk(NameUse identifier, out FastFunctionScope.VariableScope variable)
     {
         variable = null;
+        if (NamesVariableBeyondCallersWith(identifier))
+            return false;
+
         if (withBoundaries.Count == 0)
         {
             variable = scope.Top.GetVariable(identifier.Name, true);
@@ -293,6 +296,7 @@ partial class FastCompiler
                     return JSUndefinedBuilder.Value;
             }
             else if (withBoundaries.Count == 0
+                && !isEvalCodeInsideWith
                 && !(TryGetStaticByWalk(identifier, out var undefinedBinding)
                     && undefinedBinding != null))
             {
