@@ -116,11 +116,28 @@ partial class FastCompiler
             return JSBooleanBuilder.False;
         }
 
-        var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
-        if (!hasStaticVariable || variable == null)
+        // A name a sloppy direct eval may have introduced over a binding outside its function: the eval's binding is deletable,
+        // and where there is none the name is the outer one. It comes before the static lookup, which finds the outer binding,
+        // or the shadow itself where another reference already made it.
+        if (TryResolveEvalShadow(id, out var shadow))
+        {
+            var outer = shadow;
+            while (outer?.IsEvalShadow == true)
+                outer = outer.ShadowedBinding;
+
+            return BExpression.Condition(EvalShadowBuilder.Delete(shadow.Variable), JSBooleanBuilder.True, DeleteBinding(id, outer), typeof(JSValue));
+        }
+
+        return DeleteBinding(id, TryGetStaticIdentifierVariable(id, out var variable) ? variable : null);
+    }
+
+    // `delete name` where the name is `variable`, or null where it has none the compiler holds.
+    private BExpression DeleteBinding(NameUse id, FastFunctionScope.VariableScope variable)
+    {
+        if (variable == null)
             return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
 
-        if (variable != null && !variable.IsDeletable)
+        if (!variable.IsDeletable)
         {
             var canDeleteCapturedDirectEvalBinding = isDirectEvalCompilation
                 && variable.OwnerFunction != scope.Top.Function

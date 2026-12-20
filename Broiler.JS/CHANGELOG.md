@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `delete` of a name a direct eval introduces (2026-12-20)
+
+`delete` of a name that a sloppy direct eval has introduced in a function, over a binding outside it, now removes the eval's
+binding and answers `true`, and the name is the outer binding again (ECMA-262 13.5.1.2). Where the eval has not introduced it,
+`delete` answers for the outer binding. With `var x = 1` outside the function:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=2'); return delete x` | `false` | `true` |
+| `eval('var x=2'); delete x; return x` | `2` | `1` |
+| `eval(''); x; return delete x` | `true` | `false` |
+
+`EvalNameDeleteTests` covers it.
+
 ### The name of a function expression is apart from the function's own bindings (2026-12-20)
 
 The name of a named function expression is now bound in a scope of its own around the function (ECMA-262 15.2.5). It was one

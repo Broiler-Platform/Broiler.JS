@@ -54,8 +54,9 @@ public sealed class EvalShadowVariable : JSVariable
         }
     }
 
+    // The read `typeof` takes, so a binding `delete` has removed outside this one is unresolvable: undefined, no throw.
     public override JSValue GetValue()
-        => IsInitialized ? Value : OuterValue;
+        => IsInitialized ? Value : outer is { IsDeleted: true } ? JSUndefined.Value : OuterValue;
 
     // The throwing read. A shadow of a global-object-backed binding must notice that `delete`
     // removed the (configurable, eval-introduced) property and throw, where GetValue's plain
@@ -80,11 +81,30 @@ public sealed class EvalShadowVariable : JSVariable
     // see the outer binding again after `eval('delete y')`). A plain JSVariable an eval created
     // keeps the tear-down semantics that eval-code/direct/var-env-*-init-local-new-delete expects.
     //
-    // Only an OWNED shadow can get here: the sole caller, JSContext.DeleteIdentifier, finds the
-    // binding through TryResolveDirectEvalBinding without includeUninitializedShadows, which walks
-    // past a shadow that is still forwarding. So there is no un-owned case to handle — an
+    // Only an OWNED shadow can get here. JSContext.DeleteIdentifier finds the binding through
+    // TryResolveDirectEvalBinding without includeUninitializedShadows, which walks past a shadow that
+    // is still forwarding, and Delete below tests for it. So there is no un-owned case to handle — an
     // unowned shadow is not the binding being deleted, and whichever binding is gets found instead.
     public override void MarkDeleted() => Uninitialize();
+
+    /// <summary>
+    /// `delete name` where the name is compiled against <paramref name="shadow"/>: removes the binding a direct eval
+    /// introduced, the nearest one of the shadow and those it forwards to, and answers whether there was one. Where there was
+    /// none the name is the binding outside them all, whose own rule then decides.
+    /// </summary>
+    public static bool Delete(JSVariable shadow)
+    {
+        for (var current = shadow as EvalShadowVariable; current != null; current = current.outer as EvalShadowVariable)
+        {
+            if (!current.IsInitialized)
+                continue;
+
+            current.MarkDeleted();
+            return true;
+        }
+
+        return false;
+    }
 
     public override JSValue SetValue(JSValue value)
     {

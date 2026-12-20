@@ -190,6 +190,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         // GetValue/SetValue rather than the JSVariable.Value property.
         public bool IsEvalShadow { get; internal set; }
 
+        /// <summary>The binding an eval shadow forwards to, another shadow or the one outside them all; null for any other binding.</summary>
+        internal VariableScope ShadowedBinding { get; set; }
+
         /// <summary>
         /// Whether more than one scope holds this binding, and so emits its <see cref="Init"/>
         /// (see <see cref="AddExternalVariable"/>).

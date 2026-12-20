@@ -126,6 +126,7 @@ partial class FastCompiler
         // shadow of the next-outer boundary. Reuse a boundary's existing shadow.
         var nextOuterVariable = outer.CaptureExpression;
         var nextOuterIsGlobal = outer.IsEvalShadow ? false : outerIsGlobal;
+        var nextOuter = outer;
         FastFunctionScope.VariableScope created = null;
         for (var i = crossedBoundaries.Count - 1; i >= 0; i--)
         {
@@ -137,7 +138,10 @@ partial class FastCompiler
             else
             {
                 created = b.CreateEvalShadow(name, nextOuterVariable, nextOuterIsGlobal);
+                created.ShadowedBinding = nextOuter;
             }
+
+            nextOuter = created;
 
             nextOuterVariable = created.Variable;
             // Chained shadows forward to another JSVariable via GetValue/SetValue, never
