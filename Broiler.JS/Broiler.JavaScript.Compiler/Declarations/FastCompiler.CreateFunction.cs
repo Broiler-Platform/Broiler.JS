@@ -291,7 +291,7 @@ partial class FastCompiler
                 if (scalarParameterNames.Contains(parameterName.Value))
                     cs.CreateVariable(parameterName, null, true, typeof(JSValue), initialize: true);
                 else
-                    cs.CreateVariable(parameterName, null, true, initialize: false);
+                    cs.CreateVariable(parameterName, null, true, initialize: false).IsParameter = true;
             }
 
             var directEvalParameterBindings = CollectDirectEvalParameterBindings(functionDeclaration, parameterNames);
@@ -698,6 +698,9 @@ partial class FastCompiler
                 // environment (InitializeEnvironment), never properties of the global object.
                 if (previousScope.Function == null && isProgramTopLevel && !isStrictEvalProgram && !isLocalVarEnvEval && !isModuleCompilation)
                     jsFVarScope.SetPostInit(JSContextBuilder.DeclareGlobalFunction(KeyOfName(functionName), jsf));
+                else if (isLocalVarEnvEval && isProgramTopLevel && previousScope.Function == null && IsDirectEvalCatchShadowedName(functionName))
+                    // The eval code's name is the caller's catch parameter (B.3.4); the function is the variable environment's.
+                    jsFVarScope.SetPostInitStore(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(functionName), jsf));
                 else
                     jsFVarScope.SetPostInit(jsf);
 

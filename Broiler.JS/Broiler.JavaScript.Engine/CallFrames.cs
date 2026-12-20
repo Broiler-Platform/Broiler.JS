@@ -547,6 +547,16 @@ public sealed class CallFrameStack
         return false;
     }
 
+    /// <summary>Reads the direct-eval binding of the one frame <paramref name="token"/> names, and of no frame around it.</summary>
+    internal bool TryGetDirectEvalBinding(in FrameToken token, in KeyString name, out JSVariable variable)
+    {
+        variable = null;
+        if (token.Escaped is { } escaped)
+            return escaped.DirectEvalBindings?.TryGetValue(name.Key, out variable) == true;
+
+        return (uint)token.Slot < (uint)depth && TryGetDirectEvalBinding(token.Slot, name, out variable);
+    }
+
     /// <summary>
     /// Snapshots the direct-eval binding maps currently on the stack, outermost first, for a
     /// function being created by directly-evalled code to carry.
