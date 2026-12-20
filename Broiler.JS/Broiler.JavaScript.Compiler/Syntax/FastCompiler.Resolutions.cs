@@ -46,6 +46,9 @@ partial class FastCompiler
                 if (entry.Reason == Sem.DynamicReason.SloppyDirectEval)
                     HasSloppyDirectEvalEntry = true;
 
+                if (entry.Reason == Sem.DynamicReason.With)
+                    WithEntryCount++;
+
                 if (FirstLowered == null && entry.Reason != Sem.DynamicReason.With && !IsBindingFunctionsOwn(entry))
                     FirstLowered = entry;
             }
@@ -63,6 +66,9 @@ partial class FastCompiler
 
         // Some entry is a scope a sloppy direct eval may add to.
         internal bool HasSloppyDirectEvalEntry { get; }
+
+        // How many entries are `with` objects: those that lie between the name and the binding its fallback gives.
+        internal int WithEntryCount { get; }
 
         // The first entry 3a lowers: neither a With entry (the with lowering's) nor a SloppyDirectEval entry of the function
         // whose Parameters scope binds the name (that function's own body eval keeps the base's lowering); null if none.
@@ -494,8 +500,16 @@ partial class FastCompiler
             if (entry.Reason == Sem.DynamicReason.BlockFunction)
                 break;
 
-            if (entry.Reason == Sem.DynamicReason.SloppyDirectEval && !facts.IsBindingFunctionsOwn(entry))
+            if (entry.Reason != Sem.DynamicReason.SloppyDirectEval)
+                continue;
+
+            // The eval of the function whose parameter the name is may hide it only where the body has an environment of its
+            // own, and is then crossed as that environment.
+            if (!facts.IsBindingFunctionsOwn(entry)
+                || crossed.Exists(boundary => boundary.IsBodyEnvironment && boundary.Function.Start.Span.Offset == entry.FunctionOffset))
+            {
                 expected.Add(entry.FunctionOffset);
+            }
         }
 
         var seen = new HashSet<int>();
@@ -514,13 +528,20 @@ partial class FastCompiler
 
     // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): the binding 3a reads or writes an `arguments` reference through,
     // chosen by the first entry 3a lowers: a BlockFunction entry's holder's own binding, or for an arrow's SloppyDirectEval
-    // entry the eval shadow at that boundary, chained outward. False where the answer is not Dynamic, has no such entry, or
-    // the chain has no outer binding to forward to: the base's lowering then stays.
+    // entry the eval shadow at that boundary, chained outward; with no such entry, the binding function's own binding where
+    // that function is a holder. False where the answer is not Dynamic, has neither, or the chain has no outer binding to
+    // forward to: the base's lowering then stays.
     private bool TryGetArgumentsRoute(NameUse identifier, out ReferenceFacts facts, out FastFunctionScope.VariableScope binding)
     {
         binding = null;
-        if (!TryGetReferenceFacts(identifier, out facts) || facts.FirstLowered is not { } first)
+        if (!TryGetReferenceFacts(identifier, out facts))
             return false;
+
+        // A function with parameter expressions whose own body holds both the block function and a sloppy direct eval: its
+        // Function entry's reason is the eval's, and as the binding function's own it is no first lowered entry, but the
+        // function is a holder all the same and its body's binding is the one the name reaches.
+        if (facts.FirstLowered is not { } first)
+            return TryGetCreatedArguments(facts.BindingFunctionOffset, out binding, out _);
 
         if (first.Reason == Sem.DynamicReason.BlockFunction)
         {
