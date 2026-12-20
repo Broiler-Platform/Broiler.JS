@@ -26,6 +26,81 @@ iterates a sync generator. Async generators were right already. With
 The public field `ClrGeneratorV2.LastValue`, which held the stale value, is removed. No test262 path covers it;
 `GeneratorOmittedSentValueTests` does.
 
+### The iterator of an array spread in an array literal (2026-12-20)
+
+A spread of an array in an array literal now uses the array's iterator (ECMA-262 13.2.4.1), as a spread argument,
+destructuring and `for`-`of` did already. It copied the elements whatever the iterator was, and up to the length the array had
+at the start. An array whose iterator is the built-in one is still copied directly.
+
+| Source | Was | Is |
+|---|---|---|
+| `[...a]`, where `a = [5, 6]` and `a[Symbol.iterator]` is a generator that yields `1` | `[5, 6]` | `[1]` |
+| `[...a]`, where `a[Symbol.iterator]` is `null`, or `Array.prototype[Symbol.iterator]` is deleted | the elements | a `TypeError` |
+| `[...a]`, where `%ArrayIteratorPrototype%.next` is replaced | the elements | what the replacement gives |
+| `[...a]`, where a getter among the elements appends to `a` | without the appended element | with it |
+
+`ArrayLiteralSpreadIteratorTests` covers it.
+
+### The order in which a spread is iterated (2026-12-20)
+
+A spread argument is now iterated where it stands (ECMA-262 13.3.8.1), in every call, `new` and `super(...)`. It was iterated
+after the last argument had been evaluated. In generators and async functions the same holds for an array literal in which a
+later element suspends (ECMA-262 13.2.4.1). With `it` an iterable and `g` a function:
+
+| Source | Was | Is |
+|---|---|---|
+| `f(...it, g())`, `new C(...it, g())` | runs `g`, then iterates `it` | iterates `it`, then runs `g` |
+| `f(...1, g())` | runs `g`, then throws the `TypeError` | throws the `TypeError` |
+| `(a => Math.max(...a, a.push(9)))([1, 2])` | `9` | `3` |
+| `f(...it, yield)`, `[...it, yield]`, in a generator | yields, then iterates `it` | iterates `it`, then yields |
+
+Two results beside it change as well. The spread value's `length` is no longer read. In a generator or async function, an
+object literal's spread is copied, and a template's substitution converted to a string, before a later part of the literal
+suspends: `({ ...o, a: yield })` and `` `${o}${yield}` `` ran the getters and the `toString` of `o` after the `yield`.
+
+`SpreadArgumentOrderTests` covers it.
+
+### The value of an array pattern inside a larger expression (2026-12-20)
+
+An array destructuring assignment, also a nested one or one in an object pattern, can now stand anywhere in an expression:
+as an argument, a receiver, an element or property of a literal, an operand, a template's substitution, the right side of an
+assignment to a property, a parameter's default, and under a `with`. The function that held it did not run at all: the
+pattern closes its iterator in a try statement, which .NET does not enter while operands wait on the evaluation stack.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x; return String([x] = [5]) })()` | an `Error` with an `InvalidProgramException` | `5` |
+| `(function () { var x; return ([x] = [5]).length })()` | the same | `1` |
+| `(function (x, a = ([x] = [1])) { return x })()` | the same | `1` |
+
+In generators and async functions two further results change, with or without a pattern in the expression. What stands before
+such a pattern, or before a `yield` or an `await`, now runs before it (ECMA-262 13.15.2 to 13.15.5), and keeps the value it
+had then:
+
+| Source, in a generator, with `x = 2` | Was | Is |
+|---|---|---|
+| `f(g(), [x] = [1])` | runs the pattern, then `g` | runs `g`, then the pattern |
+| `g() + (yield)` | yields, then runs `g` | runs `g`, then yields |
+| `g()[h()] = yield` | yields, then runs `g` and `h` | runs `g` and `h`, then yields |
+| `x + (yield (x = 4))`, resumed with `4` | `8` | `6` |
+
+`ArrayPatternValueTests` covers it.
+
+### Assignment as the first use of `arguments` (2026-12-20)
+
+An assignment to `arguments` now writes the function's own binding where no reference to `arguments` stands before it in the
+function (ECMA-262 13.15.2 and 13.15.5): in an arrow function, where every assignment missed the binding, and as a
+destructuring target or the head of a `for`-`in` or `for`-`of`, which missed it outside an arrow too. The write made or
+changed a global of that name, and an assignment that reads the name first threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { (() => arguments = 1)(); return arguments })()` | the arguments object, and a global `arguments` | `1` |
+| `(function () { (() => arguments -= 1)(); return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { [arguments] = [1]; return arguments })()` | the arguments object, and a global `arguments` | `1` |
+
+`ArgumentsFirstUseAssignmentTests` covers it.
+
 ### Names in eval code between declared variables and ones an eval introduced (2026-12-20)
 
 A name in sloppy direct eval code now resolves to the innermost variable where both a declared variable and one that a direct
