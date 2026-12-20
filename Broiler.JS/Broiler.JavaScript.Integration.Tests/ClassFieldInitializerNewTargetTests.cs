@@ -94,4 +94,34 @@ public class ClassFieldInitializerNewTargetTests
         Check(expected, "class E { x = (() => { throw 1; })(); } " + source);
         Check(expected, "class E extends (class {}) { #x = (() => { throw 1; })(); } " + source);
     }
+
+    [Theory]
+    [InlineData("class D extends B { x = 1; }")]
+    [InlineData("class D extends B { #x = 1; }")]
+    [InlineData("class D extends B { #m() {} }")]
+    [InlineData("class D extends (class extends B { y = 1; }) { x = 1; }")]
+    [InlineData("class D extends (class extends B {}) { x = 1; }")]
+    [InlineData("class D extends (class extends B { constructor() { super(); } }) { x = 1; }")]
+    [InlineData("class D extends (class extends B { y = 1; }) {}")]
+    [InlineData("class D extends (class extends B { y = 1; }) { constructor() { super(); } }")]
+    public void The_Implicit_Super_Call_Passes_On_The_New_Target_Of_Its_Own_Class(string declaration)
+    {
+        const string value = "(() => { var d = new D(); return [d instanceof D, d.p === D].join(); })()";
+        foreach (var program in new[]
+        {
+            "%",
+            "new (function () { this.r = %; })().r",
+            "new (class { constructor() { this.r = %; } })().r",
+            "new (class extends Object { constructor() { super(); this.r = %; } })().r",
+            "new (class { constructor() {} r = %; })().r",
+            "new (class { r = %; })().r",
+            "new (class extends B { r = %; })().r",
+        })
+        {
+            Check("true,true", "class B { constructor() { this.p = new.target; } } " + declaration + program.Replace("%", value, StringComparison.Ordinal));
+        }
+
+        Check("true,false", "class B { constructor() { this.p = new.target; } } " + declaration
+            + " function T() {} new (function () { var d = Reflect.construct(D, [], T); this.r = [d.p === T, d instanceof D].join(); })().r");
+    }
 }

@@ -724,9 +724,9 @@ partial class FastCompiler
 
                 inits.AddRange(s.InitList);
                 if (hasSuperClass)
-                    // The synthetic default constructor calls super() directly (never from
-                    // an arrow), so the runtime new.target fallback is correct here.
-                    inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSUndefinedBuilder.Value, @this, args));
+                    // The synthetic default constructor calls super() before it has a frame, so its new.target is the
+                    // pending one still. The innermost frame is that of the code that constructs the object.
+                    inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSContextBuilder.PendingNewTarget, @this, args));
 
                 // The initializers run in a frame of their own, as a written constructor's do: entering it takes the pending
                 // new.target over, which a `new` or a call in an initializer would find otherwise, and the run-time lookup
