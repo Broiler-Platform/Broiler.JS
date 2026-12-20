@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Names in eval code between declared variables and ones an eval introduced (2026-12-20)
+
+A name in sloppy direct eval code now resolves to the innermost variable where both a declared variable and one that a direct
+eval introduced in a function around it have the name (ECMA-262 9.1.2.1, 19.2.1.3). Eval code looked names up by name alone and
+took one kind before the other, whichever was the inner one:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x = 100; return (function () { eval('var x=5'); return () => eval('x') })()() })()` | `100` | `5` |
+| `(function () { eval('var x=70'); return (function (x) { return eval('x') })(1) })()` | `70`, in a script host `1` | `1` |
+| `(function () { eval('var x=70'); { let x = 1; return eval('x') } })()` | `70` | `1` |
+| `(function () { eval('var x=70'); return (function () { eval('var x=5'); return () => eval('(() => x)()') })()() })()` | `70`, in a script host `5` | `5` |
+
+Assignments, updates, `typeof` and `delete` in eval code, nested evals, and the functions eval code creates, also once the
+functions around them have returned, follow the same order. No test262 path covers these; `EvalNameOrderTests` does.
+
 ### A variable of a direct eval in a closure that outlives the function (2026-12-20)
 
 A closure now keeps a variable that a sloppy direct eval introduced in a function around it after that function has returned,
