@@ -225,6 +225,15 @@ partial class FastCompiler
     private bool GlobalAnswerHasStorage(NameUse identifier)
         => IsHostArgumentName(identifier) || IsScriptAnnexBAliasName(identifier.Name);
 
+    // Before the static lookup of a write's target. Where `arguments` is first used as that target, in a function or in an
+    // arrow inside one, the lookup finds its binding only once a reference has made it, and the write would go to a global of
+    // that name; so make it first, as a read does. At a program's root there is none to make.
+    private void MakeArgumentsBindingFor(NameUse target)
+    {
+        if (target.Name.Equals("arguments") && scope.Top.RootScope.Function != null)
+            VisitIdentifier(target, false);
+    }
+
     // The base's walk (TryGetStaticIdentifierVariable's body until commit 3b, unchanged).
     private bool TryGetStaticByWalk(NameUse identifier, out FastFunctionScope.VariableScope variable)
     {

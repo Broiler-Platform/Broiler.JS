@@ -6,8 +6,7 @@ public partial class ILCodeGenerator
 {
     protected override CodeInfo VisitIndex(BIndexExpression yIndexExpression)
     {
-        Visit(yIndexExpression.Target);
-        EmitParameters(yIndexExpression.GetMethod, yIndexExpression.Arguments, yIndexExpression.Type);
+        EmitTargetAndParameters(yIndexExpression.Target, yIndexExpression.GetMethod, yIndexExpression.Arguments, yIndexExpression.Type);
         il.EmitCall(yIndexExpression.GetMethod);
         return true;
     }

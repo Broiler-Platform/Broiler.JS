@@ -2159,9 +2159,11 @@ public partial class JSObject
     internal IElementEnumerator GetOwnElementSlotEnumerator(bool enumerableOnly = false)
         => new ElementEnumerator(this, enumerableOnly, keysOnly: true);
 
-    public override IElementEnumerator GetIterableEnumerator()
+    public override IElementEnumerator GetIterableEnumerator() => GetIterableEnumerator(this[SymbolIterator]);
+
+    // For a caller that has read the @@iterator method already: the read can be observed, so it must not be repeated.
+    internal IElementEnumerator GetIterableEnumerator(JSValue iterator)
     {
-        var iterator = this[SymbolIterator];
         if (iterator.IsNullOrUndefined)
             throw NewTypeError(NotIterable(this));
 

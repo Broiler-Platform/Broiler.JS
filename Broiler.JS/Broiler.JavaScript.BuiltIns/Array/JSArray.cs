@@ -488,24 +488,35 @@ public partial class JSArray : JSObject
 
     }
 
+    // Appends the values of a spread element of an array literal (ECMA-262 13.2.4.1).
     public void AddRange(JSValue iterator)
     {
         ref var et = ref CreateElements();
         // var et = this.elements;
         var el = _length;
+        IElementEnumerator en;
         if (iterator is JSArray ary)
         {
-            var l = ary._length;
-            ref var e = ref ary.GetElements();
-            for (uint i = 0; i < l; i++)
+            // An array whose iteration is the built-in one is copied directly; nothing could tell the difference. The length
+            // is read at each step, as the array iterator does: a getter among the elements may change it.
+            var method = ary[SymbolIterator];
+            if (ReferenceEquals(method, (JSEngine.Current as Engine.IJSExecutionContext)?.IntrinsicArrayValues)
+                && Generator.JSGenerator.ArrayIteratorNextIsBuiltIn())
             {
-                et.Put(el++, ary[i]);
+                for (uint i = 0; i < ary._length; i++)
+                    et.Put(el++, ary[i]);
+
+                _length = el;
+                return;
             }
-            _length = el;
-            return;
+
+            en = ary.GetIterableEnumerator(method);
+        }
+        else
+        {
+            en = iterator.GetIterableEnumerator();
         }
 
-        var en = iterator.GetIterableEnumerator();
         while (en.MoveNext(out var hasValue, out var item, out var index))
         {
             if (hasValue)

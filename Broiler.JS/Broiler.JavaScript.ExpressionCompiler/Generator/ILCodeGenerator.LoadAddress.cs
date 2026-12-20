@@ -28,10 +28,26 @@ public partial class ILCodeGenerator
         return true;
     }
 
+    // The type of what LoadAddress leaves on the evaluation stack.
+    private static Type AddressType(BExpression exp)
+    {
+        if (exp.Type.IsByRef)
+            return exp.Type;
+
+        // LoadArrayIndexAddress loads an element of these types itself, not its address.
+        if (exp.NodeType == BExpressionType.ArrayIndex
+            && !exp.Type.IsValueType
+            && Type.GetTypeCode(exp.Type) is TypeCode.Object or TypeCode.String)
+            return exp.Type;
+
+        return exp.Type.MakeByRefType();
+    }
+
     private CodeInfo LoadArrayIndexAddress(BArrayIndexExpression yArrayIndexExpression)
     {
-        Visit(yArrayIndexExpression.Target);
+        VisitPending(yArrayIndexExpression.Target);
         Visit(yArrayIndexExpression.Index);
+        Unpend(1);
 
         var type = yArrayIndexExpression.Type;
 

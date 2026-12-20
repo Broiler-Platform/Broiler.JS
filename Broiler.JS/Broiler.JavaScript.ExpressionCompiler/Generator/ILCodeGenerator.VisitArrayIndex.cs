@@ -9,8 +9,9 @@ public partial class ILCodeGenerator
 
     protected override CodeInfo VisitArrayIndex(BArrayIndexExpression yArrayIndexExpression)
     {
-        Visit(yArrayIndexExpression.Target);
+        VisitPending(yArrayIndexExpression.Target);
         Visit(yArrayIndexExpression.Index);
+        Unpend(1);
 
         var type = yArrayIndexExpression.Type;
 
