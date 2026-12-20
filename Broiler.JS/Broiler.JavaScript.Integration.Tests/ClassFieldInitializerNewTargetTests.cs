@@ -1,0 +1,97 @@
+using Broiler.JavaScript.Engine;
+
+namespace Broiler.JavaScript.Integration.Tests;
+
+/// <summary>
+/// What the field initializers of a class without a written constructor run: an initializer is a method of its own, called
+/// without a <c>new.target</c> (ECMA-262 7.3.34), so the one of the <c>new</c> that creates the object is nothing its code or
+/// the functions it calls can find.
+/// </summary>
+public class ClassFieldInitializerNewTargetTests
+{
+    private static void Check(string expected, string source)
+    {
+        foreach (var scriptHost in new[] { false, true })
+        {
+            using var context = new JSContext(options: new JSContextOptions { ScriptHostMode = scriptHost });
+            Assert.Equal(expected, context.Eval(source).ToString());
+        }
+    }
+
+    // The places an initializer stands in; the program's value is the initializer's.
+    private static readonly string[] Initializers =
+    [
+        "new (class { x = %; })().x",
+        "new (class { y = 1; x = %; })().x",
+        "new (class { ['x'] = %; })().x",
+        "new (class { #x = %; get() { return this.#x; } })().get()",
+        "new (class { #m() {} x = %; })().x",
+        "new (class extends (class {}) { x = %; })().x",
+        "new (class extends (class { w = 1; }) { x = %; })().x",
+        "new (class extends Array { x = %; })().x",
+        "new (class extends Map { #x = %; get() { return this.#x; } })().get()",
+        // Inherited by a class that has no field of its own, and by one that has.
+        "new (class extends (class { x = %; }) {})().x",
+        "new (class extends (class { x = %; }) { y = 1; })().x",
+        "new (class { y = new (class { x = %; })().x; })().y",
+        "new (class extends (class {}) { #y = new (class { #x = %; get() { return this.#x; } })().get(); get() { return this.#y; } })().get()",
+        "Reflect.construct(class { x = %; }, [], function () {}).x",
+        "(function () { return new (class { x = %; })().x; })()",
+        "(function F() { return new.target ? { r: new (class { x = %; })().x } : new F().r; })()",
+    ];
+
+    public static TheoryData<string, string, string> Programs()
+    {
+        var data = new TheoryData<string, string, string>();
+        foreach (var (declaration, value, expected) in new[]
+        {
+            ("class L { get t() { return 1; } }", "new L().t", "1"),
+            ("class L { constructor() { this.n = new.target === L; } }", "new L().n", "true"),
+            ("class L { f = 2; get t() { return this.f; } }", "new L().t", "2"),
+            ("class K {} class L extends K { get t() { return 3; } }", "new L().t", "3"),
+            ("class L extends Array { get t() { return this.length; } }", "new L(1, 2).t", "2"),
+            ("function L() { this.n = new.target === L; } L.prototype.t = 4;", "[new L().n, new L().t].join()", "true,4"),
+            ("class L { get t() { return 5; } }", "(() => new L().t)()", "5"),
+            ("class L { get t() { return 6; } }", "eval('new L().t')", "6"),
+            ("", "Object.getPrototypeOf(new Map()) === Map.prototype", "true"),
+            ("", "typeof new.target", "undefined"),
+            ("", "(() => typeof new.target)()", "undefined"),
+            ("", "eval('typeof new.target')", "undefined"),
+            ("function f() { return typeof new.target; }", "f()", "undefined"),
+            ("var o = { get t() { return typeof new.target; } };", "o.t", "undefined"),
+            ("", "typeof Number('1')", "number"),
+            ("", "typeof Date()", "string"),
+        })
+        {
+            data.Add(declaration, value, expected);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Programs))]
+    public void An_Initializer_Runs_Without_The_New_Target_Of_Its_Class(string declaration, string value, string expected)
+    {
+        foreach (var initializer in Initializers)
+            Check(expected, declaration + initializer.Replace("%", value, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("class A { x = new A(); }")]
+    [InlineData("class A { #x = new A(); }")]
+    [InlineData("class A extends (class {}) { x = new A(); }")]
+    public void Initializers_That_Construct_Without_End_Are_A_Range_Error(string declaration)
+        => Check("RangeError", declaration + " try { new A(); } catch (e) { e.name; }");
+
+    [Theory]
+    // The frame of initializers that throw is left: what runs next finds the function's own new.target and none pending.
+    [InlineData("function F() { try { new E(); } catch (e) {} this.r = new.target === F; } new F().r", "true")]
+    [InlineData("function g() { return typeof new.target; } function F() { try { new E(); } catch (e) {} this.r = g(); } new F().r", "undefined")]
+    [InlineData("class L { constructor() { this.r = new.target === L; } } try { new E(); } catch (e) {} new L().r", "true")]
+    public void A_Throwing_Initializer_Leaves_No_New_Target(string source, string expected)
+    {
+        Check(expected, "class E { x = (() => { throw 1; })(); } " + source);
+        Check(expected, "class E extends (class {}) { #x = (() => { throw 1; })(); } " + source);
+    }
+}

@@ -728,34 +728,26 @@ partial class FastCompiler
                     // an arrow), so the runtime new.target fallback is correct here.
                     inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSUndefinedBuilder.Value, @this, args));
 
-                // Where the initializers close over scopes the run-time lookup walks, the lookup needs a frame that tells it
-                // whose they are, as a written constructor has.
-                var capturesScopes = withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith;
-                var variables = new Sequence<BParameterExpression>();
-                if (capturesScopes)
-                {
-                    variables.Add(s.Context);
-                    variables.Add(s.StackItem);
-                    var position = body.Start.Start;
-                    inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
-                        body.Code.Offset, body.Code.Offset + body.Code.Length)));
-                    var members = new Sequence<BExpression>();
-                    InitMembers(members, s);
-                    members.Add(BExpression.Empty);
-                    inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
-                }
-                else
-                {
-                    InitMembers(inits, s);
-                }
+                // The initializers run in a frame of their own, as a written constructor's do: entering it takes the pending
+                // new.target over, which a `new` or a call in an initializer would find otherwise, and the run-time lookup
+                // of names tells from it whose code is running.
+                var position = body.Start.Start;
+                inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
+                inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
+                    body.Code.Offset, body.Code.Offset + body.Code.Length)));
+                var members = new Sequence<BExpression>();
+                InitMembers(members, s);
+                members.Add(BExpression.Empty);
+                inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
 
                 inits.Add(@this);
+                var variables = new Sequence<BParameterExpression> { s.Context, s.StackItem };
                 variables.AddRange(s.VariableParameters);
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);
                 BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
-                if (capturesScopes)
+                // Only initializers inside a scope the run-time lookup walks have one to keep.
+                if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
                     fx = CaptureEnclosingScopes(fx, looksUpNames: true);
 
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));
