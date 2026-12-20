@@ -16,6 +16,23 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
+    // Whether the fields are given nothing but primitive literals, or no value at all. Storing those in the object a class
+    // without a superclass has just created runs no code that could tell whether the initializers have a frame, and a frame is
+    // a good part of what constructing such an object costs. (A superclass can hand back a Proxy, whose traps can tell.)
+    private static bool InitializersRunNoCode(IFastEnumerable<AstClassProperty> fields)
+    {
+        var en = fields.GetFastEnumerator();
+        while (en.MoveNext(out var field))
+        {
+            if (field.Init != null
+                && field.Init is not AstLiteral { TokenType: TokenTypes.Number or TokenTypes.String or TokenTypes.BigInt
+                    or TokenTypes.True or TokenTypes.False or TokenTypes.Null })
+                return false;
+        }
+
+        return true;
+    }
+
     private static string FormatLiteralPropertyName(AstLiteral literal)
     {
         if (literal.TokenType == TokenTypes.String)
@@ -728,20 +745,29 @@ partial class FastCompiler
                     // pending one still. The innermost frame is that of the code that constructs the object.
                     inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSContextBuilder.PendingNewTarget, @this, args));
 
-                // The initializers run in a frame of their own, as a written constructor's do: entering it takes the pending
-                // new.target over, which a `new` or a call in an initializer would find otherwise, and the run-time lookup
-                // of names tells from it whose code is running.
-                var position = body.Start.Start;
-                inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-                inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
-                    body.Code.Offset, body.Code.Offset + body.Code.Length)));
-                var members = new Sequence<BExpression>();
-                InitMembers(members, s);
-                members.Add(BExpression.Empty);
-                inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
+                var variables = new Sequence<BParameterExpression>();
+                if (!hasSuperClass && InitializersRunNoCode(memberInits))
+                {
+                    InitMembers(inits, s);
+                }
+                else
+                {
+                    // The initializers run in a frame of their own, as a written constructor's do: entering it takes the pending
+                    // new.target over, which a `new` or a call in an initializer would find otherwise, and the run-time lookup
+                    // of names tells from it whose code is running.
+                    variables.Add(s.Context);
+                    variables.Add(s.StackItem);
+                    var position = body.Start.Start;
+                    inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
+                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
+                        body.Code.Offset, body.Code.Offset + body.Code.Length)));
+                    var members = new Sequence<BExpression>();
+                    InitMembers(members, s);
+                    members.Add(BExpression.Empty);
+                    inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
+                }
 
                 inits.Add(@this);
-                var variables = new Sequence<BParameterExpression> { s.Context, s.StackItem };
                 variables.AddRange(s.VariableParameters);
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);

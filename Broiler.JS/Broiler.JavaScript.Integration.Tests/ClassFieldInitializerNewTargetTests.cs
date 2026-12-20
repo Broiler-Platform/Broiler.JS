@@ -124,4 +124,20 @@ public class ClassFieldInitializerNewTargetTests
         Check("true,false", "class B { constructor() { this.p = new.target; } } " + declaration
             + " function T() {} new (function () { var d = Reflect.construct(D, [], T); this.r = [d.p === T, d instanceof D].join(); })().r");
     }
+
+    [Theory]
+    // Fields that run no code have no frame of their own; the object, and what runs after it, must not show it.
+    [InlineData("class A { x = 1; }")]
+    [InlineData("class A { x; y = 'a'; z = 1n; t = true; f = false; n = null; }")]
+    [InlineData("class A { #x = 1; #m() {} }")]
+    [InlineData("class A { [(k++, 'x')] = 1; }")]
+    [InlineData("class A { x = 1; } A = class extends A {};")]
+    public void Literal_Fields_Leave_The_New_Target_Of_What_Runs_Next(string declaration)
+        => Check("true,true,undefined,true", "var k = 0; " + declaration + " function g() { return typeof new.target; } "
+            + "function F() { var a = new A(); this.r = [a instanceof A, new.target === F, g(), new (class { x = new A(); })().x instanceof A].join(); } new F().r");
+
+    [Fact]
+    public void A_Trap_That_A_Field_Runs_Has_No_New_Target()
+        => Check("undefined", "class P { constructor() { return new Proxy({}, { defineProperty(t, k, d) { t.n = typeof new.target; return true; } }); } } "
+            + "class D extends P { x = 1; } new D().n");
 }
