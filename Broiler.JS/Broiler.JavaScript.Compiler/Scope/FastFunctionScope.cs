@@ -784,11 +784,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // distinguishes the immediate function's locals (reuse) from a captured enclosing-function or
     // global binding of the same name (which the eval's `var` must shadow with a fresh local).
     // The parameters are names of that environment too, unless the body, where this scope stands, has one of its own; only
-    // `arguments` is always taken for one, as it has no eval shadow in the body's.
+    // `arguments` is taken for one there, as it has no eval shadow in the body's, but where the body has its own
+    // (CreatedArguments).
     public IEnumerable<string> GetImmediateVarEnvNames()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var parametersAreOutside = false;
+        var argumentsIsOutside = false;
         var current = this;
         while (current != null && current.Function == Function)
         {
@@ -798,6 +800,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 var variable = entry.Value;
                 if ((variable.IsLexical && !variable.IsParameter)
                     || (variable.IsParameter && parametersAreOutside && variable.Name != "arguments")
+                    || (argumentsIsOutside && variable.Name == "arguments")
                     || variable.IsTemp
                     || variable.IsEvalShadow
                     || string.IsNullOrEmpty(variable.Name)
@@ -812,6 +815,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             }
 
             parametersAreOutside |= current.IsBodyEnvironment;
+            argumentsIsOutside |= current.CreatedArguments != null;
             current = current.Parent;
         }
     }
