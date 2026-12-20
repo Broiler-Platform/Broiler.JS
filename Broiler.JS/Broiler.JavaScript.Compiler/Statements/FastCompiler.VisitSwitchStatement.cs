@@ -40,37 +40,19 @@ partial class FastCompiler
         // Rows DE1 and SC1 (commit 3d): the switch's declarations are the model's Switch scope's; a switch the for-loop pass
         // rebuilt has none, as before.
         var hoistingScope = IsRebuiltByForLoopPass(switchStatement) ? Sequence<StringSpan>.Empty : SwitchDeclarationsAt(switchStatement.Start.Span.Offset);
+        CreateSwitchFunctionBindings(switchStatement.Cases, switchLexicalScope);
         if (hoistingScope != null)
         {
             var hoisted = hoistingScope.GetFastEnumerator();
             while (hoisted.MoveNext(out var name))
             {
-                // Only genuine let/const/class names are lexical bindings of the
-                // CaseBlock. An Annex B case-body FunctionDeclaration is var-like
-                // (it hoists to the enclosing function/program scope), so marking
-                // it lexical would wrongly make it block its own Annex B hoisting
-                // via IsAnnexBHoistingBlocked.
-                var isLexical = lexicalBindings.Contains(name.Value);
+                // Made above: a case's function declaration.
+                if (switchLexicalScope.TryGetOwnVariable(name, out _))
+                    continue;
 
-                // In a direct-eval program scope an Annex B var-hoisted case-body
-                // function must hoist to (and reuse) the eval's own var-environment
-                // binding rather than a fresh switch-scoped local — otherwise it
-                // shadows a same-named binding (e.g. a calling-function parameter)
-                // that the eval should reuse, leaving it `undefined` before the
-                // declaration runs. Mirrors the block path in VisitBlock
-                // (test262 annexB/.../func-switch-{case,dflt}-eval-func-no-skip-param).
-                var hoistToDirectEvalRoot = isDirectEvalCompilation
-                    && switchLexicalScope.Function == null
-                    && usesDirectEvalLocalVarEnvironment
-                    && !IsStrictMode
-                    && !isLexical
-                    && !IsAnnexBHoistingBlocked(name);
-                var variable = hoistToDirectEvalRoot
-                    ? GetOrCreateDirectEvalRootVariable(name)
-                    : switchLexicalScope.CreateVariable(name, null, true, initialize: isLexical == false);
+                var isLexical = lexicalBindings.Contains(name.Value);
+                var variable = switchLexicalScope.CreateVariable(name, null, true, initialize: isLexical == false);
                 variable.IsLexical = isLexical;
-                if (hoistToDirectEvalRoot && directEvalBindingNames != null && Array.IndexOf(directEvalBindingNames, name.Value) >= 0)
-                    variable.Expression = JSContextBuilder.Index(KeyOfName(name));
             }
         }
 
@@ -88,7 +70,6 @@ partial class FastCompiler
             var outerCompletionVars = GetCompletionVariables();
             var ls = new LoopScope(@break, null, true) { CompletionVariable = completionVar };
             var cases = new Sequence<SwitchInfo>(switchStatement.Cases.Count + 2);
-            var functionInitializers = new Sequence<BExpression>();
             using var completion = completionScopes.Push(completionVar);
             using var bt = scope.Top.Loop.Push(ls);
             SwitchInfo lastCase = new(switchPoolScope);
@@ -103,20 +84,12 @@ partial class FastCompiler
                 {
                     switch (es)
                     {
-                        case AstExpressionStatement { Expression: AstFunctionExpression { Id: { } } functionDeclaration }:
-                            functionInitializers.Add(CreateSwitchFunctionInitializer(functionDeclaration));
-                            break;
-
-                        // A labelled FunctionDeclaration in a CaseClause (`l: function f(){}`)
-                        // is hoisted to the CaseBlock top exactly like an unlabelled one (the
-                        // label has no runtime effect on a declaration), so a reference in an
-                        // earlier clause resolves to it (#912). Unwrap nested labels.
-                        case AstLabeledStatement labeled when TryUnwrapLabeledFunctionDeclaration(labeled) is { } labeledFunction:
-                            functionInitializers.Add(CreateSwitchFunctionInitializer(labeledFunction));
-                            break;
-
                         // A case's statements track their own values, as a block's do; the compiled
-                        // value of one is not its completion value (see TrackCompletion).
+                        // value of one is not its completion value (see TrackCompletion). A function
+                        // declaration, labelled or not, is compiled as a block's is: its function is
+                        // in the switch's binding from the switch's entry (#912), and the statement
+                        // copies that binding to the Annex B one where it stands (B.3.2.1), which an
+                        // entry at another case never does.
                         case AstStatement stmt:
                             body.Add(VisitStatement(stmt));
                             break;
@@ -390,8 +363,6 @@ partial class FastCompiler
             {
                 BExpression.Assign(completionVar, JSUndefinedBuilder.Value)
             };
-            if (functionInitializers.Any())
-                statements.Add(BExpression.Block(functionInitializers));
             statements.Add(
                 BExpression.TailCallTransparentTryFinally(
                     BExpression.Block(switchBody),
@@ -409,34 +380,29 @@ partial class FastCompiler
         }
     }
 
-    private BExpression CreateSwitchFunctionInitializer(AstFunctionExpression functionDeclaration)
+    // The switch's own binding of each function its cases declare, whose function the switch's entry stores in it. Read from
+    // the statements, not from the model's list, which a switch the for-loop pass rebuilt does not have. In eval code the
+    // Annex B binding is made here too, as VisitBlock makes a block function's: EvalDeclarationInstantiation makes it at the
+    // eval's entry, whether or not the switch comes to the declaration.
+    private void CreateSwitchFunctionBindings(IFastEnumerable<Case> cases, FastFunctionScope switchScope)
     {
-        var currentBinding = scope.Top.GetVariable(functionDeclaration.Id!.Name)!;
-        var result = CreateFunction(functionDeclaration, hoistStatementDeclaration: false);
-
-        using var temp = scope.Top.GetTempVariable(typeof(JSValue));
-        var variables = new Sequence<BParameterExpression> { temp.Variable };
-        var statements = new Sequence<BExpression>
+        var casesEn = cases.GetFastEnumerator();
+        while (casesEn.MoveNext(out var @case))
         {
-            BExpression.Assign(temp.Variable, result),
-            BExpression.Assign(currentBinding.Expression, temp.Variable)
-        };
+            foreach (var name in CollectBlockFunctionDeclarationNames(@case.Statements))
+            {
+                if (isDirectEvalCompilation
+                    && switchScope.Function == null
+                    && !IsStrictMode
+                    && !IsAnnexBHoistingBlocked(name)
+                    && DeclaresPlainFunction(@case.Statements, name))
+                    GetOrCreateDirectEvalRootVariable(name);
 
-        AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionDeclaration.Id.Name, temp.Variable);
-        return BExpression.Block(variables, statements);
-    }
-
-    // Returns the FunctionDeclaration wrapped (through one or more labels) by a
-    // LabelledStatement, or null when the labelled item is not a function declaration.
-    private static AstFunctionExpression TryUnwrapLabeledFunctionDeclaration(AstLabeledStatement labeled)
-    {
-        AstStatement current = labeled;
-        while (current is AstLabeledStatement inner)
-            current = inner.Body;
-
-        return current is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } } fn }
-            ? fn
-            : null;
+                var binding = switchScope.CreateVariable(name, null, newScope: true, initialize: true);
+                binding.IsLexical = false;
+                binding.IsSwitchFunction = true;
+            }
+        }
     }
 
     private static HashSet<string> CollectSwitchLexicalBindings(IFastEnumerable<Case> cases)

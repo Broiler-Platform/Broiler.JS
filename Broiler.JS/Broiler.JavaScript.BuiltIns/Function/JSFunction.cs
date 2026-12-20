@@ -178,6 +178,10 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
 
     public JSObject[] CapturedWithObjects { get; set; }
 
+    // Between those objects, the environments of the enclosing functions that hold a direct eval, whose variables hide the
+    // properties of the objects outside them. Null where the compiler found no such function.
+    private CapturedEvalEnvironment[] capturedEvalEnvironments;
+
     // The direct-eval bindings captured when this function was created by directly-evalled code,
     // re-established on invocation. A direct eval's scope is lexical, so a closure it creates
     // keeps the eval site's bindings after that call has returned; resolving them against the
@@ -230,6 +234,39 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
             var context = JSEngine.Current as JSContext;
             function.CapturedWithObjects = context?.CaptureWithScopes();
             function.CapturedWithFallbackScopes = context?.CaptureWithFallbackScopes();
+        }
+
+        return functionValue;
+    }
+
+    /// <summary>
+    /// <see cref="CaptureWithScopes(JSValue)"/> for a function inside one that holds a sloppy direct eval: what it closes over
+    /// includes the variables such evals introduce. <paramref name="insideWith"/> is whether it is written inside a
+    /// <c>with</c>; it may otherwise hold one itself.
+    /// </summary>
+    public static JSValue CaptureWithAndEvalScopes(JSValue functionValue, bool insideWith)
+    {
+        if (functionValue is JSFunction function && JSEngine.Current is JSContext context)
+        {
+            (function.CapturedWithObjects, function.capturedEvalEnvironments) = context.CaptureWithAndEvalScopes(insideWith);
+            if (insideWith)
+                function.CapturedWithFallbackScopes = context.CaptureWithFallbackScopes();
+        }
+
+        return functionValue;
+    }
+
+    /// <summary>
+    /// <see cref="CaptureWithAndEvalScopes"/> for a function eval code creates outside any <c>with</c> of its own: it
+    /// closes over the scopes around the direct eval call, in their order, where the eval code has them.
+    /// </summary>
+    public static JSValue CaptureEvalCodeScopes(JSValue functionValue)
+    {
+        if (functionValue is JSFunction function && JSEngine.Current is JSContext { HasScopes: true } context)
+        {
+            var (withObjects, evalEnvironments) = context.CaptureWithAndEvalScopes(insideWith: false);
+            if (withObjects.Length > 0 || evalEnvironments != null)
+                (function.CapturedWithObjects, function.capturedEvalEnvironments) = (withObjects, evalEnvironments);
         }
 
         return functionValue;
@@ -865,7 +902,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         var scriptHostMode = context?.Options.ScriptHostMode == true;
         using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
         using var withFallback = context?.PushWithFallbackScopes(CapturedWithFallbackScopes);
-        using var withScope = context?.PushWithScopes(CapturedWithObjects);
+        using var withScope = context?.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments);
         using var capturedEvalScope = context?.PushDirectEvalBindings(CapturedDirectEvalBindings);
 
         // Track the executing function across [[Construct]] just as [[Call]] does,
@@ -963,7 +1000,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         var scriptHostMode = context?.Options.ScriptHostMode == true;
         using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
         using var withFallback = context?.PushWithFallbackScopes(CapturedWithFallbackScopes);
-        using var withScope = context?.PushWithScopes(CapturedWithObjects);
+        using var withScope = context?.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments);
         using var capturedEvalScope = context?.PushDirectEvalBindings(CapturedDirectEvalBindings);
         JSValue r;
         try
@@ -1017,7 +1054,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
                     var scriptHostMode = context?.Options.ScriptHostMode == true;
                     using var suspendedWithScope = scriptHostMode ? context?.SuspendWithScopes() : null;
                     using var withFallback = context?.PushWithFallbackScopes(current.CapturedWithFallbackScopes);
-                    using var withScope = context?.PushWithScopes(current.CapturedWithObjects);
+                    using var withScope = context?.PushWithScopes(current.CapturedWithObjects, current.capturedEvalEnvironments);
                     using var capturedEvalScope = context?.PushDirectEvalBindings(current.CapturedDirectEvalBindings);
                     try
                     {
@@ -1091,6 +1128,18 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     }
 
     /// <summary>
+    /// Takes over the scopes <paramref name="function"/> closed over, with its delegate: a class is a function object of its
+    /// own, which runs its constructor's delegate.
+    /// </summary>
+    private protected void TakeCapturedScopes(JSFunction function)
+    {
+        CapturedWithObjects = function.CapturedWithObjects;
+        capturedEvalEnvironments = function.capturedEvalEnvironments;
+        CapturedWithFallbackScopes = function.CapturedWithFallbackScopes;
+        CapturedDirectEvalBindings = function.CapturedDirectEvalBindings;
+    }
+
+    /// <summary>
     /// Re-establishes, for the duration of one invocation, the scopes this function closed over
     /// but which are not part of its compiled body: a captured <c>with</c> chain, the <c>with</c>
     /// lexical fallbacks, and the bindings of the direct eval that created it. The same four
@@ -1100,7 +1149,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     /// Returns a disposable that does nothing for a function carrying none of them — which is
     /// almost every function — so the callback path keeps costing what it did.
     /// </remarks>
-    private CapturedScopeGuard EnterCapturedScopes()
+    internal CapturedScopeGuard EnterCapturedScopes()
     {
         if (CapturedDirectEvalBindings == null && CapturedWithObjects == null && CapturedWithFallbackScopes == null)
             return default;
@@ -1111,13 +1160,13 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         return new CapturedScopeGuard(
             context.Options.ScriptHostMode ? context.SuspendWithScopes() : null,
             context.PushWithFallbackScopes(CapturedWithFallbackScopes),
-            context.PushWithScopes(CapturedWithObjects),
+            context.PushWithScopes(CapturedWithObjects, capturedEvalEnvironments),
             context.PushDirectEvalBindings(CapturedDirectEvalBindings));
     }
 
     // Disposes the four scopes in the reverse order they were established, which is what the
     // stacked `using var` declarations in InvokeFunction do.
-    private readonly struct CapturedScopeGuard(
+    internal readonly struct CapturedScopeGuard(
         IDisposable suspendedWithScope,
         IDisposable withFallbackScope,
         IDisposable withScope,

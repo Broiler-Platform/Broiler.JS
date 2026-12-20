@@ -152,7 +152,9 @@ partial class FastCompiler
                 // mutable/distinct, so a self-reassignment stays block-local.
                 if (isEvalRootHoist && blockFunctionNames.Contains(v.Value))
                 {
-                    GetOrCreateDirectEvalRootVariable(v);
+                    // A block's generator or async function has no Annex B binding, so the function's environment gets none.
+                    if (!usesDirectEvalLocalVarEnvironment || DeclaresPlainFunction(block.Statements, v))
+                        GetOrCreateDirectEvalRootVariable(v);
                     var blockFn = scope.CreateVariable(v, null, newScope: true, initialize: true);
                     blockFn.IsLexical = false;
                     continue;
@@ -238,7 +240,7 @@ partial class FastCompiler
                             ? scope.CreateVariable(v, JSUndefinedBuilder.Value, true, typeof(JSValue), initialize: true)
                             : scope.CreateVariable(v, null, true, initialize: isLexical == false);
                 variable.IsLexical = isLexical;
-                if (hoistToDirectEvalRoot && directEvalBindingNames != null && Array.IndexOf(directEvalBindingNames, v.Value) >= 0)
+                if (hoistToDirectEvalRoot && !usesDirectEvalLocalVarEnvironment && directEvalBindingNames != null && Array.IndexOf(directEvalBindingNames, v.Value) >= 0)
                     variable.Expression = JSContextBuilder.Index(KeyOfName(v));
             }
         }

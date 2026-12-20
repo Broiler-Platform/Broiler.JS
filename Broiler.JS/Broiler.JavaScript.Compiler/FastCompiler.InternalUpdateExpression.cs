@@ -66,6 +66,40 @@ partial class FastCompiler
     private BExpression InternalVisitUpdateExpression(AstUnaryExpression updateExpression, bool discardResult = false)
         => Update(updateExpression.Argument, updateExpression.Operator == UnaryOperator.Increment, updateExpression.Prefix, discardResult);
 
+    // An update whose target is an EvalShadowVariable: the counterpart of ShadowAssign, reading and writing through the
+    // binding's GetValue and SetValue because it may forward to its outer binding. The binding the read observes is
+    // captured first, so the write goes to the same one whatever the operand's coercion runs. Nothing runs between the
+    // capture and the read, so the read is the throwing one a plain reference takes.
+    private BExpression ShadowUpdate(FastFunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
+    {
+        using var reference = scope.Top.GetTempVariable(typeof(bool));
+        using var current = scope.Top.GetTempVariable(typeof(JSValue));
+        using var previous = isPrefix ? null : scope.Top.GetTempVariable(typeof(JSValue));
+        var variables = new Sequence<BParameterExpression> { reference.Variable, current.Variable };
+        var statements = new Sequence<BExpression>
+        {
+            BExpression.Assign(reference.Variable, EvalShadowBuilder.CaptureReference(shadow.Variable)),
+            // Coerce to Number/BigInt once: the postfix result is the coerced old value.
+            BExpression.Assign(current.Variable, JSValueBuilder.ToNumeric(EvalShadowBuilder.GetValueChecked(shadow.Variable)))
+        };
+
+        if (previous != null)
+        {
+            variables.Add(previous.Variable);
+            statements.Add(BExpression.Assign(previous.Variable, current.Expression));
+        }
+
+        statements.Add(BExpression.Assign(
+            current.Variable,
+            isIncrement
+                ? JSValueBuilder.Increment(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)
+                : JSValueBuilder.Decrement(current.Expression, ArithmeticOperandDiagnostics.UpdateTarget.LocalCell)));
+        statements.Add(EvalShadowBuilder.SetCaptured(shadow.Variable, reference.Expression, current.Expression));
+        statements.Add(previous?.Expression ?? current.Expression);
+
+        return BExpression.Block(variables, statements);
+    }
+
     // An update of a target read from either tree.
     private BExpression Update(TargetUse operand, bool isIncrement, bool isPrefix, bool discardResult = false)
     {
@@ -82,6 +116,27 @@ partial class FastCompiler
         if (operand.Kind == TargetKind.Name)
         {
             var identifier = operand.Name;
+
+            // `arguments` whose binding a direct eval or a block function may replace: the step reads and writes the binding
+            // a read takes, as an assignment to it does. Where a `with` lies between, TryResolveBeyondWiths below takes it.
+            if (identifier.Name.Equals("arguments")
+                && TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsTarget)
+                && argumentsFacts.WithEntryCount == 0)
+                return ShadowUpdate(argumentsTarget, isIncrement, isPrefix);
+
+            // A name a sloppy direct eval may introduce over a binding outside its function. It comes before the static
+            // lookup, which finds the outer binding, or the shadow itself where another reference already made it.
+            if (TryResolveEvalShadow(identifier, out var shadowVariable))
+                return ShadowUpdate(shadowVariable, isIncrement, isPrefix);
+
+            if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+                return UpdateBeyondWiths(identifier, beyondWiths, isIncrement, isPrefix);
+
+            // `arguments` as its first use in a function, or in an arrow inside one: the static lookup finds its binding only
+            // once a reference has made it, so make it first, as a read does. At a program's root there is none to make.
+            if (identifier.Name.Equals("arguments") && scope.Top.RootScope.Function != null)
+                VisitIdentifier(identifier, false);
+
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
                 using var withObject = scope.Top.GetTempVariable(typeof(JSObject));
