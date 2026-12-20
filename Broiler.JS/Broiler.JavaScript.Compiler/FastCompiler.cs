@@ -48,6 +48,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     private static int _compilationCounter;
     private readonly int compilationId = System.Threading.Interlocked.Increment(ref _compilationCounter);
     private readonly bool isDirectEvalCompilation;
+
+    // Whether this compiles the code of a direct eval itself. isDirectEvalCompilation holds also for a compile that code
+    // starts as it runs, the Function constructor's, whose code is global.
+    private bool IsEvalCode => isDirectEvalCompilation && directEvalDepth > 0;
+
+    // Whether that code runs inside a `with` statement around the call.
+    private readonly bool isEvalCodeInsideWith;
+
     // The direct-eval depth this program is compiled at (Broiler.VM's JSD-0080, decision D22): the d of
     // its for-loop temporaries, and one less than the depth every direct eval it emits compiles its code
     // at. 0 but for direct eval code, which DirectEvalSupport.Execute compiles at its caller's depth + 1.
@@ -192,6 +200,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var context = JSEngine.Current as JSContext;
         isDirectEvalCompilation = context?.IsCompilingDirectEval ?? false;
         directEvalDepth = context?.DirectEvalCodeDepth ?? 0;
+        isEvalCodeInsideWith = IsEvalCode && context.IsEvalCodeInsideWith;
         usesDirectEvalLocalVarEnvironment = context?.UsesDirectEvalLocalVarEnvironment ?? false;
         directEvalBindingNames = isDirectEvalCompilation ? context?.DirectEvalBindingNamesInScope : null;
         directEvalLexicalBindingNames = isDirectEvalCompilation ? context?.DirectEvalLexicalBindingNamesInScope : null;
@@ -440,7 +449,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         {
             if (v.Variable != null && v.Variable.Type == typeof(JSVariable))
             {
-                if (v.SkipRegistration)
+                if (v.SkipRegistration || v.IsTemp)
                     continue;
 
                 if (argsList?.Contains(v.Name) ?? false)
@@ -745,10 +754,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // not a genuine lexical (e.g. a sibling block-scoped function's Annex B var
         // binding) still flows through the normal path below so it updates the var
         // binding as required.
+        // A name that is the caller's simple catch parameter is block-scoped here for the same reason.
         if (implicitBlockScoped
             && isDirectEvalCompilation
             && scope.Top.Function == null
-            && directEvalProgramLexicalNames?.Contains(functionName.Value) == true)
+            && (directEvalProgramLexicalNames?.Contains(functionName.Value) == true
+                || (usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(functionName))))
         {
             return VisitImplicitBlockFunctionDeclaration(functionDeclaration, functionName);
         }
@@ -915,6 +926,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (IsAnnexBHoistingBlocked(name))
             return;
 
+        // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
+        // cell of the name here is the parameter's, which the declaration must not touch (B.3.4).
+        if (scope.Top.Function == null && usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(name))
+        {
+            statements.Add(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value));
+            return;
+        }
+
         if (scope.Top != scope.Top.RootScope)
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
@@ -968,7 +987,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var current = scope.Top;
         while (current != null && current.Function == scope.Top.Function)
         {
-            if (current.TryGetOwnVariable(name, out var variable) && variable.IsLexical && !variable.IsSimpleCatchBinding)
+            if (current.TryGetOwnVariable(name, out var variable)
+                && (variable.IsLexical || (variable.IsSwitchFunction && current != scope.Top))
+                && !variable.IsSimpleCatchBinding)
                 return true;
             current = current.Parent;
         }
@@ -994,6 +1015,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (scope.Top.RootScope.TryGetOwnVariable(name, out var rootVariable))
             return rootVariable;
 
+        // Eval code in a function declares into that function's variable environment, not into the global object.
+        if (scope.Top.Function == null && isDirectEvalCompilation && usesDirectEvalLocalVarEnvironment)
+            return GetOrCreateDirectEvalRootVariable(name);
+
         if (scope.Top.Function == null)
         {
             var globalVariable = scope.Top.RootScope.CreateVariable(name, null, true);
@@ -1011,19 +1036,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         while (current.Parent != null && current.Parent != current.RootScope)
             current = current.Parent;
 
-        if (current.TryGetOwnVariable(name, out var variable))
-            return variable;
-
-        variable = current.CreateVariable(name, null, true);
-        variable.IsDeletable = true;
-        // This is the eval var-environment's Annex B var binding, NOT a lexical
-        // one. CreateVariable(newScope: true) defaults IsLexical to true; leaving
-        // it set makes IsAnnexBHoistingBlocked treat the binding as a lexical
-        // blocker, so a second block declaring the same function name would have
-        // its Annex B copy-out suppressed (only the first block's value reached the
-        // var binding). Clearing it lets every block update the shared var binding.
-        variable.IsLexical = false;
-        return variable;
+        return current.TryGetOwnVariable(name, out var variable) ? variable : GetOrCreateDirectEvalRootVariable(name);
     }
 
     // Row RS2 (commit 3b): the prologue's two members of the plan's run-time half, in DirectEvalSupport.
@@ -1245,6 +1258,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     protected override BExpression VisitYieldExpression(AstYieldExpression yieldExpression)
     {
+        if (TryLowerShared(yieldExpression, out var lowered))
+            return lowered;
+
         var target = yieldExpression.Argument == null ? JSUndefinedBuilder.Value : VisitExpression(yieldExpression.Argument);
         return BExpression.Yield(target, yieldExpression.Delegate);
     }

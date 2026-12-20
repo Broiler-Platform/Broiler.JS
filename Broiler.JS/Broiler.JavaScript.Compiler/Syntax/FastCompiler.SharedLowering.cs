@@ -6,7 +6,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commit 4a; answers 132a and 164a): the expressions lowered from the shared library's tree.
+// Row SC1 (milestone SJL-15.5, commits 4a and 4b; answers 132a and 164a): the expressions lowered from the shared library's tree.
 // A visitor of the bridged tree asks here first; an expression the join pairs, of a kind that has moved, is lowered from the
 // library's node, and any other by the visitor's own body, which stays for the families that move later, for the `for`
 // heads and for a compile whose join was dropped.
@@ -38,6 +38,9 @@ partial class FastCompiler
         Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral or Lib.StringLiteral or Lib.RegularExpressionLiteral => true,
         Lib.TemplateLiteral template => IsCooked(template),
         Lib.MetaProperty meta => meta.Meta.Name == "new" && meta.Property.Name == "target",
+        Lib.UnaryExpression or Lib.UpdateExpression or Lib.BinaryExpression or Lib.LogicalExpression or Lib.PrivateInExpression => true,
+        Lib.ConditionalExpression or Lib.SequenceExpression or Lib.AwaitExpression or Lib.YieldExpression => true,
+        Lib.AssignmentExpression => true,
         _ => false,
     };
 
@@ -46,21 +49,36 @@ partial class FastCompiler
 
     private BExpression LowerShared(Lib.Expression node, AstExpression bridged) => node switch
     {
-        Lib.Identifier identifier => LowerIdentifier(identifier),
-        Lib.ThisExpression @this => LowerThis(@this),
+        Lib.Identifier or Lib.ThisExpression => LowerIdentifier(node),
         Lib.TemplateLiteral template => LowerTemplate(template),
         Lib.MetaProperty => LowerNewTarget(bridged.Start),
         Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral or Lib.StringLiteral or Lib.RegularExpressionLiteral => LowerLiteral(node),
+        Lib.UnaryExpression unary => LowerUnary(unary),
+        Lib.UpdateExpression update => LowerUpdate(update),
+        Lib.BinaryExpression binary => Operation((AstBinaryExpression)bridged, OperatorOf(binary.Operator), PartnerOf(binary.Left), PartnerOf(binary.Right)),
+        Lib.LogicalExpression logical => Operation((AstBinaryExpression)bridged, OperatorOf(logical.Operator), PartnerOf(logical.Left), PartnerOf(logical.Right)),
+        Lib.PrivateInExpression privateIn => LowerPrivateIn(privateIn),
+        Lib.ConditionalExpression conditional => LowerConditional(conditional),
+        Lib.SequenceExpression sequence => LowerSequence(sequence),
+        Lib.AwaitExpression @await => BExpression.Await(VisitBridgedOf(@await.Argument)),
+        Lib.YieldExpression @yield => LowerYield(@yield),
+        Lib.AssignmentExpression assignment => LowerAssignment(assignment),
         _ => NotMoved(node),
     };
 
     // Lowers a child of an expression lowered from the shared tree. Every child is entered through its bridged node, so that
     // the walk's own guard (AstMapVisitor.Visit) measures the depth of both paths and continues a deep one on a fresh stack.
-    private BExpression VisitBridgedOf(Lib.Expression node)
+    private BExpression VisitBridgedOf(Lib.Expression node) => Visit(PartnerOf(node));
+
+    // The bridged node of a child. An operand or a value is handed on by it where the numeric tier, the guarded trees or a
+    // member's own lowering, which still read the bridged tree, decide how it is lowered.
+    private AstExpression PartnerOf(Lib.SyntaxNode node)
     {
-        node = WithoutParentheses(node);
-        return Visit(sharedJoin.BridgedOf(node)
-            ?? throw new InvalidOperationException("The join holds an expression and not its child of the kind " + node.Kind + "."));
+        if (node is Lib.Expression expression)
+            node = WithoutParentheses(expression);
+
+        return (AstExpression)sharedJoin.BridgedOf(node)
+            ?? throw new InvalidOperationException("The join holds an expression and not its child of the kind " + node.Kind + ".");
     }
 
     // The bridged tree has no node for parentheses, so a child is tested and entered through the expression inside them.

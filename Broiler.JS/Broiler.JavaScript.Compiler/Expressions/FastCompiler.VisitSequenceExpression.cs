@@ -8,6 +8,9 @@ partial class FastCompiler
 {
     protected override BExpression VisitSequenceExpression(AstSequenceExpression sequenceExpression)
     {
+        if (TryLowerShared(sequenceExpression, out var lowered))
+            return lowered;
+
         var list = new Sequence<BExpression>();
         var e = sequenceExpression.Expressions.GetFastEnumerator();
         while (e.MoveNext(out var exp))

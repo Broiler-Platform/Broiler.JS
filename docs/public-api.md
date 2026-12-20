@@ -99,6 +99,13 @@ row's second cell read "`0.1.0-preview.1`, the first version the stream will pub
 row's second cell began "`0.1.0-preview.1` published; `0.1.0-preview.2`, with the numerics area, the
 next", and its third cell ended at "`BigIntText` and `BigIntPolicy`".*
 
+## Public API changes, 2026-12-20 (the places of a direct eval's captured bindings, on branch `claude/eval-with-names`, not merged)
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `DirectEvalSupport.Execute(...)`, a new overload whose parameters are those of the overload with `string[] callerScopes` and `int inheritedContext` (below) with `int[] capturedBindingPositions` after them and before `tailCall`, none optional but `tailCall` | `Compiler` | added | The compiler emits it: after a 1 where a `with` may be around the call, else a 0, two numbers for each captured binding say how many `with` statements lie between the call and the binding, or -1 where the place does not matter, and where the outermost function between the two begins, so that the eval code's names find the innermost binding. Null where the call is in no `with`, no eval code and no function that holds a sloppy direct eval. The existing overloads are kept, for code compiled against them, and forward with every variable of a function inside every `with` object, as before |
+| `JSFunction.CaptureEvalCodeScopes(JSValue)` and `JSFunctionBuilder.CaptureEvalCodeScopes(Expression)` | `BuiltIns`, `LinqExpressions` | added | The compiler emits the call for a function eval code creates: the function closes over the scopes around the direct eval call, the objects of `with` statements and the variables, in their order |
+
 ## Public API changes, 2026-12-17 (commit 3e's compiler scope member, milestone SJL-15, work package SJL-15.5, on branch `sjl-15-5`, not merged)
 
 | Member | Assembly | Disposition | What it does now |
