@@ -257,6 +257,22 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     }
 
     /// <summary>
+    /// <see cref="CaptureWithAndEvalScopes"/> for a function eval code creates outside any <c>with</c> of its own: it
+    /// closes over the scopes around the direct eval call, in their order, where the eval code has them.
+    /// </summary>
+    public static JSValue CaptureEvalCodeScopes(JSValue functionValue)
+    {
+        if (functionValue is JSFunction function && JSEngine.Current is JSContext { HasScopes: true } context)
+        {
+            var (withObjects, evalEnvironments) = context.CaptureWithAndEvalScopes(insideWith: false);
+            if (withObjects.Length > 0 || evalEnvironments != null)
+                (function.CapturedWithObjects, function.capturedEvalEnvironments) = (withObjects, evalEnvironments);
+        }
+
+        return functionValue;
+    }
+
+    /// <summary>
     /// Adds the legacy, non-strict <c>caller</c> and <c>arguments</c> own data
     /// properties (value <c>null</c>, non-writable, non-enumerable,
     /// non-configurable) that web reality engines define on ordinary
@@ -1109,6 +1125,18 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         using var capturedScopes = EnterCapturedScopes();
         var invocationDelegate = SelectInvocationDelegate();
         return JSTailCall.Resolve((CoerceThisOnInvoke ? invocationDelegate(a.OverrideThis(CoerceNonStrictThis(a.This))) : invocationDelegate(in a)) ?? JSUndefined.Value);
+    }
+
+    /// <summary>
+    /// Takes over the scopes <paramref name="function"/> closed over, with its delegate: a class is a function object of its
+    /// own, which runs its constructor's delegate.
+    /// </summary>
+    private protected void TakeCapturedScopes(JSFunction function)
+    {
+        CapturedWithObjects = function.CapturedWithObjects;
+        capturedEvalEnvironments = function.capturedEvalEnvironments;
+        CapturedWithFallbackScopes = function.CapturedWithFallbackScopes;
+        CapturedDirectEvalBindings = function.CapturedDirectEvalBindings;
     }
 
     /// <summary>

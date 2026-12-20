@@ -84,6 +84,17 @@ public class WithNameResolutionTests
     }
 
     [Theory]
+    [InlineData("class { constructor() { this.f = x; } }")]
+    [InlineData("class { f = x; }")]
+    [InlineData("class { f = x; constructor() {} }")]
+    [InlineData("class extends Object { f = x; }")]
+    public void A_Class_Constructor_Keeps_The_With_Object_Around_It(string declaration)
+    {
+        Check("7,7", $"(function () {{ var C; with ({{ x: 7 }}) {{ C = {declaration}; }} return [new C().f, new (class extends C {{}})().f].join(); }})()");
+        Check("7,7", $"(function () {{ var C; eval(''); with ({{ x: 7 }}) {{ C = {declaration}; }} return [new C().f, new (class extends C {{}})().f].join(); }})()");
+    }
+
+    [Theory]
     // A with object between the reference and the variable still has the name first.
     [InlineData("(function () { var o = { x: 7 }, p = { x: 8 }; with (o) { (function () { var x = 1; with (p) with ({}) { x++; } })(); } return [o.x, p.x].join(); })()", "7,9")]
     [InlineData("(function () { var o = { x: 7 }, p = { x: 8 }; with (o) { return (function () { var x = 1; with (p) { return [delete x, x, o.x].join(); } })(); } })()", "true,1,7")]
