@@ -107,4 +107,67 @@ public class EvalVarBindingTests
     [Fact]
     public void Each_Call_Of_A_Recursive_Function_Has_Its_Own()
         => Check("3210", "(function r(n) { eval('var x=n'); var s = n ? r(n - 1) : ''; return x + s; })(3)");
+
+    [Theory]
+    // The function that ran the eval has returned; `typeof x` at the end is outside it.
+    [InlineData("() => x", "g()", "5,undefined")]
+    [InlineData("() => typeof x", "g()", "number,undefined")]
+    [InlineData("() => { x++; return x; }", "g() + g()", "13,undefined")]
+    [InlineData("() => { x = 6; return x; }", "g()", "6,undefined")]
+    [InlineData("() => { x += 'a'; x ??= 1; return x; }", "g()", "5a,undefined")]
+    [InlineData("() => { [x] = [7]; for (x of [8]); return x; }", "g()", "8,undefined")]
+    [InlineData("() => [delete x, typeof x]", "g()", "true,undefined,undefined")]
+    [InlineData("[() => x, () => { x++; }]", "(g[1](), g[1](), g[0]())", "7,undefined")]
+    [InlineData("() => () => () => x", "g()()()", "5,undefined")]
+    [InlineData("function () { 'use strict'; return x; }", "g()", "5,undefined")]
+    [InlineData("(p = x, q = () => x) => p + q()", "g()", "10,undefined")]
+    [InlineData("class { m() { return x; } get a() { return x; } f = x; static s = x; }", "[new g().m(), new g().a, new g().f, g.s]", "5,5,5,5,undefined")]
+    [InlineData("function (x) { return x; }", "g(2)", "2,undefined")]
+    [InlineData("() => { eval('var x=6'); return () => x; }", "g()()", "6,undefined")]
+    [InlineData("() => { eval('var y=6'); return () => x + y; }", "g()()", "11,undefined")]
+    [InlineData("() => eval('x')", "g()", "5,undefined")]
+    [InlineData("() => eval('()=>x')()", "g()", "5,undefined")]
+    [InlineData("() => eval('()=>()=>x')", "g()()()", "5,undefined")]
+    [InlineData("() => { with ({}) { return x; } }", "g()", "5,undefined")]
+    [InlineData("() => { with ({ x: 1 }) { return x; } }", "g()", "1,undefined")]
+    [InlineData("new Function('return typeof x')", "g()", "undefined,undefined")]
+    public void A_Closure_Keeps_The_Variable_After_The_Function_Returns(string closure, string use, string expected)
+    {
+        foreach (var body in new[] { $"eval('var x=5'); return {closure};", $"var h = {closure.Replace("static s = x", "static get s() { return x; }")}; eval('var x=5'); return h;" })
+        {
+            foreach (var head in new[] { "function () {", "() => {", "function (p = 1) {" })
+            {
+                Check(expected, $"(function () {{ var g = ({head} {body} }})(); return [{use}, typeof x].join(); }})()");
+                Check(expected, $"var g = ({head} {body} }})(); [{use}, typeof x].join()");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("(function () { var f = n => { eval('var x=' + n); return () => x++; }, a = f(1), b = f(5); return [a(), b(), a(), b()].join(); })()", "1,5,2,6")]
+    [InlineData("(function () { eval('var x=1'); var i = (function () { eval('var x=5'); return () => x; })(); return [i(), x].join(); })()", "5,1")]
+    [InlineData("(function () { var x = 1, g = (function () { eval('var x=5'); return [() => delete x, () => x]; })(); return [g[1](), g[0](), g[1](), g[0](), x].join(); })()", "5,true,1,false,1")]
+    [InlineData("(function () { function* k() { eval('var x=5'); yield; x++; yield () => x; } var i = k(); i.next(); return i.next().value(); })()", "6")]
+    [InlineData("(function () { var g = (function () { eval('var x=5'); return cb => cb(); })(); return g(() => typeof x); })()", "undefined")]
+    [InlineData("(function () { var g = (function () { eval('var x=5'); return () => (function (x) { return eval('()=>x'); })(1); })(); return g()(); })()", "1")]
+    public void A_Closure_Has_The_Variable_Of_Its_Own_Scope(string source, string expected)
+        => Check(expected, source);
+
+    [Theory]
+    // A class runs its constructor's code, and its field initializers with it.
+    [InlineData("class { constructor() { this.f = x; } }")]
+    [InlineData("class { f = x; }")]
+    [InlineData("class { f = x; constructor() {} }")]
+    [InlineData("class { f = eval('x'); }")]
+    [InlineData("class { f = new.target === undefined ? x : 0; }")]
+    [InlineData("class { f = (() => x)(); }")]
+    [InlineData("class extends Object { f = x; }")]
+    [InlineData("class extends Object { f = x; constructor() { super(); } }")]
+    [InlineData("class extends (class { f = x; }) {}")]
+    public void A_Class_Constructor_Keeps_The_Variable(string declaration)
+    {
+        const string Uses = "[new C().f, new (class extends C {})().f, new (class extends C { constructor() { super(); } })().f, new C() instanceof C, typeof x].join()";
+        Check("5,5,5,true,undefined", $"(function () {{ var C = (function () {{ eval('var x=5'); return {declaration}; }})(); return {Uses}; }})()");
+        Check("5,5,5,true,undefined", $"(function () {{ var C = (function () {{ var D = {declaration}; eval('var x=5'); return D; }})(); return {Uses}; }})()");
+    }
 }

@@ -76,6 +76,8 @@ public class JSClass : JSFunction
         this.super = super;
         this.hasHeritage = hasHeritage;
         IsBodylessDefaultConstructor = fx == null;
+        if (fx == null && super is JSFunction superFunction)
+            TakeCapturedScopes(superFunction);
 
         // Class bodies are always strict (MakeClassConstructor / ClassDefinitionEvaluation),
         // so the constructor must run under strict mode when invoked via [[Construct]]
@@ -113,6 +115,7 @@ public class JSClass : JSFunction
     public void AddConstructor(JSFunction fx)
     {
         f = fx.f;
+        TakeCapturedScopes(fx);
         // SetFunctionLength: a class constructor's "length" is the formal-parameter count of
         // the class's own constructor. AddConstructor previously copied only the delegate,
         // leaving the placeholder length (0) the base JSFunction ctor installed, so e.g.
@@ -143,6 +146,7 @@ public class JSClass : JSFunction
         if (JSEngine.NewTarget == null && (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget == null)
             throw JSEngine.NewTypeError($"{this} is not a function");
 
+        using var capturedScopes = EnterCapturedScopes();
         return f(a);
     }
 
@@ -264,9 +268,8 @@ public class JSClass : JSFunction
             return @object;
         }
 
-        var constructorDelegate = IsBodylessDefaultConstructor && GetPrototypeOf() is JSFunction superConstructor
-            ? superConstructor.Delegate
-            : f;
+        var constructor = IsBodylessDefaultConstructor && GetPrototypeOf() is JSFunction superConstructor ? superConstructor : this;
+        var constructorDelegate = constructor.Delegate;
 
         JSValue @this;
         try
@@ -281,6 +284,7 @@ public class JSClass : JSFunction
             // non-writable inherited property) must throw a TypeError rather than
             // silently failing. The runtime strict flag is read by JSValue's set
             // accessors via IsStrictModeEnabled, so it must be entered here.
+            using (constructor.EnterCapturedScopes())
             using (JSEngine.EnterStrictMode(IsStrictMode))
                 @this = constructorDelegate(ao);
         }

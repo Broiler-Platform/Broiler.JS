@@ -1112,6 +1112,18 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     }
 
     /// <summary>
+    /// Takes over the scopes <paramref name="function"/> closed over, with its delegate: a class is a function object of its
+    /// own, which runs its constructor's delegate.
+    /// </summary>
+    private protected void TakeCapturedScopes(JSFunction function)
+    {
+        CapturedWithObjects = function.CapturedWithObjects;
+        capturedEvalEnvironments = function.capturedEvalEnvironments;
+        CapturedWithFallbackScopes = function.CapturedWithFallbackScopes;
+        CapturedDirectEvalBindings = function.CapturedDirectEvalBindings;
+    }
+
+    /// <summary>
     /// Re-establishes, for the duration of one invocation, the scopes this function closed over
     /// but which are not part of its compiled body: a captured <c>with</c> chain, the <c>with</c>
     /// lexical fallbacks, and the bindings of the direct eval that created it. The same four
@@ -1121,7 +1133,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     /// Returns a disposable that does nothing for a function carrying none of them — which is
     /// almost every function — so the callback path keeps costing what it did.
     /// </remarks>
-    private CapturedScopeGuard EnterCapturedScopes()
+    internal CapturedScopeGuard EnterCapturedScopes()
     {
         if (CapturedDirectEvalBindings == null && CapturedWithObjects == null && CapturedWithFallbackScopes == null)
             return default;
@@ -1138,7 +1150,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
 
     // Disposes the four scopes in the reverse order they were established, which is what the
     // stacked `using var` declarations in InvokeFunction do.
-    private readonly struct CapturedScopeGuard(
+    internal readonly struct CapturedScopeGuard(
         IDisposable suspendedWithScope,
         IDisposable withFallbackScope,
         IDisposable withScope,

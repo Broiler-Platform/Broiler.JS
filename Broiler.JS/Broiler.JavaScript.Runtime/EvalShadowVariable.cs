@@ -80,11 +80,29 @@ public sealed class EvalShadowVariable : JSVariable
     // see the outer binding again after `eval('delete y')`). A plain JSVariable an eval created
     // keeps the tear-down semantics that eval-code/direct/var-env-*-init-local-new-delete expects.
     //
-    // Only an OWNED shadow can get here: the sole caller, JSContext.DeleteIdentifier, finds the
+    // Only an OWNED shadow can get here: DeleteIntroduced tests for one, and JSContext.DeleteIdentifier finds the
     // binding through TryResolveDirectEvalBinding, which walks
     // past a shadow that is still forwarding. So there is no un-owned case to handle — an
     // unowned shadow is not the binding being deleted, and whichever binding is gets found instead.
     public override void MarkDeleted() => Uninitialize();
+
+    /// <summary>
+    /// Deletes the variable a direct eval introduced that <paramref name="shadow"/> stands for, its own or that of a shadow
+    /// further out; false where there is none, and the name is the binding outside them.
+    /// </summary>
+    public static bool DeleteIntroduced(JSVariable shadow)
+    {
+        for (var current = shadow as EvalShadowVariable; current != null; current = current.outer as EvalShadowVariable)
+        {
+            if (!current.IsInitialized)
+                continue;
+
+            current.MarkDeleted();
+            return true;
+        }
+
+        return false;
+    }
 
     public override JSValue SetValue(JSValue value)
     {

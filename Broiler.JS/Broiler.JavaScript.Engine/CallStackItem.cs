@@ -88,6 +88,19 @@ public static class CallFrames
         return context.Frames.Enter(scriptInfo, nameOffset, nameLength, line, column, TakeNewTarget(context), spanStart, spanEnd);
     }
 
+    /// <summary>
+    /// Enters the field initializers of a class with no written constructor. They have no <c>new.target</c>, so the pending one
+    /// is dropped.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static FrameToken EnterFieldInitializers(IJSExecutionContext context, ScriptInfo scriptInfo, int line, int column, int spanStart, int spanEnd)
+    {
+        context = Resolve(context);
+        context.EnsureSufficientExecutionStack();
+        TakeNewTarget(context);
+        return context.Frames.Enter(scriptInfo, 0, 0, line, column, null, spanStart, spanEnd);
+    }
+
     /// <summary>Enters a generator or async body, which needs a heap frame; see <see cref="CallStackItem"/>.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static FrameToken EnterSuspendable(IJSExecutionContext context, ScriptInfo scriptInfo, int nameOffset, int nameLength, int line, int column, int spanStart = 0, int spanEnd = 0)

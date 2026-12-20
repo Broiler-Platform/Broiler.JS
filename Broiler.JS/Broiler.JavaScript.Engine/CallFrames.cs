@@ -584,7 +584,10 @@ public sealed class CallFrameStack
     /// created anywhere else in that scope. An escaped frame keeps its map alive after the frame
     /// itself is gone, which is what lets the captured reference outlive the call.
     /// </remarks>
-    internal Dictionary<uint, JSVariable>[] CaptureDirectEvalBindings()
+    /// <param name="carried">
+    /// The maps the running function closes over, innermost first, which are next outward from its own frame's.
+    /// </param>
+    internal Dictionary<uint, JSVariable>[] CaptureDirectEvalBindings(List<Dictionary<uint, JSVariable>> carried = null)
     {
         if (!AnyDirectEvalBindings)
             return null;
@@ -605,6 +608,11 @@ public sealed class CallFrameStack
             }
 
             located = TryGetLexicalPosition(i, out code, out position);
+            if (located && carried != null)
+            {
+                (captured ??= []).AddRange(carried);
+                carried = null;
+            }
         }
 
         captured?.Reverse();

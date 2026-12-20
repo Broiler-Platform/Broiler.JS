@@ -116,6 +116,16 @@ partial class FastCompiler
             return JSBooleanBuilder.False;
         }
 
+        // A closure reads an introduced variable through the shadow alone, also when the function that ran the eval has
+        // returned and no frame has the variable, so the shadow is asked first.
+        if (TryResolveEvalShadow(id, out var shadow))
+            return BExpression.Condition(EvalShadowBuilder.DeleteIntroduced(shadow.Variable), JSBooleanBuilder.True, DeleteResolvedName(id), typeof(JSValue));
+
+        return DeleteResolvedName(id);
+    }
+
+    private BExpression DeleteResolvedName(NameUse id)
+    {
         // Where a direct eval may have introduced the name, only when it runs is it known which binding is meant, and among
         // the variables of a function only one that an eval introduced is deleted.
         if (TryResolveBeyondWiths(id, out var beyondWiths, orEvals: true))

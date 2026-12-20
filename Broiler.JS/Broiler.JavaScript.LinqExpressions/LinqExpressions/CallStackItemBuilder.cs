@@ -22,6 +22,10 @@ public static class CallStackItemBuilder
                 BExpression.Constant(nameOffset), BExpression.Constant(nameLength), BExpression.Constant(line), BExpression.Constant(column),
                 BExpression.Constant(spanStart), BExpression.Constant(spanEnd)));
 
+    public static BExpression NewFieldInitializers(BExpression context, BExpression scriptInfo, int line, int column, int spanStart, int spanEnd) =>
+        NewLambdaExpression.StaticCallExpression<FrameToken>(() => () => CallFrames.EnterFieldInitializers(null, null, 0, 0, 0, 0), context, scriptInfo,
+            BExpression.Constant(line), BExpression.Constant(column), BExpression.Constant(spanStart), BExpression.Constant(spanEnd));
+
     public static BExpression Step(BExpression context, BExpression target, int line, int column) =>
         NewLambdaExpression.StaticCallExpression(() => () => CallFrames.Step(null, default, 0, 0), context, target,
             BExpression.Constant(line), BExpression.Constant(column));

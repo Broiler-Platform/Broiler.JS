@@ -728,11 +728,35 @@ partial class FastCompiler
                     // an arrow), so the runtime new.target fallback is correct here.
                     inits.Add(JSFunctionBuilder.InvokeSuperConstructor(StaticSuper(), JSUndefinedBuilder.Value, @this, args));
 
-                InitMembers(inits, s);
-                inits.Add(@this);
+                // Where the initializers close over scopes the run-time lookup walks, the lookup needs a frame that tells it
+                // whose they are, as a written constructor has.
+                var capturesScopes = withBoundaries.Count > 0 || evalShadowBoundary != null;
+                var variables = new Sequence<BParameterExpression>();
+                if (capturesScopes)
+                {
+                    variables.Add(s.Context);
+                    variables.Add(s.StackItem);
+                    var position = body.Start.Start;
+                    inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
+                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
+                        body.Code.Offset, body.Code.Offset + body.Code.Length)));
+                    var members = new Sequence<BExpression>();
+                    InitMembers(members, s);
+                    members.Add(BExpression.Empty);
+                    inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
+                }
+                else
+                {
+                    InitMembers(inits, s);
+                }
 
-                var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(s.VariableParameters.AsSequence(), inits), args);
-                var fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
+                inits.Add(@this);
+                variables.AddRange(s.VariableParameters);
+
+                var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);
+                BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
+                if (capturesScopes)
+                    fx = CaptureEnclosingScopes(fx, looksUpNames: true);
 
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));
             }

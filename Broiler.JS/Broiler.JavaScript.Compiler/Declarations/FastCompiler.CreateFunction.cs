@@ -623,12 +623,11 @@ partial class FastCompiler
                 // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
                 // capture must not be skipped for direct-eval compilation.
                 // Inside a function that holds a sloppy direct eval it also captures the variables that eval
-                // introduces, which hide the properties of the with objects outside that function; so does a
-                // function that only holds a `with` itself, as the names in it are looked up at run time too.
-                if (withBoundaries.Count > 0 ? evalShadowBoundary != null || isDirectEvalCompilation : evalShadowBoundary != null && facts.DirectEvalOrWithWithin)
-                    jsf = JSFunctionBuilder.CaptureWithAndEvalScopes(jsf, withBoundaries.Count > 0);
-                else if (withBoundaries.Count > 0)
-                    jsf = JSFunctionBuilder.CaptureWithScopes(jsf);
+                // introduces, which hide the properties of the with objects outside that function; so does, outside
+                // a `with`, a function with a name that is looked up at run time: it may be one of those variables,
+                // and nothing else keeps them once the function that ran the eval has returned.
+                // A class constructor runs the field initializers too, whose names are not among its own.
+                jsf = CaptureEnclosingScopes(jsf, createClass || LooksUpNames(facts));
 
                 // A function created by directly-evalled code must capture the eval site's
                 // bindings for the same reason: a direct eval's scope is lexical, so
@@ -1032,6 +1031,22 @@ partial class FastCompiler
             sList.Add(BExpression.Call(@this, init.Member as MethodInfo, init.Arguments));
         }
     }
+
+    // The scopes a function being created here closes over that its compiled body does not hold (see where CreateFunction
+    // captures them). looksUpNames is whether a name in the function is looked up at run time.
+    private BExpression CaptureEnclosingScopes(BExpression function, bool looksUpNames)
+    {
+        var insideWith = withBoundaries.Count > 0;
+        if (evalShadowBoundary != null ? insideWith || looksUpNames : insideWith && isDirectEvalCompilation)
+            return JSFunctionBuilder.CaptureWithAndEvalScopes(function, insideWith);
+
+        return insideWith ? JSFunctionBuilder.CaptureWithScopes(function) : function;
+    }
+
+    // Whether code in the function, or in one inside it, names what the run-time lookup resolves: what eval code or a `with`
+    // in it names, and a name no declaration of this compile binds, which gets no eval shadow.
+    private static bool LooksUpNames(FunctionParameterFacts facts)
+        => facts.DirectEvalOrWithWithin || Array.Exists(facts.FreeNameKinds, static kind => kind != FreeNameKind.Static);
 
     // The body of a function where a direct eval declares into a variable environment the body has apart from the parameters'
     // (ECMA-262 10.2.11, step 28). Its scope holds the eval shadows of the names the body takes from outside it, the

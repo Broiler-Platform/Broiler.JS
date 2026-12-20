@@ -839,6 +839,23 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     // The captured direct-eval scope of the function currently executing, if it carries one.
     private Dictionary<uint, JSVariable>[] capturedDirectEvalScope;
 
+    // The tables of the environments the running function closes over (CapturedEvalEnvironment), innermost first; null for none.
+    private List<Dictionary<uint, JSVariable>> CarriedEvalEnvironments()
+    {
+        List<Dictionary<uint, JSVariable>> tables = null;
+        var function = withScope == null ? -1 : Frames.InnermostFunction(out _);
+        for (var current = withScope; function >= 0 && current != null; current = current.Previous)
+        {
+            if (current.EvalBindings == null || !current.IsCapturedBy(function))
+                continue;
+
+            for (var bindings = current.EvalBindings; bindings != null; bindings = BodyEvalBindings.OuterOf(bindings))
+                (tables ??= []).Add(bindings);
+        }
+
+        return tables;
+    }
+
     /// <summary>Snapshots the direct-eval bindings in scope, for a function to carry.</summary>
     public Dictionary<uint, JSVariable>[] CaptureDirectEvalBindings()
     {
@@ -862,7 +879,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // resolve afterwards. Capture the overlay's live JSVariables so the closure keeps them.
         if (activeDirectEvalScopes.Count == 0)
         {
-            var fromFrames = Frames.CaptureDirectEvalBindings();
+            var fromFrames = Frames.CaptureDirectEvalBindings(CarriedEvalEnvironments());
             if (carried == null)
                 return fromFrames;
 
@@ -877,6 +894,17 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             foreach (var map in carried)
             {
                 foreach (var pair in map)
+                    bindings[pair.Key] = pair.Value;
+            }
+        }
+
+        // Where the running function is a closure over eval environments, what they hold is further out than the overlay's
+        // bindings: a name of both is the overlay's, as where eval code reads it itself (TryResolveDirectEvalBinding).
+        if (CarriedEvalEnvironments() is { } environments)
+        {
+            for (var i = environments.Count - 1; i >= 0; i--)
+            {
+                foreach (var pair in environments[i])
                     bindings[pair.Key] = pair.Value;
             }
         }

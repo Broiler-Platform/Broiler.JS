@@ -10,6 +10,25 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A variable of a direct eval in a closure that outlives the function (2026-12-20)
+
+A closure now keeps a variable that a sloppy direct eval introduced in a function around it after that function has returned,
+also where nothing outside declares the name (ECMA-262 9.1.2.1, 10.2.3). Such a name was looked up in the running functions
+only, so the closure found it while the function ran and not later. With `g` the result of
+`(function () { eval('var x=5'); return ... })()`, and no other `x`:
+
+| Returned | Use | Was | Is |
+|---|---|---|---|
+| `() => x` | `g()` | a `ReferenceError` | `5` |
+| `() => typeof x` | `g()` | `undefined` | `number` |
+| `() => { x = 6 }` | `g(); typeof x` | `number`: a global `x` | `undefined` |
+| `() => eval('() => x')` | `g()()` | a `ReferenceError` | `5` |
+| `class { f = x }` | `new g().f` | a `ReferenceError` | `5` |
+
+`delete x` in a closure deletes the variable also where an enclosing function has an `x` of its own; it answered `false`.
+A class keeps what its constructor and field initializers close over, so one created inside a `with` finds the object's
+properties after the `with` has ended. No test262 path covers these; `EvalVarBindingTests` and `WithNameResolutionTests` do.
+
 ### A direct eval's `var` named like a parameter (2026-12-20)
 
 In a function with parameter expressions, a `var` or function that a sloppy direct eval in the body declares is now a variable

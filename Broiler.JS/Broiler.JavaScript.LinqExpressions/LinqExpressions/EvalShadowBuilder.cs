@@ -24,6 +24,9 @@ public static class EvalShadowBuilder
     public static Expression SetValue(Expression target, Expression value) =>
         target.CallExpression<JSVariable, JSValue, JSValue>(() => (x, v) => x.SetValue(v), value);
 
+    public static Expression DeleteIntroduced(Expression target) =>
+        NewLambdaExpression.StaticCallExpression<bool>(() => () => EvalShadowVariable.DeleteIntroduced(null), target);
+
     public static Expression Register(Expression context, Expression stackItem, Expression variable) =>
         NewLambdaExpression.StaticCallExpression(() => () => CallFrames.RegisterDirectEvalBinding(null, default, null), context, stackItem, variable);
 
