@@ -155,8 +155,17 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         // The JSVariable-typed expression used to capture this binding for a direct eval
         // or `with` body: the binding's own Variable, or its EvalCaptureExpression.
         internal BExpression CaptureExpression => (BExpression)Variable ?? EvalCaptureExpression;
+
+        /// <summary>Whether this is the name of a named function expression, bound in a scope of its own around the function.</summary>
+        internal bool IsFunctionName => Variable == null && EvalCaptureExpression != null;
         public bool IsLexical { get; internal set; }
         public bool IsSimpleCatchBinding { get; internal set; }
+
+        /// <summary>
+        /// A switch's own binding of a function one of its cases declares: not <see cref="IsLexical"/>, so that the declaration's
+        /// own Annex B binding is made, but a lexical name of the switch to every block function inside it.
+        /// </summary>
+        internal bool IsSwitchFunction { get; set; }
         public bool IsDeletable { get; internal set; }
         public AstFunctionExpression OwnerFunction { get; internal set; }
         public BExpression Init { get; private set; }
@@ -171,6 +180,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         public bool InUse { get; internal set; }
         public bool IsTemp { get; internal set; }
         public bool SkipRegistration { get; internal set; }
+
+        /// <summary>A formal parameter: a name of the function's variable environment, though <see cref="IsLexical"/> is set.</summary>
+        public bool IsParameter { get; internal set; }
 
         // A parameter-environment shadow binding created for a name that resolves
         // outside a sloppy function whose parameter list contains a direct eval (see
@@ -257,6 +269,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             PostInit = BExpression.Assign(Expression, exp);
         }
 
+        /// <summary>Sets <see cref="PostInit"/> to <paramref name="store"/> as it stands: it stores the value itself, elsewhere.</summary>
+        internal void SetPostInitStore(BExpression store) => PostInit = store;
+
         public void SetInit(BExpression exp, bool initialize = true)
         {
             if (Variable.Type == typeof(JSVariable))
@@ -316,6 +331,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     }
 
     public AstFunctionExpression Function { get; }
+
+    /// <summary>Whether this is the scope a named function expression's name is bound in, around the function's own.</summary>
+    internal bool IsFunctionNameScope { get; init; }
 
     /// <summary>
     /// Whether the scope's function is a generator (milestone SJL-15.5, commit 3d; row SC1): the model's fact, which the
@@ -387,6 +405,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // Marks the scope persistently so a NESTED eval-boundary (e.g. an eval-containing
     // closure inside an eval-containing function) can chain its shadows through this one.
     public bool IsEvalShadowBoundary { get; internal set; }
+
+    /// <summary>
+    /// Whether this scope is the variable environment a function's body has apart from its parameters', where a direct eval in
+    /// the body declares its names.
+    /// </summary>
+    internal bool IsBodyEnvironment { get; init; }
 
     private BExpression _thisExpression;
     public BExpression ThisExpression
@@ -676,6 +700,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     public IEnumerable<VariableScope> GetVisibleVariables()
     {
+        foreach (var (variable, _) in GetVisibleVariablesAndScopes())
+            yield return variable;
+    }
+
+    /// <summary>The visible variables, innermost first, each with the scope that declares it.</summary>
+    internal IEnumerable<(VariableScope Variable, FastFunctionScope Scope)> GetVisibleVariablesAndScopes()
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var current = this;
 
@@ -697,53 +728,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     continue;
                 }
 
-                yield return variable;
-            }
-
-            current = current.Parent;
-        }
-    }
-
-    /// <summary>
-    /// The bindings a `with` statement must overlay so they remain resolvable
-    /// inside the with body even though the object environment is consulted
-    /// first. Only *function-owned* bindings are returned: a global/program-level
-    /// `var` is already resolvable through the global environment and is kept in
-    /// sync with its global-object property by the normal dual-binding path, so
-    /// overlaying it (and isolating writes from that property) would be wrong.
-    /// Function-local bindings, by contrast, genuinely shadow same-named globals
-    /// and their writes must stay local.
-    /// </summary>
-    public IEnumerable<VariableScope> GetWithFallbackVariables()
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var current = this;
-
-        while (current != null)
-        {
-            if (current.Function != null)
-            {
-                var variables = current.variableScopeList.AllValues;
-                while (variables.MoveNext(out var entry))
-                {
-                    var variable = entry.Value;
-                    // Commit 3a (design-3a 3.5 item 1): an eval shadow named `arguments` (a holder's own binding, or an arrow
-                    // boundary's shadow of `arguments`) is kept out of the overlay here too, as GetVisibleVariables keeps every
-                    // eval shadow out: the enclosing `arguments` the overlay captures in its place is then the shadowed one, so
-                    // the overlay never publishes it onto that binding (JSContext.Register writes an initialised frame binding).
-                    if (variable.Variable == null
-                        || variable.Variable.Type != typeof(JSVariable)
-                        || variable.IsTemp
-                        || variable.Name == "this"
-                        || variable.Name == NewTargetBindingName
-                        || (variable.IsEvalShadow && variable.Name == "arguments")
-                        || !seen.Add(NormalizeVisibleName(variable.Name)))
-                    {
-                        continue;
-                    }
-
-                    yield return variable;
-                }
+                yield return (variable, current);
             }
 
             current = current.Parent;
@@ -798,9 +783,14 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // such a name in the calling function's var environment instead of creating a new one, so this
     // distinguishes the immediate function's locals (reuse) from a captured enclosing-function or
     // global binding of the same name (which the eval's `var` must shadow with a fresh local).
+    // The parameters are names of that environment too, unless the body, where this scope stands, has one of its own; only
+    // `arguments` is taken for one there, as it has no eval shadow in the body's, but where the body has its own
+    // (CreatedArguments).
     public IEnumerable<string> GetImmediateVarEnvNames()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var parametersAreOutside = false;
+        var argumentsIsOutside = false;
         var current = this;
         while (current != null && current.Function == Function)
         {
@@ -808,7 +798,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             while (variables.MoveNext(out var entry))
             {
                 var variable = entry.Value;
-                if (variable.IsLexical
+                if ((variable.IsLexical && !variable.IsParameter)
+                    || (variable.IsParameter && parametersAreOutside && variable.Name != "arguments")
+                    || (argumentsIsOutside && variable.Name == "arguments")
                     || variable.IsTemp
                     || variable.IsEvalShadow
                     || string.IsNullOrEmpty(variable.Name)
@@ -822,6 +814,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 yield return variable.Name;
             }
 
+            parametersAreOutside |= current.IsBodyEnvironment;
+            argumentsIsOutside |= current.CreatedArguments != null;
             current = current.Parent;
         }
     }
@@ -1057,7 +1051,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     /// parameter list contains a sloppy direct eval. The binding forwards to the
     /// outer one until the eval introduces the var; reads use <c>GetValue</c>.
     /// </summary>
-    public VariableScope CreateEvalShadow(in StringSpan name, BParameterExpression outerVariable, bool outerIsGlobal)
+    public VariableScope CreateEvalShadow(in StringSpan name, BExpression outerVariable, bool outerIsGlobal)
     {
         var pe = BExpression.Parameter(typeof(JSVariable), name.Value + "`evalShadow");
         var v = new VariableScope
