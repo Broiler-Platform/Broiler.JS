@@ -116,6 +116,14 @@ public class EvalCallerVariablesTests
     public void A_Native_Function_Between_Two_Eval_Created_Ones_Keeps_Them(string use)
         => Check("5", $"(function () {{ var b = 5; return eval({System.Text.Json.JsonSerializer.Serialize($"(function () {{ return {use}; }})")}); }})()()");
 
+    // A function beside the eval is a closure over the variable the eval introduced, whoever calls it later.
+    [Theory]
+    [InlineData("(function () { return g(); })")]
+    [InlineData("(() => g())")]
+    [InlineData("(class { static m() { return g(); } }).m")]
+    public void A_Function_Beside_The_Eval_Keeps_A_Variable_The_Eval_Introduced(string source)
+        => Check("1", $"(function () {{ eval('var v = 1'); function g() {{ return v; }} return eval({System.Text.Json.JsonSerializer.Serialize(source)}); }})()()");
+
     [Fact]
     public void Two_Callers_Variables_Stay_Apart()
         => Check("1,2,1", "var one = (function (b) { return eval('(f => [b, f ? f() : 0, b].join())'); })(1); one((function (b) { return eval('(() => b)'); })(2))");

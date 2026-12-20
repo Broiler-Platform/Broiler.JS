@@ -18,6 +18,7 @@ public class JSFunctionBuilder
     private static PropertyInfo _isStrictMode;
     private static MethodInfo _captureWithScopes;
     private static MethodInfo _captureWithAndEvalScopes;
+    private static MethodInfo _captureEvalCodeScopes;
     private static MethodInfo _captureDirectEvalBindings;
     private static MethodInfo _addLegacyCallerAndArguments;
     private static PropertyInfo _isOrdinaryUserFunction;
@@ -81,6 +82,8 @@ public class JSFunctionBuilder
             ?? throw new InvalidOperationException($"CaptureWithScopes(JSValue) not found on {type.FullName}");
         _captureWithAndEvalScopes = type.PublicMethod("CaptureWithAndEvalScopes", typeof(JSValue), typeof(bool))
             ?? throw new InvalidOperationException($"CaptureWithAndEvalScopes(JSValue, bool) not found on {type.FullName}");
+        _captureEvalCodeScopes = type.PublicMethod("CaptureEvalCodeScopes", typeof(JSValue))
+            ?? throw new InvalidOperationException($"CaptureEvalCodeScopes(JSValue) not found on {type.FullName}");
         _captureDirectEvalBindings = type.PublicMethod("CaptureDirectEvalBindings", typeof(JSValue))
             ?? throw new InvalidOperationException($"CaptureDirectEvalBindings(JSValue) not found on {type.FullName}");
         _addLegacyCallerAndArguments = type.PublicMethod("AddLegacyCallerAndArguments")
@@ -269,6 +272,9 @@ public class JSFunctionBuilder
 
     public static Expression CaptureWithAndEvalScopes(Expression target, bool insideWith)
         => Expression.Convert(Expression.Call(null, _captureWithAndEvalScopes, Expression.Convert(target, typeof(JSValue)), Expression.Constant(insideWith)), type);
+
+    public static Expression CaptureEvalCodeScopes(Expression target)
+        => Expression.Convert(Expression.Call(null, _captureEvalCodeScopes, Expression.Convert(target, typeof(JSValue))), type);
 
     public static Expression CaptureDirectEvalBindings(Expression target)
         => Expression.Convert(Expression.Call(null, _captureDirectEvalBindings, Expression.Convert(target, typeof(JSValue))), type);

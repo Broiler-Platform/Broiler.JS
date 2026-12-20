@@ -118,10 +118,10 @@ partial class FastCompiler
             var identifier = operand.Name;
 
             // `arguments` whose binding a direct eval or a block function may replace: the step reads and writes the binding
-            // a read takes, as an assignment to it does. Under a `with` the paths below stay.
+            // a read takes, as an assignment to it does. Where a `with` lies between, TryResolveBeyondWiths below takes it.
             if (identifier.Name.Equals("arguments")
                 && TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsTarget)
-                && !argumentsFacts.InnermostIsWith)
+                && argumentsFacts.WithEntryCount == 0)
                 return ShadowUpdate(argumentsTarget, isIncrement, isPrefix);
 
             // A name a sloppy direct eval may introduce over a binding outside its function. It comes before the static
@@ -131,6 +131,11 @@ partial class FastCompiler
 
             if (TryResolveBeyondWiths(identifier, out var beyondWiths))
                 return UpdateBeyondWiths(identifier, beyondWiths, isIncrement, isPrefix);
+
+            // `arguments` as its first use in a function, or in an arrow inside one: the static lookup finds its binding only
+            // once a reference has made it, so make it first, as a read does. At a program's root there is none to make.
+            if (identifier.Name.Equals("arguments") && scope.Top.RootScope.Function != null)
+                VisitIdentifier(identifier, false);
 
             if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             {
