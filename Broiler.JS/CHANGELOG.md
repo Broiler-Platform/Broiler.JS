@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A generator or async function that direct eval code creates (2026-12-20)
+
+A generator, an async function, an async generator and a method of those kinds that direct eval code creates now close over the
+variables of the function that ran the eval, as an ordinary function there does (ECMA-262 19.2.1.1, 27.5.3). They read and
+write them at every step, also after that function has returned. With `var b = 5` in the function:
+
+| Created by the eval, then called | Was | Is |
+|---|---|---|
+| `eval('(function* () { yield b; })')` | a `ReferenceError` from `next()` | yields `5` |
+| `eval('(async function () { return b; })')`, `eval('(async () => b)')` | rejected with a `ReferenceError` | fulfilled with `5` |
+| `eval('(async function* () { yield b; })')` | `next()` rejected with a `ReferenceError` | yields `5` |
+| `eval('({ *m() { yield b++; yield b; } })')` | a `ReferenceError` from `next()` | yields `5`, then `6` |
+
+As for an ordinary function, a property of the global object with the variable's name is still found first. No test262 path
+covers it; `EvalGeneratorCaptureTests` does.
+
 ### A `var` with a pattern or in a `for` head inside a `with` (2026-12-20)
 
 Inside a `with` statement, a `var` whose names stand in a pattern, or in the head of a `for`-`of`, `for`-`in` or `for await`
