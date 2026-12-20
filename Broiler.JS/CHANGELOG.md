@@ -10,6 +10,25 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A function declared in a switch case is stored where its declaration is evaluated (2026-12-20)
+
+In sloppy code, a function declared in a `case` or the `default` of a switch now reaches the function or script around the
+switch when its declaration is evaluated (ECMA-262 B.3.2.1), as one declared in a block does. It was stored there at the
+switch's entry, whichever case the switch went to. Inside the switch it is still callable from the entry.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { switch (1) { case 0: function x(){} } return typeof x })()` | `function` | `undefined` |
+| `(function () { var x=1; switch (1) { case 0: function x(){} } return typeof x })()` | `function` | `number` |
+| `(function () { switch (1) { case 1: x=3; function x(){} } return typeof x })()` | `function` | `number` |
+| `(function () { eval('switch (1) { case 1: function* x(){} }'); return typeof x })()` | `function` | `undefined` |
+
+A function that eval code at the top level of a script declares in a block, an if clause or a switch no longer overwrites a
+script's `let`, `const` or class of its name (B.3.2.3): `let x=1; eval('{ function x(){} }'); typeof x` was `function` and is
+`number`. From a switch it was a `SyntaxError`.
+
+`SwitchFunctionDeclarationTests` covers it.
+
 ### A property of the global object beside a name a direct eval introduces (2026-12-20)
 
 `globalThis.v` in a function where a sloppy direct eval has introduced `v` now reads and writes the global object's own

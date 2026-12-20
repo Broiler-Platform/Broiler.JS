@@ -1266,6 +1266,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     // configurable var binding is created only when no such property exists yet.
     public JSValue DeclareGlobalAnnexBFunction(in KeyString name, JSValue value)
     {
+        // Eval code gets no Annex B binding of a name a script's `let`, `const` or class has (B.3.2.3).
+        if (globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical)
+            return value;
+
         var property = GetInternalProperty(name, false);
         if (property.IsEmpty)
         {

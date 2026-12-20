@@ -157,6 +157,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         internal BExpression CaptureExpression => (BExpression)Variable ?? EvalCaptureExpression;
         public bool IsLexical { get; internal set; }
         public bool IsSimpleCatchBinding { get; internal set; }
+
+        /// <summary>
+        /// A switch's own binding of a function one of its cases declares: not <see cref="IsLexical"/>, so that the declaration's
+        /// own Annex B binding is made, but a lexical name of the switch to every block function inside it.
+        /// </summary>
+        internal bool IsSwitchFunction { get; set; }
         public bool IsDeletable { get; internal set; }
         public AstFunctionExpression OwnerFunction { get; internal set; }
         public BExpression Init { get; private set; }
