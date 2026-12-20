@@ -128,10 +128,14 @@ partial class FastCompiler
                 && headDeclarator.Identifier.Type == FastNodeType.Identifier
                 && headDeclarator.Init != null)
             {
-                headInitAssignment = CreateAssignment(
-                    headDeclarator.Identifier,
-                    VisitExpression(headDeclarator.Init),
-                    createVariable: true);
+                var headSteps = new Sequence<BExpression>();
+                var headWithObject = ResolveVarTarget(headSteps, headDeclarator.Identifier);
+                var headInit = VisitExpression(headDeclarator.Init);
+                // The store into a `with` object gives an anonymous function no name, as the variable's does.
+                if (headWithObject != null && NamedEvaluationNameOf(headDeclarator.Init) is { } headName)
+                    headInit = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, headInit, BExpression.Constant(headName), BExpression.Constant(true));
+                headSteps.Add(CreateAssignment(headDeclarator.Identifier, headInit, createVariable: true, varWithObject: headWithObject));
+                headInitAssignment = headSteps.Count == 1 ? headSteps[0] : BExpression.Block(headSteps);
             }
         }
 

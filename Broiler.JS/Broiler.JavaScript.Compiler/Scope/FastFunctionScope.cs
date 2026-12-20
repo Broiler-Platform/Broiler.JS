@@ -190,9 +190,6 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         // GetValue/SetValue rather than the JSVariable.Value property.
         public bool IsEvalShadow { get; internal set; }
 
-        /// <summary>The binding an eval shadow forwards to, another shadow or the one outside them all; null for any other binding.</summary>
-        internal VariableScope ShadowedBinding { get; set; }
-
         /// <summary>
         /// Whether more than one scope holds this binding, and so emits its <see cref="Init"/>
         /// (see <see cref="AddExternalVariable"/>).
@@ -408,6 +405,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // Marks the scope persistently so a NESTED eval-boundary (e.g. an eval-containing
     // closure inside an eval-containing function) can chain its shadows through this one.
     public bool IsEvalShadowBoundary { get; internal set; }
+
+    /// <summary>
+    /// Whether this scope is the variable environment a function's body has apart from its parameters', where a direct eval in
+    /// the body declares its names.
+    /// </summary>
+    internal bool IsBodyEnvironment { get; init; }
 
     private BExpression _thisExpression;
     public BExpression ThisExpression
@@ -697,6 +700,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     public IEnumerable<VariableScope> GetVisibleVariables()
     {
+        foreach (var (variable, _) in GetVisibleVariablesAndScopes())
+            yield return variable;
+    }
+
+    /// <summary>The visible variables, innermost first, each with the scope that declares it.</summary>
+    internal IEnumerable<(VariableScope Variable, FastFunctionScope Scope)> GetVisibleVariablesAndScopes()
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var current = this;
 
@@ -718,52 +728,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     continue;
                 }
 
-                yield return variable;
-            }
-
-            current = current.Parent;
-        }
-    }
-
-    /// <summary>
-    /// The bindings a `with` statement must overlay so they remain resolvable
-    /// inside the with body even though the object environment is consulted
-    /// first. Only *function-owned* bindings are returned: a global/program-level
-    /// `var` is already resolvable through the global environment and is kept in
-    /// sync with its global-object property by the normal dual-binding path, so
-    /// overlaying it (and isolating writes from that property) would be wrong.
-    /// Function-local bindings, by contrast, genuinely shadow same-named globals
-    /// and their writes must stay local.
-    /// </summary>
-    public IEnumerable<VariableScope> GetWithFallbackVariables()
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var current = this;
-
-        while (current != null)
-        {
-            // The name of a function expression is the function's, though its scope is of the code around it.
-            if (current.Function != null || current.IsFunctionNameScope)
-            {
-                var variables = current.variableScopeList.AllValues;
-                while (variables.MoveNext(out var entry))
-                {
-                    var variable = entry.Value;
-                    // An eval shadow is kept out of the overlay here too, as GetVisibleVariables keeps it out: the variable the
-                    // overlay captures in its place is then the shadowed one, so the overlay never publishes that onto the
-                    // shadow (JSContext.Register writes an initialised frame binding).
-                    if (variable.CaptureExpression?.Type != typeof(JSVariable)
-                        || variable.IsTemp
-                        || variable.Name == "this"
-                        || variable.Name == NewTargetBindingName
-                        || variable.IsEvalShadow
-                        || !seen.Add(NormalizeVisibleName(variable.Name)))
-                    {
-                        continue;
-                    }
-
-                    yield return variable;
-                }
+                yield return (variable, current);
             }
 
             current = current.Parent;
@@ -818,9 +783,14 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // such a name in the calling function's var environment instead of creating a new one, so this
     // distinguishes the immediate function's locals (reuse) from a captured enclosing-function or
     // global binding of the same name (which the eval's `var` must shadow with a fresh local).
+    // The parameters are names of that environment too, unless the body, where this scope stands, has one of its own; only
+    // `arguments` is taken for one there, as it has no eval shadow in the body's, but where the body has its own
+    // (CreatedArguments).
     public IEnumerable<string> GetImmediateVarEnvNames()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var parametersAreOutside = false;
+        var argumentsIsOutside = false;
         var current = this;
         while (current != null && current.Function == Function)
         {
@@ -829,6 +799,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             {
                 var variable = entry.Value;
                 if ((variable.IsLexical && !variable.IsParameter)
+                    || (variable.IsParameter && parametersAreOutside && variable.Name != "arguments")
+                    || (argumentsIsOutside && variable.Name == "arguments")
                     || variable.IsTemp
                     || variable.IsEvalShadow
                     || string.IsNullOrEmpty(variable.Name)
@@ -842,6 +814,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 yield return variable.Name;
             }
 
+            parametersAreOutside |= current.IsBodyEnvironment;
+            argumentsIsOutside |= current.CreatedArguments != null;
             current = current.Parent;
         }
     }

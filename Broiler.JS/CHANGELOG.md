@@ -26,6 +26,202 @@ The name of a function expression was such a binding too: `(function f() { eval(
 
 `EvalNameLaterEvalTests` covers it.
 
+### Names in eval code between declared variables and ones an eval introduced (2026-12-20)
+
+A name in sloppy direct eval code now resolves to the innermost variable where both a declared variable and one that a direct
+eval introduced in a function around it have the name (ECMA-262 9.1.2.1, 19.2.1.3). Eval code looked names up by name alone and
+took one kind before the other, whichever was the inner one:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x = 100; return (function () { eval('var x=5'); return () => eval('x') })()() })()` | `100` | `5` |
+| `(function () { eval('var x=70'); return (function (x) { return eval('x') })(1) })()` | `70`, in a script host `1` | `1` |
+| `(function () { eval('var x=70'); { let x = 1; return eval('x') } })()` | `70` | `1` |
+| `(function () { eval('var x=70'); return (function () { eval('var x=5'); return () => eval('(() => x)()') })()() })()` | `70`, in a script host `5` | `5` |
+
+Assignments, updates, `typeof` and `delete` in eval code, nested evals, and the functions eval code creates, also once the
+functions around them have returned, follow the same order. No test262 path covers these; `EvalNameOrderTests` does.
+
+### A variable of a direct eval in a closure that outlives the function (2026-12-20)
+
+A closure now keeps a variable that a sloppy direct eval introduced in a function around it after that function has returned,
+also where nothing outside declares the name (ECMA-262 9.1.2.1, 10.2.3). Such a name was looked up in the running functions
+only, so the closure found it while the function ran and not later. With `g` the result of
+`(function () { eval('var x=5'); return ... })()`, and no other `x`:
+
+| Returned | Use | Was | Is |
+|---|---|---|---|
+| `() => x` | `g()` | a `ReferenceError` | `5` |
+| `() => typeof x` | `g()` | `undefined` | `number` |
+| `() => { x = 6 }` | `g(); typeof x` | `number`: a global `x` | `undefined` |
+| `() => eval('() => x')` | `g()()` | a `ReferenceError` | `5` |
+| `class { f = x }` | `new g().f` | a `ReferenceError` | `5` |
+
+`delete x` in a closure deletes the variable also where an enclosing function has an `x` of its own; it answered `false`.
+A class keeps what its constructor and field initializers close over, so one created inside a `with` finds the object's
+properties after the `with` has ended. No test262 path covers these; `EvalVarBindingTests` and `WithNameResolutionTests` do.
+
+### A direct eval's `var` named like a parameter (2026-12-20)
+
+In a function with parameter expressions, a `var` or function that a sloppy direct eval in the body declares is now a variable
+of the body alone (ECMA-262 10.2.11, step 28, and 19.2.1.3). It was the parameter itself, or the variable an eval in the
+parameter list had introduced, so closures in the parameter list saw it:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function (x, q = () => x) { eval('var x=2'); return [x, q()] })(1)` | `2,2` | `2,1` |
+| `(function (x, q = () => x) { eval('var x'); return [x, q()] })(1)` | `1,1` | `undefined` and `1` |
+| `(function (x, q = () => x) { eval('var x=2'); return [delete x, x] })(1)` | `false` and `2` | `true` and `1` |
+| `(function (q = eval('var y=1'), r = () => y) { eval('var y=2'); return [y, r()] })()` | `2,2` | `2,1` |
+| `(function (r = () => typeof y) { eval('var y=2'); return r() })()` | `number` | `undefined` |
+
+Without parameter expressions there is one environment, and the parameter is the eval's variable, as the entry on functions
+below says. A function that eval code creates no longer sees what the evals of functions that only called it introduced.
+No test262 path covers these; `EvalVarBindingTests` does.
+
+### A `var` with a pattern or in a `for` head inside a `with` (2026-12-20)
+
+Inside a `with` statement, a `var` whose names stand in a pattern, or in the head of a `for`-`of`, `for`-`in` or `for await`
+loop, now stores into the object where the object has the name (ECMA-262 8.6.2, 14.3.3.3, 14.7.5.6), as a plain `var a = 3`
+does. It stored into the variable. The name is resolved once, before its value is read, so a default that deletes the property
+does not redirect the store. With `o = { a: 1 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `var [a] = [3]`, `var { a } = { a: 3 }` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a of [3]);` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a in { k: 1 });` | `1` in `o.a`, and `k` in the variable | `k` in `o.a`, and the variable is `undefined` |
+
+`language/destructuring/binding/keyed-destructuring-property-reference-target-evaluation-order-with-bindings.js` covers the
+order only; `WithVarPatternTests` covers the rest.
+
+### A generator or async function that suspends inside a `with` (2026-12-20)
+
+A generator or async body now has the objects of the `with` statements around it at every step, and its caller never has them
+(ECMA-262 9.1.1.2, 27.5.3). A `yield` or `await` left the statement's object, and the body's own variables, visible to the
+caller; in a script host's context the next call then dropped the object, so the body could not read it again. A generator or
+async function created inside a `with` did not keep the object at all. With `o = { x: 20 }`, and `g.next()` called before:
+
+| Program | Was | Is |
+|---|---|---|
+| `g = (function* () { with (o) { yield; yield x; } })()`, then `g.next().value` | a `ReferenceError` in a script host, else `20` | `20` |
+| the same, then `typeof x` in the caller | `number` | `undefined` |
+| `with (o) { g = (function* () { yield; yield x; })(); }`, then `g.next().value` | a `ReferenceError` | `20` |
+| `with (o) { f = async () => x; }`, then `f()` | rejected with a `ReferenceError` | fulfilled with `20` |
+
+No test262 path covers it; `WithResumptionTests` does.
+
+### A variable outside one of the same name in eval code (2026-12-20)
+
+A variable no longer takes the value of another variable of its name when eval code or a `with` statement that sees the inner
+one ends (ECMA-262 9.4.2). `(function () { let x = 1; (function () { eval("var x = 4; eval('x')"); })(); return x; })()`
+answered `4` and now answers `1`. The same held for a function expression's own name. No test262 path covers it;
+`EvalInWithTests` does.
+
+### `arguments` inside a `with` (2026-12-20)
+
+`arguments` in an arrow function that holds a sloppy direct eval is now looked up in a `with` statement around the arrow
+(ECMA-262 9.4.2, 10.2.11); only one inside the arrow was asked. An ordinary function's own `arguments` is no longer hidden by a
+`with` around that function. With `o = { arguments: 7 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `(() => { eval(''); return arguments; })()` | the enclosing function's object | `7` |
+| `(function () { return typeof arguments; })()` | `number` | `object` |
+| `(function () { return delete arguments; })()` | `true`, and `o` lost the property | `false` |
+
+`arguments` that an eval introduced in the arrow hides the `with` object, in eval code too. No test262 path covers these;
+`EvalInWithTests` does.
+
+### Variables eval code declares inside a `with` (2026-12-20)
+
+A `var` or a function that sloppy direct eval code declares belongs to the function that calls the eval, so a `with` statement
+around the call lies between the name and the variable (ECMA-262 19.2.1.3). Eval code now looks such a name up in the `with`
+object first, as its initializer already did; every other use took the variable. In `with (o)`, with `o = { x: 2 }`:
+
+| Eval code | Was | Is |
+|---|---|---|
+| `var x = 4; x` | `undefined` | `4` |
+| `var x; x = 4` | `4` in the variable | `4` in `o.x` |
+| `function x() {} typeof x` | `function` | `number` |
+
+Two more results change: a method of the object called by its name in eval code gets the object as `this`, and the object may
+supply an `undefined`. No test262 path covers these; `EvalInWithTests` does.
+
+### Functions eval code creates inside a `with` (2026-12-20)
+
+A function that direct eval code creates now closes over the `with` objects around the eval call, with the variables between
+them (ECMA-262 10.2.3, 19.2.1.3). It carried the variables alone, so a name that only an object has was a `ReferenceError`
+once the function was called, and a variable outside the `with` hid the object's property:
+
+| Program | Was | Is |
+|---|---|---|
+| `(function () { with ({ x: 7 }) { return eval('(function () { return x; })'); } })()()` | a `ReferenceError` | `7` |
+| `(function () { var x = 1; with ({ x: 7 }) { return eval('() => x'); } })()()` | `1` | `7` |
+
+No test262 path covers it; `EvalInWithTests` does.
+
+### Names in eval code called inside a `with` (2026-12-20)
+
+A name in direct eval code now finds the innermost binding around the call: the `with` objects, the variables of the functions
+and blocks between them, and the variables direct evals introduced are searched in their order (ECMA-262 9.1.1.2, 9.4.2,
+19.2.1.3). Any variable of an enclosing function won over a `with` object the calling function closes over, also a variable
+outside that `with`; reads, assignments, updates, `typeof` and `delete` went wrong alike. In
+`(function () { var x = 100; with (o) { … } })()`, with `o = { x: 2 }`:
+
+| In the `with` | Was | Is |
+|---|---|---|
+| `(() => eval('x'))()` | `100` | `2` |
+| `(() => eval('x = 5'))()` | `5` in the variable | `5` in `o.x` |
+
+In eval code inside other eval code the same order holds without a `with`. With that, a `with` around the caller of a function is no longer seen by the function's eval code, nor by the initializer of a
+`var` in it, in a context that is not a script host's; and an indirect eval's code never sees one. No test262 path covers
+these; `EvalInWithTests` does.
+
+### A name a direct eval introduces in a function inside a `with` (2026-12-18)
+
+A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`
+statement around the function (ECMA-262 9.4.2, 19.2.1.3). The `with` object was asked first, so the eval's own initializer
+and every later use of the name read and wrote the object. In `with (o)`, with `o = { x: 7 }`:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=5'); return x` | `5`, and `5` in `o.x` | `5`, and `7` in `o.x` |
+| `eval('var x=5'); x++; return x` | `6`, and `6` in `o.x` | `6`, and `7` in `o.x` |
+| `eval('var x=5'); return [delete x, x]` | a `ReferenceError` | `true` and `7` |
+
+A `with` inside the function is still asked first. Closures created beside such an eval and a `with` keep the variable after
+the function returns; one read the object or the variable outside. Two results change without a `with`: `delete` of a variable
+an eval introduced over one of an enclosing function now deletes it and answers `true`, and a `with` in the function no longer
+resets the eval's variable to the value outside. No test262 path covers these; `WithNameResolutionTests` does.
+
+### A variable declared between two `with` statements (2026-12-18)
+
+A name inside a `with` statement that a function or block variable declares is now looked up only in the `with` objects
+between the two (ECMA-262 9.4.2). It was looked up in every open `with` object, so an object outside the variable's own
+function hid the variable, for reads, assignments, updates, `typeof`, `delete`, calls and `var` initializers. In
+`with ({ x: 7 })`:
+
+| In the `with` | Was | Is |
+|---|---|---|
+| `(function () { var x = 1; with ({}) { return x; } })()` | `7` | `1` |
+| `(function () { var x = 1; with ({}) { x = 2; } return x; })()` | `1`, and `2` in the object | `2`, and `7` in the object |
+
+With that, `&&=`, `||=` and `??=` on such a name no longer write back a value they do not change. No test262 path covers it;
+`WithNameResolutionTests` does.
+
+### A `var` in a `with` whose initializer writes the object (2026-12-18)
+
+A `var` declaration inside a `with` statement now stores its initializer's value in the binding the name resolved to before
+the initializer ran (ECMA-262 14.3.2.1), also where the initializer assigns to, steps or calls a name the `with` object has.
+It stored it in that object, as a new property, and left the variable `undefined`. With `o = { x: 20 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `var a = x++` | `a` is `undefined`, and `o.a` is `20` | `a` is `20`, and `o` has no `a` |
+| `var a = (x = 5)` | `a` is `undefined`, and `o.a` is `5` | `a` is `5`, and `o` has no `a` |
+
+An assignment `a = x++` was right. No test262 path covers it; `WithNameResolutionTests` does.
 ### `delete` of a name a direct eval introduces (2026-12-20)
 
 `delete` of a name that a sloppy direct eval has introduced in a function, over a binding outside it, now removes the eval's
@@ -128,6 +324,34 @@ cases too:
 
 Of test262, `language/eval-code` and `annexB/language/eval-code` passed before and pass now: no path of theirs has a binding
 of the name outside the calling function. `EvalFunctionDeclarationTests` covers it.
+### Writes to `arguments` beside a direct eval and a block function of that name (2026-12-20)
+
+An assignment, a compound, logical or destructuring assignment, `++` and `--` on `arguments` now compile in a sloppy function
+with a parameter expression whose body holds both a direct eval and a block-level `function arguments(){}`, in functions,
+methods and generators and in arrow functions and eval code inside them. They write the binding a read of the name takes
+(ECMA-262 B.3.2.1 and 13.15.2):
+
+| Source | Was | Is |
+|---|---|---|
+| `(function(a=1){eval("");arguments=1;{function arguments(){}}return typeof arguments})()` | an `Error` | `function` |
+| `(function(a=1){eval("");{function arguments(){}}arguments=1;return typeof arguments})()` | an `Error` | `number` |
+
+Without the parameter expression, the eval or the block function they were right. No test262 path covers it;
+`ArgumentsWriteBesideEvalAndBlockFunctionTests` does.
+
+### `++` and `--` as the first use of `arguments` (2026-12-18)
+
+`++` and `--`, prefix and postfix, on `arguments` now step the function's own binding where no reference to `arguments`
+stands before them in the function (ECMA-262 13.4.2 to 13.4.5), in functions, methods and generators and in arrow functions
+inside them. They looked for a global of that name, and threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { arguments++; return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { (() => arguments++)(); return arguments })()` | a `ReferenceError` | `NaN` |
+
+After an earlier read of `arguments` in the function they were right. Strict code reports its early error as before. No
+test262 path covers it; `ArgumentsFirstUseUpdateTests` does.
 
 ### `++` and `--` on a name a direct eval introduces (2026-12-18)
 
@@ -161,6 +385,20 @@ regular expression, as its pattern alone:
 
 A property key written as such a template changes with it. Tagged templates were right. No test262 path covers it;
 `TemplateLiteralSubstitutionTests` does.
+
+### A loop's bindings in generators and async functions (2026-12-20)
+
+A closure made in a loop of a generator or an async function now keeps the bindings of its own iteration where the loop's body or
+head holds a `yield` or an `await` (ECMA-262 14.7.4.4, 14.7.5.7, 14.2.2). All iterations shared one binding, so every closure saw what
+the last iteration left. This holds for the bindings of a `for`, `for`-`of`, `for`-`in` or `for await` head, and for what a block in
+any loop declares: `let`, `const`, `using`, classes, functions and `catch` parameters. Ordinary functions, and loops without a
+suspension, were right already. Results, with `r.map(f => f()).join()` after the loop:
+
+| Program | Was | Is |
+|---|---|---|
+| `[...(function* () { for (let i = 0; i < 3; i++) yield () => i; })()].map(f => f()).join()` | `3,3,3` | `0,1,2` |
+| `for (const x of [1, 2, 3]) { await 0; r.push(() => x); }` in an async function | `3,3,3` | `1,2,3` |
+| `while (i < 3) { let y = i++; r.push(() => y); yield; }` in a generator, from `i = 0` | `2,2,2` | `0,1,2` |
 
 ### The cut-over to the shared syntax library (2026-11-19, milestone SJL-14, window W2, on branch `sjl-14-w2`, not merged)
 

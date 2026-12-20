@@ -101,6 +101,12 @@ partial class FastCompiler
             return JSBooleanBuilder.True;
 
         if (id.Name == "arguments"
+            && TryResolveBeyondWiths(id, out var argumentsBeyondWiths, orEvals: true))
+        {
+            return DeleteBeyondWiths(id, argumentsBeyondWiths);
+        }
+
+        if (id.Name == "arguments"
             && scope.Top.RootScope.Function is { } argumentsRootFunction
             && !IsArrowOf(argumentsRootFunction))
         {
@@ -116,26 +122,29 @@ partial class FastCompiler
             return JSBooleanBuilder.False;
         }
 
-        // A name a sloppy direct eval may have introduced over a binding outside its function: the eval's binding is deletable,
-        // and where there is none the name is the outer one. It comes before the static lookup, which finds the outer binding,
-        // or the shadow itself where another reference already made it.
+        // A closure reads an introduced variable through the shadow alone, also when the function that ran the eval has
+        // returned and no frame has the variable, so the shadow is asked first.
         if (TryResolveEvalShadow(id, out var shadow))
-        {
-            var outer = shadow;
-            while (outer?.IsEvalShadow == true)
-                outer = outer.ShadowedBinding;
+            return BExpression.Condition(EvalShadowBuilder.DeleteIntroduced(shadow.Variable), JSBooleanBuilder.True, DeleteResolvedName(id), typeof(JSValue));
 
-            return BExpression.Condition(EvalShadowBuilder.Delete(shadow.Variable), JSBooleanBuilder.True, DeleteBinding(id, outer), typeof(JSValue));
-        }
-
-        return DeleteBinding(id, TryGetStaticIdentifierVariable(id, out var variable) ? variable : null);
+        return DeleteResolvedName(id);
     }
 
-    // `delete name` where the name is `variable`, or null where it has none the compiler holds.
-    private BExpression DeleteBinding(NameUse id, FastFunctionScope.VariableScope variable)
+    private BExpression DeleteResolvedName(NameUse id)
     {
-        if (variable == null)
-            return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+        // Where a direct eval may have introduced the name, only when it runs is it known which binding is meant, and among
+        // the variables of a function only one that an eval introduced is deleted.
+        if (TryResolveBeyondWiths(id, out var beyondWiths, orEvals: true))
+            return DeleteBeyondWiths(id, beyondWiths);
+
+        if (TryGetReferenceFacts(id, out var facts) && facts.HasSloppyDirectEvalEntry)
+            return JSContextBuilder.DeleteIdentifierBesideDirectEval(KeyOfName(id.Name));
+
+        // Inside a `with` of eval code's own, the overlay of the statement also holds the variables the code declares, which
+        // `delete` removes.
+        var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
+        if (!hasStaticVariable || variable == null)
+            return IsEvalCode ? JSContextBuilder.DeleteIdentifierBesideDirectEval(KeyOfName(id.Name)) : JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
 
         if (!variable.IsDeletable)
         {

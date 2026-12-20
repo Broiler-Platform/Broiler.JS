@@ -24,12 +24,14 @@ public static class EvalShadowBuilder
     public static Expression SetValue(Expression target, Expression value) =>
         target.CallExpression<JSVariable, JSValue, JSValue>(() => (x, v) => x.SetValue(v), value);
 
+    public static Expression DeleteIntroduced(Expression target) =>
+        NewLambdaExpression.StaticCallExpression<bool>(() => () => EvalShadowVariable.DeleteIntroduced(null), target);
+
     public static Expression Register(Expression context, Expression stackItem, Expression variable) =>
         NewLambdaExpression.StaticCallExpression(() => () => CallFrames.RegisterDirectEvalBinding(null, default, null), context, stackItem, variable);
 
-    // Whether `delete` of the name removed a binding a direct eval introduced (see EvalShadowVariable.Delete).
-    public static Expression Delete(Expression target) =>
-        NewLambdaExpression.StaticCallExpression<bool>(() => () => EvalShadowVariable.Delete(null), target);
+    public static Expression EnterBodyEnvironment(Expression context, Expression stackItem, int bodyStart) =>
+        NewLambdaExpression.StaticCallExpression(() => () => CallFrames.EnterBodyEnvironment(null, default, 0), context, stackItem, Expression.Constant(bodyStart));
 
     // Reference-stable compound assignment (see JSVariable.CaptureReference).
     public static Expression CaptureReference(Expression target) =>

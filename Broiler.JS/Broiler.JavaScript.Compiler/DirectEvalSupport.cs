@@ -172,6 +172,29 @@ public static class DirectEvalSupport
     // keep their run-time uses: the super value, the shared this binding, new.target. (The encoding is
     // EvalContextEncoding's.)
     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
+        => Execute(arguments, callee, @this, activationOwner, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, capturedBindings, shadowedBindings, capturedLexicalBindingNames, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall, useActivationBinding, directEvalSuper, inFieldInitializer, rejectNewTarget, directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, directEvalDepth, inDerivedConstructor, callerScopes, inheritedContext, capturedBindingPositions: InsideEveryWith(capturedBindings, shadowedBindings), tailCall: tailCall);
+
+    // The positions for a call compiled before calls passed them: a variable of a function around it hides every with object.
+    private static int[] InsideEveryWith(JSVariable[] capturedBindings, JSVariable[] shadowedBindings)
+    {
+        if (capturedBindings == null || shadowedBindings == null)
+            return null;
+
+        var positions = new int[2 * capturedBindings.Length + 1];
+        positions[0] = 1;
+        for (var i = 0; i < capturedBindings.Length; i++)
+        {
+            positions[2 * i + 1] = Array.IndexOf(shadowedBindings, capturedBindings[i]) >= 0 ? 0 : -1;
+            positions[2 * i + 2] = int.MaxValue;
+        }
+
+        return positions;
+    }
+
+    // capturedBindingPositions: where each captured binding lies among the with objects and the functions around the call
+    // (JSContext.PushEvalCodeScopes), so that the eval code's names, looked up by name, find the innermost of them; null where
+    // the call is written inside no with statement, not in eval code and in no function that holds a sloppy direct eval.
+    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, int[] capturedBindingPositions, bool tailCall = false)
     {
         // Row RS2 (commit 3b; correction-1 1.2 item 2): the plan the call stored is taken, and the slot cleared, before any
         // early return, on every path the three overloads reach.
@@ -247,6 +270,7 @@ public static class DirectEvalSupport
             using var _ = capturedBindings?.Length > 0
                 ? context.PushDirectEvalScope(capturedBindings, shadowedBindings)
                 : null;
+            using var evalCodeScopes = context.PushEvalCodeScopes(capturedBindings, capturedBindingPositions);
             // Pushed for every direct eval (even with no names) so the innermost var-env-name scope
             // always corresponds to the currently running eval (see IsImmediateEvalVarEnvName).
             using var varEnvNameScope = context.PushDirectEvalVarEnvNames(
@@ -293,8 +317,10 @@ public static class DirectEvalSupport
                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
             // Row RS2 (commit 3b; correction-1 1.2 item 3): the plan is handed to the program about to start, whose prologue
             // takes it, and the slot is cleared after the run.
+            // Where the eval code has its place among the scopes around the call, the lookup by name finds `arguments` in
+            // order, with the variables direct evals introduced, which the plan does not know of.
             JSValue result;
-            programArgumentsPlan = inheritedArgumentsPlan;
+            programArgumentsPlan = evalCodeScopes == null ? inheritedArgumentsPlan : null;
             try
             {
                 result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
