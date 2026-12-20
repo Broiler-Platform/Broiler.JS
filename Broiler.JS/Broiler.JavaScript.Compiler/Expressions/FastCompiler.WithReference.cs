@@ -251,6 +251,49 @@ partial class FastCompiler
     private int? WithCountOf(NameUse name)
         => TryGetReferenceFacts(name, out var facts) ? facts.WithEntryCount : null;
 
+    // A `var`'s name in a pattern or a `for` head, with its default or without, is resolved before its value is read (ECMA-262
+    // 8.6.2, 8.6.3, 14.7.5.6). Adds that step and gives the temporary that keeps its `with` object, which the code of a default
+    // must not reuse, so it is not released; gives null where no `with` object can have the name.
+    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, AstExpression target)
+    {
+        if (target is AstBinaryExpression { Operator: TokenTypes.Assign } withDefault)
+            target = withDefault.Left;
+
+        if (target is AstSpreadElement rest)
+            target = rest.Argument;
+
+        if (target is not AstIdentifier id)
+            return null;
+
+        // Outside a `with` only eval code's own var can name a property of one: that the code calling the eval stands in. In
+        // one, a variable of a function inside the `with` is inner to its object.
+        if (withBoundaries.Count == 0
+            ? !IsEvalCodesOwnVar
+            : TryGetStaticIdentifierVariable(id, out var variable) && variable != null)
+        {
+            return null;
+        }
+
+        var withObject = scope.Top.GetTempVariable(typeof(JSObject));
+        steps.Add(BExpression.Assign(withObject.Expression, ResolveVarWithObject(id)));
+        return withObject;
+    }
+
+    // A `var` standing here belongs to the function that runs this eval code.
+    private bool IsEvalCodesOwnVar => isDirectEvalCompilation && scope.Top.Function == null && !IsStrictMode;
+
+    // The model counts only the `with` statements of the source it reads, so for eval code's own var every open one is asked.
+    private BExpression ResolveVarWithObject(AstIdentifier id)
+        => IsEvalCodesOwnVar ? JSContextBuilder.ResolveWithObject(KeyOfName(id.Name)) : ResolveWithObject(id);
+
+    // Stores a `var`'s value where its name was resolved to; the value is a temporary.
+    private BExpression StoreVar(FastFunctionScope.VariableScope withObject, BExpression key, FastFunctionScope.VariableScope variable, BExpression value)
+        => BExpression.Condition(
+            BExpression.NotEqual(withObject.Expression, BExpression.Constant(null, typeof(JSObject))),
+            JSContextBuilder.AssignWithObjectIdentifier(withObject.Expression, key, value, IsStrictMode),
+            AssignToVariable(variable, value),
+            typeof(JSValue));
+
     private BExpression ResolveWithObject(NameUse name)
         => WithCountOf(name) is { } withCount
             ? JSContextBuilder.ResolveWithObject(KeyOfName(name.Name), withCount)

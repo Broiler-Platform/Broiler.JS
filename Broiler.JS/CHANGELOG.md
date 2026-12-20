@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A `var` with a pattern or in a `for` head inside a `with` (2026-12-20)
+
+Inside a `with` statement, a `var` whose names stand in a pattern, or in the head of a `for`-`of`, `for`-`in` or `for await`
+loop, now stores into the object where the object has the name (ECMA-262 8.6.2, 14.3.3.3, 14.7.5.6), as a plain `var a = 3`
+does. It stored into the variable. The name is resolved once, before its value is read, so a default that deletes the property
+does not redirect the store. With `o = { a: 1 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `var [a] = [3]`, `var { a } = { a: 3 }` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a of [3]);` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a in { k: 1 });` | `1` in `o.a`, and `k` in the variable | `k` in `o.a`, and the variable is `undefined` |
+
+`language/destructuring/binding/keyed-destructuring-property-reference-target-evaluation-order-with-bindings.js` covers the
+order only; `WithVarPatternTests` covers the rest.
+
 ### A generator or async function that suspends inside a `with` (2026-12-20)
 
 A generator or async body now has the objects of the `with` statements around it at every step, and its caller never has them

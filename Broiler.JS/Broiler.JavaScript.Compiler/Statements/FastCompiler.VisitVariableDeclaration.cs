@@ -147,7 +147,7 @@ partial class FastCompiler
                             using var outsideWithTemp = resolvedTargetTemp == null ? top.GetTempVariable(typeof(JSObject)) : null;
                             var withObjectTemp = resolvedTargetTemp ?? outsideWithTemp;
                             using var initTemp = top.GetTempVariable(typeof(JSValue));
-                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, withBoundaries.Count > 0 ? ResolveWithObject(id) : JSContextBuilder.ResolveWithObject(key));
+                            var resolveStep = BExpression.Assign(withObjectTemp.Expression, withBoundaries.Count > 0 ? ResolveVarWithObject(id) : JSContextBuilder.ResolveWithObject(key));
                             var initStep = BExpression.Assign(initTemp.Expression, initExpr);
                             // Inside a `with`, ResolveBinding (which with-object, if any, holds
                             // the name) happens BEFORE the Initializer runs, per VariableDeclaration
@@ -165,11 +165,7 @@ partial class FastCompiler
                                     new Sequence<BParameterExpression> { withObjectTemp.Variable, initTemp.Variable },
                                     first,
                                     second,
-                                    BExpression.Condition(
-                                        BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject))),
-                                        JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, initTemp.Expression, IsStrictMode),
-                                        AssignToVariable(v, initTemp.Expression),
-                                        typeof(JSValue))));
+                                    StoreVar(withObjectTemp, key, v, initTemp.Expression)));
                         }
                     }
 
