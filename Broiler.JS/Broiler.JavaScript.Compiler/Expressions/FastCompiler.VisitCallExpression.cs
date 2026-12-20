@@ -446,7 +446,7 @@ partial class FastCompiler
             // runs.
             //
             // Inside a generator or async body that is no longer true, because FlattenBlocks
-            // (the generator rewrite's last pass) hoists any operand that compiled to a BLOCK
+            // (the generator rewrite's last pass) hoists an operand with a suspension in it
             // out to statement level and passes a spilled temp in its place. A nested member
             // call compiles to exactly such a block — `Assign(recv, target); Assign(callee,
             // recv[name]); Invoke(callee, …)` — so once it is hoisted, ITS two assignments run

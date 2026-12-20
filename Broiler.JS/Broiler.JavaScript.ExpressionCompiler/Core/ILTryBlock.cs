@@ -26,8 +26,6 @@ public class ILTryBlock(ILWriter iLWriter, Label label, bool hasOuterGuard = fal
     private ILWriter.TempVariable? finallyJumpState;
     private ILWriterLabel? finallyJumpLabel;
 
-    internal int SavedLocal;
-
     internal void CollectLabels(BTryCatchFinallyExpression exp, LabelInfo labels) => TryCatchLabelMarker.Collect(exp, this, labels);
 
     internal void MarkHasFinally()
@@ -149,9 +147,6 @@ public class ILTryBlock(ILWriter iLWriter, Label label, bool hasOuterGuard = fal
 
             il.MarkLabel(afterHops);
         }
-
-        if (SavedLocal >= 0)
-            il.EmitLoadLocal(SavedLocal);
     }
 
     internal void Branch(ILWriterLabel label, int index = -1)

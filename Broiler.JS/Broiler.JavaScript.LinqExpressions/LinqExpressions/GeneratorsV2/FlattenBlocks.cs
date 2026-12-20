@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Exp = Broiler.JavaScript.ExpressionCompiler.Expressions.BExpression;
 using Expression = Broiler.JavaScript.ExpressionCompiler.Expressions.BExpression;
+using CoreReferenceEqualityComparer = Broiler.JavaScript.ExpressionCompiler.Core.ReferenceEqualityComparer;
 using ParameterExpression = Broiler.JavaScript.ExpressionCompiler.Expressions.BParameterExpression;
 
 namespace Broiler.JavaScript.LinqExpressions.LinqExpressions.GeneratorsV2;
@@ -11,11 +13,83 @@ public class FlattenBlocks : BExpressionMapVisitor
 {
     protected override Exp VisitLambda(BLambdaExpression yLambdaExpression) => yLambdaExpression;
 
+    private readonly TransferFinder transfers = new();
+
     protected override Expression VisitBinary(BBinaryExpression node)
-        => HoistValueOperand(node.Right, last => node.Update(node.Left, node.Operator, last));
+        => transfers.In(node.Right)
+            ? HoistValueOperand(node.Right, last => node.Update(node.Left, node.Operator, last))
+            : base.VisitBinary(node);
 
     protected override Exp VisitAssign(BAssignExpression node)
-        => HoistValueOperand(node.Right, last => new BAssignExpression(node.Left, last, null));
+        => HasNoEffect(node.Left) || transfers.In(node.Right)
+            ? HoistValueOperand(node.Right, last => new BAssignExpression(node.Left, last, null))
+            : base.VisitAssign(node);
+
+    // Whether evaluating an assignment target after the value instead of before it can make no difference.
+    private static bool HasNoEffect(Expression target) => target switch
+    {
+        BParameterExpression => true,
+        BFieldExpression field => field.FieldInfo.IsStatic || field.Target is BParameterExpression,
+        _ => false
+    };
+
+    // Whether an expression holds a jump or a place to jump to, as a suspension does: it returns, and a label follows where
+    // the body resumes. The evaluation stack is empty there, so such an expression must not stand among the operands of
+    // another one, and its statements are hoisted. Every other operand stays where it is, after the operands before it. The
+    // IL generator takes one with a try statement in it there (ILCodeGenerator.SpillPendingOperands).
+    private sealed class TransferFinder : BExpressionMapVisitor
+    {
+        private readonly Dictionary<Expression, bool> known = new(CoreReferenceEqualityComparer.Instance);
+        private bool found;
+
+        public bool In(Expression expression)
+        {
+            if (expression == null)
+                return false;
+
+            found = false;
+            Visit(expression);
+            return found;
+        }
+
+        // Every node is looked at once, however many of the expressions around it are asked about.
+        public override Exp VisitIn(Exp exp)
+        {
+            if (exp == null)
+                return null;
+
+            if (!known.TryGetValue(exp, out var holds))
+            {
+                var outer = found;
+                found = false;
+                base.VisitIn(exp);
+                holds = found;
+                found = outer;
+                known[exp] = holds;
+            }
+
+            found |= holds;
+            return exp;
+        }
+
+        private Exp Found(Exp node)
+        {
+            found = true;
+            return node;
+        }
+
+        protected override Exp VisitReturn(BReturnExpression node) => Found(node);
+
+        protected override Exp VisitGoto(BGoToExpression node) => Found(node);
+
+        protected override Exp VisitLabel(BLabelExpression node) => Found(node);
+
+        protected override Exp VisitLoop(BLoopExpression node) => Found(node);
+
+        protected override Exp VisitJumpSwitch(BJumpSwitchExpression node) => Found(node);
+
+        protected override Exp VisitLambda(BLambdaExpression node) => node;
+    }
 
     protected override Exp VisitReturn(BReturnExpression node)
     {
@@ -26,12 +100,9 @@ public class FlattenBlocks : BExpressionMapVisitor
     }
 
     // Flatten a value operand consumed by `p` (an assignment RHS, a binary right operand, a
-    // return value, …). A raw block operand is flattened directly, as before. But an operand
-    // that is NOT itself a block may still HOIST into one when visited — e.g. an array
-    // destructuring assignment in value position lowers, via VisitCall, into a block carrying
-    // the iterator-close try/catch/finally. Left in this value position the embedded try faults
-    // (the CLR forbids entering a try region with a non-empty evaluation stack), so visit the
-    // operand and flatten the result too, hoisting its statements out as siblings.
+    // return value, …). A raw block operand is flattened directly. But an operand that is NOT
+    // itself a block may still HOIST into one when visited, e.g. a call with a suspension among
+    // its arguments, so visit the operand and flatten the result too.
     private Expression HoistValueOperand(Expression rawExp, Func<Expression, Expression> p)
     {
         if (Flatten(rawExp, p, out var result))
@@ -46,6 +117,9 @@ public class FlattenBlocks : BExpressionMapVisitor
 
     protected override Expression VisitNew(BNewExpression node)
     {
+        if (!transfers.In(node))
+            return base.VisitNew(node);
+
         var vars = new Sequence<ParameterExpression>();
         var args = new Sequence<Expression>();
         var list = new Sequence<Expression>();
@@ -95,15 +169,12 @@ public class FlattenBlocks : BExpressionMapVisitor
 
     protected override Expression VisitCall(BCallExpression node)
     {
-        // A method-call operand (instance target or argument) may itself be a block — e.g. an
-        // array destructuring assignment used in value position (`y = ([a] = [1])`) lowers to a
-        // block that contains an iterator-close try/catch/finally and returns the source value.
-        // The CLR requires an empty evaluation stack when entering a try region, but a block used
-        // directly as a call operand is evaluated while the target / preceding arguments are already
-        // on the stack, so the embedded try faults as an invalid program. Hoist each block operand's
-        // statements out as siblings and spill its tail value into a temp, then call with the temps —
-        // exactly as VisitNew already does for constructor arguments. (Object destructuring uses no
-        // iterator and so produced no try, which is why only the array form crashed.)
+        if (!transfers.In(node))
+            return base.VisitCall(node);
+
+        // A block operand with a suspension in it: hoist its statements out as siblings and spill its
+        // tail value into a temp, then call with the temps, exactly as VisitNew does for constructor
+        // arguments.
         var vars = new Sequence<ParameterExpression>();
         var list = new Sequence<Expression>();
 

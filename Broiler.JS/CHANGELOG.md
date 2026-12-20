@@ -10,6 +10,32 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The value of an array pattern inside a larger expression (2026-12-20)
+
+An array destructuring assignment, also a nested one or one in an object pattern, can now stand anywhere in an expression:
+as an argument, a receiver, an element or property of a literal, an operand, a template's substitution, the right side of an
+assignment to a property, a parameter's default, and under a `with`. The function that held it did not run at all: the
+pattern closes its iterator in a try statement, which .NET does not enter while operands wait on the evaluation stack.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x; return String([x] = [5]) })()` | an `Error` with an `InvalidProgramException` | `5` |
+| `(function () { var x; return ([x] = [5]).length })()` | the same | `1` |
+| `(function (x, a = ([x] = [1])) { return x })()` | the same | `1` |
+
+In generators and async functions two further results change, with or without a pattern in the expression. What stands before
+such a pattern, or before a `yield` or an `await`, now runs before it (ECMA-262 13.15.2 to 13.15.5), and keeps the value it
+had then:
+
+| Source, in a generator, with `x = 2` | Was | Is |
+|---|---|---|
+| `f(g(), [x] = [1])` | runs the pattern, then `g` | runs `g`, then the pattern |
+| `g() + (yield)` | yields, then runs `g` | runs `g`, then yields |
+| `g()[h()] = yield` | yields, then runs `g` and `h` | runs `g` and `h`, then yields |
+| `x + (yield (x = 4))`, resumed with `4` | `8` | `6` |
+
+`ArrayPatternValueTests` covers it.
+
 ### Assignment as the first use of `arguments` (2026-12-20)
 
 An assignment to `arguments` now writes the function's own binding where no reference to `arguments` stands before it in the
