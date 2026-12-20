@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A step of a generator that sends no value (2026-12-20)
+
+A `yield` a generator is resumed at without a value is now `undefined` (ECMA-262 7.4.6, 27.5.1.2, 27.5.3.3). It was the value an
+earlier `next(v)` had sent, or the completion value of an earlier `yield*`. This holds for `next()` without an argument and for
+everything that iterates a generator: spread, `for`-`of`, array patterns, built-ins such as `Array.from`, and asynchronous code that
+iterates a sync generator. Async generators were right already. With
+`g = (function* () { yield 1; r = yield 2; })()`, and `g.next(); g.next(7)` called before:
+
+| Program | `r` was | `r` is |
+|---|---|---|
+| `g.next()`, `[...g]`, `for (var z of g);`, `var [a, b] = g` | `7` | `undefined` |
+| `for await (var z of g);`, `await Array.fromAsync(g)` | `7` | `undefined` |
+
+The public field `ClrGeneratorV2.LastValue`, which held the stale value, is removed. No test262 path covers it;
+`GeneratorOmittedSentValueTests` does.
+
 ### A `var` with a pattern or in a `for` head inside a `with` (2026-12-20)
 
 Inside a `with` statement, a `var` whose names stand in a pattern, or in the head of a `for`-`of`, `for`-`in` or `for await`

@@ -700,11 +700,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
     {
         if (IsAsyncGenerator)
         {
-            // Per spec, next() with no argument resumes the suspended yield with
-            // `undefined`. Pass it explicitly (not null) so cg.Next does not fall
-            // back to the stale LastValue — which, in an async generator, holds the
-            // value of the most recent internal await (e.g. the for-await iteration
-            // value) and would otherwise leak into the user yield's result.
+            // Per spec, next() with no argument resumes the suspended yield with `undefined`.
             var asyncNextValue = a.Length == 0 ? JSUndefined.Value : a.Get1();
             return DriveAsync(() => Next(asyncNextValue));
         }
