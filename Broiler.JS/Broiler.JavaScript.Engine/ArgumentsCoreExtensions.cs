@@ -54,7 +54,4 @@ internal static class ArgumentsCoreExtensions
 
     internal static StringSpan GetStringCore(JSValue item, string name, string function, string filePath, int line) =>
         item.IsString ? item.StringValue : throw new JSException(name + " is required", function, filePath, line);
-
-    internal static JSValue GetSpreadTargetCore(JSValue a) =>
-        ((JSSpreadValue)a).Value;
 }

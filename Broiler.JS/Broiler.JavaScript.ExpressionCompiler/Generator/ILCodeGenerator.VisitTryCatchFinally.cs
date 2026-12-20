@@ -27,6 +27,9 @@ public partial class ILCodeGenerator
                 // (see FinallyBranchScanner / ILTryBlock).
                 var guardFinallyBranch = tryCatchFinallyExpression.Finally != null
                     && FinallyBranchScanner.BranchesOut(tryCatchFinallyExpression.Finally);
+
+                // The region is entered, and left, with an empty evaluation stack.
+                var spilled = SpillPendingOperands();
                 var tcb = il.BeginTry(guardFinallyBranch);
 
                 // visit labels...
@@ -37,8 +40,6 @@ public partial class ILCodeGenerator
                     tcb.MarkHasFinally();
 
                 var result = hasType ? tempVariables[tryCatchFinallyExpression.Try.Type] : null;
-
-                tcb.SavedLocal = hasType ? result.LocalIndex : -1;
 
                 // we need to save this in local variable...
                 Visit(tryCatchFinallyExpression.Try);
@@ -111,6 +112,9 @@ public partial class ILCodeGenerator
                         il.Emit(OpCodes.Pop);
                 }
                 tcb.Dispose();
+                ReloadPendingOperands(spilled);
+                if (hasType)
+                    il.EmitLoadLocal(result.LocalIndex);
             }
             finally
             {

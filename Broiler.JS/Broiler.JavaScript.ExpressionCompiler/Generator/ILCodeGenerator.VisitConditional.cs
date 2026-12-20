@@ -102,8 +102,9 @@ public partial class ILCodeGenerator
                 return false;
         }
 
-        Visit(left);
+        VisitPending(left);
         Visit(right);
+        Unpend(1);
 
         var trueEnd = il.DefineLabel("trueEnd", il.Top);
         var falseBegin = il.DefineLabel("falseBegin", il.Top);

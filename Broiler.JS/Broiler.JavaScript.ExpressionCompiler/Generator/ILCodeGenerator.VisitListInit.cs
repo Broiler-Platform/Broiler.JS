@@ -13,11 +13,14 @@ public partial class ILCodeGenerator
         while(me.MoveNext(out var ei))
         {
             il.Emit(OpCodes.Dup);
+            Pend(node.NewExpression.Type);
+            Pend(node.NewExpression.Type);
             var ae = ei.Arguments.GetFastEnumerator();
             while(ae.MoveNext(out var p))
             {
-                Visit(p);
+                VisitPending(p);
             }
+            Unpend(2 + ei.Arguments.Count);
             il.EmitCall(ei.AddMethod);
         }
 

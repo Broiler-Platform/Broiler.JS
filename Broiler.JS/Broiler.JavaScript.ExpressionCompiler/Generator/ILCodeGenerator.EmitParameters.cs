@@ -7,11 +7,23 @@ namespace Broiler.JavaScript.ExpressionCompiler.Generator;
 
 public partial class ILCodeGenerator
 {
+    private Action EmitTargetAndParameters(BExpression target, MethodBase method, IFastEnumerable<BExpression> args, Type returnType)
+    {
+        if (target == null)
+            return EmitParameters(method, args, returnType);
+
+        VisitPending(target);
+        var save = EmitParameters(method, args, returnType);
+        Unpend(1);
+        return save;
+    }
+
     private Action EmitParameters(MethodBase method, IFastEnumerable<BExpression> args, Type returnType)
     {
         Sequence<(int temp, BExpression exp)>? saveList = null;
 
         var pa = method.GetParameters();
+        var pending = pendingOperands.Count;
         for (int i = 0; i < pa.Length; i++)
         {
 
@@ -36,9 +48,11 @@ public partial class ILCodeGenerator
                         Visit(a);
                         il.EmitSaveLocal(temp.LocalIndex);
                         il.EmitLoadLocalAddress(temp.LocalIndex);
+                        Pend(localType.MakeByRefType());
                         continue;
                     }
                     LoadAddress(a);
+                    Pend(AddressType(a));
                     continue;
                 }
 
@@ -46,6 +60,7 @@ public partial class ILCodeGenerator
                     if(p.ParameterType.IsValueType)
                     {
                         LoadAddress(a);
+                        Pend(AddressType(a));
                         continue;
                     }
                 }
@@ -53,18 +68,22 @@ public partial class ILCodeGenerator
                 if (p.ParameterType.IsByRef)
                 {
                     LoadAddress(a);
+                    Pend(AddressType(a));
                     continue;
                 }
 
-                Visit(a);
+                VisitPending(a);
 
                 continue;
             }
             if (!p.HasDefaultValue)
                 throw new ArgumentException($"Not enough arguments to create object");
+            // No expression is visited after the defaults, so they need no record.
             il.EmitConstant(p.RawDefaultValue);
         }
 
+        // The caller emits the call next.
+        Unpend(pendingOperands.Count - pending);
         return Save;
 
         void Save()

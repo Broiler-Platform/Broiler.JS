@@ -39,8 +39,9 @@ public partial class ILCodeGenerator
         }
 
 
-        Visit(yBinaryExpression.Left);
+        VisitPending(yBinaryExpression.Left);
         Visit(yBinaryExpression.Right);
+        Unpend(1);
         switch (yBinaryExpression.Operator)
         {
             case BOperator.Add:

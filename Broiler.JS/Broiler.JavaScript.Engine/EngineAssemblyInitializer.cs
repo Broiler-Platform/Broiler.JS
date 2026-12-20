@@ -95,6 +95,5 @@ internal static class EngineAssemblyInitializer
         Arguments.ForApplyImpl = ArgumentsCoreExtensions.ForApplyCore;
         Arguments.RestFromImpl = ArgumentsCoreExtensions.RestFromCore;
         Arguments.GetStringImpl = ArgumentsCoreExtensions.GetStringCore;
-        Arguments.GetSpreadTarget = ArgumentsCoreExtensions.GetSpreadTargetCore;
     }
 }

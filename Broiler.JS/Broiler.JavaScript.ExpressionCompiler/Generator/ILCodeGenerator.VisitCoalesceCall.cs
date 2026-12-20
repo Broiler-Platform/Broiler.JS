@@ -8,14 +8,16 @@ public partial class ILCodeGenerator
 {
     protected override CodeInfo VisitCoalesceCall(BCoalesceCallExpression node)
     {
-        Visit(node.Target);
+        VisitPending(node.Target);
         il.Emit(OpCodes.Dup);
+        Pend(node.Target.Type);
         // check if it is false ...
         var en = node.TestArguments.GetFastEnumerator();
         while(en.MoveNext(out var arg))
         {
-            Visit(arg);
+            VisitPending(arg);
         }
+        Unpend(1 + node.TestArguments.Count);
 
         // goto end...
         if (node.Test is PropertyInfo property)
@@ -35,8 +37,9 @@ public partial class ILCodeGenerator
             var te = node.TrueArguments.GetFastEnumerator();
             while (te.MoveNext(out var arg))
             {
-                Visit(arg);
+                VisitPending(arg);
             }
+            Unpend(node.TrueArguments.Count);
             il.EmitCall(node.True);
         }
         il.Emit(OpCodes.Br, end);
@@ -45,9 +48,11 @@ public partial class ILCodeGenerator
         {
             var fe = node.FalseArguments.GetFastEnumerator();
             while(fe.MoveNext(out var arg))
-                Visit(arg);
+                VisitPending(arg);
+            Unpend(node.FalseArguments.Count);
             il.EmitCall(node.False);
         }
+        Unpend(1);
         il.MarkLabel(end);
         return true;
     }
