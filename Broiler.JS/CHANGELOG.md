@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The iterator of an array spread in an array literal (2026-12-20)
+
+A spread of an array in an array literal now uses the array's iterator (ECMA-262 13.2.4.1), as a spread argument,
+destructuring and `for`-`of` did already. It copied the elements whatever the iterator was, and up to the length the array had
+at the start. An array whose iterator is the built-in one is still copied directly.
+
+| Source | Was | Is |
+|---|---|---|
+| `[...a]`, where `a = [5, 6]` and `a[Symbol.iterator]` is a generator that yields `1` | `[5, 6]` | `[1]` |
+| `[...a]`, where `a[Symbol.iterator]` is `null`, or `Array.prototype[Symbol.iterator]` is deleted | the elements | a `TypeError` |
+| `[...a]`, where `%ArrayIteratorPrototype%.next` is replaced | the elements | what the replacement gives |
+| `[...a]`, where a getter among the elements appends to `a` | without the appended element | with it |
+
+`ArrayLiteralSpreadIteratorTests` covers it.
+
 ### The order in which a spread is iterated (2026-12-20)
 
 A spread argument is now iterated where it stands (ECMA-262 13.3.8.1), in every call, `new` and `super(...)`. It was iterated
