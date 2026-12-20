@@ -700,6 +700,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     public IEnumerable<VariableScope> GetVisibleVariables()
     {
+        foreach (var (variable, _) in GetVisibleVariablesAndScopes())
+            yield return variable;
+    }
+
+    /// <summary>The visible variables, innermost first, each with the scope that declares it.</summary>
+    internal IEnumerable<(VariableScope Variable, FastFunctionScope Scope)> GetVisibleVariablesAndScopes()
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var current = this;
 
@@ -721,52 +728,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     continue;
                 }
 
-                yield return variable;
-            }
-
-            current = current.Parent;
-        }
-    }
-
-    /// <summary>
-    /// The bindings a `with` statement must overlay so they remain resolvable
-    /// inside the with body even though the object environment is consulted
-    /// first. Only *function-owned* bindings are returned: a global/program-level
-    /// `var` is already resolvable through the global environment and is kept in
-    /// sync with its global-object property by the normal dual-binding path, so
-    /// overlaying it (and isolating writes from that property) would be wrong.
-    /// Function-local bindings, by contrast, genuinely shadow same-named globals
-    /// and their writes must stay local.
-    /// </summary>
-    public IEnumerable<VariableScope> GetWithFallbackVariables()
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var current = this;
-
-        while (current != null)
-        {
-            // The name of a function expression is the function's, though its scope is of the code around it.
-            if (current.Function != null || current.IsFunctionNameScope)
-            {
-                var variables = current.variableScopeList.AllValues;
-                while (variables.MoveNext(out var entry))
-                {
-                    var variable = entry.Value;
-                    // An eval shadow is kept out of the overlay here too, as GetVisibleVariables keeps it out: the variable the
-                    // overlay captures in its place is then the shadowed one, so the overlay never publishes that onto the
-                    // shadow (JSContext.Register writes an initialised frame binding).
-                    if (variable.CaptureExpression?.Type != typeof(JSVariable)
-                        || variable.IsTemp
-                        || variable.Name == "this"
-                        || variable.Name == NewTargetBindingName
-                        || variable.IsEvalShadow
-                        || !seen.Add(NormalizeVisibleName(variable.Name)))
-                    {
-                        continue;
-                    }
-
-                    yield return variable;
-                }
+                yield return (variable, current);
             }
 
             current = current.Parent;

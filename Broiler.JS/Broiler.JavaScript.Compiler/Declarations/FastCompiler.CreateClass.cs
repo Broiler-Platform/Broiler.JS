@@ -730,7 +730,7 @@ partial class FastCompiler
 
                 // Where the initializers close over scopes the run-time lookup walks, the lookup needs a frame that tells it
                 // whose they are, as a written constructor has.
-                var capturesScopes = withBoundaries.Count > 0 || evalShadowBoundary != null;
+                var capturesScopes = withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith;
                 var variables = new Sequence<BParameterExpression>();
                 if (capturesScopes)
                 {

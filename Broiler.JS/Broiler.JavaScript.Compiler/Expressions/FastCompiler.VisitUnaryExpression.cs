@@ -101,6 +101,12 @@ partial class FastCompiler
             return JSBooleanBuilder.True;
 
         if (id.Name == "arguments"
+            && TryResolveBeyondWiths(id, out var argumentsBeyondWiths, orEvals: true))
+        {
+            return DeleteBeyondWiths(id, argumentsBeyondWiths);
+        }
+
+        if (id.Name == "arguments"
             && scope.Top.RootScope.Function is { } argumentsRootFunction
             && !IsArrowOf(argumentsRootFunction))
         {
@@ -134,9 +140,11 @@ partial class FastCompiler
         if (TryGetReferenceFacts(id, out var facts) && facts.HasSloppyDirectEvalEntry)
             return JSContextBuilder.DeleteIdentifierBesideDirectEval(KeyOfName(id.Name));
 
+        // Inside a `with` of eval code's own, the overlay of the statement also holds the variables the code declares, which
+        // `delete` removes.
         var hasStaticVariable = TryGetStaticIdentifierVariable(id, out var variable);
         if (!hasStaticVariable || variable == null)
-            return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
+            return IsEvalCode ? JSContextBuilder.DeleteIdentifierBesideDirectEval(KeyOfName(id.Name)) : JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
 
         if (!variable.IsDeletable)
         {

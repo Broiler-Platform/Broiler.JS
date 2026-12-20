@@ -79,6 +79,73 @@ async function created inside a `with` did not keep the object at all. With `o =
 
 No test262 path covers it; `WithResumptionTests` does.
 
+### A variable outside one of the same name in eval code (2026-12-20)
+
+A variable no longer takes the value of another variable of its name when eval code or a `with` statement that sees the inner
+one ends (ECMA-262 9.4.2). `(function () { let x = 1; (function () { eval("var x = 4; eval('x')"); })(); return x; })()`
+answered `4` and now answers `1`. The same held for a function expression's own name. No test262 path covers it;
+`EvalInWithTests` does.
+
+### `arguments` inside a `with` (2026-12-20)
+
+`arguments` in an arrow function that holds a sloppy direct eval is now looked up in a `with` statement around the arrow
+(ECMA-262 9.4.2, 10.2.11); only one inside the arrow was asked. An ordinary function's own `arguments` is no longer hidden by a
+`with` around that function. With `o = { arguments: 7 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `(() => { eval(''); return arguments; })()` | the enclosing function's object | `7` |
+| `(function () { return typeof arguments; })()` | `number` | `object` |
+| `(function () { return delete arguments; })()` | `true`, and `o` lost the property | `false` |
+
+`arguments` that an eval introduced in the arrow hides the `with` object, in eval code too. No test262 path covers these;
+`EvalInWithTests` does.
+
+### Variables eval code declares inside a `with` (2026-12-20)
+
+A `var` or a function that sloppy direct eval code declares belongs to the function that calls the eval, so a `with` statement
+around the call lies between the name and the variable (ECMA-262 19.2.1.3). Eval code now looks such a name up in the `with`
+object first, as its initializer already did; every other use took the variable. In `with (o)`, with `o = { x: 2 }`:
+
+| Eval code | Was | Is |
+|---|---|---|
+| `var x = 4; x` | `undefined` | `4` |
+| `var x; x = 4` | `4` in the variable | `4` in `o.x` |
+| `function x() {} typeof x` | `function` | `number` |
+
+Two more results change: a method of the object called by its name in eval code gets the object as `this`, and the object may
+supply an `undefined`. No test262 path covers these; `EvalInWithTests` does.
+
+### Functions eval code creates inside a `with` (2026-12-20)
+
+A function that direct eval code creates now closes over the `with` objects around the eval call, with the variables between
+them (ECMA-262 10.2.3, 19.2.1.3). It carried the variables alone, so a name that only an object has was a `ReferenceError`
+once the function was called, and a variable outside the `with` hid the object's property:
+
+| Program | Was | Is |
+|---|---|---|
+| `(function () { with ({ x: 7 }) { return eval('(function () { return x; })'); } })()()` | a `ReferenceError` | `7` |
+| `(function () { var x = 1; with ({ x: 7 }) { return eval('() => x'); } })()()` | `1` | `7` |
+
+No test262 path covers it; `EvalInWithTests` does.
+
+### Names in eval code called inside a `with` (2026-12-20)
+
+A name in direct eval code now finds the innermost binding around the call: the `with` objects, the variables of the functions
+and blocks between them, and the variables direct evals introduced are searched in their order (ECMA-262 9.1.1.2, 9.4.2,
+19.2.1.3). Any variable of an enclosing function won over a `with` object the calling function closes over, also a variable
+outside that `with`; reads, assignments, updates, `typeof` and `delete` went wrong alike. In
+`(function () { var x = 100; with (o) { … } })()`, with `o = { x: 2 }`:
+
+| In the `with` | Was | Is |
+|---|---|---|
+| `(() => eval('x'))()` | `100` | `2` |
+| `(() => eval('x = 5'))()` | `5` in the variable | `5` in `o.x` |
+
+In eval code inside other eval code the same order holds without a `with`. With that, a `with` around the caller of a function is no longer seen by the function's eval code, nor by the initializer of a
+`var` in it, in a context that is not a script host's; and an indirect eval's code never sees one. No test262 path covers
+these; `EvalInWithTests` does.
+
 ### A name a direct eval introduces in a function inside a `with` (2026-12-18)
 
 A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`

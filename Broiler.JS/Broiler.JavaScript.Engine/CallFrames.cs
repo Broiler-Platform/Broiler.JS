@@ -534,6 +534,16 @@ public sealed class CallFrameStack
         return frame.Escaped != null ? frame.Escaped.SpanStart : frame.SpanStart;
     }
 
+    /// <summary>
+    /// The variable environment of the function of frame <paramref name="index"/>, as a function created in it or eval code it
+    /// runs carries it, <paramref name="withObjects"/> <c>with</c> objects inside it.
+    /// </summary>
+    internal CapturedEvalEnvironment EvalEnvironmentOf(int index, int withObjects)
+    {
+        TryGetLexicalPosition(index, out var code, out var start);
+        return new CapturedEvalEnvironment(withObjects, code, start, DirectEvalBindingsOf(index));
+    }
+
     /// <summary>Whether a direct eval introduced <paramref name="variable"/> in the function of one of the frames from <paramref name="index"/> up.</summary>
     internal bool IsIntroducedFrom(int index, in KeyString name, JSVariable variable)
     {

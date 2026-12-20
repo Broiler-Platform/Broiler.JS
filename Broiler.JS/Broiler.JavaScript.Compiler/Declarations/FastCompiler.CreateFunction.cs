@@ -1052,7 +1052,12 @@ partial class FastCompiler
         if (evalShadowBoundary != null ? insideWith || looksUpNames : insideWith && isDirectEvalCompilation)
             return JSFunctionBuilder.CaptureWithAndEvalScopes(function, insideWith);
 
-        return insideWith ? JSFunctionBuilder.CaptureWithScopes(function) : function;
+        if (insideWith)
+            return JSFunctionBuilder.CaptureWithScopes(function);
+
+        // A function eval code creates also closes over the `with` objects around the eval call, with the variables between
+        // them, which only the running context knows of.
+        return IsEvalCode ? JSFunctionBuilder.CaptureEvalCodeScopes(function) : function;
     }
 
     // Whether code in the function, or in one inside it, names what the run-time lookup resolves: what eval code or a `with`
