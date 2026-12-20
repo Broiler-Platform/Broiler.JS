@@ -873,7 +873,7 @@ partial class FastCompiler
     {
         var bindings = new Sequence<BExpression>();
         foreach (var variable in scope.Top.GetWithFallbackVariables())
-            bindings.Add(variable.Variable);
+            bindings.Add(variable.CaptureExpression);
 
         return BExpression.NewArrayInit(typeof(JSVariable), bindings);
     }
@@ -896,7 +896,7 @@ partial class FastCompiler
     {
         var bindings = new Sequence<BExpression>();
         foreach (var variable in scope.Top.GetWithFallbackVariables())
-            bindings.Add(variable.Variable);
+            bindings.Add(variable.CaptureExpression);
 
         return BExpression.NewArrayInit(typeof(JSVariable), bindings);
     }

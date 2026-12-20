@@ -59,7 +59,7 @@ partial class FastCompiler
         var crossedBoundaries = new List<FastFunctionScope>();
         for (var s = scope.Top; s != null; s = s.Parent)
         {
-            if (s.TryGetOwnVariable(name, out var v) && v.Variable != null)
+            if (s.TryGetOwnVariable(name, out var v) && v.CaptureExpression != null)
             {
                 if (v.IsEvalShadow)
                 {
@@ -101,6 +101,7 @@ partial class FastCompiler
                 // where the eval's `var x = 4` had already reached the caller).
                 outerIsGlobal = s.Function == null
                     && !v.IsLexical
+                    && !v.IsFunctionName
                     && !(isDirectEvalCompilation && usesDirectEvalLocalVarEnvironment);
                 break;
             }
@@ -123,7 +124,7 @@ partial class FastCompiler
         // Build the shadow chain outermost→innermost: the outermost crossed boundary
         // forwards to the real outer binding; each inner boundary forwards to the
         // shadow of the next-outer boundary. Reuse a boundary's existing shadow.
-        var nextOuterVariable = outer.Variable;
+        var nextOuterVariable = outer.CaptureExpression;
         var nextOuterIsGlobal = outer.IsEvalShadow ? false : outerIsGlobal;
         FastFunctionScope.VariableScope created = null;
         for (var i = crossedBoundaries.Count - 1; i >= 0; i--)
@@ -151,7 +152,7 @@ partial class FastCompiler
         else
             // Defensive: no crossed boundary (shouldn't happen once the binding is found
             // outside the active boundary) — single shadow on the active boundary.
-            shadow = boundary.CreateEvalShadow(name, outer.Variable, outerIsGlobal);
+            shadow = boundary.CreateEvalShadow(name, outer.CaptureExpression, outerIsGlobal);
         return true;
     }
 
@@ -404,7 +405,9 @@ partial class FastCompiler
                 // the arrow's RootScope — the enclosing function) instead of emitting a
                 // runtime identifier lookup that finds no such binding and throws
                 // "arguments is not defined".
-                if (TryGetStaticIdentifierVariable(identifier, out var arrowVariable) && arrowVariable != null)
+                // The enclosing function's own name, `(function arguments() { return () => arguments })`, is outside its
+                // arguments object, which may not be made yet.
+                if (TryGetStaticIdentifierVariable(identifier, out var arrowVariable) && arrowVariable is { IsFunctionName: false })
                     return arrowVariable.Expression;
 
                 // An arrow has no `arguments` of its own — it refers to the enclosing

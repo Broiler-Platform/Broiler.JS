@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The name of a function expression is apart from the function's own bindings (2026-12-20)
+
+The name of a named function expression is now bound in a scope of its own around the function (ECMA-262 15.2.5). It was one
+binding with a parameter of that name, and with a `var` or a function that a sloppy direct eval in the function declares.
+As the name is read-only, the parameter lost its argument and the eval's declaration its value.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function f() { eval('function f(){return 1}'); return f() })()` | a call without end | `1` |
+| `(function f() { eval('var f=3'); return typeof f })()` | `function` | `number` |
+| `(function f(f) { return f })(1)` | the function | `1` |
+| `(function f(f) { return arguments[0] })(1)` | an internal exception | `1` |
+| `(function arguments() { return typeof arguments })()` | `function` | `object` |
+| `var f=10; (function f() { eval('f=3') })(); f` | `3` | `10` |
+
+`FunctionExpressionNameTests` covers it.
+
 ### A function declared in a switch case is stored where its declaration is evaluated (2026-12-20)
 
 In sloppy code, a function declared in a `case` or the `default` of a switch now reaches the function or script around the
