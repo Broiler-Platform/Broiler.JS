@@ -10,6 +10,32 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Which functions see the variables of a direct eval's caller (2026-12-20)
+
+The variables of the function that ran a direct eval are in scope for the functions the eval code creates, and only for those
+(ECMA-262 9.1, 19.2.1.1, 10.2.3). With `var b = 5` in that function, which has returned, no global `b`, and
+`function look() { return typeof b; }` outside it:
+
+| Created by the eval, then run | Was | Is |
+|---|---|---|
+| `class { x = b }`, `class { constructor() { this.x = b; } }` | a `ReferenceError` from `new` | `x` is `5` |
+| `function () { return look(); }`, and a generator or async function that does so | `number` | `undefined` |
+| `function () { return (0, eval)('typeof b'); }` | `number` | `undefined` |
+| `function () { return Function('return typeof b')(); }` | `number` | `undefined` |
+| `Function('return typeof b')`, and the generator and async function constructors | `number` | `undefined` |
+
+The same holds for an accessor, a callback, a class or a generator in the place of `look`. A class now keeps what its written
+constructor closes over, the object of a `with` around it included. A function that a `Function` constructor makes in direct
+eval code no longer reaches the private names around the eval either.
+
+A `toJSON` method is now run as any call is: a sloppy one on `BigInt.prototype` gets an object as `this`, not the BigInt
+(ECMA-262 25.5.2.2, 10.2.1.2).
+
+Where `look()` is called while the eval code itself still runs, it sees `b` as before. A function beside the eval that names a
+variable the eval introduced, and that only a function the eval created calls after their caller has returned, found it by the
+same error and now gets a `ReferenceError`, as it does when called in any other way. No test262 path covers these;
+`EvalCallerVariablesTests` does.
+
 ### A generator or async function that direct eval code creates (2026-12-20)
 
 A generator, an async function, an async generator and a method of those kinds that direct eval code creates now close over the

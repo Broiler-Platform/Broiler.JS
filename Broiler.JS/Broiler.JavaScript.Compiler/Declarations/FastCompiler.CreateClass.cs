@@ -732,7 +732,12 @@ partial class FastCompiler
                 inits.Add(@this);
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(s.VariableParameters.AsSequence(), inits), args);
-                var fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
+                BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
+
+                // A written constructor gets the variables of the function that ran the eval in CreateFunction
+                // (CaptureEvalSite); the field initializers this one runs read them too.
+                if (isDirectEvalCompilation)
+                    fx = JSFunctionBuilder.CaptureDirectEvalBindings(fx);
 
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));
             }

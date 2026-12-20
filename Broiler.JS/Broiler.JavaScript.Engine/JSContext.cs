@@ -996,10 +996,12 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     /// <summary>
     /// Re-establishes a captured direct-eval scope for the duration of a call, the way
-    /// <see cref="PushWithScopes"/> re-establishes a captured `with` chain.
+    /// <see cref="PushWithScopes"/> re-establishes a captured `with` chain. A function that
+    /// carries none (<paramref name="captured"/> null) runs without its caller's: it was written
+    /// outside the eval code that created the caller.
     /// </summary>
     public IDisposable PushDirectEvalBindings(Dictionary<uint, JSVariable>[] captured)
-        => captured == null ? null : new CapturedDirectEvalScope(this, captured);
+        => ReferenceEquals(captured, capturedDirectEvalScope) ? null : new CapturedDirectEvalScope(this, captured);
 
     private sealed class CapturedDirectEvalScope : IDisposable
     {
@@ -1121,6 +1123,36 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     }
 
     public bool IsCompilingDirectEval => directEvalCompilationDepth > 0;
+
+    /// <summary>
+    /// Compiles what follows as code of its own until the returned scope is disposed. Direct eval code counts as being compiled
+    /// for as long as it runs, so code that it compiles in turn (a <c>Function</c> constructor's) would be taken for eval
+    /// code. Null where no direct eval runs.
+    /// </summary>
+    internal IDisposable SuspendDirectEvalCompilation()
+        => directEvalCompilationDepth == 0 ? null : new DirectEvalCompilationSuspension(this);
+
+    private sealed class DirectEvalCompilationSuspension : IDisposable
+    {
+        private readonly JSContext context;
+        private readonly int compilationDepth;
+        private readonly int localVarEnvironmentDepth;
+
+        internal DirectEvalCompilationSuspension(JSContext context)
+        {
+            this.context = context;
+            compilationDepth = context.directEvalCompilationDepth;
+            localVarEnvironmentDepth = context.directEvalLocalVarEnvironmentDepth;
+            context.directEvalCompilationDepth = 0;
+            context.directEvalLocalVarEnvironmentDepth = 0;
+        }
+
+        public void Dispose()
+        {
+            context.directEvalCompilationDepth = compilationDepth;
+            context.directEvalLocalVarEnvironmentDepth = localVarEnvironmentDepth;
+        }
+    }
 
     // The direct-eval depth of the eval code DirectEvalSupport.Execute is compiling now; 0 at any other time.
     private int directEvalCodeDepth;
