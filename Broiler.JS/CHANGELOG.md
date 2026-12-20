@@ -47,6 +47,38 @@ Without parameter expressions there is one environment, and the parameter is the
 below says. A function that eval code creates no longer sees what the evals of functions that only called it introduced.
 No test262 path covers these; `EvalVarBindingTests` does.
 
+### A `var` with a pattern or in a `for` head inside a `with` (2026-12-20)
+
+Inside a `with` statement, a `var` whose names stand in a pattern, or in the head of a `for`-`of`, `for`-`in` or `for await`
+loop, now stores into the object where the object has the name (ECMA-262 8.6.2, 14.3.3.3, 14.7.5.6), as a plain `var a = 3`
+does. It stored into the variable. The name is resolved once, before its value is read, so a default that deletes the property
+does not redirect the store. With `o = { a: 1 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `var [a] = [3]`, `var { a } = { a: 3 }` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a of [3]);` | `1` in `o.a`, and `3` in the variable | `3` in `o.a`, and the variable is `undefined` |
+| `for (var a in { k: 1 });` | `1` in `o.a`, and `k` in the variable | `k` in `o.a`, and the variable is `undefined` |
+
+`language/destructuring/binding/keyed-destructuring-property-reference-target-evaluation-order-with-bindings.js` covers the
+order only; `WithVarPatternTests` covers the rest.
+
+### A generator or async function that suspends inside a `with` (2026-12-20)
+
+A generator or async body now has the objects of the `with` statements around it at every step, and its caller never has them
+(ECMA-262 9.1.1.2, 27.5.3). A `yield` or `await` left the statement's object, and the body's own variables, visible to the
+caller; in a script host's context the next call then dropped the object, so the body could not read it again. A generator or
+async function created inside a `with` did not keep the object at all. With `o = { x: 20 }`, and `g.next()` called before:
+
+| Program | Was | Is |
+|---|---|---|
+| `g = (function* () { with (o) { yield; yield x; } })()`, then `g.next().value` | a `ReferenceError` in a script host, else `20` | `20` |
+| the same, then `typeof x` in the caller | `number` | `undefined` |
+| `with (o) { g = (function* () { yield; yield x; })(); }`, then `g.next().value` | a `ReferenceError` | `20` |
+| `with (o) { f = async () => x; }`, then `f()` | rejected with a `ReferenceError` | fulfilled with `20` |
+
+No test262 path covers it; `WithResumptionTests` does.
+
 ### A name a direct eval introduces in a function inside a `with` (2026-12-18)
 
 A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`

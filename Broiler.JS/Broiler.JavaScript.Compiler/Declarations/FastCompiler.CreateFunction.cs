@@ -542,6 +542,21 @@ partial class FastCompiler
             BLambdaExpression lambda;
             BExpression jsf;
 
+            // A function created inside a `with` block must capture the current
+            // with-scope chain so it stays resolvable when the function is later
+            // invoked with the dynamic with-scopes suspended (script-host / PTC
+            // mode). This holds even when the `with` is part of directly-eval'd
+            // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
+            // capture must not be skipped for direct-eval compilation.
+            // Inside a function that holds a sloppy direct eval it also captures the variables that eval
+            // introduces, which hide the properties of the with objects outside that function; so does, outside
+            // a `with`, a function with a name that is looked up at run time: it may be one of those variables,
+            // and nothing else keeps them once the function that ran the eval has returned.
+            // A class constructor runs the field initializers too, whose names are not among its own.
+            // A generator function, and an async function's inner one, captures them for every step of its body.
+            BExpression CaptureEnclosing(BExpression function)
+                => CaptureEnclosingScopes(function, createClass || LooksUpNames(facts));
+
             if (facts.IsGenerator)
             {
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
@@ -556,6 +571,8 @@ partial class FastCompiler
                 // handled above by the builder argument.
                 if (isStrictFunction)
                     jsf = JSFunctionBuilder.EnableStrictMode(jsf);
+
+                jsf = CaptureEnclosing(jsf);
             }
             else if (facts.IsAsync)
             {
@@ -579,7 +596,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     innerGenerator = JSFunctionBuilder.EnableStrictMode(innerGenerator);
 
-                jsf = JSAsyncFunctionBuilder.Create(innerGenerator);
+                jsf = JSAsyncFunctionBuilder.Create(CaptureEnclosing(innerGenerator));
             }
             else
             {
@@ -616,18 +633,7 @@ partial class FastCompiler
                 if (!isStrictFunction && !facts.IsArrow && createPrototype)
                     jsf = JSFunctionBuilder.EnableLegacyCallerAndArguments(jsf);
 
-                // A function created inside a `with` block must capture the current
-                // with-scope chain so it stays resolvable when the function is later
-                // invoked with the dynamic with-scopes suspended (script-host / PTC
-                // mode). This holds even when the `with` is part of directly-eval'd
-                // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
-                // capture must not be skipped for direct-eval compilation.
-                // Inside a function that holds a sloppy direct eval it also captures the variables that eval
-                // introduces, which hide the properties of the with objects outside that function; so does, outside
-                // a `with`, a function with a name that is looked up at run time: it may be one of those variables,
-                // and nothing else keeps them once the function that ran the eval has returned.
-                // A class constructor runs the field initializers too, whose names are not among its own.
-                jsf = CaptureEnclosingScopes(jsf, createClass || LooksUpNames(facts));
+                jsf = CaptureEnclosing(jsf);
 
                 // A function created by directly-evalled code must capture the eval site's
                 // bindings for the same reason: a direct eval's scope is lexical, so

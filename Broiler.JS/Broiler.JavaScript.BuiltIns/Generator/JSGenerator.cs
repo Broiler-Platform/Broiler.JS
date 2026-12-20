@@ -26,6 +26,9 @@ public partial class JSGenerator : JSObject, IJSGenerator
     internal bool done;
     private bool executing;
 
+    // What the `with` statements of a suspended body had open (see Step).
+    private JSContext.SuspendedBodyScopes suspendedScopes;
+
     // An async generator's queued next/return/throw requests (AsyncGeneratorQueue), and whether
     // one of them is running — see DriveAsync.
     private System.Collections.Generic.Queue<(Action<Promise.JSPromise> Start, Promise.JSPromise Promise)> asyncRequests;
@@ -273,7 +276,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
             executing = true;
 
             if (c != null) c.CurrentNewTarget = null;
-            cg.Next(replaceOld, out item, out done);
+            Step(replaceOld, out item, out done);
             value = item;
 
             if (!done)
@@ -334,7 +337,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
         {
             executing = true;
             if (c != null) c.CurrentNewTarget = null;
-            cg.Next(replaceOld, out value, out done);
+            Step(replaceOld, out value, out done);
 
             // `yield*` re-yields the delegated iterator's result object unchanged
             // (GeneratorYield(innerResult)); surface it instead of re-boxing.
@@ -353,6 +356,35 @@ public partial class JSGenerator : JSObject, IJSGenerator
         {
             executing = false;
             if (c != null) { c.Frames.RestoreDepth(savedDepth); c.CurrentNewTarget = savedNewTarget; }
+        }
+    }
+
+    // Runs the body to its next suspension or its end. The `with` statements around the function and those the body is
+    // suspended in are part of the body's environment, not of its caller's: they are put in place for the step and taken off
+    // after it. As for a call, a caller's own `with` objects stay visible to the body except in a script host's context.
+    private void Step(JSValue sent, out JSValue item, out bool finished)
+    {
+        if (JSEngine.Current is not JSContext context)
+        {
+            cg.Next(sent, out item, out finished);
+            return;
+        }
+
+        using var callerScopes = context.Options.ScriptHostMode ? context.SuspendWithScopes() : null;
+        using var capturedScopes = (cg.Function as JSFunction)?.EnterCapturedScopes() ?? default;
+        var below = new JSContext.BodyScopesBase(context);
+        suspendedScopes?.Resume(context);
+        context.Frames.Resume(cg.StackItem);
+        var ended = true;
+        try
+        {
+            cg.Next(sent, out item, out ended);
+            finished = ended;
+        }
+        finally
+        {
+            var left = JSContext.SuspendedBodyScopes.Suspend(context, below);
+            suspendedScopes = ended ? null : left;
         }
     }
 

@@ -305,6 +305,16 @@ public sealed class CallFrameStack
     }
 
     /// <summary>
+    /// Puts the frame of a resumed generator or async body back on the stack before the body runs, so that a name in the rest
+    /// of the statement it was suspended in is looked up from the body and not from its caller.
+    /// </summary>
+    internal void Resume(in FrameToken token)
+    {
+        if (token.Escaped is { } escaped)
+            Step(token, escaped.Line, escaped.Column);
+    }
+
+    /// <summary>
     /// Records the statement position now executing, and re-establishes the frame as the
     /// innermost one. A resumed generator body needs the second half: its slot is long gone,
     /// so it takes a fresh one — which is why a suspendable frame is located by identity.
