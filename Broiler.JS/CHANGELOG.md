@@ -23,6 +23,20 @@ ordinary functions, and named class expressions, were right already.
 | `(function* () { let f = function me() { return me ? 1 : 0; }; return f(); })().next().value` | ReferenceError | `1` |
 | `return [3].map(function me(n) { return n ? n + me(n - 1) : 0; })[0]` in an async function | ReferenceError | `6` |
 
+### `break` and `continue` beside a suspension in generators and async functions (2026-12-20)
+
+A `break` or `continue` that runs a `finally` block, or the engine's own per-iteration work, in a generator or an async function no
+longer fails with "Common Language Runtime detected an invalid program". Two shapes failed: a jump under an `if` that leaves two or
+more such blocks holding a `yield` or an `await`, which a labelled jump out of an inner `for (let …)` loop is, and in an async
+function a jump under an `if`, or a loop test, that itself holds an `await`. Both now run as ECMA-262 14.7.4.3 and 14.15.3 say:
+
+| Program | Was | Is |
+|---|---|---|
+| `o: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { yield 0; if (j == 1) continue o; } }` in a generator | invalid program | runs |
+| `o: for (var i = 0; i < 3; i++) { try { try { yield 0; if (i == 1) break o; } finally { f(); } } finally { g(); } }` in a generator | invalid program | runs |
+| `for (let i = 0; await 5, i < 3; i++) {}` in an async function | invalid program | runs |
+| `while (true) { if (await f()) break; }` in an async function | invalid program | runs |
+
 ### The iterator of an array spread in an array literal (2026-12-20)
 
 A spread of an array in an array literal now uses the array's iterator (ECMA-262 13.2.4.1), as a spread argument,

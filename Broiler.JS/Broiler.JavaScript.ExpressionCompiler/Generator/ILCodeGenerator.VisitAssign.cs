@@ -140,7 +140,10 @@ public partial class ILCodeGenerator
             // A generator-rewritten `return` emits a real `ret`/branch as a value
             // sub-expression (completion tracking can lift the assignment target to
             // a boxed field, so a loop body's `return` becomes `box.Value = <return>`,
-            // possibly nested inside a conditional). Evaluating that RHS while the
+            // possibly nested inside a conditional). So does a `break`/`continue` out of
+            // a lowered try statement, which runs the try's finally by a goto to a label
+            // the try's normal completion reaches too, with nothing on the stack
+            // (`box.Value = if (c) { LeaveTry(); goto finally; }`). Evaluating that RHS while the
             // target reference sits on the evaluation stack leaves the stack
             // unbalanced where the transfer fires, which the CLR rejects as an
             // invalid program. Spill the target to a temp first — preserving
@@ -170,8 +173,9 @@ public partial class ILCodeGenerator
     }
 
     // Detects whether evaluating an expression may transfer control out of itself
-    // (a generator-rewritten `return`) — i.e. emit a `ret`/branch while a value is
-    // mid-computation. Nested lambdas have their own IL stream and are skipped.
+    // (a generator-rewritten `return`, or a `goto`) — i.e. emit a `ret`/branch while a value is
+    // mid-computation. A goto to a label inside the expression counts too, and only spills
+    // needlessly. Nested lambdas have their own IL stream and are skipped.
     private sealed class ControlTransferScanner : BExpressionMapVisitor
     {
         private bool found;
@@ -184,6 +188,12 @@ public partial class ILCodeGenerator
         }
 
         protected override BExpression VisitReturn(BReturnExpression node)
+        {
+            found = true;
+            return node;
+        }
+
+        protected override BExpression VisitGoto(BGoToExpression node)
         {
             found = true;
             return node;
