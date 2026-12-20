@@ -416,7 +416,7 @@ partial class FastCompiler
                 if (scope.Top.RootScope.Function == null)
                     return throwIfMissing
                         ? JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name))
-                        : JSContextBuilder.Index(KeyOfName(identifier.Name));
+                        : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
             }
 
             // Inside a `with`, an unqualified `arguments` first resolves against the

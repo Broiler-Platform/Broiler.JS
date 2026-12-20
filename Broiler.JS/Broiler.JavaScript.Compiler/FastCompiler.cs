@@ -1004,6 +1004,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (scope.Top.RootScope.TryGetOwnVariable(name, out var rootVariable))
             return rootVariable;
 
+        // Eval code in a function declares into that function's variable environment, not into the global object.
+        if (scope.Top.Function == null && isDirectEvalCompilation && usesDirectEvalLocalVarEnvironment)
+            return GetOrCreateDirectEvalRootVariable(name);
+
         if (scope.Top.Function == null)
         {
             var globalVariable = scope.Top.RootScope.CreateVariable(name, null, true);

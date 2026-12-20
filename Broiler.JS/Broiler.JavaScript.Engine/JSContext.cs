@@ -717,6 +717,11 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
         for (var i = Frames.Depth - 1; i >= 0; i--)
         {
+            // Indirect eval code is global code (19.2.1.1): the frame it was called from, beneath its own, is no scope of
+            // it. A closure it calls has a position, and so goes on to the frames around that.
+            if (!located && indirectEvalDepths.Contains(i + 1))
+                break;
+
             var visible = !located || Frames.IsLexicallyVisible(i, code, position);
             if (visible && Frames.TryGetDirectEvalBinding(i, name, out variable))
             {
@@ -741,6 +746,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         variable = null;
         return false;
     }
+
+    // The frame depth each running indirect eval started at: its code's frames are the ones from there up.
+    private readonly List<int> indirectEvalDepths = [];
 
     private bool TryResolveCapturedDirectEvalBinding(in KeyString name, out JSVariable variable)
     {
@@ -1419,25 +1427,16 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
            && directEvalVarEnvNameScopes[^1] is { } names
            && Array.IndexOf(names, name.ToString()) >= 0;
 
+    // The global object's own property, which a name a direct eval introduced in a running function does not hide: that name
+    // is looked up by ResolveIdentifier and AssignIdentifier. A script's `var` keeps a copy of the value in globalVars; a
+    // `let`, `const` or class there is a binding of its own, which a property of its name does not reach.
     public override JSValue this[KeyString name]
     {
-        get
-        {
-            if (TryResolveDirectEvalBinding(name, out var directEvalBinding))
-                return directEvalBinding.GetValue();
-
-            return base[name];
-        }
+        get => base[name];
         set
         {
-            if (TryResolveDirectEvalBinding(name, out var directEvalBinding))
-            {
-                directEvalBinding.SetValue(value);
-                return;
-            }
-
             base[name] = value;
-            if (globalVars.TryGetValue(name.Key, out var jsv))
+            if (globalVars.TryGetValue(name.Key, out var jsv) && !jsv.IsGlobalLexical)
                 jsv.Value = value;
         }
     }
@@ -1706,7 +1705,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     /// <summary>
     /// Read of an eval-introduced global <c>var</c>. Like <see cref="Broiler.JavaScript.Engine.JSContext.ResolveIdentifier(in Broiler.JavaScript.Storage.KeyString)"/> but,
-    /// after any <c>with</c> object / direct-eval overlay, it consults the live global-object
+    /// after any <c>with</c> object, it consults the live global-object
     /// property BEFORE the <see cref="globalVars"/> mirror: an eval var assignment writes the
     /// property, so the property is the authoritative value while the mirror may be a stale
     /// snapshot of an enclosing same-named binding. Throws a ReferenceError once the (configurable)
@@ -1725,9 +1724,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             return withObject[name];
         }
 
-        if (TryResolveDirectEvalBinding(name, out var directEvalBinding))
-            return directEvalBinding.GetValue();
-
+        // A name a direct eval introduced in a running function is not looked for: where one may hide this var, the
+        // reference is compiled against that function's EvalShadowVariable.
         if (!GetInternalProperty(name).IsEmpty)
             return this[name];
 
@@ -2750,7 +2748,17 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// that holds it, and a compilation its code starts as it runs reads none.
     /// </summary>
     internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
-        => Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
+    {
+        indirectEvalDepths.Add(Frames.Depth);
+        try
+        {
+            return Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
+        }
+        finally
+        {
+            indirectEvalDepths.RemoveAt(indirectEvalDepths.Count - 1);
+        }
+    }
 
     // Eval's body, shared with EvaluateIndirectEvalCode: the realm entry, the microtask execution scope, the compile with
     // the context's code cache and the debugger branch are one code; an indirect eval's code differs in its compile alone.

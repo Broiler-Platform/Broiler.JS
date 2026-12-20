@@ -10,6 +10,31 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A property of the global object beside a name a direct eval introduces (2026-12-20)
+
+`globalThis.v` in a function where a sloppy direct eval has introduced `v` now reads and writes the global object's own
+property. It read and wrote the eval's binding (ECMA-262 19.2.1.3: that binding is the function's). Every other read or write
+of that property through the object changes with it: a destructuring of `globalThis`, `Object.assign`, `with (globalThis)`,
+and a host's `context["v"]`.
+
+| Source | Was | Is |
+|---|---|---|
+| `globalThis.v=1; (function () { eval('var v=2'); return globalThis.v })()` | `2` | `1` |
+| `globalThis.v=1; (function () { eval('var v=2'); globalThis.v=5 })(); globalThis.v` | `1` | `5` |
+| `(function () { eval('var v=2'); (0, eval)('var v=8'); return v })()` | `8` | `2` |
+| `globalThis.v=1; (function () { eval('var v=2'); return (0, eval)('v') })()` | `2` | `1` |
+
+The last two are indirect eval's: its code is global code, and no longer sees what a direct eval introduced in the function
+that calls it.
+
+A function that eval code in a function declares in an if clause is no longer a property of the global object as well:
+after `(function () { eval('if (1) function f(){}') })()`, `typeof globalThis.f` was `function` and is `undefined`.
+
+A write to a property of the global object also no longer reaches a script's `let`, `const` or class of that name:
+`let v=1; globalThis.v=5; v` was `5` and is `1`, and with `const` it threw a `TypeError`.
+
+`EvalNameGlobalPropertyTests` covers it.
+
 ### A function a direct eval declares stays in the calling function (2026-12-18)
 
 A function that a sloppy direct eval declares inside a function, at the top level of the eval code or in a block of it
