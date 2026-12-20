@@ -1,0 +1,97 @@
+using Broiler.JavaScript.Engine;
+
+namespace Broiler.JavaScript.Integration.Tests;
+
+/// <summary>
+/// The bindings names in direct eval code resolve to where a <c>with</c> statement stands around the eval call (ECMA-262 9.1.1.2,
+/// 9.4.2 and 19.2.1.3), in a context with the default options and in a script host's.
+/// </summary>
+public class EvalInWithTests
+{
+    private static void Check(string expected, string source)
+    {
+        foreach (var scriptHost in new[] { false, true })
+        {
+            using var context = new JSContext(options: new JSContextOptions { ScriptHostMode = scriptHost });
+            Assert.Equal(expected, context.Eval(source).ToString());
+        }
+    }
+
+    [Theory]
+    // The result, the object's property and the variable outside the with.
+    [InlineData("eval('x')", "2|2|100")]
+    [InlineData("eval('typeof x')", "number|2|100")]
+    [InlineData("eval('x = 5')", "5|5|100")]
+    [InlineData("eval('x += 5')", "7|7|100")]
+    [InlineData("eval('x &&= 5')", "5|5|100")]
+    [InlineData("eval('x++')", "2|3|100")]
+    [InlineData("eval('[x] = [5]; x')", "5|5|100")]
+    [InlineData("eval('[delete x, x].join()')", "true,100||100")]
+    [InlineData("eval(\"eval('x')\")", "2|2|100")]
+    [InlineData("eval('with ({ y: 1 }) { x; }')", "2|2|100")]
+    public void A_Name_In_Eval_Code_Is_Looked_Up_In_The_With_Before_A_Variable_Outside_It(string code, string expected)
+    {
+        foreach (var declaration in new[] { "var", "let" })
+        {
+            var start = $"(function () {{ {declaration} x = 100; var o = {{ x: 2 }}, r; with (o) {{ r = ";
+            const string End = "; } return [r, o.x, x].join('|'); })()";
+
+            Check(expected, start + code + End);
+            Check(expected, $"{start}(() => {code})(){End}");
+            Check(expected, $"{start}(function () {{ return (() => {code})(); }})(){End}");
+            Check(expected, $"{start}(function () {{ with ({{}}) {{ return {code}; }} }})(){End}");
+            Check(expected, $"{start}(function () {{ with ({{ x: 1, [Symbol.unscopables]: {{ x: true }} }}) {{ return {code}; }} }})(){End}");
+        }
+    }
+
+    [Theory]
+    // The result and the variable inside the with.
+    [InlineData("eval('x')", "50|50")]
+    [InlineData("eval('typeof x')", "number|50")]
+    [InlineData("eval('x = 5')", "5|5")]
+    [InlineData("eval('x += 5')", "55|55")]
+    [InlineData("eval('x ??= 5')", "50|50")]
+    [InlineData("eval('x++')", "50|51")]
+    [InlineData("eval('[x] = [5]; x')", "5|5")]
+    [InlineData("eval('delete x')", "false|50")]
+    [InlineData("eval(\"eval('x')\")", "50|50")]
+    public void A_Variable_Inside_The_With_Hides_The_Object_From_Eval_Code(string code, string expected)
+    {
+        const string Start = "(function () { var x = 100, o = { x: 2 }, r; with (o) { r = ";
+        const string End = "; } return [r, o.x, x].join('|'); })()";
+        expected += "|2|100";
+
+        Check(expected, $"{Start}(function () {{ var x = 50; return {code} + '|' + x; }})(){End}");
+        Check(expected, $"{Start}(function (x) {{ return {code} + '|' + x; }})(50){End}");
+        Check(expected, $"{Start}(() => {{ {{ let x = 50; return {code} + '|' + x; }} }})(){End}");
+        Check(expected, $"{Start}(function () {{ var x = 50; return (() => {code})() + '|' + x; }})(){End}");
+        Check(expected, $"{Start}(function () {{ var x = 50; with ({{ y: 1 }}) {{ return (() => {code})() + '|' + x; }} }})(){End}");
+    }
+
+    [Theory]
+    // Between a variable an eval introduced, a block's and a second with object, the innermost is meant.
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { eval('var x = 3'); { let x = 4; return eval('x'); } })(); } })()", "4")]
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { eval('var x = 3'); with ({ x: 6 }) { return (() => eval('x'))(); } })(); } })()", "6")]
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { eval('var x = 3'); return [eval('x'), eval('delete x'), eval('x')].join(); })(); } })()", "3,true,1")]
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { var x = 3; return (function () { eval('var x = 4'); return [eval('x'), eval('delete x'), eval('x')].join(); })(); })(); } })()", "4,true,3")]
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { eval('var x = 4'); return (function () { var x = 3; return eval('x'); })(); })(); } })()", "3")]
+    // So it is for an eval in eval code, where no with is around it.
+    [InlineData("(function () { return eval(\"let x = 4; eval('x = 5'); x\"); })()", "5")]
+    [InlineData("(function () { with ({}) { return (() => { var r = eval(\"eval('var x = 7'); x\"); var x; return r; })(); } })()", "7")]
+    // A constant and a binding before its declaration keep their errors, and a function its own name.
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { const x = 2; try { eval('x = 3'); } catch (e) { return e.name; } })(); } })()", "TypeError")]
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { try { eval('x = 3'); } catch (e) { return e.name; } let x = 2; })(); } })()", "ReferenceError")]
+    [InlineData("(function () { with ({ g: 1 }) { return (function g() { return eval('typeof g'); })(); } })()", "function")]
+    // A block function eval code declares goes to the function's variable or parameter, not to the object.
+    [InlineData("(function () { var x = 1, o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })()", "function2")]
+    [InlineData("(function (x) { var o = { x: 2 }; with (o) { eval('{ function x() {} }'); } return typeof x + o.x; })(1)", "function2")]
+    // A class field's initializer.
+    [InlineData("(function () { with ({ x: 1 }) { class C { a = eval('x'); static b = (() => eval('x + 1'))(); } return [new C().a, C.b].join(); } })()", "1,2")]
+    // A caller's with is not around the eval, nor around a function's own variable.
+    [InlineData("(function () { var f = function () { var x = 5; return eval('x'); }, o = { x: 1 }; with (o) { return [f(), o.x].join(); } })()", "5,1")]
+    [InlineData("(function () { var f = function () { eval(''); var x = 5; return x; }, o = { x: 1 }; with (o) { return [f(), o.x].join(); } })()", "5,1")]
+    // Global code does not see it.
+    [InlineData("(function () { with ({ x: 1 }) { return (function () { var x = 3; return eval(`(0, eval)('typeof x')`); })(); } })()", "undefined")]
+    public void A_Name_In_Eval_Code_Follows_The_Specification_Beside_A_With(string source, string expected)
+        => Check(expected, source);
+}

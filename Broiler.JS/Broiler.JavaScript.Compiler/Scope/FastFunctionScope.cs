@@ -676,6 +676,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     public IEnumerable<VariableScope> GetVisibleVariables()
     {
+        foreach (var (variable, _) in GetVisibleVariablesAndScopes())
+            yield return variable;
+    }
+
+    /// <summary>The visible variables, innermost first, each with the scope that declares it.</summary>
+    internal IEnumerable<(VariableScope Variable, FastFunctionScope Scope)> GetVisibleVariablesAndScopes()
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var current = this;
 
@@ -697,7 +704,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     continue;
                 }
 
-                yield return variable;
+                yield return (variable, current);
             }
 
             current = current.Parent;

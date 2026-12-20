@@ -48,6 +48,11 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     private static int _compilationCounter;
     private readonly int compilationId = System.Threading.Interlocked.Increment(ref _compilationCounter);
     private readonly bool isDirectEvalCompilation;
+
+    // Whether this compiles the code of a direct eval itself. isDirectEvalCompilation holds also for a compile that code
+    // starts as it runs, the Function constructor's, whose code is global.
+    private bool IsEvalCode => isDirectEvalCompilation && directEvalDepth > 0;
+
     // The direct-eval depth this program is compiled at (Broiler.VM's JSD-0080, decision D22): the d of
     // its for-loop temporaries, and one less than the depth every direct eval it emits compiles its code
     // at. 0 but for direct eval code, which DirectEvalSupport.Execute compiles at its caller's depth + 1.

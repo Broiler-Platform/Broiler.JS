@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Names in eval code called inside a `with` (2026-12-20)
+
+A name in direct eval code now finds the innermost binding around the call: the `with` objects, the variables of the functions
+and blocks between them, and the variables direct evals introduced are searched in their order (ECMA-262 9.1.1.2, 9.4.2,
+19.2.1.3). Any variable of an enclosing function won over a `with` object the calling function closes over, also a variable
+outside that `with`; reads, assignments, updates, `typeof` and `delete` went wrong alike. In
+`(function () { var x = 100; with (o) { … } })()`, with `o = { x: 2 }`:
+
+| In the `with` | Was | Is |
+|---|---|---|
+| `(() => eval('x'))()` | `100` | `2` |
+| `(() => eval('x = 5'))()` | `5` in the variable | `5` in `o.x` |
+
+In eval code inside other eval code the same order holds without a `with`. With that, a `with` around the caller of a function is no longer seen by the function's eval code, nor by the initializer of a
+`var` in it, in a context that is not a script host's; and an indirect eval's code never sees one. No test262 path covers
+these; `EvalInWithTests` does.
+
 ### A name a direct eval introduces in a function inside a `with` (2026-12-18)
 
 A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`

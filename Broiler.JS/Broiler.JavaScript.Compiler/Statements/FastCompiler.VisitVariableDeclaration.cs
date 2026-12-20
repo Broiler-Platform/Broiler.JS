@@ -128,6 +128,12 @@ partial class FastCompiler
                                 BExpression.Assign(lexicalInitTemp.Expression, initExpr),
                                 AssignToVariable(v, lexicalInitTemp.Expression)));
                         }
+                        else if (withBoundaries.Count == 0 && top.Function != null)
+                        {
+                            // A function's own variable with no `with` between. The lookup below would ask a caller's `with`
+                            // objects in a context that is not a script host's, and those around the function in eval code.
+                            list.Add(AssignToVariable(v, initExpr));
+                        }
                         else if (withBoundaries.Count > 0
                             && TryGetStaticIdentifierVariable(id, out var staticVar) && staticVar != null)
                         {
