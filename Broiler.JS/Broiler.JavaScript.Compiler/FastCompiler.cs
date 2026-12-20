@@ -978,7 +978,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var current = scope.Top;
         while (current != null && current.Function == scope.Top.Function)
         {
-            if (current.TryGetOwnVariable(name, out var variable) && variable.IsLexical && !variable.IsSimpleCatchBinding)
+            if (current.TryGetOwnVariable(name, out var variable)
+                && (variable.IsLexical || (variable.IsSwitchFunction && current != scope.Top))
+                && !variable.IsSimpleCatchBinding)
                 return true;
             current = current.Parent;
         }
@@ -1003,6 +1005,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         if (scope.Top.RootScope.TryGetOwnVariable(name, out var rootVariable))
             return rootVariable;
+
+        // Eval code in a function declares into that function's variable environment, not into the global object.
+        if (scope.Top.Function == null && isDirectEvalCompilation && usesDirectEvalLocalVarEnvironment)
+            return GetOrCreateDirectEvalRootVariable(name);
 
         if (scope.Top.Function == null)
         {

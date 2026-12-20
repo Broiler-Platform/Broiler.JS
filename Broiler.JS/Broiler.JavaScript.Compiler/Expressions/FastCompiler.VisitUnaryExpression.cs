@@ -138,7 +138,7 @@ partial class FastCompiler
         if (!hasStaticVariable || variable == null)
             return JSContextBuilder.DeleteIdentifier(KeyOfName(id.Name));
 
-        if (variable != null && !variable.IsDeletable)
+        if (!variable.IsDeletable)
         {
             var canDeleteCapturedDirectEvalBinding = isDirectEvalCompilation
                 && variable.OwnerFunction != scope.Top.Function

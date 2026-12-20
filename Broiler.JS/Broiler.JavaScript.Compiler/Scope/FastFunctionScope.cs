@@ -155,8 +155,17 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         // The JSVariable-typed expression used to capture this binding for a direct eval
         // or `with` body: the binding's own Variable, or its EvalCaptureExpression.
         internal BExpression CaptureExpression => (BExpression)Variable ?? EvalCaptureExpression;
+
+        /// <summary>Whether this is the name of a named function expression, bound in a scope of its own around the function.</summary>
+        internal bool IsFunctionName => Variable == null && EvalCaptureExpression != null;
         public bool IsLexical { get; internal set; }
         public bool IsSimpleCatchBinding { get; internal set; }
+
+        /// <summary>
+        /// A switch's own binding of a function one of its cases declares: not <see cref="IsLexical"/>, so that the declaration's
+        /// own Annex B binding is made, but a lexical name of the switch to every block function inside it.
+        /// </summary>
+        internal bool IsSwitchFunction { get; set; }
         public bool IsDeletable { get; internal set; }
         public AstFunctionExpression OwnerFunction { get; internal set; }
         public BExpression Init { get; private set; }
@@ -322,6 +331,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     }
 
     public AstFunctionExpression Function { get; }
+
+    /// <summary>Whether this is the scope a named function expression's name is bound in, around the function's own.</summary>
+    internal bool IsFunctionNameScope { get; init; }
 
     /// <summary>
     /// Whether the scope's function is a generator (milestone SJL-15.5, commit 3d; row SC1): the model's fact, which the
@@ -733,7 +745,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
         while (current != null)
         {
-            if (current.Function != null)
+            // The name of a function expression is the function's, though its scope is of the code around it.
+            if (current.Function != null || current.IsFunctionNameScope)
             {
                 var variables = current.variableScopeList.AllValues;
                 while (variables.MoveNext(out var entry))
@@ -742,8 +755,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     // An eval shadow is kept out of the overlay here too, as GetVisibleVariables keeps it out: the variable the
                     // overlay captures in its place is then the shadowed one, so the overlay never publishes that onto the
                     // shadow (JSContext.Register writes an initialised frame binding).
-                    if (variable.Variable == null
-                        || variable.Variable.Type != typeof(JSVariable)
+                    if (variable.CaptureExpression?.Type != typeof(JSVariable)
                         || variable.IsTemp
                         || variable.Name == "this"
                         || variable.Name == NewTargetBindingName
@@ -1073,7 +1085,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     /// parameter list contains a sloppy direct eval. The binding forwards to the
     /// outer one until the eval introduces the var; reads use <c>GetValue</c>.
     /// </summary>
-    public VariableScope CreateEvalShadow(in StringSpan name, BParameterExpression outerVariable, bool outerIsGlobal)
+    public VariableScope CreateEvalShadow(in StringSpan name, BExpression outerVariable, bool outerIsGlobal)
     {
         var pe = BExpression.Parameter(typeof(JSVariable), name.Value + "`evalShadow");
         var v = new VariableScope

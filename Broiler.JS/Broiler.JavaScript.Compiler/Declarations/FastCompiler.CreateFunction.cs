@@ -119,6 +119,12 @@ partial class FastCompiler
         var vList = new Sequence<BParameterExpression>();
 
         var current = scope.Top.RootScope;
+        // A named function expression's name is bound in a scope of its own between the function and the code around it
+        // (ECMA-262 15.2.5, funcEnv): a parameter or a var of that name is another binding, which the function's variable
+        // environment makes beside it.
+        var functionNameScope = functionName != null && !functionDeclaration.IsStatement
+            ? scope.Push(new FastFunctionScope(previousScope) { IsFunctionNameScope = true })
+            : null;
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
         var cs = scope.Push(new FastFunctionScope(
             pool,
@@ -222,7 +228,7 @@ partial class FastCompiler
                 if (isDirectEvalCompilation && !usesDirectEvalLocalVarEnvironment && jsFVarScope != null)
                     jsFVarScope.IsDeletable = true;
             }
-            else if (functionName != null && !functionDeclaration.IsStatement)
+            else if (functionNameScope != null)
             {
                 // BROILER-PATCH: For named function *expressions* only, create a
                 // closure variable in the parent scope that the function body
@@ -249,7 +255,7 @@ partial class FastCompiler
                     Create = false
                 };
 
-                cs.AddExternalVariable(functionName, fexprVarScope);
+                functionNameScope.AddExternalVariable(functionName, fexprVarScope);
             }
 
             var s = cs;
@@ -618,7 +624,7 @@ partial class FastCompiler
                     else
                         ExpressionCompiler.DeferredCaptureLayout.Predict(
                             lambda,
-                            PredictCaptures(functionDeclaration, facts, previousScope, cs));
+                            PredictCaptures(functionDeclaration, facts, previousScope, functionNameScope));
                 }
                 jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
@@ -674,6 +680,7 @@ partial class FastCompiler
             inMemberInitializer = previousInMemberInitializer;
 
             cs.Dispose();
+            functionNameScope?.Dispose();
 
             if (jsFVarScope != null)
             {
@@ -846,7 +853,7 @@ partial class FastCompiler
         AstFunctionExpression function,
         FunctionParameterFacts facts,
         FastFunctionScope enclosing,
-        FastFunctionScope own)
+        FastFunctionScope functionNameScope)
     {
         // **Ordered, because the thing being predicted is an index.** `0104` predicted a set and
         // checked membership; a captured name's Box[] slot is the order the closure rewrite's walk
@@ -890,7 +897,7 @@ partial class FastCompiler
         // The specification binds it inside the function, so the model is right to leave it out
         // of the free set — and this engine gives it a JSVariable parameter in the ENCLOSING scope
         // that the body captures, so the layout has to carry it anyway. The binding is registered
-        // on this function's own scope with a deliberately null Variable, exposed through
+        // on the function's name scope with a deliberately null Variable, exposed through
         // EvalCaptureExpression alone, which is what the first attempt at this missed.
         //
         // Gated on the model's FunctionNameReferenced (rows RS1 and FC1; commit 3g, answers 131a
@@ -902,10 +909,9 @@ partial class FastCompiler
         //
         // Item 0097's rule, deciding a mechanism rather than a measurement for the first time:
         // ask what the compiler BUILT, not what the analysis PROVED.
-        if (own != null
+        if (functionNameScope != null
             && facts.FunctionNameReferenced
-            && function.Id != null
-            && own.TryGetOwnVariable(function.Id.Name.Value, out var self)
+            && functionNameScope.TryGetOwnVariable(function.Id.Name.Value, out var self)
             && (self.Variable ?? self.EvalCaptureExpression as BParameterExpression) is { } selfCell)
         {
             if (seen.Add(selfCell))

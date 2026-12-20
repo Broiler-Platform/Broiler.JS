@@ -54,8 +54,9 @@ public sealed class EvalShadowVariable : JSVariable
         }
     }
 
+    // The read `typeof` takes, so a binding `delete` has removed outside this one is unresolvable: undefined, no throw.
     public override JSValue GetValue()
-        => IsInitialized ? Value : OuterValue;
+        => IsInitialized ? Value : outer is { IsDeleted: true } ? JSUndefined.Value : OuterValue;
 
     // The throwing read. A shadow of a global-object-backed binding must notice that `delete`
     // removed the (configurable, eval-introduced) property and throw, where GetValue's plain

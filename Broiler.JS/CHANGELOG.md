@@ -123,6 +123,80 @@ It stored it in that object, as a new property, and left the variable `undefined
 | `var a = (x = 5)` | `a` is `undefined`, and `o.a` is `5` | `a` is `5`, and `o` has no `a` |
 
 An assignment `a = x++` was right. No test262 path covers it; `WithNameResolutionTests` does.
+### `delete` of a name a direct eval introduces (2026-12-20)
+
+`delete` of a name that a sloppy direct eval has introduced in a function, over a binding outside it, now removes the eval's
+binding and answers `true`, and the name is the outer binding again (ECMA-262 13.5.1.2). Where the eval has not introduced it,
+`delete` answers for the outer binding. With `var x = 1` outside the function:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=2'); return delete x` | `false` | `true` |
+| `eval('var x=2'); delete x; return x` | `2` | `1` |
+| `eval(''); x; return delete x` | `true` | `false` |
+
+`EvalNameDeleteTests` covers it.
+
+### The name of a function expression is apart from the function's own bindings (2026-12-20)
+
+The name of a named function expression is now bound in a scope of its own around the function (ECMA-262 15.2.5). It was one
+binding with a parameter of that name, and with a `var` or a function that a sloppy direct eval in the function declares.
+As the name is read-only, the parameter lost its argument and the eval's declaration its value.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function f() { eval('function f(){return 1}'); return f() })()` | a call without end | `1` |
+| `(function f() { eval('var f=3'); return typeof f })()` | `function` | `number` |
+| `(function f(f) { return f })(1)` | the function | `1` |
+| `(function f(f) { return arguments[0] })(1)` | an internal exception | `1` |
+| `(function arguments() { return typeof arguments })()` | `function` | `object` |
+| `var f=10; (function f() { eval('f=3') })(); f` | `3` | `10` |
+
+`FunctionExpressionNameTests` covers it.
+
+### A function declared in a switch case is stored where its declaration is evaluated (2026-12-20)
+
+In sloppy code, a function declared in a `case` or the `default` of a switch now reaches the function or script around the
+switch when its declaration is evaluated (ECMA-262 B.3.2.1), as one declared in a block does. It was stored there at the
+switch's entry, whichever case the switch went to. Inside the switch it is still callable from the entry.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { switch (1) { case 0: function x(){} } return typeof x })()` | `function` | `undefined` |
+| `(function () { var x=1; switch (1) { case 0: function x(){} } return typeof x })()` | `function` | `number` |
+| `(function () { switch (1) { case 1: x=3; function x(){} } return typeof x })()` | `function` | `number` |
+| `(function () { eval('switch (1) { case 1: function* x(){} }'); return typeof x })()` | `function` | `undefined` |
+
+A function that eval code at the top level of a script declares in a block, an if clause or a switch no longer overwrites a
+script's `let`, `const` or class of its name (B.3.2.3): `let x=1; eval('{ function x(){} }'); typeof x` was `function` and is
+`number`. From a switch it was a `SyntaxError`.
+
+`SwitchFunctionDeclarationTests` covers it.
+
+### A property of the global object beside a name a direct eval introduces (2026-12-20)
+
+`globalThis.v` in a function where a sloppy direct eval has introduced `v` now reads and writes the global object's own
+property. It read and wrote the eval's binding (ECMA-262 19.2.1.3: that binding is the function's). Every other read or write
+of that property through the object changes with it: a destructuring of `globalThis`, `Object.assign`, `with (globalThis)`,
+and a host's `context["v"]`.
+
+| Source | Was | Is |
+|---|---|---|
+| `globalThis.v=1; (function () { eval('var v=2'); return globalThis.v })()` | `2` | `1` |
+| `globalThis.v=1; (function () { eval('var v=2'); globalThis.v=5 })(); globalThis.v` | `1` | `5` |
+| `(function () { eval('var v=2'); (0, eval)('var v=8'); return v })()` | `8` | `2` |
+| `globalThis.v=1; (function () { eval('var v=2'); return (0, eval)('v') })()` | `2` | `1` |
+
+The last two are indirect eval's: its code is global code, and no longer sees what a direct eval introduced in the function
+that calls it.
+
+A function that eval code in a function declares in an if clause is no longer a property of the global object as well:
+after `(function () { eval('if (1) function f(){}') })()`, `typeof globalThis.f` was `function` and is `undefined`.
+
+A write to a property of the global object also no longer reaches a script's `let`, `const` or class of that name:
+`let v=1; globalThis.v=5; v` was `5` and is `1`, and with `const` it threw a `TypeError`.
+
+`EvalNameGlobalPropertyTests` covers it.
 
 ### A function a direct eval declares stays in the calling function (2026-12-18)
 
