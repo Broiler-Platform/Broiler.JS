@@ -146,6 +146,11 @@ public static class CallFrames
     public static void RegisterDirectEvalBinding(IJSExecutionContext context, FrameToken token, JSVariable variable)
         => Resolve(context).Frames.RegisterDirectEvalBinding(in token, variable);
 
+    /// <summary>Begins the body of a function whose body has a variable environment apart from its parameters'.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void EnterBodyEnvironment(IJSExecutionContext context, FrameToken token, int bodyStart)
+        => Resolve(context).Frames.EnterBodyEnvironment(in token, bodyStart);
+
     /// <summary>The <c>new.target</c> of the frame currently running, as `new.target` reads it.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static JSValue CurrentNewTarget(IJSExecutionContext context)

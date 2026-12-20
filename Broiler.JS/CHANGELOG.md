@@ -10,6 +10,24 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A direct eval's `var` named like a parameter (2026-12-20)
+
+In a function with parameter expressions, a `var` or function that a sloppy direct eval in the body declares is now a variable
+of the body alone (ECMA-262 10.2.11, step 28, and 19.2.1.3). It was the parameter itself, or the variable an eval in the
+parameter list had introduced, so closures in the parameter list saw it:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function (x, q = () => x) { eval('var x=2'); return [x, q()] })(1)` | `2,2` | `2,1` |
+| `(function (x, q = () => x) { eval('var x'); return [x, q()] })(1)` | `1,1` | `undefined` and `1` |
+| `(function (x, q = () => x) { eval('var x=2'); return [delete x, x] })(1)` | `false` and `2` | `true` and `1` |
+| `(function (q = eval('var y=1'), r = () => y) { eval('var y=2'); return [y, r()] })()` | `2,2` | `2,1` |
+| `(function (r = () => typeof y) { eval('var y=2'); return r() })()` | `number` | `undefined` |
+
+Without parameter expressions there is one environment, and the parameter is the eval's variable, as the entry on functions
+below says. A function that eval code creates no longer sees what the evals of functions that only called it introduced.
+No test262 path covers these; `EvalVarBindingTests` does.
+
 ### A name a direct eval introduces in a function inside a `with` (2026-12-18)
 
 A variable that a sloppy direct eval introduces in a function now hides a property of that name in the object of a `with`

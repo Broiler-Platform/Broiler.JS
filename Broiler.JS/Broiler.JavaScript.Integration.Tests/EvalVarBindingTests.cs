@@ -1,0 +1,84 @@
+using Broiler.JavaScript.Engine;
+
+namespace Broiler.JavaScript.Integration.Tests;
+
+/// <summary>
+/// The binding a sloppy direct eval's <c>var</c> is in a function (ECMA-262 19.2.1.3): one of the variable environment of the
+/// function that runs the eval, in a context with the default options and in a script host's.
+/// </summary>
+public class EvalVarBindingTests
+{
+    private static void Check(string expected, string source)
+    {
+        foreach (var scriptHost in new[] { false, true })
+        {
+            using var context = new JSContext(options: new JSContextOptions { ScriptHostMode = scriptHost });
+            Assert.Equal(expected, context.Eval(source).ToString());
+        }
+    }
+
+    [Theory]
+    [InlineData("eval('var x=1'); return x", "1")]
+    [InlineData("eval('var x'); return x", "4")]
+    [InlineData("eval('var x=1'); x++; return x", "2")]
+    [InlineData("eval('var x=1'); return arguments[0]", "1")]
+    [InlineData("eval('var x=1'); return [delete x, x].join()", "false,1")]
+    [InlineData("eval('var x=1; delete x'); return x", "1")]
+    [InlineData("eval('var x=\"s\"'); return typeof x", "string")]
+    [InlineData("var f = () => x; eval('var x=1'); return f()", "1")]
+    [InlineData("var f = () => { x = 7; }; eval('var x=1'); f(); return x", "7")]
+    [InlineData("eval('var f=()=>x; var x=1'); x = 8; return f()", "8")]
+    [InlineData("with ({}) { eval('var x=1'); x++; } return x", "2")]
+    [InlineData("with ({}) { eval('var x=1'); return [delete x, x].join(); }", "false,1")]
+    public void A_Var_Named_Like_A_Parameter_Is_The_Parameter(string body, string expected)
+    {
+        Check(expected, $"(function (x) {{ {body}; }})(4)");
+        Check(expected, $"(function () {{ var x = 100; return (function (x) {{ {body}; }})(4); }})()");
+    }
+
+    [Theory]
+    // With parameter expressions the body has a variable environment apart from the parameters' (10.2.11, step 28).
+    [InlineData("eval('var x=2'); return [x, q()].join()", "2,1")]
+    [InlineData("eval('var x'); return [x, q()].join()", ",1")]
+    [InlineData("eval('var x=2'); x++; return [x, q()].join()", "3,1")]
+    [InlineData("eval('var x=2'); return typeof x + typeof q()", "numbernumber")]
+    [InlineData("eval('var x=2'); return [delete x, x, q()].join()", "true,1,1")]
+    [InlineData("eval('var x=2; delete x'); return [x, q()].join()", "1,1")]
+    [InlineData("eval('function x(){ return 8; }'); return [x(), q()].join()", "8,1")]
+    [InlineData("eval('{ function x(){ return 8; } }'); return [x(), q()].join()", "8,1")]
+    [InlineData("var f = () => x++; f(); eval('var x=5'); f(); return [x, q()].join()", "6,2")]
+    [InlineData("eval('x=9'); return [x, q()].join()", "9,9")]
+    [InlineData("eval('var x=2'); return [eval('x'), eval('()=>x')(), eval('q()')].join()", "2,2,1")]
+    [InlineData("eval('var x=2'); with ({}) { x++; return [x, q()].join(); }", "3,1")]
+    [InlineData("eval('var x=2'); with ({}) { return [delete x, x, q()].join(); }", "true,1,1")]
+    // The body has a variable of the name already.
+    [InlineData("var x; eval('var x=2'); return [x, q()].join()", "2,1")]
+    [InlineData("var x = 5; eval('var x'); return [x, q()].join()", "5,1")]
+    public void A_Var_Named_Like_A_Parameter_Beside_A_Parameter_Expression_Is_The_Bodys(string body, string expected)
+    {
+        foreach (var head in new[] { "function (x, q = () => x) {", "(x, q = () => x) => {", "function ([x], q = () => x) {", "function (x, q = () => eval('x')) {", "function (x, q = () => eval('()=>x')()) {" })
+        {
+            var argument = head.Contains("[x]") ? "[1]" : "1";
+            Check(expected, $"({head} {body}; }})({argument})");
+            Check(expected, $"(function () {{ var x = 100; return ({head} {body}; }})({argument}); }})()");
+        }
+    }
+
+    [Theory]
+    [InlineData("(function (q = eval('var y=1'), r = () => y) { eval('var y=2'); return [y, r()].join(); })()", "2,1")]
+    [InlineData("(function (q = eval('var y=1'), r = () => y) { eval('var y'); return [y, r()].join(); })()", ",1")]
+    [InlineData("(function (q = eval('var y=1'), r = () => y) { y = 3; eval('var y=2'); y = 4; return [y, r()].join(); })()", "4,3")]
+    [InlineData("(function (q = eval('var y=1')) { eval('var y=2'); return [delete y, y, delete y, typeof y].join(); })()", "true,1,true,undefined")]
+    [InlineData("(function (r = () => typeof y) { eval('var y=2'); return [y, r()].join(); })()", "2,undefined")]
+    [InlineData("(function (r = () => eval('typeof y')) { eval('var y=2'); return [y, r()].join(); })()", "2,undefined")]
+    [InlineData("(function () { var y = 0; return (function (r = () => y) { eval('var y=2'); return [y, r()].join(); })(); })()", "2,0")]
+    [InlineData("(function () { var y = 0; return (function () { eval(''); return (function (r = () => y) { eval('var y=2'); return [y, r()].join(); })(); })(); })()", "2,0")]
+    // An arrow's expression body, a generator's, a constructor's, and what outlives the call.
+    [InlineData("((x, q = () => x) => (eval('var x=2'), [x, q()].join()))(1)", "2,1")]
+    [InlineData("(function () { var g = (function* (x, q = () => x) { eval('var x=2'); yield; x++; yield [x, q()].join(); })(1); g.next(); return g.next().value; })()", "3,1")]
+    [InlineData("new (class { constructor(x, q = () => x) { this.v = [eval('var x=2;x'), x, q()].join(); } })(1).v", "2,1,1")]
+    [InlineData("(function () { var f = (function (x, q = () => x) { eval('var x=2'); return [() => x, q, () => { x++; }]; })(1); f[2](); return [f[0](), f[1]()].join(); })()", "3,1")]
+    [InlineData("(function () { var f = (function (x, q = () => x) { with ({}) { eval('var x=2'); return [() => x, q, () => { x++; }]; } })(1); f[2](); return [f[0](), f[1]()].join(); })()", "3,1")]
+    public void The_Parameter_List_Does_Not_See_What_An_Eval_In_The_Body_Declares(string source, string expected)
+        => Check(expected, source);
+}

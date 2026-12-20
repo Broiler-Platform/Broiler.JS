@@ -500,8 +500,16 @@ partial class FastCompiler
             if (entry.Reason == Sem.DynamicReason.BlockFunction)
                 break;
 
-            if (entry.Reason == Sem.DynamicReason.SloppyDirectEval && !facts.IsBindingFunctionsOwn(entry))
+            if (entry.Reason != Sem.DynamicReason.SloppyDirectEval)
+                continue;
+
+            // The eval of the function whose parameter the name is may hide it only where the body has an environment of its
+            // own, and is then crossed as that environment.
+            if (!facts.IsBindingFunctionsOwn(entry)
+                || crossed.Exists(boundary => boundary.IsBodyEnvironment && boundary.Function.Start.Span.Offset == entry.FunctionOffset))
+            {
                 expected.Add(entry.FunctionOffset);
+            }
         }
 
         var seen = new HashSet<int>();

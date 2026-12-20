@@ -394,6 +394,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // closure inside an eval-containing function) can chain its shadows through this one.
     public bool IsEvalShadowBoundary { get; internal set; }
 
+    /// <summary>
+    /// Whether this scope is the variable environment a function's body has apart from its parameters', where a direct eval in
+    /// the body declares its names.
+    /// </summary>
+    internal bool IsBodyEnvironment { get; init; }
+
     private BExpression _thisExpression;
     public BExpression ThisExpression
     {
@@ -803,9 +809,12 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // such a name in the calling function's var environment instead of creating a new one, so this
     // distinguishes the immediate function's locals (reuse) from a captured enclosing-function or
     // global binding of the same name (which the eval's `var` must shadow with a fresh local).
+    // The parameters are names of that environment too, unless the body, where this scope stands, has one of its own; only
+    // `arguments` is always taken for one, as it has no eval shadow in the body's.
     public IEnumerable<string> GetImmediateVarEnvNames()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var parametersAreOutside = false;
         var current = this;
         while (current != null && current.Function == Function)
         {
@@ -814,6 +823,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
             {
                 var variable = entry.Value;
                 if ((variable.IsLexical && !variable.IsParameter)
+                    || (variable.IsParameter && parametersAreOutside && variable.Name != "arguments")
                     || variable.IsTemp
                     || variable.IsEvalShadow
                     || string.IsNullOrEmpty(variable.Name)
@@ -827,6 +837,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 yield return variable.Name;
             }
 
+            parametersAreOutside |= current.IsBodyEnvironment;
             current = current.Parent;
         }
     }

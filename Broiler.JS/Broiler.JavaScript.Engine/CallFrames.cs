@@ -536,30 +536,47 @@ public sealed class CallFrameStack
         return false;
     }
 
-    internal bool TryGetDirectEvalBinding(int index, in KeyString name, out JSVariable variable)
+    /// <summary>
+    /// The variable a direct eval introduced under <paramref name="name"/> in frame <paramref name="index"/>, as code at
+    /// <paramref name="position"/> of the frame's source sees it; by default, as the code running in the frame does.
+    /// </summary>
+    internal bool TryGetDirectEvalBinding(int index, in KeyString name, out JSVariable variable, int position = int.MaxValue)
+        => BodyEvalBindings.TryGetIntroduced(BindingsAt(index), name, out variable, position);
+
+    private Dictionary<uint, JSVariable> BindingsAt(int index)
     {
         ref var frame = ref frames[index];
-        var bindings = frame.Escaped != null ? frame.Escaped.DirectEvalBindings : frame.DirectEvalBindings;
-        if (bindings?.TryGetValue(name.Key, out variable) == true)
-            return true;
-
-        variable = null;
-        return false;
+        return frame.Escaped != null ? frame.Escaped.DirectEvalBindings : frame.DirectEvalBindings;
     }
 
-    /// <summary>Reads the direct-eval binding of the one frame <paramref name="token"/> names, and of no frame around it.</summary>
+    /// <summary>
+    /// Reads the entry of the variable environment an eval in the one frame <paramref name="token"/> names declares into, an
+    /// uninitialised eval shadow included, and of no environment around it.
+    /// </summary>
     internal bool TryGetDirectEvalBinding(in FrameToken token, in KeyString name, out JSVariable variable)
     {
         variable = null;
         if (token.Escaped is { } escaped)
             return escaped.DirectEvalBindings?.TryGetValue(name.Key, out variable) == true;
 
-        return (uint)token.Slot < (uint)depth && TryGetDirectEvalBinding(token.Slot, name, out variable);
+        return (uint)token.Slot < (uint)depth && BindingsAt(token.Slot)?.TryGetValue(name.Key, out variable) == true;
     }
 
     /// <summary>
-    /// Snapshots the direct-eval binding maps currently on the stack, outermost first, for a
-    /// function being created by directly-evalled code to carry.
+    /// Gives the body of the function in the frame <paramref name="token"/> names the variable environment it has apart from
+    /// its parameters' (<see cref="BodyEvalBindings"/>), as the body begins.
+    /// </summary>
+    internal void EnterBodyEnvironment(in FrameToken token, int bodyStart)
+    {
+        if (token.Escaped is { } escaped)
+            escaped.DirectEvalBindings = new BodyEvalBindings(escaped.DirectEvalBindings, bodyStart);
+        else if ((uint)token.Slot < (uint)depth)
+            frames[token.Slot].DirectEvalBindings = new BodyEvalBindings(frames[token.Slot].DirectEvalBindings, bodyStart);
+    }
+
+    /// <summary>
+    /// Snapshots the direct-eval binding maps of the frames on the stack that enclose the running code
+    /// (<see cref="IsLexicallyVisible"/>), outermost first, for a function being created by directly-evalled code to carry.
     /// </summary>
     /// <remarks>
     /// The maps are handed out by reference, not copied: a binding introduced by the eval after
@@ -573,25 +590,29 @@ public sealed class CallFrameStack
             return null;
 
         List<Dictionary<uint, JSVariable>> captured = null;
-        for (var i = 0; i < depth; i++)
+        string code = null;
+        var position = int.MaxValue;
+        var located = false;
+        for (var i = depth - 1; i >= 0; i--)
         {
-            ref var frame = ref frames[i];
-            var bindings = frame.Escaped != null ? frame.Escaped.DirectEvalBindings : frame.DirectEvalBindings;
-            if (bindings == null || bindings.Count == 0)
+            if (located && !IsLexicallyVisible(i, code, position))
                 continue;
 
-            (captured ??= []).Add(bindings);
+            for (var bindings = BindingsAt(i); bindings != null; bindings = BodyEvalBindings.OuterOf(bindings))
+            {
+                if (bindings.Count != 0 && (!located || BodyEvalBindings.IsVisibleFrom(bindings, position)))
+                    (captured ??= []).Add(bindings);
+            }
+
+            located = TryGetLexicalPosition(i, out code, out position);
         }
 
+        captured?.Reverse();
         return captured?.ToArray();
     }
 
-    internal bool DeleteDirectEvalBinding(int index, in KeyString name)
-    {
-        ref var frame = ref frames[index];
-        var bindings = frame.Escaped != null ? frame.Escaped.DirectEvalBindings : frame.DirectEvalBindings;
-        return bindings?.Remove(name.Key) == true;
-    }
+    internal bool DeleteDirectEvalBinding(int index, in KeyString name, JSVariable variable)
+        => BodyEvalBindings.TryDelete(BindingsAt(index), name, variable);
 
     private static bool IsValidFunctionSpan(string code, int offset, int length)
         => code != null

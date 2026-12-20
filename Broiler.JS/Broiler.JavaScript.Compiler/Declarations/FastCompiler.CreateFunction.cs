@@ -356,7 +356,10 @@ partial class FastCompiler
             // is tested first: the per-function map's eval facts are not read for it (class code, module code).
             var previousEvalShadowBoundary = evalShadowBoundary;
             var sloppyFacts = isStrictFunction ? null : facts;
-            if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || sloppyFacts.DirectEvalInBody))
+            // Where the body has a variable environment of its own (step 28), what an eval in the body declares hides a
+            // parameter too, and is not seen from the parameter list: the body's environment is then a boundary itself.
+            var hasBodyEvalEnvironment = sloppyFacts is { DirectEvalInBody: true, HasSeparateVariableEnvironment: true };
+            if (sloppyFacts != null && (sloppyFacts.DirectEvalInParameters || (sloppyFacts.DirectEvalInBody && !hasBodyEvalEnvironment)))
             {
                 evalShadowBoundary = cs;
                 cs.IsEvalShadowBoundary = true;
@@ -443,7 +446,7 @@ partial class FastCompiler
 
             BExpression lambdaBody;
             using (completionScopes.Push(null))
-                lambdaBody = VisitStatement(functionDeclaration.Body);
+                lambdaBody = hasBodyEvalEnvironment ? VisitBodyInEvalEnvironment(functionDeclaration.Body) : VisitStatement(functionDeclaration.Body);
 
             pendingCreatedArgumentsHolder = null;
             pendingSeparateVariables = null;
@@ -1028,6 +1031,27 @@ partial class FastCompiler
 
             sList.Add(BExpression.Call(@this, init.Member as MethodInfo, init.Arguments));
         }
+    }
+
+    // The body of a function where a direct eval declares into a variable environment the body has apart from the parameters'
+    // (ECMA-262 10.2.11, step 28). Its scope holds the eval shadows of the names the body takes from outside it, the
+    // parameters' included; they are registered on the frame as the body begins.
+    private BExpression VisitBodyInEvalEnvironment(AstStatement body)
+    {
+        var environment = scope.Push(new FastFunctionScope(scope.Top) { IsEvalShadowBoundary = true, IsBodyEnvironment = true });
+        evalShadowBoundary = environment;
+        var visited = VisitStatement(body);
+        var statements = new Sequence<BExpression>
+        {
+            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, body.Start.Span.Offset)
+        };
+        foreach (var evalShadow in environment.EvalShadows)
+            statements.Add(EvalShadowBuilder.Register(environment.Context, environment.StackItem, evalShadow.Variable));
+
+        statements.Add(visited);
+        var result = Scoped(environment, statements);
+        environment.Dispose();
+        return result;
     }
 
     private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)

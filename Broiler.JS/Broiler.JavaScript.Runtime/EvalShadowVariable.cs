@@ -81,7 +81,7 @@ public sealed class EvalShadowVariable : JSVariable
     // keeps the tear-down semantics that eval-code/direct/var-env-*-init-local-new-delete expects.
     //
     // Only an OWNED shadow can get here: the sole caller, JSContext.DeleteIdentifier, finds the
-    // binding through TryResolveDirectEvalBinding without includeUninitializedShadows, which walks
+    // binding through TryResolveDirectEvalBinding, which walks
     // past a shadow that is still forwarding. So there is no un-owned case to handle — an
     // unowned shadow is not the binding being deleted, and whichever binding is gets found instead.
     public override void MarkDeleted() => Uninitialize();

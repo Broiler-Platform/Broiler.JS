@@ -17,14 +17,9 @@ namespace Broiler.JavaScript.Compiler;
 partial class FastCompiler
 {
     // What a reference names beyond the withCount innermost `with` objects: a variable a direct eval introduced in the
-    // function that begins at outermostEvalFunction or in one inside it (-1 where none of them holds a direct eval), else
-    // the binding. Such a variable is deletable where its function is outermostCrossedFunction or inside it: a function whose
-    // parameter is the binding is left out there, as the eval's declaration names the parameter.
-    private readonly record struct BeyondWiths(
-        int WithCount,
-        int OutermostEvalFunction,
-        int OutermostCrossedFunction,
-        FastFunctionScope.VariableScope Binding);
+    // function that begins at OutermostEvalFunction or in one inside it (-1 where none of them holds a direct eval), else
+    // the binding.
+    private readonly record struct BeyondWiths(int WithCount, int OutermostEvalFunction, FastFunctionScope.VariableScope Binding);
 
     // False where the run-time lookup has to resolve the name: no `with` lies between, nor, with orEvals, a direct eval's
     // function; or the variable is not this compile's, or is one of a global object's or eval code's own.
@@ -49,14 +44,9 @@ partial class FastCompiler
                 if (own.ReadExpression != null || own.IsDeletable || (current.Function == null && !own.IsLexical))
                     return false;
 
-                // A parameter's scope is its function's own: an eval there that declares its name makes a variable beside it.
-                var outermostCrossedFunction = outermostEvalFunction;
-                if (current.IsEvalShadowBoundary)
-                    outermostEvalFunction = current.Function.Code.Offset;
-
                 // Asked for its record of a variable of another function, as for every static reference.
                 scope.Top.GetVariable(reference.Name, true);
-                resolved = new BeyondWiths(facts.WithEntryCount, outermostEvalFunction, outermostCrossedFunction, own);
+                resolved = new BeyondWiths(facts.WithEntryCount, outermostEvalFunction, own);
                 return true;
             }
 
@@ -98,9 +88,6 @@ partial class FastCompiler
 
         private BExpression HasEvalVariable => BExpression.NotEqual(evalVariable.Expression, BExpression.Constant(null, typeof(JSVariable)));
 
-        // The variable beside a parameter is used only while the parameter's function runs, when eval code there uses it too.
-        private int OutermostCarriedFunction => resolved.OutermostCrossedFunction < 0 ? int.MaxValue : resolved.OutermostCrossedFunction;
-
         public BExpression Resolve()
         {
             var resolveWithObject = BExpression.Assign(WithObject.Expression, JSContextBuilder.ResolveWithObject(key, resolved.WithCount));
@@ -110,7 +97,7 @@ partial class FastCompiler
                     resolveWithObject,
                     BExpression.Assign(
                         evalVariable.Expression,
-                        JSContextBuilder.ResolveDirectEvalVariable(key, resolved.OutermostEvalFunction, OutermostCarriedFunction)));
+                        JSContextBuilder.ResolveDirectEvalVariable(key, resolved.OutermostEvalFunction)));
         }
 
         public BExpression Read(bool isStrict)
@@ -169,7 +156,7 @@ partial class FastCompiler
 
     private BExpression DeleteBeyondWiths(NameUse name, BeyondWiths resolved)
     {
-        using var reference = new WithReference(this, name, resolved with { OutermostEvalFunction = resolved.OutermostCrossedFunction });
+        using var reference = new WithReference(this, name, resolved);
         return BExpression.Block(reference.Variables, reference.Resolve(), reference.Delete());
     }
 

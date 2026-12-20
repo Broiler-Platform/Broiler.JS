@@ -27,6 +27,9 @@ public static class EvalShadowBuilder
     public static Expression Register(Expression context, Expression stackItem, Expression variable) =>
         NewLambdaExpression.StaticCallExpression(() => () => CallFrames.RegisterDirectEvalBinding(null, default, null), context, stackItem, variable);
 
+    public static Expression EnterBodyEnvironment(Expression context, Expression stackItem, int bodyStart) =>
+        NewLambdaExpression.StaticCallExpression(() => () => CallFrames.EnterBodyEnvironment(null, default, 0), context, stackItem, Expression.Constant(bodyStart));
+
     // Reference-stable compound assignment (see JSVariable.CaptureReference).
     public static Expression CaptureReference(Expression target) =>
         target.CallExpression<JSVariable, bool>(() => x => x.CaptureReference());
