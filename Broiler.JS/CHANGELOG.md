@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Assignment as the first use of `arguments` (2026-12-20)
+
+An assignment to `arguments` now writes the function's own binding where no reference to `arguments` stands before it in the
+function (ECMA-262 13.15.2 and 13.15.5): in an arrow function, where every assignment missed the binding, and as a
+destructuring target or the head of a `for`-`in` or `for`-`of`, which missed it outside an arrow too. The write made or
+changed a global of that name, and an assignment that reads the name first threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { (() => arguments = 1)(); return arguments })()` | the arguments object, and a global `arguments` | `1` |
+| `(function () { (() => arguments -= 1)(); return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { [arguments] = [1]; return arguments })()` | the arguments object, and a global `arguments` | `1` |
+
+`ArgumentsFirstUseAssignmentTests` covers it.
+
 ### `++` and `--` as the first use of `arguments` (2026-12-18)
 
 `++` and `--`, prefix and postfix, on `arguments` now step the function's own binding where no reference to `arguments`
