@@ -916,12 +916,20 @@ partial class FastCompiler
     // property by the normal dual-binding path, so it is not isolated. Mirrors the
     // `with`-fallback shadowed subset.
     private BExpression CaptureDirectEvalShadowedBindings()
+        => BExpression.NewArrayInit(typeof(JSVariable), ShadowedBindings());
+
+    // So are eval code's own variables, but for a sloppy one's `var`s and functions in the global environment, and the name of
+    // a function expression inside it: an overlay that ends would otherwise write them to a variable outside of that name.
+    private Sequence<BExpression> ShadowedBindings()
     {
         var bindings = new Sequence<BExpression>();
-        foreach (var variable in scope.Top.GetWithFallbackVariables())
-            bindings.Add(variable.Variable);
+        foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
+        {
+            if (owner.Function != null || (IsEvalCode && (usesDirectEvalLocalVarEnvironment || variable.IsLexical || !variable.IsDeletable)))
+                bindings.Add(variable.CaptureExpression);
+        }
 
-        return BExpression.NewArrayInit(typeof(JSVariable), bindings);
+        return bindings;
     }
 
     // All in-scope bindings, overlaid so they remain resolvable inside a `with`
@@ -939,13 +947,7 @@ partial class FastCompiler
     // global `var` is resolvable through the global environment and kept in sync
     // with its property by the normal dual-binding path, so it is not isolated.
     private BExpression CaptureWithFallbackShadowedBindings()
-    {
-        var bindings = new Sequence<BExpression>();
-        foreach (var variable in scope.Top.GetWithFallbackVariables())
-            bindings.Add(variable.Variable);
-
-        return BExpression.NewArrayInit(typeof(JSVariable), bindings);
-    }
+        => BExpression.NewArrayInit(typeof(JSVariable), ShadowedBindings());
 
     private BExpression CaptureDirectEvalBindingLexicalNames()
     {

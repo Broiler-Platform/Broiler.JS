@@ -78,6 +78,7 @@ public class EvalInWithTests
     [InlineData("(function () { with ({ x: 1 }) { return (function () { var x = 3; return (function () { eval('var x = 4'); return [eval('x'), eval('delete x'), eval('x')].join(); })(); })(); } })()", "4,true,3")]
     [InlineData("(function () { with ({ x: 1 }) { return (function () { eval('var x = 4'); return (function () { var x = 3; return eval('x'); })(); })(); } })()", "3")]
     // So it is for an eval in eval code, where no with is around it.
+    [InlineData("(function () { var r = eval(\"var x = 4; { let x = 7; eval('x') }\"); return [r, x].join(); })()", "7,4")]
     [InlineData("(function () { return eval(\"let x = 4; eval('x = 5'); x\"); })()", "5")]
     [InlineData("(function () { with ({}) { return (() => { var r = eval(\"eval('var x = 7'); x\"); var x; return r; })(); } })()", "7")]
     // A with of the eval code's own leaves a variable the code declares deletable.
@@ -228,4 +229,11 @@ public class EvalInWithTests
     [InlineData("with ({ arguments: 9 }) { return arguments; }", "9|7")]
     public void Arguments_In_A_Function_Inside_A_With_Is_Its_Own(string body, string expected)
         => Check(expected, $"(function () {{ var o = {{ arguments: 7 }}; with (o) {{ return (function () {{ {body}; }})(1) + '|' + o.arguments; }} }})()");
+
+    [Theory]
+    [InlineData("(function () { let x = 100; (function () { eval(\"var x = 4; eval('x')\"); })(); return x; })()", "100")]
+    [InlineData("(function () { let x = 100; (function () { eval('var x = 4; with ({}) { x; }'); })(); return x; })()", "100")]
+    [InlineData("(function () { let x = 100; with ({}) { (function x() { return eval('typeof x'); })(); } return x; })()", "100")]
+    public void Eval_Code_Leaves_A_Variable_Outside_Another_Of_Its_Name_Alone(string source, string expected)
+        => Check(expected, source);
 }

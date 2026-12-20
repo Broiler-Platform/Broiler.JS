@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A variable outside one of the same name in eval code (2026-12-20)
+
+A variable no longer takes the value of another variable of its name when eval code or a `with` statement that sees the inner
+one ends (ECMA-262 9.4.2). `(function () { let x = 1; (function () { eval("var x = 4; eval('x')"); })(); return x; })()`
+answered `4` and now answers `1`. The same held for a function expression's own name. No test262 path covers it;
+`EvalInWithTests` does.
+
 ### `arguments` inside a `with` (2026-12-20)
 
 `arguments` in an arrow function that holds a sloppy direct eval is now looked up in a `with` statement around the arrow

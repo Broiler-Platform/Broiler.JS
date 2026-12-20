@@ -1953,7 +1953,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     // Whether <paramref name="name"/> names a function-OWNED binding overlaid by a
     // direct eval — a local of the function the eval is running in (the "shadowed"
-    // subset, GetWithFallbackVariables). Such a binding is lexically INNER to any
+    // subset, PushDirectEvalScope). Such a binding is lexically INNER to any
     // closure-captured `with` object that function carries, so it must win over one. A
     // merely-visible outer/global binding (Shadowed = false, e.g. a program-level
     // `var`) is OUTER to the captured `with` and must NOT win — distinguishing the two
