@@ -749,15 +749,14 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                 while (variables.MoveNext(out var entry))
                 {
                     var variable = entry.Value;
-                    // Commit 3a (design-3a 3.5 item 1): an eval shadow named `arguments` (a holder's own binding, or an arrow
-                    // boundary's shadow of `arguments`) is kept out of the overlay here too, as GetVisibleVariables keeps every
-                    // eval shadow out: the enclosing `arguments` the overlay captures in its place is then the shadowed one, so
-                    // the overlay never publishes it onto that binding (JSContext.Register writes an initialised frame binding).
+                    // An eval shadow is kept out of the overlay here too, as GetVisibleVariables keeps it out: the variable the
+                    // overlay captures in its place is then the shadowed one, so the overlay never publishes that onto the
+                    // shadow (JSContext.Register writes an initialised frame binding).
                     if (variable.CaptureExpression?.Type != typeof(JSVariable)
                         || variable.IsTemp
                         || variable.Name == "this"
                         || variable.Name == NewTargetBindingName
-                        || (variable.IsEvalShadow && variable.Name == "arguments")
+                        || variable.IsEvalShadow
                         || !seen.Add(NormalizeVisibleName(variable.Name)))
                     {
                         continue;

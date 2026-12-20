@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A name a direct eval introduces keeps its value at the next eval or `with` (2026-12-20)
+
+A name that a sloppy direct eval has introduced in a function, over a binding outside it, now keeps its value when the
+function calls eval again or enters a `with` statement. Neither writes a binding on entry (ECMA-262 19.2.1.3 and 14.11.2).
+Where the function also mentioned the name, both gave it the outer binding's value. With `var x = 1` outside the function:
+
+| In the function | Was | Is |
+|---|---|---|
+| `eval('var x=3'); return x + eval('x')` | `4` | `6` |
+| `eval('var x=3'); x; eval('x=7'); return eval('x')` | `1` | `7` |
+| `eval('var x=3'); x; with({}){} return x` | `1` | `3` |
+
+The name of a function expression was such a binding too: `(function f() { eval('var f=3'); return f + eval('f') })()` is `6`.
+
+`EvalNameLaterEvalTests` covers it.
+
 ### `delete` of a name a direct eval introduces (2026-12-20)
 
 `delete` of a name that a sloppy direct eval has introduced in a function, over a binding outside it, now removes the eval's
