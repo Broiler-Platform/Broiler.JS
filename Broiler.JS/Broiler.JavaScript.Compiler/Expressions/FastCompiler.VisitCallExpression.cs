@@ -158,7 +158,8 @@ partial class FastCompiler
             // default) and where the call stands in the function's own parameter list, which is compiled before the
             // function makes the binding for its body.
             var planWithCount = hasEvalReference && evalReference.HasWithEntry ? InheritedArgumentsPlanWithCount(identifier) : 0;
-            if (planWithCount > 0)
+            // So it does where every `with` is outside the function: the eval code then finds the binding before their objects.
+            if (planWithCount > 0 || (withBoundaries.Count > 0 && scope.Top.RootScope.Function != null))
                 MaterializeArgumentsBinding();
             var lexicalBindings = CaptureDirectEvalLexicalBindings();
             var capturedBindings = CaptureDirectEvalBindings();

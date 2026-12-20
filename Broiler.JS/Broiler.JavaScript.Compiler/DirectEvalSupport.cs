@@ -380,8 +380,10 @@ public static class DirectEvalSupport
                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
             // Row RS2 (commit 3b; correction-1 1.2 item 3): the plan is handed to the program about to start, whose prologue
             // takes it, and the slot is cleared after the run.
+            // Where the eval code has its place among the with objects, the lookup by name finds `arguments` in order, with
+            // the variables direct evals introduced, which the plan does not know of.
             JSValue result;
-            programArgumentsPlan = inheritedArgumentsPlan;
+            programArgumentsPlan = evalCodeScopes == null ? inheritedArgumentsPlan : null;
             try
             {
                 result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));

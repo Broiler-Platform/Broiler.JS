@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `arguments` inside a `with` (2026-12-20)
+
+`arguments` in an arrow function that holds a sloppy direct eval is now looked up in a `with` statement around the arrow
+(ECMA-262 9.4.2, 10.2.11); only one inside the arrow was asked. An ordinary function's own `arguments` is no longer hidden by a
+`with` around that function. With `o = { arguments: 7 }`:
+
+| In `with (o)` | Was | Is |
+|---|---|---|
+| `(() => { eval(''); return arguments; })()` | the enclosing function's object | `7` |
+| `(function () { return typeof arguments; })()` | `number` | `object` |
+| `(function () { return delete arguments; })()` | `true`, and `o` lost the property | `false` |
+
+`arguments` that an eval introduced in the arrow hides the `with` object, in eval code too. No test262 path covers these;
+`EvalInWithTests` does.
+
 ### Variables eval code declares inside a `with` (2026-12-20)
 
 A `var` or a function that sloppy direct eval code declares belongs to the function that calls the eval, so a `with` statement

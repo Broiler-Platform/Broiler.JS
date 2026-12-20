@@ -19,20 +19,24 @@ partial class FastCompiler
     // What a reference names beyond the withCount innermost `with` objects: a variable a direct eval introduced in the
     // function that begins at outermostEvalFunction or in one inside it (-1 where none of them holds a direct eval), else
     // the binding. Such a variable is deletable where its function is outermostCrossedFunction or inside it: a function whose
-    // parameter is the binding is left out there, as the eval's declaration names the parameter.
+    // parameter is the binding is left out there, as the eval's declaration names the parameter. Where the binding is a shadow
+    // inside all the `with` objects, it comes before them once its name is introduced.
     private readonly record struct BeyondWiths(
         int WithCount,
         int OutermostEvalFunction,
         int OutermostCrossedFunction,
-        FastFunctionScope.VariableScope Binding);
+        FastFunctionScope.VariableScope Binding,
+        bool IsShadowInsideWiths = false);
 
     // False where the run-time lookup has to resolve the name: no `with` lies between, nor, with orEvals, a direct eval's
     // function; or the variable is not this compile's, or is one of a global object's or eval code's own.
     private bool TryResolveBeyondWiths(NameUse reference, out BeyondWiths resolved, bool orEvals = false)
     {
         resolved = default;
-        if (reference.Name.Equals("arguments")
-            || !NameReferenceOf(reference, out var answer)
+        if (reference.Name.Equals("arguments"))
+            return TryResolveArgumentsBeyondWiths(reference, out resolved, orEvals);
+
+        if (!NameReferenceOf(reference, out var answer)
             || answer.FallbackKind != NameReferenceKind.Static
             || !TryGetReferenceFacts(reference, out var facts)
             || !(answer.HasWithEntry || (orEvals && facts.HasSloppyDirectEvalEntry)))
@@ -67,6 +71,32 @@ partial class FastCompiler
         return false;
     }
 
+    // `arguments` in an arrow whose variable environment may get one of its own: what a read takes is a shadow of that name
+    // (TryGetArgumentsRoute), which knows itself whether an eval introduced the name, so only `delete` asks for the functions.
+    private bool TryResolveArgumentsBeyondWiths(NameUse reference, out BeyondWiths resolved, bool orEvals)
+    {
+        resolved = default;
+        if (!TryGetArgumentsRoute(reference, out var facts, out var binding) || (facts.WithEntryCount == 0 && !orEvals))
+        {
+            // An ordinary function's own, which only a `with` in the function lies before.
+            if (!orEvals || withBoundaries.Count == 0 || scope.Top.RootScope.Function == null || WithCountOf(reference) is not { } withCount)
+                return false;
+
+            resolved = new BeyondWiths(withCount, -1, -1, MaterializeArgumentsBinding());
+            return true;
+        }
+
+        var outermostCrossedFunction = -1;
+        for (var current = scope.Top; current != null && !ReferenceEquals(current, current.RootScope); current = current.Parent)
+        {
+            if (current.IsEvalShadowBoundary)
+                outermostCrossedFunction = current.Function.Code.Offset;
+        }
+
+        resolved = new BeyondWiths(facts.WithEntryCount, -1, outermostCrossedFunction, binding, IsShadowInsideWiths: !facts.InnermostIsWith);
+        return true;
+    }
+
     // Such a reference resolved at run time, in temporaries that keep it while a right side or an operand's coercion runs.
     // They are taken when this is made, so it is made before that code is compiled.
     private sealed class WithReference : IDisposable
@@ -74,6 +104,9 @@ partial class FastCompiler
         private readonly FastCompiler compiler;
         private readonly BeyondWiths resolved;
         private readonly FastFunctionScope.VariableScope evalVariable;
+
+        // Where the binding is a shadow, whether an eval had introduced its name when the reference was resolved.
+        private readonly FastFunctionScope.VariableScope isIntroduced;
         private readonly BExpression key;
 
         public WithReference(FastCompiler compiler, NameUse name, BeyondWiths resolved)
@@ -83,6 +116,12 @@ partial class FastCompiler
             key = compiler.KeyOfName(name.Name);
             WithObject = compiler.scope.Top.GetTempVariable(typeof(JSObject));
             Variables = new Sequence<BParameterExpression> { WithObject.Variable };
+            if (resolved.Binding.IsEvalShadow)
+            {
+                isIntroduced = compiler.scope.Top.GetTempVariable(typeof(bool));
+                Variables.Add(isIntroduced.Variable);
+            }
+
             if (resolved.OutermostEvalFunction < 0)
                 return;
 
@@ -103,7 +142,22 @@ partial class FastCompiler
 
         public BExpression Resolve()
         {
-            var resolveWithObject = BExpression.Assign(WithObject.Expression, JSContextBuilder.ResolveWithObject(key, resolved.WithCount));
+            BExpression resolveWithObject = BExpression.Assign(WithObject.Expression, JSContextBuilder.ResolveWithObject(key, resolved.WithCount));
+            if (isIntroduced != null)
+            {
+                resolveWithObject = BExpression.Block(
+                    BExpression.Assign(isIntroduced.Expression, EvalShadowBuilder.CaptureReference(resolved.Binding.Variable)),
+                    resolved.IsShadowInsideWiths
+                        ? BExpression.Assign(
+                            WithObject.Expression,
+                            BExpression.Condition(
+                                isIntroduced.Expression,
+                                BExpression.Constant(null, typeof(JSObject)),
+                                JSContextBuilder.ResolveWithObject(key, resolved.WithCount),
+                                typeof(JSObject)))
+                        : resolveWithObject);
+            }
+
             return evalVariable == null
                 ? resolveWithObject
                 : BExpression.Block(
@@ -122,7 +176,9 @@ partial class FastCompiler
 
         // The read where no `with` object has the name.
         public BExpression ReadVariable()
-            => evalVariable == null
+            => isIntroduced != null
+                ? EvalShadowBuilder.GetCaptured(resolved.Binding.Variable, isIntroduced.Expression)
+                : evalVariable == null
                 ? resolved.Binding.Expression
                 : BExpression.Condition(
                     HasEvalVariable,
@@ -133,11 +189,13 @@ partial class FastCompiler
         public BExpression Store(BExpression value)
         {
             var binding = resolved.Binding;
-            var store = BExpression.Block(
-                binding.IsLexical && binding.Variable.Type == typeof(JSVariable)
-                    ? JSVariableBuilder.Assign(binding.Variable, value)
-                    : AssignToVariable(binding, value),
-                value);
+            var store = isIntroduced != null
+                ? EvalShadowBuilder.SetCaptured(binding.Variable, isIntroduced.Expression, value)
+                : BExpression.Block(
+                    binding.IsLexical && binding.Variable.Type == typeof(JSVariable)
+                        ? JSVariableBuilder.Assign(binding.Variable, value)
+                        : AssignToVariable(binding, value),
+                    value);
             return BExpression.Condition(
                 HasWithObject,
                 JSContextBuilder.AssignWithObjectIdentifier(WithObject.Expression, key, value, compiler.IsStrictMode),
@@ -157,6 +215,7 @@ partial class FastCompiler
         public void Dispose()
         {
             WithObject.Dispose();
+            isIntroduced?.Dispose();
             evalVariable?.Dispose();
         }
     }
@@ -249,7 +308,15 @@ partial class FastCompiler
     // How many `with` objects a name declared here, or referenced, has between it and its binding; null where the model gives
     // no dynamic answer for it, or does not know of some, and every open one is asked.
     private int? WithCountOf(NameUse name)
-        => TryGetReferenceFacts(name, out var facts) && !NamesVariableBeyondCallersWith(name) ? facts.WithEntryCount : null;
+    {
+        if (NamesVariableBeyondCallersWith(name))
+            return null;
+
+        if (TryGetReferenceFacts(name, out var facts))
+            return facts.WithEntryCount;
+
+        return NameReferenceOf(name, out var answer) && answer.Kind == NameReferenceKind.Static ? 0 : null;
+    }
 
     // Whether the name is a variable or function sloppy eval code declares at its top level, where the eval is called inside a
     // `with`. Such a variable belongs to the function that calls the eval, so the `with` object lies between the two, and the

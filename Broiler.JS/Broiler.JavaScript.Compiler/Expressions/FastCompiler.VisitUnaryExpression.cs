@@ -101,6 +101,12 @@ partial class FastCompiler
             return JSBooleanBuilder.True;
 
         if (id.Name == "arguments"
+            && TryResolveBeyondWiths(id, out var argumentsBeyondWiths, orEvals: true))
+        {
+            return DeleteBeyondWiths(id, argumentsBeyondWiths);
+        }
+
+        if (id.Name == "arguments"
             && scope.Top.RootScope.Function is { } argumentsRootFunction
             && !IsArrowOf(argumentsRootFunction))
         {

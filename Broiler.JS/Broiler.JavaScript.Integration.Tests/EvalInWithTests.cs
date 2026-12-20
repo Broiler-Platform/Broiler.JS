@@ -179,4 +179,53 @@ public class EvalInWithTests
     [InlineData("(function () { var f; with ({ x: 7 }) { f = (function () { var x = 50; return [eval('() => ++x'), () => x]; })(); } f[0](); return f[1](); })()", "51")]
     public void A_Function_Eval_Code_Creates_Keeps_The_Bindings_It_Closes_Over(string source, string expected)
         => Check(expected, source);
+
+    [Theory]
+    // The result and the object's property; the function's own arguments object stays.
+    [InlineData("arguments", "7|7")]
+    [InlineData("typeof arguments", "number|7")]
+    [InlineData("arguments = 5", "5|5")]
+    [InlineData("arguments += 1", "8|8")]
+    [InlineData("arguments ||= 1", "7|7")]
+    [InlineData("arguments++", "7|8")]
+    [InlineData("([arguments] = [5], arguments)", "5|5")]
+    [InlineData("delete arguments", "true|")]
+    [InlineData("(() => arguments)()", "7|7")]
+    [InlineData("eval('arguments')", "7|7")]
+    public void Arguments_In_An_Arrow_That_Holds_An_Eval_Is_Looked_Up_In_The_With_Around_It(string expression, string expected)
+    {
+        const string Start = "(function () { var o = { arguments: 7 }, r; with (o) { r = ";
+        const string End = "; } return [r, o.arguments, arguments.length].join('|'); })(1, 2)";
+        foreach (var eval in new[] { "eval('')", "if (false) eval('')" })
+        {
+            Check(expected + "|2", $"{Start}(() => {{ {eval}; return {expression}; }})(){End}");
+            Check(expected + "|2", $"{Start}(() => {{ {eval}; return (() => {{ {eval}; return {expression}; }})(); }})(){End}");
+            Check(expected + "|2", $"{Start}(() => {{ with ({{}}) {{ {eval}; return {expression}; }} }})(){End}");
+            Check(expected + "|2", $"{Start}(() => () => {{ {eval}; return {expression}; }})()(){End}");
+        }
+    }
+
+    [Theory]
+    [InlineData("arguments", "3")]
+    [InlineData("arguments = 5", "5")]
+    [InlineData("arguments++", "3")]
+    [InlineData("[delete arguments, arguments]", "true,7")]
+    [InlineData("(() => arguments)()", "3")]
+    [InlineData("eval('arguments')", "3")]
+    public void Arguments_An_Eval_Introduces_In_An_Arrow_Hides_The_With_Around_It(string expression, string expected)
+        => Check(expected + "|7|2", $"(function () {{ var o = {{ arguments: 7 }}, r; with (o) {{ r = (() => {{ eval('var arguments = 3'); return {expression}; }})(); }} return [r, o.arguments, arguments.length].join('|'); }})(1, 2)");
+
+    [Theory]
+    // An ordinary function has its own, so a with around it has no part.
+    [InlineData("return arguments.length", "1|7")]
+    [InlineData("return typeof arguments", "object|7")]
+    [InlineData("return delete arguments", "false|7")]
+    [InlineData("return eval('arguments.length')", "1|7")]
+    [InlineData("eval(''); return arguments.length", "1|7")]
+    [InlineData("return (() => { eval(''); return arguments.length; })()", "1|7")]
+    [InlineData("with ({}) { return arguments.length; }", "1|7")]
+    [InlineData("return (function (a = eval('arguments.length')) { return a; })(undefined)", "1|7")]
+    [InlineData("with ({ arguments: 9 }) { return arguments; }", "9|7")]
+    public void Arguments_In_A_Function_Inside_A_With_Is_Its_Own(string body, string expected)
+        => Check(expected, $"(function () {{ var o = {{ arguments: 7 }}; with (o) {{ return (function () {{ {body}; }})(1) + '|' + o.arguments; }} }})()");
 }

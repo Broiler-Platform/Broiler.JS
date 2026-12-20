@@ -201,11 +201,11 @@ partial class FastCompiler
 
             // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
             // writes through the binding the read takes (TryGetArgumentsRoute): the holder's own binding, or the eval shadow
-            // at an arrow's boundary, each forwarding the write outward until it is initialised. Under a `with` the base's
-            // path stays.
+            // at an arrow's boundary, each forwarding the write outward until it is initialised. Where a `with` lies between,
+            // its object is asked first (TryResolveBeyondWiths below).
             if (identifier.Name.Equals("arguments")
                 && TryGetArgumentsRoute(identifier, out var argumentsTargetFacts, out var argumentsTarget)
-                && !argumentsTargetFacts.InnermostIsWith)
+                && argumentsTargetFacts.WithEntryCount == 0)
                 return ShadowAssign(argumentsTarget, identifier, right, assignmentOperator, namedEvaluationName);
 
             // A name that resolves outside a sloppy parameter-eval function is routed
@@ -788,7 +788,7 @@ partial class FastCompiler
                         if (!forceDynamicAssignment
                             && id.Name.Equals("arguments")
                             && TryGetArgumentsRoute(id, out var argumentsPatternFacts, out var argumentsPatternTarget)
-                            && !argumentsPatternFacts.InnermostIsWith)
+                            && argumentsPatternFacts.WithEntryCount == 0)
                         {
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
