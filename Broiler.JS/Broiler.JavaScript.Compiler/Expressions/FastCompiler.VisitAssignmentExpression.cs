@@ -201,11 +201,11 @@ partial class FastCompiler
 
             // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
             // writes through the binding the read takes (TryGetArgumentsRoute): the holder's own binding, or the eval shadow
-            // at an arrow's boundary, each forwarding the write outward until it is initialised. Under a `with` the base's
-            // path stays.
+            // at an arrow's boundary, each forwarding the write outward until it is initialised. Where a `with` lies between,
+            // its object is asked first (TryResolveBeyondWiths below).
             if (identifier.Name.Equals("arguments")
                 && TryGetArgumentsRoute(identifier, out var argumentsTargetFacts, out var argumentsTarget)
-                && !argumentsTargetFacts.InnermostIsWith)
+                && argumentsTargetFacts.WithEntryCount == 0)
                 return ShadowAssign(argumentsTarget, identifier, right, assignmentOperator, namedEvaluationName);
 
             // A name that resolves outside a sloppy parameter-eval function is routed
@@ -213,6 +213,9 @@ partial class FastCompiler
             // to the outer binding until the eval introduces the var.
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowAssign(shadowVariable, identifier, right, assignmentOperator, namedEvaluationName);
+
+            if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+                return AssignBeyondWiths(identifier, beyondWiths, right, assignmentOperator, namedEvaluationName);
 
             MakeArgumentsBindingFor(identifier);
 
@@ -591,6 +594,8 @@ partial class FastCompiler
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
         using var valueTemp = scope.Top.GetTempVariable(typeof(JSValue));
+        // Taken before the right side is compiled, as it holds its value while that side runs.
+        using var evalVariableTemp = MayNameDirectEvalVariable(identifier) ? scope.Top.GetTempVariable(typeof(JSVariable)) : null;
 
         // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before the Get (step 4),
         // so the compound-assignment read observes its own `has` after HasBinding's
@@ -605,11 +610,18 @@ partial class FastCompiler
         // binding, the read and the write resolve the remaining scopes directly. Re-running
         // the with-aware resolvers here would fire extra `has` traps on the binding object,
         // so a compound assignment observes a single HasBinding probe like the spec.
-        var dynamicAssignment = BExpression.Block(
-            valueTemp.Variable.AsSequence(),
-            BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-            JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode));
+        var dynamicAssignment = evalVariableTemp == null
+            ? BExpression.Block(
+                valueTemp.Variable.AsSequence(),
+                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
+                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
+                JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode))
+            : BExpression.Block(
+                new Sequence<BParameterExpression> { valueTemp.Variable, evalVariableTemp.Variable },
+                BExpression.Assign(evalVariableTemp.Expression, JSContextBuilder.ResolveDirectEvalVariable(key)),
+                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
+                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
+                JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode));
 
         return BExpression.Block(
             withObjectTemp.Variable.AsSequence(),
@@ -637,10 +649,19 @@ partial class FastCompiler
                 // RHS (value) runs. When it found no with-object property, write to the
                 // lexical/global binding directly: re-running the with resolution here
                 // would observe a property the RHS added to a with object and wrongly
-                // redirect the write (S11.13.1_A6_T3).
-                JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
+                // redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
+                // introduces the name, so what an earlier one introduced is resolved first too.
+                MayNameDirectEvalVariable(identifier)
+                    ? JSContextBuilder.AssignResolvedIdentifier(key, JSContextBuilder.ResolveDirectEvalVariable(key), value, IsStrictMode)
+                    : JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
                 typeof(JSValue)));
     }
+
+    // Whether a direct eval may have introduced the name somewhere between the reference and the binding it resolves to, with
+    // `with` objects between them too, so that the run-time lookup finds it.
+    private bool MayNameDirectEvalVariable(NameUse identifier)
+        => isEvalCodeInsideWith
+            || (TryGetReferenceFacts(identifier, out var facts) && facts.HasSloppyDirectEvalEntry && facts.WithEntryCount != 0);
 
     /// <summary>
     /// Builds `local op= value` for a numeric local, storing back into its raw double.
@@ -709,14 +730,14 @@ partial class FastCompiler
 
     private BExpression CreateAssignment(AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false)
+        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
     {
         using var temp = scope.Top.GetTempVariable(typeof(JSValue));
         var inits = new Sequence<BExpression>
         {
             BExpression.Assign(temp.Variable, init)
         };
-        CreateAssignment(inits, pattern, temp.Expression, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment);
+        CreateAssignment(inits, pattern, temp.Expression, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, varWithObject);
         inits.Add(temp.Expression);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, inits);
@@ -724,7 +745,7 @@ partial class FastCompiler
 
     private void CreateAssignment(Sequence<BExpression> inits, AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false)
+        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
     {
         BExpression target;
 
@@ -735,12 +756,24 @@ partial class FastCompiler
                     var id = pattern as AstIdentifier;
                     if (createVariable)
                     {
+                        if (!newScope)
+                            varWithObject ??= ResolveVarTarget(inits, id);
+
                         var v = scope.Top.CreateVariable(id.Name.Value, null, newScope, initialize: initializeVariable);
                         target = v.Expression;
                         if (suppressAnonymousFunctionNameInference)
                         {
                             init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
                         }
+
+                        if (varWithObject != null)
+                        {
+                            using var varValue = scope.Top.GetTempVariable(typeof(JSValue));
+                            inits.Add(BExpression.Assign(varValue.Expression, init));
+                            inits.Add(StoreVar(varWithObject, KeyOfName(id.Name), v, varValue.Expression));
+                            return;
+                        }
+
                         inits.Add(BExpression.Assign(target, init));
                         if (readOnlyAfterAssign)
                             inits.Add(JSVariableBuilder.SetReadOnly(v.Variable, true));
@@ -752,7 +785,7 @@ partial class FastCompiler
                         if (!forceDynamicAssignment
                             && id.Name.Equals("arguments")
                             && TryGetArgumentsRoute(id, out var argumentsPatternFacts, out var argumentsPatternTarget)
-                            && !argumentsPatternFacts.InnermostIsWith)
+                            && argumentsPatternFacts.WithEntryCount == 0)
                         {
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
@@ -765,6 +798,21 @@ partial class FastCompiler
                             if (suppressAnonymousFunctionNameInference)
                                 init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
                             inits.Add(EvalShadowBuilder.SetValue(shadowVar.Variable, init));
+                            return;
+                        }
+
+                        if (!forceDynamicAssignment && TryResolveBeyondWiths(id, out var beyondWiths))
+                        {
+                            if (suppressAnonymousFunctionNameInference)
+                                init = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, init, BExpression.Constant(id.Name.Value), BExpression.Constant(false));
+                            using var reference = new WithReference(this, id, beyondWiths);
+                            using var value = scope.Top.GetTempVariable(typeof(JSValue));
+                            reference.Variables.Add(value.Variable);
+                            inits.Add(BExpression.Block(
+                                reference.Variables,
+                                BExpression.Assign(value.Expression, init),
+                                reference.Resolve(),
+                                reference.Store(value.Expression)));
                             return;
                         }
 
@@ -833,16 +881,23 @@ partial class FastCompiler
                     while (en.MoveNext(out var property))
                     {
                         BExpression start = null;
+                        FastFunctionScope.VariableScope propertyWithObject = null;
                         if (property.Spread || property.Key == null)
                         {
-                            CreateAssignment(inits, property.Value, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment);
+                            if (createVariable && !newScope)
+                                propertyWithObject = ResolveVarTarget(inits, property.Value);
+
+                            CreateAssignment(inits, property.Value, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
                             continue;
                         }
 
                         if (property.Key.Type == FastNodeType.SpreadElement)
                         {
                             var spread = (AstSpreadElement)property.Key;
-                            CreateAssignment(inits, spread.Argument, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment);
+                            if (createVariable && !newScope)
+                                propertyWithObject = ResolveVarTarget(inits, spread.Argument);
+
+                            CreateAssignment(inits, spread.Argument, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
                             continue;
                         }
 
@@ -916,7 +971,10 @@ partial class FastCompiler
                             // fresh lexical (let/const, newScope) target resolves in its own inner
                             // declarative environment and never reaches the with object, so it is excluded;
                             // outside a `with` this is a cheap no-op.
-                            inits.Add(JSContextBuilder.ResolveWithObject(KeyOfName(identTarget.Name)));
+                            if (createVariable)
+                                propertyWithObject = ResolveVarTarget(inits, identTarget);
+                            else
+                                inits.Add(ResolveWithObject(identTarget));
                         }
 
                         if (propertyInit != null)
@@ -956,7 +1014,7 @@ partial class FastCompiler
                             case FastNodeType.MemberExpression:
                             case FastNodeType.ArrayPattern:
                             case FastNodeType.ObjectPattern:
-                                CreateAssignment(inits, property.Value, start, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment);
+                                CreateAssignment(inits, property.Value, start, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
                                 break;
                             // TODO
                             case FastNodeType.BinaryExpression:
@@ -1003,6 +1061,8 @@ partial class FastCompiler
 
                     while (en.MoveNext(out var element))
                     {
+                        // Resolved before the iterator is stepped for it.
+                        var elementWithObject = createVariable && !newScope ? ResolveVarTarget(arrayInits, element) : null;
                         switch (element.Type)
                         {
                             case FastNodeType.EmptyExpression:
@@ -1027,11 +1087,11 @@ partial class FastCompiler
                                         BExpression.Block(
                                             BExpression.Assign(iterDoneVar, BExpression.Constant(true)),
                                             CreateAssignment(element, JSUndefinedBuilder.Value, createVariable, newScope,
-                                                suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment),
+                                                suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, elementWithObject),
                                             BExpression.Empty),
                                         BExpression.Block(
                                             CreateAssignment(element, moveTemp.Expression, createVariable, newScope,
-                                                suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment),
+                                                suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, elementWithObject),
                                             BExpression.Empty)));
                                 }
                                 break;
@@ -1094,7 +1154,7 @@ partial class FastCompiler
 
                                     arrayInits.Add(AssignDestructuringDefault(moveTemp2.Expression, identifierDefaultValue));
                                     arrayInits.Add(CreateAssignment(be.Left, moveTemp2.Expression, createVariable, newScope,
-                                        suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment));
+                                        suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, elementWithObject));
                                 }
                                 break;
 
@@ -1114,7 +1174,7 @@ partial class FastCompiler
                                         JSArrayBuilder.NewFromElementEnumerator(destExp),
                                         typeof(JSValue)),
                                     createVariable, newScope,
-                                    suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment);
+                                    suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, elementWithObject);
                                 arrayInits.Add(BExpression.Assign(iterDoneVar, BExpression.Constant(true)));
                                 break;
 

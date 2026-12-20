@@ -118,16 +118,19 @@ partial class FastCompiler
             var identifier = operand.Name;
 
             // `arguments` whose binding a direct eval or a block function may replace: the step reads and writes the binding
-            // a read takes, as an assignment to it does. Under a `with` the paths below stay.
+            // a read takes, as an assignment to it does. Where a `with` lies between, TryResolveBeyondWiths below takes it.
             if (identifier.Name.Equals("arguments")
                 && TryGetArgumentsRoute(identifier, out var argumentsFacts, out var argumentsTarget)
-                && !argumentsFacts.InnermostIsWith)
+                && argumentsFacts.WithEntryCount == 0)
                 return ShadowUpdate(argumentsTarget, isIncrement, isPrefix);
 
             // A name a sloppy direct eval may introduce over a binding outside its function. It comes before the static
             // lookup, which finds the outer binding, or the shadow itself where another reference already made it.
             if (TryResolveEvalShadow(identifier, out var shadowVariable))
                 return ShadowUpdate(shadowVariable, isIncrement, isPrefix);
+
+            if (TryResolveBeyondWiths(identifier, out var beyondWiths))
+                return UpdateBeyondWiths(identifier, beyondWiths, isIncrement, isPrefix);
 
             MakeArgumentsBindingFor(identifier);
 
