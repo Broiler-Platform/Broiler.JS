@@ -873,12 +873,13 @@ partial class FastCompiler
     // Where each binding CaptureDirectEvalBindings gives lies among the scopes around the call that are searched by name
     // (JSContext.PushEvalCodeScopes): the number of `with` statements between the call and the binding's scope, and where the
     // outermost function between the two begins, whose direct evals may introduce a variable over the binding. A function's
-    // parameters and `var`s are outside the variables its evals introduce, and its blocks are inside them. A binding no `with`
-    // object around this code can be outside of is left out: a global or a module's, and a variable eval code adds to its
-    // caller's environment, which holds it there.
+    // parameters and `var`s are outside the variables its evals introduce, and its blocks are inside them. A binding no such
+    // scope can be outside of is left out: a global or a module's, and a variable eval code adds to its caller's environment,
+    // which holds it there. First comes whether a `with` may be around the call. Null where no scope searched by name can be.
     private BExpression CaptureDirectEvalBindingPositions()
     {
-        if (withBoundaries.Count == 0 && !IsEvalCode)
+        var isInsideWith = withBoundaries.Count > 0 || IsEvalCode;
+        if (!isInsideWith && evalShadowBoundary == null)
             return BExpression.Constant(null, typeof(int[]));
 
         var places = new Dictionary<FastFunctionScope, (int WithCount, int OutermostFunction)>();
@@ -896,7 +897,7 @@ partial class FastCompiler
             places[current] = (withCount, outermostFunction);
         }
 
-        var positions = new Sequence<BExpression>();
+        var positions = new Sequence<BExpression> { BExpression.Constant(isInsideWith ? 1 : 0) };
         foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
         {
             var (count, function) = places[owner];
@@ -987,7 +988,14 @@ partial class FastCompiler
     private BExpression CaptureDirectEvalCatchParameterNames()
     {
         var names = new Sequence<BExpression>();
-        foreach (var name in scope.Top.GetImmediateCatchParameterNames())
+        var immediateNames = new HashSet<string>(scope.Top.GetImmediateCatchParameterNames());
+
+        // Sloppy eval code shares its caller's variable environment, so what lies between the caller and that environment also
+        // lies between it and an eval in the eval code. A function in the eval code has an environment of its own.
+        if (scope.Top.Function == null && IsEvalCode && !IsStrictMode && directEvalCatchParameterNames != null)
+            immediateNames.UnionWith(directEvalCatchParameterNames);
+
+        foreach (var name in immediateNames)
             names.Add(BExpression.Constant(name));
 
         return BExpression.NewArrayInit(typeof(string), names);
