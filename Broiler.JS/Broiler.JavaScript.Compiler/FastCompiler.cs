@@ -691,7 +691,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (IsStrictMode
             || scope.Top == scope.Top.RootScope
             || IsTopLevelLocalVarEnvEvalScope(scope.Top)
-            || expressionStatement.Expression is not AstFunctionExpression { IsStatement: true, Id: { } id })
+            || expressionStatement.Expression is not AstFunctionExpression { IsStatement: true, Id: { } id }
+            // The eval code's name is the caller's catch parameter, whose value is not the function's (see CreateFunction).
+            || (scope.Top.IsProgramScope && IsDirectEvalCatchShadowedName(id.Name)))
         {
             return result;
         }

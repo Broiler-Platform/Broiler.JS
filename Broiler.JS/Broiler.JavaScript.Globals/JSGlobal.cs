@@ -139,12 +139,11 @@ public partial class JSGlobalStatic
             // entirely inside DirectEvalSupport.Execute.
             //
             // Per §19.2.1.1, indirect eval evaluates its code in the
-            // global environment.  Suspend any active direct-eval scope
-            // overlays so the compiled code sees the true global bindings.
-            using var suspension = context.SuspendDirectEvalOverlays();
+            // global environment, also where direct eval code calls it.
+            using var suspension = context.SuspendDirectEvals();
             using var withSuspension = context.SuspendWithScopes();
             using var compilationScope = context.PushDirectEvalCompilation();
-            using var evalScope = context.PushDirectEvalScope(Array.Empty<JSVariable>());
+            using var evalScope = context.PushDirectEvalRun(null);
             // Row DE3, V046 (commit 1): indirect eval code is global code, whose caller's records are an empty list, not
             // none; the list is held around its compile alone, so a compile its code starts as it runs reads none.
             return context.EvaluateIndirectEvalCode(text, location, context);

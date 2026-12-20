@@ -209,6 +209,7 @@ partial class FastCompiler
                 {
                     var catchShadowed = scope.CreateVariable(v, null, true);
                     catchShadowed.IsLexical = false;
+                    catchShadowed.IsDeletable = true;
                     catchShadowed.SkipRegistration = true;
                     catchShadowed.SetInit(JSContextBuilder.DeclareDirectEvalCatchShadowedVar(KeyOfName(v), localVarEnvironment: false));
                     scope.Parent?.AddExternalVariable(v, catchShadowed);
@@ -241,9 +242,9 @@ partial class FastCompiler
                 {
                     if (!isDirectEvalLexicalBinding)
                     {
-                        vs.Expression = isFunctionDeclaration
-                            ? JSVariable.ValueExpression(vs.Variable)
-                            : JSContextBuilder.Index(KeyOfName(v));
+                        // The binding of a `var` or a function is the global object's property, which other code reads and
+                        // writes too.
+                        vs.Expression = JSContextBuilder.Index(KeyOfName(v));
 
                         // An eval-introduced global `var` is configurable and deletable: once
                         // `delete` removes it, a later read (e.g. from a closure created in the
@@ -251,8 +252,7 @@ partial class FastCompiler
                         // global-object property as `undefined`. Reads therefore go through the
                         // throwing global resolution, while writes keep the assignable property
                         // index above (test262 staging/sm/eval/exhaustive-global-*).
-                        if (!isFunctionDeclaration)
-                            vs.ReadExpression = JSContextBuilder.ResolveGlobalVarRead(KeyOfName(v));
+                        vs.ReadExpression = JSContextBuilder.ResolveGlobalVarRead(KeyOfName(v));
                     }
                 }
                 else if (isModuleCompilation)

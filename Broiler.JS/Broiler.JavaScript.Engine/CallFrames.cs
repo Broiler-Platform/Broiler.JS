@@ -544,18 +544,6 @@ public sealed class CallFrameStack
         return new CapturedEvalEnvironment(withObjects, code, start, DirectEvalBindingsOf(index));
     }
 
-    /// <summary>Whether a direct eval introduced <paramref name="variable"/> in the function of one of the frames from <paramref name="index"/> up.</summary>
-    internal bool IsIntroducedFrom(int index, in KeyString name, JSVariable variable)
-    {
-        for (var i = index; i < depth; i++)
-        {
-            if (TryGetDirectEvalBinding(i, name, out var introduced) && ReferenceEquals(introduced, variable))
-                return true;
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// The variable a direct eval introduced under <paramref name="name"/> in frame <paramref name="index"/>, as code at
     /// <paramref name="position"/> of the frame's source sees it; by default, as the code running in the frame does.
@@ -592,51 +580,6 @@ public sealed class CallFrameStack
             escaped.DirectEvalBindings = new BodyEvalBindings(escaped.DirectEvalBindings, bodyStart);
         else if ((uint)token.Slot < (uint)depth)
             frames[token.Slot].DirectEvalBindings = new BodyEvalBindings(frames[token.Slot].DirectEvalBindings, bodyStart);
-    }
-
-    /// <summary>
-    /// Snapshots the direct-eval binding maps of the frames on the stack that enclose the running code
-    /// (<see cref="IsLexicallyVisible"/>), outermost first, for a function being created by directly-evalled code to carry.
-    /// </summary>
-    /// <remarks>
-    /// The maps are handed out by reference, not copied: a binding introduced by the eval after
-    /// the function was created is still in scope for it, exactly as it would be for a closure
-    /// created anywhere else in that scope. An escaped frame keeps its map alive after the frame
-    /// itself is gone, which is what lets the captured reference outlive the call.
-    /// </remarks>
-    /// <param name="carried">
-    /// The maps the running function closes over, innermost first, which are next outward from its own frame's.
-    /// </param>
-    internal Dictionary<uint, JSVariable>[] CaptureDirectEvalBindings(List<Dictionary<uint, JSVariable>> carried = null)
-    {
-        if (!AnyDirectEvalBindings)
-            return null;
-
-        List<Dictionary<uint, JSVariable>> captured = null;
-        string code = null;
-        var position = int.MaxValue;
-        var located = false;
-        for (var i = depth - 1; i >= 0; i--)
-        {
-            if (located && !IsLexicallyVisible(i, code, position))
-                continue;
-
-            for (var bindings = BindingsAt(i); bindings != null; bindings = BodyEvalBindings.OuterOf(bindings))
-            {
-                if (bindings.Count != 0 && (!located || BodyEvalBindings.IsVisibleFrom(bindings, position)))
-                    (captured ??= []).Add(bindings);
-            }
-
-            located = TryGetLexicalPosition(i, out code, out position);
-            if (located && carried != null)
-            {
-                (captured ??= []).AddRange(carried);
-                carried = null;
-            }
-        }
-
-        captured?.Reverse();
-        return captured?.ToArray();
     }
 
     internal bool DeleteDirectEvalBinding(int index, in KeyString name, JSVariable variable)

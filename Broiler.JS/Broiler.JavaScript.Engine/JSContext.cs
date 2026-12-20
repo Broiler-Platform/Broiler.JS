@@ -141,7 +141,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private readonly List<string[]> directEvalPrivateNameScopes = [];
     private readonly List<string[]> directEvalBindingNameScopes = [];
     private readonly List<string[]> directEvalLexicalBindingNameScopes = [];
-    private readonly List<DirectEvalScope> activeDirectEvalScopes = [];
     private readonly List<FrameToken> directEvalActivationOwners = [];
     private readonly List<JSValue> directEvalSuperValues = [];
     private WithScope withScope;
@@ -246,332 +245,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         public void Dispose() => context.withScope = previous;
     }
 
-    private sealed class DirectEvalScope : IDisposable
-    {
-        private readonly JSContext context;
-        private readonly JSVariable[] variables;
-        private readonly HashSet<JSVariable> shadowed;
-        private readonly List<Entry> entries = [];
-
-        // True for the lexical-environment fallback overlay of a `with` statement
-        // (PushWithFallbackScope). Every binding it captures is a declarative /
-        // global outer binding (let/const/var/function/captured local) — none are
-        // deletable, so `delete` of a name held here returns false.
-        public readonly bool IsWithFallback;
-
-        private sealed class Entry
-        {
-            public KeyString Name;
-            public JSVariable OverlayVariable;
-            public JSVariable PreviousVariable;
-            public bool HadPreviousVariable;
-            public bool HadOwnProperty;
-            public JSValue PreviousValue;
-
-            // True for a `with`-fallback overlay of a function-owned binding that
-            // merely shadows a same-named outer binding. Such overlays must never
-            // publish to, propagate back to, or otherwise mutate the shadowed
-            // binding or its global-object property (writes stay on the inner
-            // variable). A program-level global `var` is never shadowed: it is
-            // kept in sync with its property by the normal dual-binding path.
-            public bool Shadowed;
-        }
-
-        public DirectEvalScope(JSContext context, JSVariable[] variables, JSVariable[] shadowedVariables = null, bool isWithFallback = false)
-        {
-            this.context = context;
-            this.variables = variables;
-            IsWithFallback = isWithFallback;
-            shadowed = shadowedVariables is { Length: > 0 }
-                ? [.. shadowedVariables]
-                : null;
-            Enter();
-        }
-
-        // Puts the overlay in place: when it is made, and again each time the generator or async body that made it resumes,
-        // as Dispose withdraws it at a suspension too.
-        public void Enter()
-        {
-            entries.Clear();
-            if (variables == null || variables.Length == 0)
-            {
-                context.directEvalDepth++;
-                return;
-            }
-
-            // Enter eval depth BEFORE publishing captured bindings below. Register must
-            // observe directEvalDepth > 0 so an overlaid outer-scope binding that has no
-            // global property yet is published as a CONFIGURABLE one (a transient eval
-            // overlay) — Dispose can then delete it. Otherwise a function-local `var`
-            // captured for the eval would be published as a permanent, non-configurable
-            // global property and leak after the surrounding function returns.
-            context.directEvalDepth++;
-
-            var seen = new HashSet<uint>();
-            foreach (var variable in variables)
-            {
-                if (variable == null)
-                    continue;
-
-                var name = variable.Name;
-                if (name.IsEmpty)
-                    continue;
-
-                var key = KeyStrings.GetOrCreate(name);
-                if (!seen.Add(key.Key))
-                    continue;
-
-                var entry = new Entry
-                {
-                    Name = key,
-                    OverlayVariable = variable,
-                    HadPreviousVariable = context.globalVars.TryGetValue(key.Key, out var previousVariable),
-                    PreviousVariable = previousVariable
-                };
-
-                var property = context.GetInternalProperty(key, false);
-                entry.HadOwnProperty = !property.IsEmpty;
-                if (entry.HadOwnProperty)
-                    entry.PreviousValue = context.GetOwnPropertyValue(key);
-
-                entry.Shadowed = shadowed != null && shadowed.Contains(variable);
-
-                entries.Add(entry);
-                // A captured binding can still be in its temporal dead zone when the
-                // eval runs — e.g. a parameter whose own default initializer contains
-                // the direct eval (`function f(_ = (eval('var x=1'), ...)) {}`).
-                // Register publishes the binding's value as a global property, which
-                // reads JSVariable.Value and would throw for such a binding. Skip that
-                // value materialization; the binding stays in globalVars so it remains
-                // resolvable and a genuine read still throws the proper ReferenceError.
-                //
-                // A shadowing overlay never publishes to the global object: the
-                // shadowed binding's property must keep its own value while the
-                // `with` body runs (e.g. `globalThis.v` stays the outer value even
-                // though the unscopables-blocked `v` resolves to the inner var).
-                // Do NOT republish when the name already has a live global-object
-                // property: that property is the variable's true store and already holds
-                // its current value. The captured binding's `Value` field can be a stale
-                // snapshot (a global var written through its property does not update the
-                // binding field), so Register would overwrite the live property with a
-                // stale value. The eval resolves the name through the existing property
-                // regardless. Transient function-local bindings (no prior property) are
-                // still published so the eval can see them.
-                //
-                // Likewise do NOT publish a binding that already has a globalVars entry: a
-                // program-level global lexical (`let`/`const`) is resolvable through that
-                // entry (set just below), so it never needs — and per spec must never have —
-                // a global-object property. Publishing one made `with (globalThis)` find the
-                // name on globalThis and route the body's reads/writes through that leaked
-                // property instead of the live binding, desyncing it from the binding the
-                // surrounding code reads (and leaving the property behind on teardown).
-                if (variable.IsInitialized && !entry.Shadowed && !entry.HadOwnProperty
-                    && !entry.HadPreviousVariable)
-                    context.Register(variable);
-                context.globalVars.Put(key.Key) = variable;
-            }
-
-            context.activeDirectEvalScopes.Add(this);
-            context.directEvalBindingNameScopes.Add(ExtractBindingNames(variables));
-        }
-
-        // The overlay bindings this scope published, for a function created by the eval to carry.
-        // Handed out as the live JSVariable objects, so the closure reads and writes the caller's
-        // binding rather than a copy of its value.
-        public void CollectOverlayBindings(Dictionary<uint, JSVariable> into)
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.OverlayVariable != null)
-                    into[entry.Name.Key] = entry.OverlayVariable;
-            }
-        }
-
-        private static string[] ExtractBindingNames(JSVariable[] bindings)
-        {
-            if (bindings == null || bindings.Length == 0)
-                return [];
-
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var binding in bindings)
-            {
-                if (binding == null || binding.Name.IsEmpty)
-                    continue;
-
-                names.Add(binding.Name.Value);
-            }
-
-            return [.. names];
-        }
-
-        /// <summary>
-        /// Temporarily removes overlay bindings from the global object so
-        /// that indirect eval can see the true global environment.
-        /// </summary>
-        public void Suspend()
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.HadPreviousVariable)
-                {
-                    context.globalVars.Put(entry.Name.Key) = entry.PreviousVariable;
-                    if (entry.HadOwnProperty)
-                        context.SetOwnPropertyValue(entry.Name, entry.PreviousValue);
-                    else
-                        context.Delete(entry.Name);
-                }
-                else
-                {
-                    context.globalVars.RemoveAt(entry.Name.Key);
-                    if (entry.HadOwnProperty)
-                        context.SetOwnPropertyValue(entry.Name, entry.PreviousValue);
-                    else
-                        context.Delete(entry.Name);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Re-applies overlay bindings after indirect eval completes.
-        /// </summary>
-        public void Resume()
-        {
-            foreach (var entry in entries)
-            {
-                // Re-read the current global value (indirect eval may have
-                // modified the real global binding).
-                var property = context.GetInternalProperty(entry.Name, false);
-                entry.HadOwnProperty = !property.IsEmpty;
-                if (entry.HadOwnProperty)
-                    entry.PreviousValue = context.GetOwnPropertyValue(entry.Name);
-                entry.HadPreviousVariable = context.globalVars.TryGetValue(entry.Name.Key, out var pv);
-                entry.PreviousVariable = pv;
-
-                // A shadowing overlay only re-establishes the globalVars binding;
-                // it never republishes to the global-object property. A binding that
-                // already has a globalVars entry (a program-level global lexical) is
-                // likewise resolvable through it and must not be exposed as a property.
-                if (entry.OverlayVariable.IsInitialized && !entry.Shadowed
-                    && !entry.HadPreviousVariable)
-                    context.Register(entry.OverlayVariable);
-                context.globalVars.Put(entry.Name.Key) = entry.OverlayVariable;
-            }
-        }
-
-        /// <summary>
-        /// If this scope overlays <paramref name="name"/>, reports whether that
-        /// overlay is a shadowing (lexical-fallback) one. The return value says
-        /// whether the name is overlaid at all.
-        /// </summary>
-        public bool ContainsName(in KeyString name)
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.Name.Key == name.Key)
-                    return true;
-            }
-
-            return false;
-        }
-
-        // The overlaid bindings and the function-owned (shadowed) subset, so a closure created
-        // inside a `with` can re-establish this lexical fallback when it is invoked later.
-        public (JSVariable[] Variables, JSVariable[] Shadowed) SnapshotBindings()
-        {
-            var variables = new JSVariable[entries.Count];
-            var shadowed = new List<JSVariable>();
-            for (var i = 0; i < entries.Count; i++)
-            {
-                variables[i] = entries[i].OverlayVariable;
-                if (entries[i].Shadowed)
-                    shadowed.Add(entries[i].OverlayVariable);
-            }
-
-            return (variables, shadowed.Count == 0 ? Array.Empty<JSVariable>() : [.. shadowed]);
-        }
-
-        public bool TryGetOverlayShadowing(in KeyString name, out bool isShadowing)
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.Name.Key == name.Key)
-                {
-                    isShadowing = entry.Shadowed;
-                    return true;
-                }
-            }
-
-            isShadowing = false;
-            return false;
-        }
-
-        public void Dispose()
-        {
-            context.activeDirectEvalScopes.Remove(this);
-
-            foreach (var entry in entries)
-            {
-                if (entry.HadPreviousVariable)
-                {
-                    // A shadowing overlay leaves the shadowed binding (and its
-                    // property) exactly as it was: writes inside the `with` body
-                    // went only to the inner variable and must not leak outward.
-                    if (entry.Shadowed)
-                    {
-                        context.globalVars.Put(entry.Name.Key) = entry.PreviousVariable;
-                        continue;
-                    }
-
-                    context.globalVars.Put(entry.Name.Key) = entry.PreviousVariable;
-
-                    if (entry.HadOwnProperty)
-                    {
-                        // The name already had a live global-object property — its true
-                        // store, which the eval read and wrote DIRECTLY. Leave it exactly
-                        // as the eval left it. The captured binding's `Value` field can be
-                        // a stale snapshot (a global var's binding field is not kept in
-                        // sync when writes flow through its property), so writing it back
-                        // here would corrupt the live value.
-                        continue;
-                    }
-
-                    if (!ReferenceEquals(entry.PreviousVariable, entry.OverlayVariable))
-                    {
-                        // A transient overlay (an eval-introduced binding with no prior
-                        // global property): propagate its value to the outer binding so
-                        // later closures observe it, then drop the transient property.
-                        if (entry.OverlayVariable.IsInitialized)
-                            entry.PreviousVariable.Value = entry.OverlayVariable.Value;
-                        context.Delete(entry.Name);
-                    }
-
-                    continue;
-                }
-
-                context.globalVars.RemoveAt(entry.Name.Key);
-
-                // A shadowing overlay never created or mutated the global-object
-                // property, so leave it untouched on teardown.
-                if (entry.Shadowed)
-                    continue;
-
-                // When the name already had a live global-object property, that property
-                // is its true store: the eval read, wrote, or deleted it directly, so leave
-                // it exactly as the eval left it (mirroring the HadPreviousVariable branch
-                // above). Restoring the pre-overlay value here would revert a legitimate
-                // global mutation and resurrect a binding the eval explicitly deleted
-                // (test262 staging/sm/eval/exhaustive-global-*). Only a property the overlay
-                // itself transiently published (no prior property) is removed.
-                if (!entry.HadOwnProperty)
-                    context.Delete(entry.Name);
-            }
-
-            if (context.directEvalBindingNameScopes.Count > 0)
-                context.directEvalBindingNameScopes.RemoveAt(context.directEvalBindingNameScopes.Count - 1);
-            context.directEvalDepth--;
-        }
-    }
-
     /// <summary>
     /// The scopes the <c>with</c> statements of a generator or async body had open where it suspended. Its caller does not see
     /// them, and the body sees them again when it resumes, whoever resumes it.
@@ -580,50 +253,25 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     {
         private readonly WithScope innermost;
         private readonly WithScope outermost;
-        private readonly DirectEvalScope[] overlays;
-        private readonly int otherEvalDepth;
         private readonly int frameDepth;
 
         private SuspendedBodyScopes(JSContext context, in BodyScopesBase below)
         {
             frameDepth = below.FrameDepth;
-            if (!ReferenceEquals(context.withScope, below.With))
-            {
-                innermost = outermost = context.withScope;
-                while (outermost.Previous != null && !ReferenceEquals(outermost.Previous, below.With))
-                    outermost = outermost.Previous;
+            innermost = outermost = context.withScope;
+            while (outermost.Previous != null && !ReferenceEquals(outermost.Previous, below.With))
+                outermost = outermost.Previous;
 
-                context.withScope = below.With;
-            }
-
-            var active = context.activeDirectEvalScopes;
-            overlays = active.Count > below.OverlayCount ? [.. active[below.OverlayCount..]] : [];
-            for (var i = overlays.Length - 1; i >= 0; i--)
-                overlays[i].Dispose();
-
-            // An overlay without variables only counts towards the depth.
-            otherEvalDepth = context.directEvalDepth - below.EvalDepth;
-            context.directEvalDepth = below.EvalDepth;
+            context.withScope = below.With;
         }
 
         /// <summary>Takes what the body pushed on top of <paramref name="below"/> off the context; null where it pushed nothing.</summary>
         internal static SuspendedBodyScopes Suspend(JSContext context, in BodyScopesBase below)
-            => ReferenceEquals(context.withScope, below.With)
-                && context.activeDirectEvalScopes.Count <= below.OverlayCount
-                && context.directEvalDepth == below.EvalDepth
-                    ? null
-                    : new SuspendedBodyScopes(context, below);
+            => ReferenceEquals(context.withScope, below.With) ? null : new SuspendedBodyScopes(context, below);
 
         /// <summary>Puts the scopes back on top of what the context has now.</summary>
         internal void Resume(JSContext context)
         {
-            context.directEvalDepth += otherEvalDepth;
-            foreach (var overlay in overlays)
-                overlay.Enter();
-
-            if (innermost == null)
-                return;
-
             var moved = context.Frames.Depth - frameDepth;
             for (var current = innermost; moved != 0 && current != null; current = ReferenceEquals(current, outermost) ? null : current.Previous)
                 current.FrameDepth += moved;
@@ -637,49 +285,47 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     internal readonly struct BodyScopesBase(JSContext context)
     {
         internal readonly WithScope With = context.withScope;
-        internal readonly int OverlayCount = context.activeDirectEvalScopes.Count;
-        internal readonly int EvalDepth = context.directEvalDepth;
         internal readonly int FrameDepth = context.Frames.Depth;
     }
 
     /// <summary>
-    /// Overlays the enclosing scope's <paramref name="variables"/> so a direct
-    /// eval body can resolve them. <paramref name="shadowedVariables"/> is the
-    /// function-owned subset whose writes must stay local: a function-local
-    /// binding that shadows a same-named program-level global must never leak its
-    /// eval-body writes to that global or its global-object property. Program-level
-    /// globals are resolvable through the normal dual-binding path and are not
-    /// shadow-isolated.
+    /// Counts a direct eval as running, with the names of the variables visible at its call, until the returned scope is
+    /// disposed. The variables themselves are in the scopes of the eval code alone (<see cref="PushEvalCodeScopes"/>): code
+    /// that it calls, written elsewhere, does not find them.
     /// </summary>
-    public IDisposable PushDirectEvalScope(JSVariable[] variables, JSVariable[] shadowedVariables = null)
-        => new DirectEvalScope(this, variables, shadowedVariables);
+    internal IDisposable PushDirectEvalRun(JSVariable[] variables) => new DirectEvalRun(this, variables);
 
-    /// <summary>
-    /// Pushes the lexical-environment fallback overlay for a `with` statement.
-    /// <paramref name="variables"/> are all the in-scope bindings made resolvable
-    /// inside the body; <paramref name="shadowedVariables"/> is the function-owned
-    /// subset whose writes must stay local (never leaking to a same-named global
-    /// or its property). Program-level globals are resolvable through the normal
-    /// path and are not shadow-isolated.
-    /// </summary>
-    public IDisposable PushWithFallbackScope(JSVariable[] variables, JSVariable[] shadowedVariables)
-        => new DirectEvalScope(this, variables, shadowedVariables, isWithFallback: true);
-
-    /// <summary>
-    /// Whether <paramref name="name"/> currently resolves through an active
-    /// `with`-fallback overlay (the captured outer lexical environment). Such a
-    /// binding is a declarative/global binding that `delete` must not remove.
-    /// </summary>
-    private bool IsWithFallbackOverlayBinding(in KeyString name)
+    private sealed class DirectEvalRun : IDisposable
     {
-        for (var i = activeDirectEvalScopes.Count - 1; i >= 0; i--)
+        private readonly JSContext context;
+
+        internal DirectEvalRun(JSContext context, JSVariable[] variables)
         {
-            var scope = activeDirectEvalScopes[i];
-            if (scope.ContainsName(name))
-                return scope.IsWithFallback;
+            this.context = context;
+            context.directEvalDepth++;
+            context.directEvalBindingNameScopes.Add(ExtractBindingNames(variables));
         }
 
-        return false;
+        public void Dispose()
+        {
+            context.directEvalBindingNameScopes.RemoveAt(context.directEvalBindingNameScopes.Count - 1);
+            context.directEvalDepth--;
+        }
+    }
+
+    private static string[] ExtractBindingNames(JSVariable[] bindings)
+    {
+        if (bindings == null || bindings.Length == 0)
+            return [];
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var binding in bindings)
+        {
+            if (binding != null && !binding.Name.IsEmpty)
+                names.Add(binding.Name.Value);
+        }
+
+        return [.. names];
     }
 
     private sealed class DirectEvalActivationScope(JSContext context) : IDisposable
@@ -861,9 +507,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
         for (var i = Frames.Depth - 1; i >= 0; i--)
         {
-            // Indirect eval code is global code (19.2.1.1): the frame it was called from, beneath its own, is no scope of
-            // it. A closure it calls has a position, and so goes on to the frames around that.
-            if (!located && indirectEvalDepths.Contains(i + 1))
+            // Indirect eval code (19.2.1.1) and a script are global code: the frame it was called from, beneath its own, is
+            // no scope of it. A closure it calls has a position, and so goes on to the frames around that.
+            if (!located && globalCodeDepths.Contains(i + 1))
                 break;
 
             var visible = !located || Frames.IsLexicallyVisible(i, code, position);
@@ -957,174 +603,15 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         return false;
     }
 
-    // The frame depth each running indirect eval started at: its code's frames are the ones from there up.
-    private readonly List<int> indirectEvalDepths = [];
-
-    private bool TryResolveCapturedDirectEvalBinding(in KeyString name, out JSVariable variable)
-    {
-        var captured = capturedDirectEvalScope;
-        if (captured != null)
-        {
-            for (var i = captured.Length - 1; i >= 0; i--)
-            {
-                if (captured[i]?.TryGetValue(name.Key, out variable) == true
-                    && variable is not EvalShadowVariable { IsInitialized: false })
-                {
-                    return true;
-                }
-            }
-        }
-
-        variable = null;
-        return false;
-    }
-
-    // The captured direct-eval scope of the function currently executing, if it carries one.
-    private Dictionary<uint, JSVariable>[] capturedDirectEvalScope;
-
-    // The tables of the environments the running function closes over (CapturedEvalEnvironment), innermost first; null for none.
-    private List<Dictionary<uint, JSVariable>> CarriedEvalEnvironments()
-    {
-        List<Dictionary<uint, JSVariable>> tables = null;
-        var function = withScope == null ? -1 : Frames.InnermostFunction(out _);
-        for (var current = withScope; function >= 0 && current != null; current = current.Previous)
-        {
-            if (!current.HoldsIntroduced || !current.IsCapturedBy(function))
-                continue;
-
-            for (var bindings = current.EvalBindings; bindings != null; bindings = BodyEvalBindings.OuterOf(bindings))
-                (tables ??= []).Add(bindings);
-        }
-
-        return tables;
-    }
-
-    /// <summary>Snapshots the direct-eval bindings in scope, for a function to carry.</summary>
-    public Dictionary<uint, JSVariable>[] CaptureDirectEvalBindings()
-    {
-        // The eval scope the RUNNING function carries is the lexical environment of every function
-        // it creates, and it is the only trace of the eval left once the eval has returned. A
-        // function the eval produced keeps working — it carries the snapshot — but a function
-        // *that* function creates when it runs was, until this line, handed nothing:
-        //
-        //   f = eval("0,function(){ return function(){ return b; }; }");  f()()  // b is not defined
-        //
-        // The inner function is written inside the eval's scope exactly as the outer one is, so it
-        // must carry the same bindings. Collected FIRST, so an inner scope's binding of the same
-        // name overwrites it below. (google.com's bot-detection VM evaluates its opcode handlers
-        // this way and builds a closure inside them on nearly every step, which is what made this
-        // a "g is not defined" there.)
-        var carried = capturedDirectEvalScope;
-
-        // The caller's bindings reach a direct eval as an overlay on globalVars, installed for the
-        // duration of the eval and withdrawn when it returns. That is why a closure the eval
-        // creates loses them: nothing is wrong while the eval runs, and the names simply cease to
-        // resolve afterwards. Capture the overlay's live JSVariables so the closure keeps them.
-        if (activeDirectEvalScopes.Count == 0)
-        {
-            var fromFrames = Frames.CaptureDirectEvalBindings(CarriedEvalEnvironments());
-            if (carried == null)
-                return fromFrames;
-
-            // Frame bindings are inner to the carried snapshot, so they come after it: the walk in
-            // TryResolveCapturedDirectEvalBinding runs from the end and takes the first hit.
-            return fromFrames == null ? carried : [.. carried, .. fromFrames];
-        }
-
-        var bindings = new Dictionary<uint, JSVariable>();
-        if (carried != null)
-        {
-            foreach (var map in carried)
-            {
-                foreach (var pair in map)
-                    bindings[pair.Key] = pair.Value;
-            }
-        }
-
-        // Where the running function is a closure over eval environments, what they hold is further out than the overlay's
-        // bindings: a name of both is the overlay's, as where eval code reads it itself (TryResolveDirectEvalBinding).
-        if (CarriedEvalEnvironments() is { } environments)
-        {
-            for (var i = environments.Count - 1; i >= 0; i--)
-            {
-                foreach (var pair in environments[i])
-                    bindings[pair.Key] = pair.Value;
-            }
-        }
-
-        // Outermost first, so an inner scope's binding overwrites an outer one of the same name.
-        for (var i = 0; i < activeDirectEvalScopes.Count; i++)
-            activeDirectEvalScopes[i].CollectOverlayBindings(bindings);
-
-        var framesToo = Frames.CaptureDirectEvalBindings();
-        if (framesToo != null)
-        {
-            foreach (var map in framesToo)
-            {
-                foreach (var pair in map)
-                    bindings[pair.Key] = pair.Value;
-            }
-        }
-
-        return bindings.Count == 0 ? null : [bindings];
-    }
+    // The frame depth each running indirect eval, and each script, started at: its code's frames are the ones from there up.
+    private readonly List<int> globalCodeDepths = [];
 
     /// <summary>
-    /// Re-establishes a captured direct-eval scope for the duration of a call, the way
-    /// <see cref="PushWithScopes"/> re-establishes a captured `with` chain. A function that
-    /// carries none (<paramref name="captured"/> null) runs without its caller's: it was written
-    /// outside the eval code that created the caller.
+    /// Runs what follows as global code until the returned scope is disposed: no direct eval counts as running or as being
+    /// compiled. Used for indirect eval code (ECMA-262 19.2.1.1) and a script. Null where no direct eval runs.
     /// </summary>
-    public IDisposable PushDirectEvalBindings(Dictionary<uint, JSVariable>[] captured)
-        => ReferenceEquals(captured, capturedDirectEvalScope) ? null : new CapturedDirectEvalScope(this, captured);
-
-    private sealed class CapturedDirectEvalScope : IDisposable
-    {
-        private readonly JSContext context;
-        private readonly Dictionary<uint, JSVariable>[] previous;
-
-        public CapturedDirectEvalScope(JSContext context, Dictionary<uint, JSVariable>[] captured)
-        {
-            this.context = context;
-            previous = context.capturedDirectEvalScope;
-            context.capturedDirectEvalScope = captured;
-        }
-
-        public void Dispose() => context.capturedDirectEvalScope = previous;
-    }
-
-    /// <summary>
-    /// Whether the binding currently overlaying <paramref name="name"/> in
-    /// <see cref="globalVars"/> is a shadowing (lexical-fallback) overlay
-    /// established by a `with` statement. Such overlays must be written through
-    /// the overlay variable alone, never the shadowed global-object property.
-    /// </summary>
-    private bool IsShadowingOverlay(in KeyString name)
-    {
-        for (var i = activeDirectEvalScopes.Count - 1; i >= 0; i--)
-        {
-            if (activeDirectEvalScopes[i].TryGetOverlayShadowing(name, out var isShadowing))
-                return isShadowing;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Temporarily suspends all active direct-eval scope overlays AND resets
-    /// the direct-eval compilation/depth counters.  The returned IDisposable
-    /// re-applies everything when disposed.  Used by indirect eval so that
-    /// the evaluated code sees the true global environment (§19.2.1.1).
-    /// </summary>
-    public IDisposable SuspendDirectEvalOverlays()
-    {
-        if (activeDirectEvalScopes.Count == 0
-            && directEvalCompilationDepth == 0
-            && directEvalDepth == 0)
-            return null;
-
-        return new DirectEvalSuspension(this);
-    }
+    public IDisposable SuspendDirectEvals()
+        => directEvalCompilationDepth == 0 && directEvalDepth == 0 ? null : new DirectEvalSuspension(this);
 
     private sealed class DirectEvalSuspension : IDisposable
     {
@@ -1134,7 +621,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         private readonly int savedEvalDepth;
         private readonly string[][] savedPrivateNameScopes;
         private readonly string[][] savedBindingNameScopes;
-        private readonly DirectEvalScope[] suspendedScopes;
 
         public DirectEvalSuspension(JSContext context)
         {
@@ -1151,19 +637,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             context.directEvalDepth = 0;
             context.directEvalPrivateNameScopes.Clear();
             context.directEvalBindingNameScopes.Clear();
-
-            // Suspend all overlay scopes (innermost first)
-            suspendedScopes = context.activeDirectEvalScopes.ToArray();
-            for (int i = suspendedScopes.Length - 1; i >= 0; i--)
-                suspendedScopes[i].Suspend();
         }
 
         public void Dispose()
         {
-            // Resume overlay scopes (outermost first)
-            for (int i = 0; i < suspendedScopes.Length; i++)
-                suspendedScopes[i].Resume();
-
             // Restore compilation flags
             context.directEvalCompilationDepth = savedCompilationDepth;
             context.directEvalLocalVarEnvironmentDepth = savedLocalVarDepth;
@@ -1366,35 +843,55 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         return new DirectEvalCatchParameterScope(this);
     }
 
-    // The calling function's var-environment binding names for the running direct eval, so its var
+    // The calling function's variable environment for the running direct eval, so its var
     // declarations can reuse an existing function-local binding (EvalDeclarationInstantiation) rather
-    // than create a shadowing overlay. A scope is pushed for every direct eval (empty when there are
+    // than create one of their own. A scope is pushed for every direct eval (empty when there are
     // none) so the innermost scope always corresponds to the currently executing eval.
-    private readonly List<string[]> directEvalVarEnvNameScopes = [];
+    private readonly List<DirectEvalVarEnvironment> directEvalVarEnvironments = [];
+
+    // A variable environment a direct eval declares into: its names that the call's own compilation holds, the variables the
+    // call passes, and, for a call in eval code, the environment as the call around it passed it.
+    private sealed class DirectEvalVarEnvironment(string[] names, JSVariable[] variables, DirectEvalVarEnvironment outer)
+    {
+        internal bool TryGet(in KeyString name, out JSVariable variable)
+        {
+            if (Array.IndexOf(names, name.ToString()) >= 0 && variables != null)
+            {
+                // The last one of the name: a catch parameter that hides the environment's variable comes before it.
+                for (var i = variables.Length - 1; i >= 0; i--)
+                {
+                    variable = variables[i];
+                    if (variable != null && variable.Name.Equals(name.Value))
+                        return true;
+                }
+            }
+
+            variable = null;
+            return outer != null && outer.TryGet(name, out variable);
+        }
+    }
 
     private sealed class DirectEvalVarEnvNameScope(JSContext context) : IDisposable
     {
         public void Dispose()
         {
-            if (context.directEvalVarEnvNameScopes.Count > 0)
-                context.directEvalVarEnvNameScopes.RemoveAt(context.directEvalVarEnvNameScopes.Count - 1);
+            if (context.directEvalVarEnvironments.Count > 0)
+                context.directEvalVarEnvironments.RemoveAt(context.directEvalVarEnvironments.Count - 1);
         }
     }
 
-    public IDisposable PushDirectEvalVarEnvNames(string[] names) => PushDirectEvalVarEnvNames(names, sharesVarEnvironment: false);
-
     /// <param name="names">The names of the variable environment the call's own compilation holds.</param>
+    /// <param name="variables">
+    /// The variables the call passes, innermost first, after them those of the environment that a catch parameter hides.
+    /// </param>
     /// <param name="sharesVarEnvironment">
     /// Whether the call stands in eval code outside any function: it then declares into the variable environment of the
     /// eval around it, whose names its compilation does not hold.
     /// </param>
-    internal IDisposable PushDirectEvalVarEnvNames(string[] names, bool sharesVarEnvironment)
+    internal IDisposable PushDirectEvalVarEnvironment(string[] names, JSVariable[] variables, bool sharesVarEnvironment)
     {
-        names ??= [];
-        if (sharesVarEnvironment && directEvalVarEnvNameScopes.Count > 0 && directEvalVarEnvNameScopes[^1] is { Length: > 0 } outer)
-            names = [.. names, .. outer];
-
-        directEvalVarEnvNameScopes.Add(names);
+        var outer = sharesVarEnvironment && directEvalVarEnvironments.Count > 0 ? directEvalVarEnvironments[^1] : null;
+        directEvalVarEnvironments.Add(new DirectEvalVarEnvironment(names ?? [], variables, outer));
         return new DirectEvalVarEnvNameScope(this);
     }
 
@@ -1592,7 +1089,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     // its declaration or by an eval of its own, is not found: EvalDeclarationInstantiation asks varEnv.HasBinding.
     private bool TryGetDirectEvalVarBinding(in KeyString name, out JSVariable binding)
     {
-        if (IsImmediateEvalVarEnvName(name) && globalVars.TryGetValue(name.Key, out binding) && !binding.IsDeleted)
+        // Only the running eval's environment applies: a scope is pushed for every direct eval.
+        if (directEvalVarEnvironments.Count > 0 && directEvalVarEnvironments[^1].TryGet(name, out binding) && !binding.IsDeleted)
             return true;
 
         if (TryGetCurrentDirectEvalActivationOwner(out var owner) && Frames.TryGetDirectEvalBinding(in owner, name, out binding))
@@ -1655,14 +1153,12 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// LexicalEnvironment, and the catch environment sits between the two. Resolution here is
     /// per-frame rather than a nested environment chain, so once the var is registered a lookup
     /// by name finds it and not the parameter — which is why the parameter is taken from the
-    /// captured direct-eval scope instead. If nothing shadows the name after all, the declared
+    /// scopes of the eval code instead. If nothing shadows the name after all, the declared
     /// binding is its own storage, exactly as for any other eval var.
     /// </remarks>
     public JSVariable DeclareDirectEvalCatchShadowedVar(in KeyString name, bool localVarEnvironment)
     {
-        // Read before declaring: the caller's bindings reach the eval as an overlay on
-        // globalVars, and the declaration below may replace the entry this needs.
-        var hasShadowing = TryResolveDirectEvalOverlayBinding(name, out var shadowing);
+        var hasShadowing = TryResolveEvalCodeVariable(name, out var shadowing, out _);
 
         JSVariable declared;
         if (localVarEnvironment)
@@ -1677,29 +1173,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
         return hasShadowing ? shadowing : declared;
     }
-
-    // The binding the running direct eval's captured-scope overlay currently holds for
-    // <paramref name="name"/> — the caller's own storage for it, not a same-named global.
-    private bool TryResolveDirectEvalOverlayBinding(in KeyString name, out JSVariable variable)
-    {
-        for (var i = activeDirectEvalScopes.Count - 1; i >= 0; i--)
-        {
-            if (activeDirectEvalScopes[i].ContainsName(name))
-                return globalVars.TryGetValue(name.Key, out variable);
-        }
-
-        variable = null;
-        return false;
-    }
-
-    // Only the innermost (current) direct eval's var-env names apply: a var the running eval declares
-    // belongs to its own calling function's var environment, not an enclosing eval's. A scope is
-    // pushed for every direct eval (possibly empty), so the top always corresponds to this eval. One that eval
-    // code itself calls has the names of the eval around it too: they declare into the same environment.
-    private bool IsImmediateEvalVarEnvName(in KeyString name)
-        => directEvalVarEnvNameScopes.Count > 0
-           && directEvalVarEnvNameScopes[^1] is { } names
-           && Array.IndexOf(names, name.ToString()) >= 0;
 
     // The global object's own property, which a name a direct eval introduced in a running function does not hide: that name
     // is looked up by ResolveIdentifier and AssignIdentifier. A script's `var` keeps a copy of the value in globalVars; a
@@ -1939,45 +1412,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     internal IDisposable PushWithScopes(JSObject[] values, CapturedEvalEnvironment[] evalEnvironments)
         => evalEnvironments == null ? PushWithScopes(values) : new CompositeWithScope(this, values ?? [], evalEnvironments);
 
-    // Snapshots the active `with`-fallback lexical overlays (outermost first) so a closure created
-    // inside a `with` can re-establish them when invoked. They let a name that the with-object
-    // lacks — or that @@unscopables blocks — fall through to the enclosing lexical binding (e.g. a
-    // parameter), which would otherwise be unreachable once the `with` body has exited.
-    public (JSVariable[] Variables, JSVariable[] Shadowed)[] CaptureWithFallbackScopes()
-    {
-        List<(JSVariable[], JSVariable[])> captured = null;
-        foreach (var scope in activeDirectEvalScopes)
-        {
-            if (!scope.IsWithFallback)
-                continue;
-
-            (captured ??= []).Add(scope.SnapshotBindings());
-        }
-
-        return captured?.ToArray();
-    }
-
-    public IDisposable PushWithFallbackScopes((JSVariable[] Variables, JSVariable[] Shadowed)[] captured)
-    {
-        if (captured == null || captured.Length == 0)
-            return null;
-
-        var scopes = new IDisposable[captured.Length];
-        for (var i = 0; i < captured.Length; i++)
-            scopes[i] = PushWithFallbackScope(captured[i].Variables, captured[i].Shadowed);
-
-        return new CompositeDisposable(scopes);
-    }
-
-    private sealed class CompositeDisposable(IDisposable[] scopes) : IDisposable
-    {
-        public void Dispose()
-        {
-            for (var i = scopes.Length - 1; i >= 0; i--)
-                scopes[i]?.Dispose();
-        }
-    }
-
     private sealed class CompositeWithScope : IDisposable
     {
         private readonly IDisposable[] scopes;
@@ -2033,18 +1467,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                     return false;
 
                 continue;
-            }
-
-            // In a context that is not a script host's, a caller's `with` objects are asked too. A function eval code made
-            // carries what the eval introduced, which hides those outside the function that ran it.
-            if (function >= 0
-                && capturedDirectEvalScope != null
-                && !current.IsPushedBy(function, suspendable)
-                && !current.IsCapturedBy(function)
-                && TryResolveCapturedDirectEvalBinding(name, out var carried)
-                && Frames.IsIntroducedFrom(current.FrameDepth, name, carried))
-            {
-                return false;
             }
 
             withCount--;
@@ -2141,23 +1563,6 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (HasProperty(name.ToJSValue()).BooleanValue)
             return this[name];
 
-        // Last resort: the bindings this function captured when a direct eval created it.
-        //
-        // A direct eval's scope is LEXICAL. The caller's bindings reach the eval as an overlay
-        // installed for the duration of the call and withdrawn when it returns, so
-        // `eval("(function(){ return b; })")` resolves `b` while the eval runs and stops
-        // resolving it the moment the eval returns — exactly when the closure it produced is
-        // called. Google's module loader is built on that shape
-        // (`function(e){return eval(e)}("0,function(){b(2,57,1,w)}")`, the result stored and
-        // invoked later), which is what made it a "b is not defined" on google.com.
-        //
-        // Consulted HERE, after every ordinary scope has failed, rather than alongside the
-        // eval-binding walk: a name that resolves today must keep resolving to what it resolves
-        // to now. In particular an Annex B block-level function declared by the eval owns its
-        // name through globalVars, and letting a captured snapshot shadow that broke it.
-        if (TryResolveCapturedDirectEvalBinding(name, out var capturedBinding))
-            return capturedBinding.GetValue();
-
         throw JSEngine.NewReferenceError($"{name} is not defined");
     }
 
@@ -2195,11 +1600,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     /// <summary>
     /// Resolves an identifier the way <see cref="Broiler.JavaScript.Engine.JSContext.ResolveIdentifier(in Broiler.JavaScript.Storage.KeyString)"/> does — with
-    /// the same precedence (`with` object, direct-eval / `with`-fallback overlay,
+    /// the same precedence (`with` object, variable around eval code or introduced by it,
     /// global var, global property) — but yields <c>undefined</c> instead of
-    /// throwing when the name is unresolvable. Used by `typeof` so it consults a
-    /// `with`-fallback overlay (e.g. a function-local that shadows a global via
-    /// @@unscopables) rather than reading the bare global-object property.
+    /// throwing when the name is unresolvable. Used by `typeof`.
     /// </summary>
     public JSValue ResolveIdentifierOrUndefined(in KeyString name)
     {
@@ -2213,21 +1616,11 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (TryResolveIdentifierVariable(name, out var directEvalBinding))
             return directEvalBinding.GetValue();
 
-        // An overlay may still hold a variable that `delete` has removed.
         if (globalVars.TryGetValue(name.Key, out var variable) && !variable.IsDeleted)
             return variable.Value;
 
         if (!GetInternalProperty(name).IsEmpty)
             return this[name];
-
-        // The same last resort ResolveIdentifierWithoutWithScopes takes, so `typeof` agrees with a
-        // read: a closure a direct eval created resolves the eval site's bindings, and answering
-        // "undefined" here said the binding did not exist while reading it produced its value.
-        // A DELETED binding is the one case where the two must differ — `delete` unresolves the
-        // reference, so a read throws and `typeof` is "undefined" — and an uninitialized one still
-        // throws through GetValue, which is what `typeof` owes a binding in its temporal dead zone.
-        if (TryResolveCapturedDirectEvalBinding(name, out var capturedBinding) && !capturedBinding.IsDeleted)
-            return capturedBinding.GetValue();
 
         return JSUndefined.Value;
     }
@@ -2327,28 +1720,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         var hasVariable = globalVars.TryGetValue(name.Key, out var variable);
         var hasProperty = !GetInternalProperty(name).IsEmpty;
 
-        // A `with` shadowing overlay must capture the write itself; the shadowed
-        // global-object property of the same name belongs to an outer binding and
-        // must stay untouched (matching the read path, which resolves to the
-        // overlay before consulting the property).
-        if (hasVariable && IsShadowingOverlay(name))
-        {
-            variable.Value = value;
-            return value;
-        }
-
         if (!hasVariable && !hasProperty)
         {
-            // The read path's last resort, mirrored: a closure a direct eval created writes
-            // THROUGH to the eval site's binding, not to a fresh global that shares its name.
-            // Placed here, where nothing else resolved, so no assignment that lands somewhere
-            // today is redirected.
-            if (TryResolveCapturedDirectEvalBinding(name, out var capturedTarget))
-            {
-                capturedTarget.SetValue(value);
-                return value;
-            }
-
             if (strictMode)
                 throw JSEngine.NewReferenceError($"{name} is not defined");
 
@@ -2417,11 +1790,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                     return false;
             }
 
-            if (TryResolveIdentifierVariable(KeyStrings.eval, out _)
-                || TryResolveCapturedDirectEvalBinding(KeyStrings.eval, out _))
-            {
+            if (TryResolveIdentifierVariable(KeyStrings.eval, out _))
                 return false;
-            }
 
             if (globalVars.TryGetValue(KeyStrings.eval.Key, out var declared))
                 return declared.Value.StrictEquals(IntrinsicEval);
@@ -2441,45 +1811,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (TryResolveEvalCodeVariable(name, out var variable, out var isIntroduced))
             return isIntroduced && TryDeleteDirectEvalBinding(name, variable) ? BooleanTrue : BooleanFalse;
 
-        // A name resolved through a `with`-fallback overlay (the captured outer
-        // lexical environment made resolvable inside a `with` body, e.g. a top-level
-        // `let`/`const` that the unscopables list blocked from the object) is a
-        // declarative binding: `delete` of it returns false, never deleting. The
-        // overlay transiently publishes such a binding as a configurable global
-        // property so the body can read it, so without this guard the fall-through
-        // below would delete that transient property and wrongly report success.
-        if (IsWithFallbackOverlayBinding(name))
-            return BooleanFalse;
-
-        // A closure the eval created carries the declaring frame's bindings and is invoked with
-        // them re-established (CaptureDirectEvalBindings / PushDirectEvalBindings), so its
-        // `delete` has to reach the same binding its reads do. The frame walk above cannot once
-        // the eval has returned: such a closure is compiled from the EVAL's text, and no frame
-        // of the enclosing script encloses that. Deleting still happens only through the loop
-        // below, which removes a binding a FRAME owns — that is what makes it an eval-introduced
-        // var rather than one of the caller's own locals, which `delete` must leave alone
-        // (test262 staging/sm/eval/exhaustive-fun-normalcaller-direct-normalcode: `eval('delete
-        // y')` inside a function the enclosing eval defined).
         return TryDeleteDirectEvalBinding(name) ? BooleanTrue : DeleteGlobalIdentifier(name);
-    }
-
-    /// <summary>
-    /// <c>delete name</c> where a direct eval may have introduced the name between the reference and the binding a
-    /// <c>with</c> statement's fallback overlay holds: what the eval introduced is deleted first.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public JSValue DeleteIdentifierBesideDirectEval(in KeyString name)
-    {
-        if (TryResolveWithObject(name, out var withObject))
-            return withObject.Delete(name);
-
-        if (TryResolveEvalCodeVariable(name, out var variable, out var isIntroduced))
-            return isIntroduced && TryDeleteDirectEvalBinding(name, variable) ? BooleanTrue : BooleanFalse;
-
-        if (TryDeleteDirectEvalBinding(name))
-            return BooleanTrue;
-
-        return IsWithFallbackOverlayBinding(name) ? BooleanFalse : DeleteGlobalIdentifier(name);
     }
 
     /// <summary>
@@ -2491,7 +1823,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         => directEvalBinding != null && TryDeleteDirectEvalBinding(name, directEvalBinding) ? BooleanTrue : BooleanFalse;
 
     private bool TryDeleteDirectEvalBinding(in KeyString name)
-        => (TryResolveDirectEvalBinding(name, out var directEvalBinding) || TryResolveCapturedDirectEvalBinding(name, out directEvalBinding))
+        => TryResolveDirectEvalBinding(name, out var directEvalBinding)
             && TryDeleteDirectEvalBinding(name, directEvalBinding);
 
     private bool TryDeleteDirectEvalBinding(in KeyString name, JSVariable directEvalBinding)
@@ -3271,8 +2603,24 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private static JSValue RejectedPromise(JSValue reason)
         => (JSValue)JSEngine.CreatePromiseFromDelegate((resolve, reject) => reject(reason));
 
+    /// <remarks>
+    /// The code is a script, whose scope is the global environment, also where a host function that JavaScript code called
+    /// evaluates it: it does not see the variables around a direct eval that is running, nor is it eval code.
+    /// </remarks>
     public JSValue Eval(string code, string codeFilePath = null, JSValue @this = null)
-        => Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
+    {
+        using var evalSuspension = SuspendDirectEvals();
+        using var withSuspension = SuspendWithScopes();
+        globalCodeDepths.Add(Frames.Depth);
+        try
+        {
+            return Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
+        }
+        finally
+        {
+            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
+        }
+    }
 
     /// <summary>
     /// Evaluates an indirect eval's code (milestone SJL-15.5, commit 1; V046, readings (h) and (n)): as <c>Eval</c> does,
@@ -3282,14 +2630,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
     {
-        indirectEvalDepths.Add(Frames.Depth);
+        globalCodeDepths.Add(Frames.Depth);
         try
         {
             return Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
         }
         finally
         {
-            indirectEvalDepths.RemoveAt(indirectEvalDepths.Count - 1);
+            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
         }
     }
 
