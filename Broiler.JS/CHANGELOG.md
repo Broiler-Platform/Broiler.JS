@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A loop's bindings in generators and async functions (2026-12-20)
+
+A closure made in a loop of a generator or an async function now keeps the bindings of its own iteration where the loop's body or
+head holds a `yield` or an `await` (ECMA-262 14.7.4.4, 14.7.5.7, 14.2.2). All iterations shared one binding, so every closure saw what
+the last iteration left. This holds for the bindings of a `for`, `for`-`of`, `for`-`in` or `for await` head, and for what a block in
+any loop declares: `let`, `const`, `using`, classes, functions and `catch` parameters. Ordinary functions, and loops without a
+suspension, were right already. Results, with `r.map(f => f()).join()` after the loop:
+
+| Program | Was | Is |
+|---|---|---|
+| `[...(function* () { for (let i = 0; i < 3; i++) yield () => i; })()].map(f => f()).join()` | `3,3,3` | `0,1,2` |
+| `for (const x of [1, 2, 3]) { await 0; r.push(() => x); }` in an async function | `3,3,3` | `1,2,3` |
+| `while (i < 3) { let y = i++; r.push(() => y); yield; }` in a generator, from `i = 0` | `2,2,2` | `0,1,2` |
+
 ### The cut-over to the shared syntax library (2026-11-19, milestone SJL-14, window W2, on branch `sjl-14-w2`, not merged)
 
 Every parse is the shared syntax library's, `Broiler.ECMAScript.Frontend` (the shared stream's `0.1.0-preview.12`,

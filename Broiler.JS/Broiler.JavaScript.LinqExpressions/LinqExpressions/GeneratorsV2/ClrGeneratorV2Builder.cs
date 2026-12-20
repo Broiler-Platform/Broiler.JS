@@ -19,12 +19,15 @@ public class ClrGeneratorV2Builder
     private static readonly MethodInfo _push = type.PublicMethod(nameof(ClrGeneratorV2.PushTry), typeof(int), typeof(int), typeof(int));
     private static readonly MethodInfo _pop = type.PublicMethod(nameof(ClrGeneratorV2.Pop));
     private static readonly MethodInfo _GetVariable = type.GetMethod("GetVariable");
+    private static readonly MethodInfo _NewVariable = type.GetMethod("NewVariable");
     private static readonly MethodInfo _InitVariables = type.GetMethod("InitVariables");
 
 
     public static Expression Push(Expression exp, int c, int f, int e) => Expression.Call(exp, _push, Expression.Constant(c), Expression.Constant(f), Expression.Constant(e));
 
     internal static Expression GetVariable(ParameterExpression pe, int id, Type type) => Expression.Call(pe, _GetVariable.MakeGenericMethod(type), Expression.Constant(id));
+
+    internal static Expression NewVariable(ParameterExpression pe, int id, Type type) => Expression.Call(pe, _NewVariable.MakeGenericMethod(type), Expression.Constant(id));
 
     internal static Expression InitVariables(ParameterExpression pe, int count) => Expression.Call(pe, _InitVariables, Expression.Constant(count));
 
