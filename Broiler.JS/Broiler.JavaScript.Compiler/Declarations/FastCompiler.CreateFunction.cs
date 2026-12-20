@@ -1056,8 +1056,8 @@ partial class FastCompiler
         if (insideWith)
             return JSFunctionBuilder.CaptureWithScopes(function);
 
-        // A function eval code creates also closes over the `with` objects around the eval call, with the variables between
-        // them, which only the running context knows of.
+        // A function eval code creates also closes over the scopes around the eval call, the `with` objects and the variables,
+        // which only the running context knows of.
         return IsEvalCode ? JSFunctionBuilder.CaptureEvalCodeScopes(function) : function;
     }
 

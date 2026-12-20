@@ -50,6 +50,22 @@ write them at every step, also after that function has returned. With `var b = 5
 As for an ordinary function, a property of the global object with the variable's name is still found first. No test262 path
 covers it; `EvalGeneratorCaptureTests` does.
 
+### Names in eval code between declared variables and ones an eval introduced (2026-12-20)
+
+A name in sloppy direct eval code now resolves to the innermost variable where both a declared variable and one that a direct
+eval introduced in a function around it have the name (ECMA-262 9.1.2.1, 19.2.1.3). Eval code looked names up by name alone and
+took one kind before the other, whichever was the inner one:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x = 100; return (function () { eval('var x=5'); return () => eval('x') })()() })()` | `100` | `5` |
+| `(function () { eval('var x=70'); return (function (x) { return eval('x') })(1) })()` | `70`, in a script host `1` | `1` |
+| `(function () { eval('var x=70'); { let x = 1; return eval('x') } })()` | `70` | `1` |
+| `(function () { eval('var x=70'); return (function () { eval('var x=5'); return () => eval('(() => x)()') })()() })()` | `70`, in a script host `5` | `5` |
+
+Assignments, updates, `typeof` and `delete` in eval code, nested evals, and the functions eval code creates, also once the
+functions around them have returned, follow the same order. No test262 path covers these; `EvalNameOrderTests` does.
+
 ### A variable of a direct eval in a closure that outlives the function (2026-12-20)
 
 A closure now keeps a variable that a sloppy direct eval introduced in a function around it after that function has returned,
@@ -393,6 +409,20 @@ regular expression, as its pattern alone:
 
 A property key written as such a template changes with it. Tagged templates were right. No test262 path covers it;
 `TemplateLiteralSubstitutionTests` does.
+
+### A loop's bindings in generators and async functions (2026-12-20)
+
+A closure made in a loop of a generator or an async function now keeps the bindings of its own iteration where the loop's body or
+head holds a `yield` or an `await` (ECMA-262 14.7.4.4, 14.7.5.7, 14.2.2). All iterations shared one binding, so every closure saw what
+the last iteration left. This holds for the bindings of a `for`, `for`-`of`, `for`-`in` or `for await` head, and for what a block in
+any loop declares: `let`, `const`, `using`, classes, functions and `catch` parameters. Ordinary functions, and loops without a
+suspension, were right already. Results, with `r.map(f => f()).join()` after the loop:
+
+| Program | Was | Is |
+|---|---|---|
+| `[...(function* () { for (let i = 0; i < 3; i++) yield () => i; })()].map(f => f()).join()` | `3,3,3` | `0,1,2` |
+| `for (const x of [1, 2, 3]) { await 0; r.push(() => x); }` in an async function | `3,3,3` | `1,2,3` |
+| `while (i < 3) { let y = i++; r.push(() => y); yield; }` in a generator, from `i = 0` | `2,2,2` | `0,1,2` |
 
 ### The cut-over to the shared syntax library (2026-11-19, milestone SJL-14, window W2, on branch `sjl-14-w2`, not merged)
 
