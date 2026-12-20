@@ -81,4 +81,30 @@ public class EvalVarBindingTests
     [InlineData("(function () { var f = (function (x, q = () => x) { with ({}) { eval('var x=2'); return [() => x, q, () => { x++; }]; } })(1); f[2](); return [f[0](), f[1]()].join(); })()", "3,1")]
     public void The_Parameter_List_Does_Not_See_What_An_Eval_In_The_Body_Declares(string source, string expected)
         => Check(expected, source);
+
+    [Theory]
+    // `var x=1` is the enclosing function's, by an eval there; the inner function's eval makes another.
+    [InlineData("eval('var x=5'); return x", "5,1")]
+    [InlineData("eval('var x'); return x", ",1")]
+    [InlineData("eval('var x=5'); x++; return x", "6,1")]
+    [InlineData("eval('var x=\"s\"'); return typeof x", "string,1")]
+    [InlineData("eval('var x=5'); return delete x", "true,1")]
+    [InlineData("eval('var x=5'); delete x; return x", "1,1")]
+    [InlineData("eval('var x=5; delete x'); x = 2; return x", "2,2")]
+    [InlineData("x = 3; eval('var x=5'); return x", "5,3")]
+    [InlineData("var f = () => x; eval('var x=5'); return f()", "5,1")]
+    [InlineData("eval('var x=5'); return (() => { x = 6; return x; })()", "6,1")]
+    [InlineData("(function () { eval('var x=5'); })(); return x", "1,1")]
+    [InlineData("(function () { eval('var x=5'); })(); eval('var x=6'); return x", "6,1")]
+    [InlineData("eval('function x(){}'); return typeof x", "function,1")]
+    public void A_Var_Of_An_Inner_Functions_Eval_Leaves_An_Outer_Evals(string body, string expected)
+    {
+        Check(expected, $"(function () {{ eval('var x=1'); var r = (function () {{ {body}; }})(); return [r, x].join(); }})()");
+        Check(expected, $"(function () {{ eval('var x=1'); var r = (() => {{ {body}; }})(); return [r, x].join(); }})()");
+        Check(expected, $"(function () {{ eval('var x=1'); eval('1'); return (function () {{ var r = (function () {{ {body}; }})(); return [r, x].join(); }})(); }})()");
+    }
+
+    [Fact]
+    public void Each_Call_Of_A_Recursive_Function_Has_Its_Own()
+        => Check("3210", "(function r(n) { eval('var x=n'); var s = n ? r(n - 1) : ''; return x + s; })(3)");
 }
