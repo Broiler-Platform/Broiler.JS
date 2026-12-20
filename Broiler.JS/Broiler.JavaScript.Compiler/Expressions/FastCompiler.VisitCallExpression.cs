@@ -265,8 +265,7 @@ partial class FastCompiler
             // (PerformEval shares the calling context's [[NewTarget]]) resolves to it.
             // Inside an enclosing direct-eval compilation read the already-threaded
             // value so a nested eval inherits it.
-            var directEvalNewTarget = scope.Top.NewTargetExpression
-                ?? (isDirectEvalCompilation ? JSContextBuilder.DirectEvalNewTarget : JSContextBuilder.NewTarget());
+            var directEvalNewTarget = CurrentNewTarget();
             // The eval code is compiled one direct-eval level deeper than this program, a constant of the
             // call, so a function compiled here names its eval code's temporaries apart from its own
             // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL

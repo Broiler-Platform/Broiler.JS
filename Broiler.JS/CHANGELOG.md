@@ -10,6 +10,25 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `new.target` in a field initializer beside a written constructor (2026-12-20)
+
+`new.target` in a field initializer is now `undefined` also where the class has a written constructor, and in a static field
+initializer inside a function (ECMA-262 7.3.34, 15.7.10): an initializer is a method of its own, called without one. It read the
+`new.target` of the constructor that ran it, or of the function around the class. The same holds for an arrow in the initializer
+and for a direct eval there. The constructor's own `new.target`, and the one its `super(...)` passes on, are unchanged. With
+`class B { constructor() { this.p = new.target } }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (class { constructor() {} x = new.target })().x` | the class | `undefined` |
+| `new (class extends Array { constructor() { super() } x = new.target })().x` | the class | `undefined` |
+| `new (class { constructor() {} x = () => new.target })().x()` | the class | `undefined` |
+| `new (class { constructor() {} #x = eval('new.target'); get() { return this.#x } })().get()` | the class | `undefined` |
+| `new (function F() { this.r = (class { static x = new.target }).x })().r` | `F` | `undefined` |
+| `class D extends B { constructor() { super() } x = new.target }`, then `new D().p === D` | `true` | `true` |
+
+No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
 ### A derived class with fields and no constructor, constructed in a constructor (2026-12-20)
 
 The `super(...)` of a derived class that has fields and no written constructor now passes on the class's own `new.target`
