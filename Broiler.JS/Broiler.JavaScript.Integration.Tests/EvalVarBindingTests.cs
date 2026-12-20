@@ -170,4 +170,47 @@ public class EvalVarBindingTests
         Check("5,5,5,true,undefined", $"(function () {{ var C = (function () {{ eval('var x=5'); return {declaration}; }})(); return {Uses}; }})()");
         Check("5,5,5,true,undefined", $"(function () {{ var C = (function () {{ var D = {declaration}; eval('var x=5'); return D; }})(); return {Uses}; }})()");
     }
+
+    [Theory]
+    // A generator, an async function and an async generator close over the variable as any other function does, at every step.
+    [InlineData("function* () { yield x; }", "out(g().next().value)", "5")]
+    [InlineData("function* () { yield; x++; yield; yield x; }", "var i = g(); i.next(); i.next(); out(i.next().value)", "6")]
+    [InlineData("{ *m() { yield typeof x; } }", "out(g.m().next().value)", "number")]
+    [InlineData("function* (p = x) { yield () => p + x; }", "out(g().next().value())", "10")]
+    [InlineData("function* () { yield eval('x'); }", "out(g().next().value)", "5")]
+    [InlineData("function* () { yield [delete x, typeof x].join(); }", "out(g().next().value)", "true,undefined")]
+    [InlineData("async function () { return x; }", "g().then(out)", "5")]
+    [InlineData("async function () { await 0; x++; await 0; return x; }", "g().then(out)", "6")]
+    [InlineData("async () => { await 0; return x; }", "g().then(out)", "5")]
+    [InlineData("{ async m() { await 0; return () => x; } }", "g.m().then(f => out(f()))", "5")]
+    [InlineData("async function* () { yield x; }", "g().next().then(r => out(r.value))", "5")]
+    [InlineData("async function* () { yield; await 0; yield x; }", "var i = g(); i.next(); i.next().then(r => out(r.value))", "5")]
+    [InlineData("{ async *m() { for await (var v of [0]) yield x + v; } }", "g.m().next().then(r => out(r.value))", "5")]
+    public void A_Generator_Or_Async_Function_Keeps_The_Variable_After_The_Function_Returns(string function, string use, string expected)
+    {
+        foreach (var body in new[] { $"eval('var x=5'); return ({function});", $"var h = ({function}); eval('var x=5'); return h;" })
+        {
+            foreach (var head in new[] { "function () {", "() => {", "function (p = 1) {" })
+            {
+                foreach (var scriptHost in new[] { false, true })
+                {
+                    using var context = new JSContext(options: new JSContextOptions { ScriptHostMode = scriptHost });
+                    context.Eval("var result; function out(value) { result = value; }");
+                    context.Eval($"(function () {{ var g = ({head} {body} }})(); {use}; }})()");
+                    Assert.Equal(expected, context.Eval("String(result)").ToString());
+                    Assert.Equal("undefined", context.Eval("typeof x").ToString());
+                }
+            }
+        }
+    }
+
+    [Theory]
+    // The variable a closure keeps is no property of the global object, and indirect eval code does not see it.
+    [InlineData("(function () { eval('var x=5'); return () => globalThis.x; })()()", "undefined")]
+    [InlineData("(function () { eval('var x=5'); return () => [typeof globalThis.x, x].join(); })()()", "undefined,5")]
+    [InlineData("(function () { eval('var x=5'); return () => { globalThis.x = 7; return [globalThis.x, x].join(); }; })()()", "7,5")]
+    [InlineData("(function () { eval('var x=5'); return () => (0, eval)('typeof x'); })()()", "undefined")]
+    [InlineData("(function () { eval('var x=5'); return function* () { yield typeof globalThis.x; }; })()().next().value", "undefined")]
+    public void The_Variable_A_Closure_Keeps_Is_Not_The_Global_Objects(string source, string expected)
+        => Check(expected, source);
 }
