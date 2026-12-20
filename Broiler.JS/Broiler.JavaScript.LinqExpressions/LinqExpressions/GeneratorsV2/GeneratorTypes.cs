@@ -66,6 +66,9 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
 
     public FrameToken StackItem;
 
+    // The generator function, or an async function's inner one, whose body this runs.
+    internal JSValue Function => generator;
+
     private Exception injectedException = null;
 
     internal void InjectException(Exception ex) => injectedException = ex;

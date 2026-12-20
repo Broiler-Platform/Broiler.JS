@@ -539,6 +539,25 @@ partial class FastCompiler
             BLambdaExpression lambda;
             BExpression jsf;
 
+            // A function created inside a `with` block must capture the current
+            // with-scope chain so it stays resolvable when the function is later
+            // invoked with the dynamic with-scopes suspended (script-host / PTC
+            // mode). This holds even when the `with` is part of directly-eval'd
+            // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
+            // capture must not be skipped for direct-eval compilation.
+            // Inside a function that holds a sloppy direct eval it also captures the variables that eval
+            // introduces, which hide the properties of the with objects outside that function; so does a
+            // function that only holds a `with` itself, as the names in it are looked up at run time too.
+            // A generator function, and an async function's inner one, captures them for every step of its body.
+            BExpression CaptureEnclosingWiths(BExpression function)
+            {
+                var insideWith = withBoundaries.Count > 0;
+                if (evalShadowBoundary != null ? insideWith || facts.DirectEvalOrWithWithin : insideWith && isDirectEvalCompilation)
+                    return JSFunctionBuilder.CaptureWithAndEvalScopes(function, insideWith);
+
+                return insideWith ? JSFunctionBuilder.CaptureWithScopes(function) : function;
+            }
+
             if (facts.IsGenerator)
             {
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
@@ -553,6 +572,8 @@ partial class FastCompiler
                 // handled above by the builder argument.
                 if (isStrictFunction)
                     jsf = JSFunctionBuilder.EnableStrictMode(jsf);
+
+                jsf = CaptureEnclosingWiths(jsf);
             }
             else if (facts.IsAsync)
             {
@@ -576,7 +597,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     innerGenerator = JSFunctionBuilder.EnableStrictMode(innerGenerator);
 
-                jsf = JSAsyncFunctionBuilder.Create(innerGenerator);
+                jsf = JSAsyncFunctionBuilder.Create(CaptureEnclosingWiths(innerGenerator));
             }
             else
             {
@@ -613,19 +634,7 @@ partial class FastCompiler
                 if (!isStrictFunction && !facts.IsArrow && createPrototype)
                     jsf = JSFunctionBuilder.EnableLegacyCallerAndArguments(jsf);
 
-                // A function created inside a `with` block must capture the current
-                // with-scope chain so it stays resolvable when the function is later
-                // invoked with the dynamic with-scopes suspended (script-host / PTC
-                // mode). This holds even when the `with` is part of directly-eval'd
-                // code — e.g. `eval("with (o) { (function () { ... })(); }")` — so the
-                // capture must not be skipped for direct-eval compilation.
-                // Inside a function that holds a sloppy direct eval it also captures the variables that eval
-                // introduces, which hide the properties of the with objects outside that function; so does a
-                // function that only holds a `with` itself, as the names in it are looked up at run time too.
-                if (withBoundaries.Count > 0 ? evalShadowBoundary != null || isDirectEvalCompilation : evalShadowBoundary != null && facts.DirectEvalOrWithWithin)
-                    jsf = JSFunctionBuilder.CaptureWithAndEvalScopes(jsf, withBoundaries.Count > 0);
-                else if (withBoundaries.Count > 0)
-                    jsf = JSFunctionBuilder.CaptureWithScopes(jsf);
+                jsf = CaptureEnclosingWiths(jsf);
 
                 // A function created by directly-evalled code must capture the eval site's
                 // bindings for the same reason: a direct eval's scope is lexical, so

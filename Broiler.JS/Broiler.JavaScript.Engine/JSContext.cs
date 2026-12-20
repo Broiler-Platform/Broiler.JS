@@ -146,7 +146,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private readonly List<JSValue> directEvalSuperValues = [];
     private WithScope withScope;
 
-    private sealed class WithScope : IDisposable
+    internal sealed class WithScope : IDisposable
     {
         private readonly JSContext context;
 
@@ -179,7 +179,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         }
 
         public JSObject Object { get; }
-        public WithScope Previous { get; }
+
+        // The next scope out. A resumption puts the outermost scope a suspended body pushed on the chain of its new caller.
+        public WithScope Previous { get; set; }
 
         // Null for a `with` object. Otherwise this scope is the variable environment of a function that holds a direct
         // eval and encloses the running one, and this is the table of the variables its evals introduced
@@ -190,8 +192,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         public int FunctionStart { get; }
 
         // The depth of the call stack when the scope was pushed: above the frame of the function whose body pushed it, and
-        // at the frame of the function whose invocation re-established it.
-        public int FrameDepth { get; }
+        // at the frame of the function whose invocation re-established it. A resumption moves it with the body's frame.
+        public int FrameDepth { get; set; }
 
         // Whether a `with` statement in the body of the function running in that frame, or in eval code it runs, pushed
         // this scope, so that it is inner to the function's own variables.
@@ -231,6 +233,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private sealed class DirectEvalScope : IDisposable
     {
         private readonly JSContext context;
+        private readonly JSVariable[] variables;
+        private readonly HashSet<JSVariable> shadowed;
         private readonly List<Entry> entries = [];
 
         // True for the lexical-environment fallback overlay of a `with` statement
@@ -260,10 +264,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         public DirectEvalScope(JSContext context, JSVariable[] variables, JSVariable[] shadowedVariables = null, bool isWithFallback = false)
         {
             this.context = context;
+            this.variables = variables;
             IsWithFallback = isWithFallback;
-            HashSet<JSVariable> shadowed = shadowedVariables is { Length: > 0 }
+            shadowed = shadowedVariables is { Length: > 0 }
                 ? [.. shadowedVariables]
                 : null;
+            Enter();
+        }
+
+        // Puts the overlay in place: when it is made, and again each time the generator or async body that made it resumes,
+        // as Dispose withdraws it at a suspension too.
+        public void Enter()
+        {
+            entries.Clear();
             if (variables == null || variables.Length == 0)
             {
                 context.directEvalDepth++;
@@ -541,6 +554,76 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                 context.directEvalBindingNameScopes.RemoveAt(context.directEvalBindingNameScopes.Count - 1);
             context.directEvalDepth--;
         }
+    }
+
+    /// <summary>
+    /// The scopes the <c>with</c> statements of a generator or async body had open where it suspended. Its caller does not see
+    /// them, and the body sees them again when it resumes, whoever resumes it.
+    /// </summary>
+    internal sealed class SuspendedBodyScopes
+    {
+        private readonly WithScope innermost;
+        private readonly WithScope outermost;
+        private readonly DirectEvalScope[] overlays;
+        private readonly int otherEvalDepth;
+        private readonly int frameDepth;
+
+        private SuspendedBodyScopes(JSContext context, in BodyScopesBase below)
+        {
+            frameDepth = below.FrameDepth;
+            if (!ReferenceEquals(context.withScope, below.With))
+            {
+                innermost = outermost = context.withScope;
+                while (outermost.Previous != null && !ReferenceEquals(outermost.Previous, below.With))
+                    outermost = outermost.Previous;
+
+                context.withScope = below.With;
+            }
+
+            var active = context.activeDirectEvalScopes;
+            overlays = active.Count > below.OverlayCount ? [.. active[below.OverlayCount..]] : [];
+            for (var i = overlays.Length - 1; i >= 0; i--)
+                overlays[i].Dispose();
+
+            // An overlay without variables only counts towards the depth.
+            otherEvalDepth = context.directEvalDepth - below.EvalDepth;
+            context.directEvalDepth = below.EvalDepth;
+        }
+
+        /// <summary>Takes what the body pushed on top of <paramref name="below"/> off the context; null where it pushed nothing.</summary>
+        internal static SuspendedBodyScopes Suspend(JSContext context, in BodyScopesBase below)
+            => ReferenceEquals(context.withScope, below.With)
+                && context.activeDirectEvalScopes.Count <= below.OverlayCount
+                && context.directEvalDepth == below.EvalDepth
+                    ? null
+                    : new SuspendedBodyScopes(context, below);
+
+        /// <summary>Puts the scopes back on top of what the context has now.</summary>
+        internal void Resume(JSContext context)
+        {
+            context.directEvalDepth += otherEvalDepth;
+            foreach (var overlay in overlays)
+                overlay.Enter();
+
+            if (innermost == null)
+                return;
+
+            var moved = context.Frames.Depth - frameDepth;
+            for (var current = innermost; moved != 0 && current != null; current = ReferenceEquals(current, outermost) ? null : current.Previous)
+                current.FrameDepth += moved;
+
+            outermost.Previous = context.withScope;
+            context.withScope = innermost;
+        }
+    }
+
+    /// <summary>What a context has in place when a step of a generator or async body starts: what is not the body's own.</summary>
+    internal readonly struct BodyScopesBase(JSContext context)
+    {
+        internal readonly WithScope With = context.withScope;
+        internal readonly int OverlayCount = context.activeDirectEvalScopes.Count;
+        internal readonly int EvalDepth = context.directEvalDepth;
+        internal readonly int FrameDepth = context.Frames.Depth;
     }
 
     /// <summary>

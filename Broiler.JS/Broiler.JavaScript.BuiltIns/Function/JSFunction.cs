@@ -1121,7 +1121,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     /// Returns a disposable that does nothing for a function carrying none of them — which is
     /// almost every function — so the callback path keeps costing what it did.
     /// </remarks>
-    private CapturedScopeGuard EnterCapturedScopes()
+    internal CapturedScopeGuard EnterCapturedScopes()
     {
         if (CapturedDirectEvalBindings == null && CapturedWithObjects == null && CapturedWithFallbackScopes == null)
             return default;
@@ -1138,7 +1138,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
 
     // Disposes the four scopes in the reverse order they were established, which is what the
     // stacked `using var` declarations in InvokeFunction do.
-    private readonly struct CapturedScopeGuard(
+    internal readonly struct CapturedScopeGuard(
         IDisposable suspendedWithScope,
         IDisposable withFallbackScope,
         IDisposable withScope,
