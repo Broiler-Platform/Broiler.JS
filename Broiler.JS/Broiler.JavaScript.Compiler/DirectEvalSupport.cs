@@ -30,65 +30,6 @@ public static class DirectEvalSupport
         }
     }
 
-    private sealed class DeclaredBindingSnapshot(JSContext context, string[] names, string[] excludedNames) : IDisposable
-    {
-        private readonly JSContext context = context;
-        private readonly Entry[] entries = names == null ? [] : CreateEntries(context, names, excludedNames);
-
-        private sealed class Entry
-        {
-            public required KeyString Name;
-            public required bool HadOwnProperty;
-            public required JSValue PreviousValue;
-        }
-
-        private static Entry[] CreateEntries(JSContext context, string[] names, string[] excludedNames)
-        {
-            var seen = new HashSet<uint>();
-            if (excludedNames != null)
-            {
-                foreach (var excludedName in excludedNames)
-                {
-                    if (string.IsNullOrWhiteSpace(excludedName))
-                        continue;
-
-                    seen.Add(KeyStrings.GetOrCreate(excludedName).Key);
-                }
-            }
-            var entries = new List<Entry>(names.Length);
-            foreach (var name in names)
-            {
-                if (string.IsNullOrWhiteSpace(name))
-                    continue;
-
-                var key = KeyStrings.GetOrCreate(name);
-                if (!seen.Add(key.Key))
-                    continue;
-
-                var property = context.GetInternalProperty(key, false);
-                entries.Add(new Entry
-                {
-                    Name = key,
-                    HadOwnProperty = !property.IsEmpty,
-                    PreviousValue = property.IsEmpty ? JSUndefined.Value : context.GetOwnPropertyValue(key)
-                });
-            }
-
-            return [.. entries];
-        }
-
-        public void Dispose()
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.HadOwnProperty)
-                    context.SetOwnPropertyValue(entry.Name, entry.PreviousValue);
-                else
-                    context.Delete(entry.Name);
-            }
-        }
-    }
-
     /// <summary>
     /// An inherited-arguments plan (milestone SJL-15.5, commit 3b; row RS2, M3 and M7; design-3b 3.4 item 3 as amended by
     /// its amendment of 2026-12-15, A-10 to A-12, and correction-1 1.2 and 2.2): the with objects that lie inside the function
@@ -231,6 +172,29 @@ public static class DirectEvalSupport
     // keep their run-time uses: the super value, the shared this binding, new.target. (The encoding is
     // EvalContextEncoding's.)
     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, bool tailCall = false)
+        => Execute(arguments, callee, @this, activationOwner, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, capturedBindings, shadowedBindings, capturedLexicalBindingNames, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall, useActivationBinding, directEvalSuper, inFieldInitializer, rejectNewTarget, directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, directEvalDepth, inDerivedConstructor, callerScopes, inheritedContext, capturedBindingPositions: InsideEveryWith(capturedBindings, shadowedBindings), tailCall: tailCall);
+
+    // The positions for a call compiled before calls passed them: a variable of a function around it hides every with object.
+    private static int[] InsideEveryWith(JSVariable[] capturedBindings, JSVariable[] shadowedBindings)
+    {
+        if (capturedBindings == null || shadowedBindings == null)
+            return null;
+
+        var positions = new int[2 * capturedBindings.Length + 1];
+        positions[0] = 1;
+        for (var i = 0; i < capturedBindings.Length; i++)
+        {
+            positions[2 * i + 1] = Array.IndexOf(shadowedBindings, capturedBindings[i]) >= 0 ? 0 : -1;
+            positions[2 * i + 2] = int.MaxValue;
+        }
+
+        return positions;
+    }
+
+    // capturedBindingPositions: where each captured binding lies among the with objects and the functions around the call
+    // (JSContext.PushEvalCodeScopes), so that the eval code's names, looked up by name, find the innermost of them; null where
+    // the call is written inside no with statement, not in eval code and in no function that holds a sloppy direct eval.
+    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, int[] capturedBindingPositions, bool tailCall = false)
     {
         // Row RS2 (commit 3b; correction-1 1.2 item 2): the plan the call stored is taken, and the slot cleared, before any
         // early return, on every path the three overloads reach.
@@ -300,18 +264,17 @@ public static class DirectEvalSupport
             location = null;
         }
 
-        // The program ParseEvalCode already parsed, rather than a second parse of the same text.
-        var declaredBindings = disallowArgumentsDeclaration ? CollectProgramDeclaredBindings(program) : null;
-
         if (JSEngine.Current is JSContext context)
         {
             var requiresActivation = disallowArgumentsDeclaration || useActivationBinding;
             using var _ = capturedBindings?.Length > 0
                 ? context.PushDirectEvalScope(capturedBindings, shadowedBindings)
                 : null;
+            using var evalCodeScopes = context.PushEvalCodeScopes(capturedBindings, capturedBindingPositions);
             // Pushed for every direct eval (even with no names) so the innermost var-env-name scope
             // always corresponds to the currently running eval (see IsImmediateEvalVarEnvName).
-            using var varEnvNameScope = context.PushDirectEvalVarEnvNames(evalVarEnvNames);
+            using var varEnvNameScope = context.PushDirectEvalVarEnvNames(
+                evalVarEnvNames, sharesVarEnvironment: !requiresActivation && context.UsesDirectEvalLocalVarEnvironment);
             // Pushed unconditionally for the same reason: the innermost scope must always be
             // the running eval's, so a nested eval does not inherit the outer one's catch
             // parameters.
@@ -321,9 +284,6 @@ public static class DirectEvalSupport
                 : null;
             using var ____ = requiresActivation
                 ? context.PushDirectEvalActivation(activationOwner)
-                : null;
-            using var ___ = disallowArgumentsDeclaration
-                ? new DeclaredBindingSnapshot(context, declaredBindings, ExtractBindingNames(capturedBindings))
                 : null;
             using var superScope = allowSuperProperty
                 ? context.PushDirectEvalSuper(directEvalSuper)
@@ -357,8 +317,10 @@ public static class DirectEvalSupport
                 compiled = CoreScript.Compile(text, location, null, new TransientCodeCache(), compilationOptions: context.CompilationOptions);
             // Row RS2 (commit 3b; correction-1 1.2 item 3): the plan is handed to the program about to start, whose prologue
             // takes it, and the slot is cleared after the run.
+            // Where the eval code has its place among the scopes around the call, the lookup by name finds `arguments` in
+            // order, with the variables direct evals introduced, which the plan does not know of.
             JSValue result;
-            programArgumentsPlan = inheritedArgumentsPlan;
+            programArgumentsPlan = evalCodeScopes == null ? inheritedArgumentsPlan : null;
             try
             {
                 result = JSTailCall.Resolve(compiled(new Arguments(@this ?? context)));
@@ -368,128 +330,12 @@ public static class DirectEvalSupport
                 programArgumentsPlan = null;
             }
 
-            if (declaredBindings?.Length > 0 && capturedBindings?.Length > 0)
-            {
-                foreach (var declaredBinding in declaredBindings)
-                {
-                    if (string.IsNullOrWhiteSpace(declaredBinding))
-                        continue;
-
-                    foreach (var capturedBinding in capturedBindings)
-                    {
-                        if (capturedBinding == null || !capturedBinding.Name.Equals(declaredBinding))
-                            continue;
-
-                        // The eval's declarations live in its VARIABLE environment. Reading them
-                        // back through the `with`-aware ResolveIdentifier let an enclosing
-                        // `with (o)` whose object happens to own the name answer with o[name],
-                        // which then overwrote the caller's binding — B.3.3.3 sets the function on
-                        // the nearest VariableEnvironment and must neither touch nor consult o.
-                        capturedBinding.Value = context.ResolveIdentifierWithoutWithScopes(KeyStrings.GetOrCreate(declaredBinding));
-                        break;
-                    }
-                }
-            }
-
             return result;
         }
 
         return CoreScript.Evaluate(text, location);
     }
 
-
-    private static string[] CollectProgramDeclaredBindings(AstProgram program)
-    {
-        var bindings = new HashSet<string>(StringComparer.Ordinal);
-        CollectDeclaredBindings(program.Statements, bindings);
-
-        return [.. bindings];
-    }
-
-    private static void CollectDeclaredBindings(IFastEnumerable<AstStatement> statements, HashSet<string> bindings)
-    {
-        if (statements == null)
-            return;
-
-        var enumerator = statements.GetFastEnumerator();
-        while (enumerator.MoveNext(out var statement))
-            CollectDeclaredBindings(statement, bindings);
-    }
-
-    private static void CollectDeclaredBindings(AstStatement statement, HashSet<string> bindings)
-    {
-        switch (statement)
-        {
-            case AstBlock block:
-                CollectDeclaredBindings(block.Statements, bindings);
-                break;
-
-            case AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } id } }:
-                bindings.Add(id.Name.Value);
-                break;
-
-            case AstIfStatement ifStatement:
-                CollectDeclaredBindings(ifStatement.True, bindings);
-                if (ifStatement.False != null)
-                    CollectDeclaredBindings(ifStatement.False, bindings);
-                break;
-
-            case AstTryStatement tryStatement:
-                CollectDeclaredBindings(tryStatement.Block, bindings);
-                if (tryStatement.Catch != null)
-                    CollectDeclaredBindings(tryStatement.Catch, bindings);
-                if (tryStatement.Finally != null)
-                    CollectDeclaredBindings(tryStatement.Finally, bindings);
-                break;
-
-            case AstSwitchStatement switchStatement:
-                var cases = switchStatement.Cases.GetFastEnumerator();
-                while (cases.MoveNext(out var @case))
-                    CollectDeclaredBindings(@case.Statements, bindings);
-                break;
-
-            case AstWhileStatement whileStatement:
-                CollectDeclaredBindings(whileStatement.Body, bindings);
-                break;
-
-            case AstDoWhileStatement doWhileStatement:
-                CollectDeclaredBindings(doWhileStatement.Body, bindings);
-                break;
-
-            case AstForStatement forStatement:
-                CollectDeclaredBindings(forStatement.Body, bindings);
-                break;
-
-            case AstForInStatement forInStatement:
-                CollectDeclaredBindings(forInStatement.Body, bindings);
-                break;
-
-            case AstForOfStatement forOfStatement:
-                CollectDeclaredBindings(forOfStatement.Body, bindings);
-                break;
-
-            case AstLabeledStatement labeledStatement:
-                CollectDeclaredBindings(labeledStatement.Body, bindings);
-                break;
-        }
-    }
-
-    private static string[] ExtractBindingNames(JSVariable[] bindings)
-    {
-        if (bindings == null || bindings.Length == 0)
-            return [];
-
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var binding in bindings)
-        {
-            if (binding == null || binding.Name.IsEmpty)
-                continue;
-
-            names.Add(binding.Name.Value);
-        }
-
-        return [.. names];
-    }
 
     /// <summary>
     /// Reports whether every statement of <paramref name="program"/> is an expression statement over
@@ -618,7 +464,8 @@ public static class DirectEvalSupport
 
     /// <summary>
     /// The value of <paramref name="expression"/> when it is a string literal or a template
-    /// with no substitutions, both of which are known without evaluating anything.
+    /// whose substitutions, if it has any, are literals whose text is known, so that nothing
+    /// is evaluated.
     /// </summary>
     private static bool TryGetConstantStringValue(AstExpression expression, out string value)
     {
@@ -637,14 +484,12 @@ public static class DirectEvalSupport
         var parts = template.Parts.GetFastEnumerator();
         while (parts.MoveNext(out var part))
         {
-            // A substitution is not constant, and an invalid escape sequence is an early
-            // SyntaxError the ordinary compile still owes the caller.
+            // A substitution that has to be evaluated is not constant, and an invalid escape
+            // sequence is an early SyntaxError the ordinary compile still owes the caller.
             if (part is not AstLiteral partLiteral || partLiteral.Start.CookedInvalid)
                 return false;
 
-            var partText = partLiteral.TokenType == TokenTypes.TemplatePart
-                ? partLiteral.Start.CookedText
-                : partLiteral.StringValue;
+            var partText = FastCompiler.TemplateTextOf(partLiteral);
             if (partText == null)
                 return false;
 
@@ -740,7 +585,7 @@ public static class DirectEvalSupport
     // Rows DE3, FF6, PN1, EE1 (commit 2): eval code's parse with the context it inherits, the model on; the library's
     // early errors over it are the checks, which this engine no longer makes (Validate and its checks are deleted). The
     // program it returns, the for-loop pass taken, is the one Execute, ValidateIndirectEval, TryEvaluateInertProgram,
-    // TryGetNestedDirectEvalText and CollectProgramDeclaredBindings read, as they read Validate's.
+    // TryGetNestedDirectEvalText read, as they read Validate's.
     private static AstProgram ParseEvalCode(string text, int directEvalDepth, bool inheritStrictMode, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false, string[] callerScopes = null, int inheritedContext = 0)
     {
         try

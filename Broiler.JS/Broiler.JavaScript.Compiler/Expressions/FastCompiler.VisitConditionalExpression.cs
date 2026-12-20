@@ -1,4 +1,5 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
+﻿using System;
+using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -10,6 +11,9 @@ partial class FastCompiler
 {
     protected override BExpression VisitConditionalExpression(AstConditionalExpression conditionalExpression)
     {
+        if (TryLowerShared(conditionalExpression, out var lowered))
+            return lowered;
+
         // The operand of `typeof` must resolve a bare identifier without throwing when it
         // is undeclared (`typeof undeclared` is "undefined", not a ReferenceError). Mirror
         // the ordinary typeof path (VisitUnaryExpression) so the `typeof x === "..."`
@@ -31,57 +35,8 @@ partial class FastCompiler
 
             if (exp.IsBinaryExpression(out var b) && b.Left.IsUnaryExpression(out u) && u.Operator == UnaryOperator.@typeof && b.Right.IsStringLiteral(out var value))
             {
-                switch (value)
-                {
-                    case "undefined":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return BExpression.Equal(TypeofOperand(u.Argument), JSUndefinedBuilder.Value);
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.NotEqual(TypeofOperand(u.Argument), JSUndefinedBuilder.Value);
-
-                        break;
-                    case "number":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return JSValueBuilder.IsNumber(TypeofOperand(u.Argument));
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.Not(JSValueBuilder.IsNumber(TypeofOperand(u.Argument)));
-
-                        break;
-                    case "string":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return JSValueBuilder.IsString(TypeofOperand(u.Argument));
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.Not(JSValueBuilder.IsString(TypeofOperand(u.Argument)));
-
-                        break;
-                    case "function":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return JSValueBuilder.IsFunction(TypeofOperand(u.Argument));
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.Not(JSValueBuilder.IsFunction(TypeofOperand(u.Argument)));
-
-                        break;
-                    case "object":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return JSValueBuilder.IsObjectType(TypeofOperand(u.Argument));
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.Not(JSValueBuilder.IsObjectType(TypeofOperand(u.Argument)));
-
-                        break;
-                    case "symbol":
-                        if (b.Operator == TokenTypes.Equal || b.Operator == TokenTypes.StrictlyEqual)
-                            return JSValueBuilder.IsSymbol(TypeofOperand(u.Argument));
-
-                        if (b.Operator == TokenTypes.NotEqual || b.Operator == TokenTypes.StrictlyNotEqual)
-                            return BExpression.Not(JSValueBuilder.IsSymbol(TypeofOperand(u.Argument)));
-
-                        break;
-                }
+                if (TypeofTest(value, b.Operator) is { } typeofTest)
+                    return typeofTest(TypeofOperand(u.Argument));
             }
 
             return JSValueBuilder.BooleanValue(VisitExpression(exp));
@@ -92,5 +47,32 @@ partial class FastCompiler
         var @false = VisitExpression(conditionalExpression.False);
 
         return BExpression.Condition(test, @true, @false, typeof(JSValue));
+    }
+
+    // The test `typeof operand === "type"` makes of its operand, or null where it is compared as any other value is: for an
+    // operator that is no equality and for a string that names no type tested here.
+    private static Func<BExpression, BExpression> TypeofTest(string type, TokenTypes @operator)
+    {
+        var isNegated = @operator is TokenTypes.NotEqual or TokenTypes.StrictlyNotEqual;
+        if (!isNegated && @operator is not (TokenTypes.Equal or TokenTypes.StrictlyEqual))
+            return null;
+
+        if (type == "undefined")
+        {
+            return isNegated
+                ? operand => BExpression.NotEqual(operand, JSUndefinedBuilder.Value)
+                : operand => BExpression.Equal(operand, JSUndefinedBuilder.Value);
+        }
+
+        Func<BExpression, BExpression> test = type switch
+        {
+            "number" => JSValueBuilder.IsNumber,
+            "string" => JSValueBuilder.IsString,
+            "function" => JSValueBuilder.IsFunction,
+            "object" => JSValueBuilder.IsObjectType,
+            "symbol" => JSValueBuilder.IsSymbol,
+            _ => null,
+        };
+        return test == null || !isNegated ? test : operand => BExpression.Not(test(operand));
     }
 }

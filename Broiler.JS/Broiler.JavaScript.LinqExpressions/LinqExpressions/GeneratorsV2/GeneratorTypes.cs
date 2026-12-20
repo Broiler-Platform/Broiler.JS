@@ -66,6 +66,9 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
 
     public FrameToken StackItem;
 
+    // The generator function, or an async function's inner one, whose body this runs.
+    internal JSValue Function => generator;
+
     private Exception injectedException = null;
 
     internal void InjectException(Exception ex) => injectedException = ex;
@@ -175,6 +178,17 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
         }
 
         return b as Box<T>;
+    }
+
+    /// <summary>
+    /// Gives the variable a new box, which a block entered again needs for a variable its closures
+    /// refer to: those of its earlier entries keep the box they were created with.
+    /// </summary>
+    public Box<T> NewVariable<T>(int i)
+    {
+        var b = new Box<T>();
+        Variables[i] = b;
+        return b;
     }
 
     internal void Next(JSValue next, out JSValue value, out bool done)
