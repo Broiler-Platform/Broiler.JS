@@ -10,21 +10,64 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
-### A name a direct eval introduces keeps its value at the next eval or `with` (2026-12-20)
+### A derived class with fields and no constructor, constructed in a constructor (2026-12-20)
 
-A name that a sloppy direct eval has introduced in a function, over a binding outside it, now keeps its value when the
-function calls eval again or enters a `with` statement. Neither writes a binding on entry (ECMA-262 19.2.1.3 and 14.11.2).
-Where the function also mentioned the name, both gave it the outer binding's value. With `var x = 1` outside the function:
+The `super(...)` of a derived class that has fields and no written constructor now passes on the class's own `new.target`
+(ECMA-262 15.7.14, step 14). Where the class was constructed by code in another constructor it passed on that constructor's, so
+the object got the wrong prototype. With `class B { constructor() { this.p = new.target } }` and
+`class D extends B { x = 1 }`:
 
-| In the function | Was | Is |
+| Source | Was | Is |
 |---|---|---|
-| `eval('var x=3'); return x + eval('x')` | `4` | `6` |
-| `eval('var x=3'); x; eval('x=7'); return eval('x')` | `1` | `7` |
-| `eval('var x=3'); x; with({}){} return x` | `1` | `3` |
+| `new (function () { this.r = new D() instanceof D })().r` | `false` | `true` |
+| `new (function () { this.r = new D().p === D })().r` | `false` | `true` |
 
-The name of a function expression was such a binding too: `(function f() { eval('var f=3'); return f + eval('f') })()` is `6`.
+No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
 
-`EvalNameLaterEvalTests` covers it.
+### `new` in a field initializer of a class without a constructor (2026-12-20)
+
+A field initializer of a class that has no written constructor no longer passes the class's own `new.target` on to the first
+thing it constructs or calls (ECMA-262 7.3.34, 13.3.12.1). That object got the outer class's prototype. With
+`class L { get t() { return 1 } }`, `class N { constructor() { this.n = new.target === N } }` and
+`function f() { return typeof new.target }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (class { x = new L().t })().x` | `undefined` | `1` |
+| `new (class { x = new N().n })().x` | `false` | `true` |
+| `new (class { x = f() })().x` | `function` | `undefined` |
+| `new (function () { this.r = new (class { x = typeof new.target })().x })().r` | `function` | `undefined` |
+| `class A { x = new A() }`, then `new A()` | a stack overflow that ended the process | a `RangeError` |
+
+The fourth row read the `new.target` of the constructor that created the object; elsewhere `new.target` in an initializer was
+`undefined` already. No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
+### A function expression's own name in generators and async functions (2026-12-20)
+
+A named function expression evaluated in a generator, an async function or an async generator can now refer to itself by its name
+(ECMA-262 15.2.5). Any use of the name threw "Object reference not set to an instance of an object.", a `ReferenceError` to the
+program, with or without a suspension in the surrounding body. The function was created before the variable that holds its name, and
+so closed over nothing. Named generator and async function expressions failed the same way where they are strict code. Expressions in
+ordinary functions, and named class expressions, were right already.
+
+| Program | Was | Is |
+|---|---|---|
+| `(function* () { let f = function me() { return me ? 1 : 0; }; return f(); })().next().value` | ReferenceError | `1` |
+| `return [3].map(function me(n) { return n ? n + me(n - 1) : 0; })[0]` in an async function | ReferenceError | `6` |
+
+### `break` and `continue` beside a suspension in generators and async functions (2026-12-20)
+
+A `break` or `continue` that runs a `finally` block, or the engine's own per-iteration work, in a generator or an async function no
+longer fails with "Common Language Runtime detected an invalid program". Two shapes failed: a jump under an `if` that leaves two or
+more such blocks holding a `yield` or an `await`, which a labelled jump out of an inner `for (let …)` loop is, and in an async
+function a jump under an `if`, or a loop test, that itself holds an `await`. Both now run as ECMA-262 14.7.4.3 and 14.15.3 say:
+
+| Program | Was | Is |
+|---|---|---|
+| `o: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { yield 0; if (j == 1) continue o; } }` in a generator | invalid program | runs |
+| `o: for (var i = 0; i < 3; i++) { try { try { yield 0; if (i == 1) break o; } finally { f(); } } finally { g(); } }` in a generator | invalid program | runs |
+| `for (let i = 0; await 5, i < 3; i++) {}` in an async function | invalid program | runs |
+| `while (true) { if (await f()) break; }` in an async function | invalid program | runs |
 
 ### The iterator of an array spread in an array literal (2026-12-20)
 
@@ -443,6 +486,23 @@ the function:
 
 `arguments` in an arrow function that holds a direct eval, or inside one that does, changes with it. No test262 path covers
 it; `EvalShadowUpdateTests` does.
+
+### `typeof` compared with a string in a conditional's test (2026-12-18)
+
+A conditional (`?:`) whose test compares `typeof` with the string `"object"`, by `===`, `==`, `!==` or `!=`, now gives what
+`typeof` gives (ECMA-262 13.5.3.1) and evaluates the operand once (13.5.3). The test was false for null, and it evaluated
+the operand twice:
+
+| Source | Was | Is |
+|---|---|---|
+| `typeof null === "object" ? "a" : "b"` | `b` | `a` |
+| `typeof null !== "object" ? "a" : "b"` | `a` | `b` |
+| `var i = 0; typeof i++ === "object" ? 0 : 0; i` | `2` | `1` |
+
+Compared with `"undefined"`, an operand written as an object, array, function, class or number literal, as in
+`typeof {} === "undefined" ? "a" : "b"`, failed the compilation with a `NotSupportedException`; it now gives what `typeof`
+gives. The other type names were right, and so was the same comparison anywhere else, such as in an `if`. No test262 path
+covers it; `TypeofConditionalTests` does.
 
 ### Literals substituted in a template (2026-12-18)
 

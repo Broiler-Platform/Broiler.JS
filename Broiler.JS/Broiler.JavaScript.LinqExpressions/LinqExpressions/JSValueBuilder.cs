@@ -36,8 +36,10 @@ public class JSValueBuilder
 
     public static Expression IsUndefined(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsUndefined);
 
+    // Whether `typeof` gives "object", which it does for null as well. It asks the value's own TypeOf: two property tests
+    // would evaluate the operand twice.
     public static Expression IsObjectType(Expression exp) =>
-        Expression.And(exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsObject), Expression.Not(exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsFunction)));
+        TypeOf(exp).CallExpression<JSValue, string, bool>(() => (x, a) => x.StrictEqualsLiteral(a), Expression.Constant("object"));
 
     public static Expression IsNullOrUndefined(Expression target)
     {

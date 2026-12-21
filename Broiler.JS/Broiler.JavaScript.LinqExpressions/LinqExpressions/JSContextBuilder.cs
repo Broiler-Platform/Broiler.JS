@@ -121,5 +121,10 @@ public class JSContextBuilder
         NewLambdaExpression.StaticCallExpression<JSValue>(() => () => CallFrames.CurrentNewTarget(null), Current),
         JSUndefinedBuilder.Value);
 
+    /// <summary>
+    /// Reads the <c>new.target</c> of the construct in progress, which no frame has taken over yet; null where none is.
+    /// </summary>
+    public static Expression PendingNewTarget => Current.PropertyExpression<IJSExecutionContext, JSValue>(() => (x) => x.CurrentNewTarget);
+
     public static Expression Register(ParameterExpression lScope, ParameterExpression variable) => lScope.CallExpression<IJSExecutionContext, JSVariable, JSValue>(() => (x, a) => x.Register(a), variable);
 }
