@@ -601,7 +601,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         BExpression visited;
         if (statement is AstTryStatement tryStatement)
         {
-            visited = BuildTryCore(tryStatement, null);
+            visited = BuildTryCore(TryUseOf(tryStatement), null);
         }
         else
         {

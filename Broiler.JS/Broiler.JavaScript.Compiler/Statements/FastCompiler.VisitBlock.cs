@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Broiler.JavaScript.Ast.Misc;
+using Lib = Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -10,24 +13,34 @@ partial class FastCompiler
 {
     protected override BExpression VisitBlock(AstBlock block)
     {
-        int count = block.Statements.Count;
-        if (count == 0)
+        if (TryLowerShared(block, out var lowered))
+            return lowered;
+
+        if (block.Statements.Count == 0)
             return BExpression.Empty;
 
-        var blockList = new Sequence<BExpression>(count);
         // Rows DE1 and DE2 (commit 3d): the block's declarations are the model's, by its scope: the body of the function on
         // top, a per-iteration block of the for-loop pass, or a block or an if clause's block (DeclarationsOf).
-        var hoistingScope = DeclarationsOf(block, this.scope.Top.Function);
+        return Block(block, ItemsOf(block.Statements), DeclarationsOf(block, this.scope.Top.Function),
+            CollectTopLevelLexicalBindings(block.Statements), CollectBlockFunctionDeclarationNames(block.Statements), null);
+    }
+
+    // Row SC1 (commit 5b): the body of both paths, given the block's items, its declarations, the names its let, const, using
+    // and class declarations bind and the names of the functions it declares. A block of the library's tree is given its
+    // statements too, from which DeclaresPlainFunction reads; the bridged block's are read otherwise.
+    //
+    // A block-level FunctionDeclaration is lexically block-scoped (its value is
+    // hoisted to the top of THIS block via PostInit) in addition to any Annex B var
+    // binding it copies out to. Under direct eval that block binding is what makes a
+    // call before the textual declaration resolve to the function; without it the
+    // name was routed straight to the eval var environment (no block-top hoist), so
+    // `eval('{ g(); function g(){} }')` saw `g` undefined (#912). Give such names a
+    // block-scoped binding here (blockFunctionNames), exactly as in non-eval compilation.
+    private BExpression Block(AstBlock block, ItemList items, IFastEnumerable<StringSpan> hoistingScope,
+        HashSet<string> lexicalBindings, HashSet<string> blockFunctionNames, IReadOnlyList<Lib.Statement> sharedStatements)
+    {
+        var blockList = new Sequence<BExpression>(items.Count);
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
-        var lexicalBindings = CollectTopLevelLexicalBindings(block.Statements);
-        // A block-level FunctionDeclaration is lexically block-scoped (its value is
-        // hoisted to the top of THIS block via PostInit) in addition to any Annex B var
-        // binding it copies out to. Under direct eval that block binding is what makes a
-        // call before the textual declaration resolve to the function; without it the
-        // name was routed straight to the eval var environment (no block-top hoist), so
-        // `eval('{ g(); function g(){} }')` saw `g` undefined (#912). Give such names a
-        // block-scoped binding here, exactly as in non-eval compilation.
-        var blockFunctionNames = CollectBlockFunctionDeclarationNames(block.Statements);
 
         // Annex B 3.3 (sloppy mode): consume the function-scope var bindings handed
         // down from CreateFunction for this function body block. Cleared immediately
@@ -153,7 +166,7 @@ partial class FastCompiler
                 if (isEvalRootHoist && blockFunctionNames.Contains(v.Value))
                 {
                     // A block's generator or async function has no Annex B binding, so the function's environment gets none.
-                    if (!usesDirectEvalLocalVarEnvironment || DeclaresPlainFunction(block.Statements, v))
+                    if (!usesDirectEvalLocalVarEnvironment || (sharedStatements != null ? DeclaresPlainFunction(sharedStatements, v) : DeclaresPlainFunction(block.Statements, v)))
                         GetOrCreateDirectEvalRootVariable(v);
                     var blockFn = scope.CreateVariable(v, null, newScope: true, initialize: true);
                     blockFn.IsLexical = false;
@@ -251,11 +264,11 @@ partial class FastCompiler
         if (createdArguments != null)
             blockList.Add(EvalShadowBuilder.Register(scope.Context, scope.StackItem, createdArguments.Variable));
 
-        var se = block.Statements.GetFastEnumerator();
-        while (se.MoveNext(out var stmt))
+        foreach (var item in items)
         {
+            var stmt = item.Node;
             // Every statement the for-loop pass adds is in a block it builds; see VisitLoopBookkeeping.
-            var exp = stmt.IsLoopBookkeeping ? VisitLoopBookkeeping(stmt) : Visit(stmt);
+            var exp = stmt == null ? LowerHeld(item.Held) : stmt.IsLoopBookkeeping ? VisitLoopBookkeeping(stmt) : Visit(stmt);
             if (exp == null)
                 continue;
 
@@ -264,7 +277,7 @@ partial class FastCompiler
             if (exp.NodeType == BExpressionType.Empty)
                 continue;
 
-            blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, stmt.Start.Start.Line, stmt.Start.Start.Column));
+            blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, item.Line, item.Column));
             blockList.Add(exp);
         }
 

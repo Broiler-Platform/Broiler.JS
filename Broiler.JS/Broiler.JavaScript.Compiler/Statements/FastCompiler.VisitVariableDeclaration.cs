@@ -1,5 +1,6 @@
 ﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
+using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.Ast.Misc;
@@ -13,24 +14,43 @@ partial class FastCompiler
 {
     protected override BExpression VisitVariableDeclaration(AstVariableDeclaration variableDeclaration)
     {
-        var dispose = variableDeclaration.Using;
-        var async = variableDeclaration.AwaitUsing;
-        var readOnlyAfterAssign = variableDeclaration.Kind == FastVariableKind.Const;
+        if (TryLowerShared(variableDeclaration, out var lowered))
+            return lowered;
+
+        var declarators = new Sequence<DeclaratorUse>(variableDeclaration.Declarators.Count);
+        var en = variableDeclaration.Declarators.GetFastEnumerator();
+        while (en.MoveNext(out var declarator))
+        {
+            declarators.Add(declarator.Identifier is AstIdentifier name
+                ? new DeclaratorUse(name, null, declarator.Init)
+                : new DeclaratorUse(null, declarator.Identifier, declarator.Init));
+        }
+
+        return VariableDeclaration(variableDeclaration.Kind, variableDeclaration.Using, variableDeclaration.AwaitUsing, declarators);
+    }
+
+    // Row SC1 (commit 5b): one declarator in either tree: its name, or its pattern as a bridged node, which the destructuring
+    // engine reads; and its initializer as a bridged node, or null.
+    private readonly record struct DeclaratorUse(NameUse? Name, AstExpression Pattern, AstExpression Init);
+
+    // Row SC1 (commit 5b): the body of both paths, given the declaration's kind and its declarators.
+    private BExpression VariableDeclaration(FastVariableKind kind, bool dispose, bool async, Sequence<DeclaratorUse> declarators)
+    {
+        var readOnlyAfterAssign = kind == FastVariableKind.Const;
         var list = new Sequence<BExpression>();
         var top = scope.Top;
         // Record that this scope's disposal must be awaited (an `await using` resource).
         // A sync-only `using` scope disposes synchronously and must not be Yield-wrapped.
         if (dispose && async)
             top.HasAsyncDisposable = true;
-        var newScope = variableDeclaration.Kind == FastVariableKind.Const || variableDeclaration.Kind == FastVariableKind.Let;
+        var newScope = kind == FastVariableKind.Const || kind == FastVariableKind.Let;
         var isInsideWith = withBoundaries.Count > 0 || isEvalCodeInsideWith;
-        var ed = variableDeclaration.Declarators.GetFastEnumerator();
-        while (ed.MoveNext(out var d))
+        foreach (var d in declarators)
         {
-            switch (d.Identifier.Type)
+            switch (d.Name != null ? FastNodeType.Identifier : d.Pattern.Type)
             {
                 case FastNodeType.Identifier:
-                    var id = d.Identifier as AstIdentifier;
+                    var id = d.Name.Value;
                     // Only the eval program's OWN top-level `var` belongs to the eval
                     // var environment. A `var` inside a function the eval code declares
                     // is an ordinary function local, and routing it to the eval root
@@ -191,7 +211,7 @@ partial class FastCompiler
                     break;
 
                 case FastNodeType.ObjectPattern:
-                    var objectPattern = d.Identifier as AstObjectPattern;
+                    var objectPattern = d.Pattern as AstObjectPattern;
                     using (var temp = top.GetTempVariable())
                     {
                         if (d.Init != null)
@@ -208,7 +228,7 @@ partial class FastCompiler
                     break;
 
                 case FastNodeType.ArrayPattern:
-                    var arrayPattern = d.Identifier as AstArrayPattern;
+                    var arrayPattern = d.Pattern as AstArrayPattern;
                     using (var temp = scope.Top.GetTempVariable())
                     {
                         if (d.Init != null)
@@ -224,7 +244,7 @@ partial class FastCompiler
                     break;
 
                 default:
-                    throw new FastParseException(d.Identifier.Start, $"Invalid pattern {d.Identifier.Type}");
+                    throw new FastParseException(d.Pattern.Start, $"Invalid pattern {d.Pattern.Type}");
             }
         }
 

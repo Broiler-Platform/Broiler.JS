@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Lib = Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
@@ -336,14 +337,20 @@ partial class FastCompiler
                 blockList.Add(JSContextBuilder.DeclareGlobalLexical(lexicalScope.Variable));
         }
 
+        // Row SC1 (commit 5b): the program's statements are read from the library's tree, each item's bridged node as the
+        // for-loop pass left it (ItemsOf). The names the program declares stay read from its statements, which a module's
+        // exports are among, until modules are lowered from the library's tree (commit 7).
+        var items = sharedJoin?.SharedOf(program) is Lib.ProgramNode sharedProgram
+            ? ItemsOf(sharedProgram.Body, program.Statements)
+            : ItemsOf(program.Statements);
         using (completionScopes.Push(completionVar))
         {
             try
             {
-                var se = program.Statements.GetFastEnumerator();
-                while (se.MoveNext(out var stmt))
+                foreach (var item in items)
                 {
-                    var exp = Visit(stmt);
+                    var stmt = item.Node;
+                    var exp = stmt == null ? LowerHeld(item.Held) : Visit(stmt);
                     if (exp == null)
                         continue;
 
@@ -377,7 +384,7 @@ partial class FastCompiler
                     if (exp.NodeType == BExpressionType.Empty)
                         continue;
 
-                    blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, stmt.Start.Start.Line, stmt.Start.Start.Column));
+                    blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, item.Line, item.Column));
                     blockList.Add(exp);
                 }
             }
