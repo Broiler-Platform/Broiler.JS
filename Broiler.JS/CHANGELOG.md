@@ -455,6 +455,23 @@ the function:
 `arguments` in an arrow function that holds a direct eval, or inside one that does, changes with it. No test262 path covers
 it; `EvalShadowUpdateTests` does.
 
+### `typeof` compared with a string in a conditional's test (2026-12-18)
+
+A conditional (`?:`) whose test compares `typeof` with the string `"object"`, by `===`, `==`, `!==` or `!=`, now gives what
+`typeof` gives (ECMA-262 13.5.3.1) and evaluates the operand once (13.5.3). The test was false for null, and it evaluated
+the operand twice:
+
+| Source | Was | Is |
+|---|---|---|
+| `typeof null === "object" ? "a" : "b"` | `b` | `a` |
+| `typeof null !== "object" ? "a" : "b"` | `a` | `b` |
+| `var i = 0; typeof i++ === "object" ? 0 : 0; i` | `2` | `1` |
+
+Compared with `"undefined"`, an operand written as an object, array, function, class or number literal, as in
+`typeof {} === "undefined" ? "a" : "b"`, failed the compilation with a `NotSupportedException`; it now gives what `typeof`
+gives. The other type names were right, and so was the same comparison anywhere else, such as in an `if`. No test262 path
+covers it; `TypeofConditionalTests` does.
+
 ### Literals substituted in a template (2026-12-18)
 
 A number, a BigInt, a decimal or a regular expression written directly in a template's substitution is now converted to a
