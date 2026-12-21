@@ -9,6 +9,7 @@ using Broiler.JavaScript.LinqExpressions.LambdaGen;
 using Broiler.JavaScript.Runtime;
 using System;
 using System.Collections.Generic;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -22,39 +23,46 @@ partial class FastCompiler
 
     protected override BExpression VisitCallExpression(AstCallExpression callExpression)
     {
+        if (TryLowerShared(callExpression, out var lowered))
+            return lowered;
+
         var ce = VisitCallExpression(callExpression.Callee, callExpression.Arguments, callExpression.Coalesce, callExpression.InOptionalChain);
         return ce;
     }
 
     protected (IFastEnumerable<BExpression> args, bool hasSpread) VisitArguments(IFastEnumerable<AstExpression> arguments)
+        => ArgumentValues(new ArgumentsUse(arguments));
+
+    // Row SC1 (commit 4c): the arguments of a call from either tree (ArgumentsUse), each value and spread lowered.
+    private (IFastEnumerable<BExpression> args, bool hasSpread) ArgumentValues(in ArgumentsUse arguments)
     {
-        var args = new Sequence<BExpression>(arguments.Count);
-        bool hasSpread = false;
-        var e = arguments.GetFastEnumerator();
-
-        while (e.MoveNext(out var ae))
-        {
-            if (ae.Type != FastNodeType.SpreadElement)
-            {
-                args.Add(VisitConsumedBy(ae, NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
-                continue;
-            }
-
-            // spread....
-            var sae = (ae as AstSpreadElement)!.Argument;
-            args.Add(JSSpreadValueBuilder.New(Visit(sae)));
-            hasSpread = true;
-        }
-
+        var args = ArgumentExpressions(arguments, out var hasSpread);
         var result = args.Any() ? (args, hasSpread) : (Sequence<BExpression>.Empty, false);
         return result;
     }
 
-    protected BExpression VisitArguments(BExpression? thisArg, IFastEnumerable<AstExpression> arguments, BExpression? newTarget = null)
+    private Sequence<BExpression> ArgumentExpressions(in ArgumentsUse arguments, out bool hasSpread)
     {
         var args = new Sequence<BExpression>(arguments.Count);
-        bool hasSpread = false;
-        var e = arguments.GetFastEnumerator();
+        hasSpread = false;
+        if (arguments.Shared is { } shared)
+        {
+            foreach (var argument in shared)
+            {
+                if (argument is not Lib.SpreadElement spread)
+                {
+                    args.Add(VisitConsumedBy(PartnerOf(argument), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
+                    continue;
+                }
+
+                args.Add(JSSpreadValueBuilder.New(VisitBridgedOf(spread.Argument)));
+                hasSpread = true;
+            }
+
+            return args;
+        }
+
+        var e = arguments.Bridged.GetFastEnumerator();
 
         while (e.MoveNext(out var ae))
         {
@@ -69,6 +77,16 @@ partial class FastCompiler
             args.Add(JSSpreadValueBuilder.New(Visit(sae)));
             hasSpread = true;
         }
+
+        return args;
+    }
+
+    protected BExpression VisitArguments(BExpression? thisArg, IFastEnumerable<AstExpression> arguments, BExpression? newTarget = null)
+        => ArgumentList(thisArg, new ArgumentsUse(arguments));
+
+    private BExpression ArgumentList(BExpression? thisArg, in ArgumentsUse arguments)
+    {
+        var args = ArgumentExpressions(arguments, out var hasSpread);
 
         if (!args.Any())
         {
@@ -380,172 +398,7 @@ partial class FastCompiler
         }
 
         if (callee.Type == FastNodeType.MemberExpression && callee is AstMemberExpression me)
-        {
-            BExpression name;
-            var isPrivateMethodKey = false;
-
-            switch (me.Property.Type)
-            {
-                case FastNodeType.Identifier:
-                    var id = (me.Property as AstIdentifier)!;
-                    if (!me.Computed && id.Name.Length > 0 && id.Name.Value[0] == '#')
-                    {
-                        name = KeyOfPrivateName(id.Name);
-                        isPrivateMethodKey = true;
-                    }
-                    else
-                    {
-                        name = me.Computed ? VisitExpression(id) : KeyOfName(id.Name);
-                    }
-                    break;
-
-                case FastNodeType.Literal:
-                    var l = (me.Property as AstLiteral)!;
-                    if (l.TokenType == TokenTypes.String)
-                        name = KeyOfName(l.Start.CookedText);
-                    else if (l.TokenType == TokenTypes.Number)
-                        name = GetLiteralPropertyKey(l);
-                    else
-                        // null / bigint / regexp / etc. literal key: evaluate the
-                        // literal and coerce it to a property key at runtime
-                        // (mirrors VisitMemberExpression's read path).
-                        name = VisitLiteral(l);
-                    break;
-
-                case FastNodeType.MemberExpression:
-                    name = VisitMemberExpression(me.Property as AstMemberExpression);
-                    break;
-
-                default:
-                    name = Visit(me.Property);
-                    break;
-            }
-
-            bool isSuper = me.Object.Type == FastNodeType.Super;
-            var super = isSuper ? scope.Top.Super : null;
-            var target = isSuper ? scope.Top.ThisExpression : VisitExpression(me.Object);
-
-            if (isSuper)
-            {
-                // The super method runs with the caller's `this`. Use the lexical
-                // this binding (ThisExpression) rather than the current activation's
-                // Arguments.This: inside an arrow function the arrow has its own
-                // Arguments whose This is not the enclosing method's receiver, but
-                // ThisExpression resolves to the captured lexical this in both cases.
-                var paramArray = VisitArguments(target, arguments);
-                var superMethod = JSValueBuilder.Index(super, name, me.Coalesce);
-
-                return JSFunctionBuilder.InvokeFunction(superMethod, paramArray, me.Coalesce);
-            }
-
-            var (args, spread) = VisitArguments(arguments);
-            if (chainBoundary)
-                return InvokeChainBoundaryCall(target, name, isPrivateMethodKey, args, spread, me.Coalesce, coalesce);
-
-            using var te = scope.Top.GetTempVariable(typeof(JSValue));
-            using var te2 = scope.Top.GetTempVariable(typeof(JSValue));
-
-            // InvokeMethod reads the receiver and the resolved method into these two temps
-            // BEFORE it evaluates the arguments, because that is the order CallExpression
-            // evaluation requires. The temps come from a pool, and a nested call inside those
-            // same arguments is handed the very same two back — which is safe only because
-            // ordinary code has both values on the evaluation stack by the time an argument
-            // runs.
-            //
-            // Inside a generator or async body that is no longer true, because FlattenBlocks
-            // (the generator rewrite's last pass) hoists an operand with a suspension in it
-            // out to statement level and passes a spilled temp in its place. A nested member
-            // call compiles to exactly such a block — `Assign(recv, target); Assign(callee,
-            // recv[name]); Invoke(callee, …)` — so once it is hoisted, ITS two assignments run
-            // between this call's two assignments and this call's invocation. Sharing the pool
-            // then means the outer call invokes the inner call's callee on the inner call's
-            // receiver: `trace.push(items.join('+'))` re-ran `items.join` and dropped the
-            // `trace.push` the source asked for, silently, because the wrong callee returns a
-            // value nobody looks at. Locals declared on this call's own block cannot be handed
-            // to another call, so they cannot be clobbered.
-            //
-            // The test is made against the COMPILED operands rather than against the source,
-            // because "does this hoist?" is a property of what it compiled to. An operand that
-            // compiled to a bare parameter or a constant emits no statements at all, so there
-            // is nothing FlattenBlocks can hoist out of it and the pool stays safe; anything
-            // else is treated as hoistable. That cannot under-approximate, which an AST-level
-            // scan for `await`/`yield` did: it was written for `obj.hit(await p)` and answered
-            // "no" for the far more common `obj.hit(a.b())`, which needs the same locals for
-            // the same reason and had the same bug.
-            //
-            // Asked of the enclosing body first, so an ordinary function pays nothing: nothing
-            // hoists there, and `Generator` is the scope's own record of having a state machine
-            // at all.
-            var operandsHoist = scope.Top.Generator != null && (spread || MayHoist(name) || MayHoist(args));
-
-            // A computed key needs no hoist to get into that window, because it is already inside
-            // it in ordinary code. The key is evaluated after the receiver is assigned, but the
-            // invocation reads the receiver back from its temp only afterwards, when it builds
-            // the call's `this` -- unlike an argument, it is not on the evaluation stack yet. So
-            // a nested member call in the key, handed the same pooled pair, leaves its own
-            // receiver there: `M[(F.f(), 'm')]()` called `M.m` with `this` being `F`. That is the
-            // shape a transpiled generator body ends a state with --
-            // `ctx[(done ? next() : 0, 'jumpToEnd')]()` -- so the jump landed on the wrong
-            // object, the state never changed, and the body ran the same state forever. The key
-            // is tested the same conservative way as the operands above.
-            var keyRunsInWindow = me.Computed && MayHoist(name);
-            var ownTemps = operandsHoist || keyRunsInWindow;
-            var receiver = ownTemps
-                ? BExpression.Parameter(typeof(JSValue), "#recv")
-                : te.Variable;
-            var resolvedMethod = ownTemps
-                ? BExpression.Parameter(typeof(JSValue), "#callee")
-                : te2.Variable;
-
-            // A private name resolves to a per-evaluation key captured from the class
-            // scope. InvokeMethod takes the key as an `in KeyString` (by-address)
-            // argument, and a captured closure variable cannot be loaded by address;
-            // copy it into a method-local temp (which can) first.
-            BExpression invocation;
-            BParameterExpression privateKeyLocal = null;
-            if (isPrivateMethodKey)
-            {
-                // Pooled like the two above, and clobbered the same way: `this.#a(this.#b())`
-                // in an async body hoists the inner call's key assignment between this one's
-                // and its use. Same remedy — a local on this call's own block.
-                using var keyTemp = scope.Top.GetTempVariable(typeof(KeyString));
-                privateKeyLocal = operandsHoist
-                    ? BExpression.Parameter(typeof(KeyString), "#key")
-                    : null;
-                var key = privateKeyLocal ?? keyTemp.Variable;
-                invocation = BExpression.Block(
-                [
-                    BExpression.Assign(key, name),
-                    JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, key, args, spread, me.Coalesce, coalesce, inChain || me.InOptionalChain),
-                ]);
-            }
-            else
-            {
-                // `me` is the callee's member access; describing its read site is what lets
-                // `config.server.connect()` on a nullish `config.server` name the expression
-                // rather than only the property (NullishAccess).
-                invocation = JSValueBuilder.InvokeMethod(
-                    receiver, resolvedMethod, target, name, args, spread, me.Coalesce, coalesce,
-                    inChain || me.InOptionalChain, allowCache: true,
-                    access: me.AccessCode(), accessProperty: PropertyNameText(me.Property));
-            }
-
-            if (ownTemps)
-            {
-                var locals = new Sequence<BParameterExpression>
-                {
-                    (BParameterExpression)receiver,
-                    (BParameterExpression)resolvedMethod,
-                };
-
-                if (privateKeyLocal != null)
-                    locals.Add(privateKeyLocal);
-
-                invocation = BExpression.Block(locals, invocation);
-            }
-
-            return invocation;
-        }
+            return CallMember(me, chainBoundary, new ArgumentsUse(arguments), coalesce, inChain);
         else
         {
             bool isSuper = callee.Type == FastNodeType.Super;
@@ -624,54 +477,199 @@ partial class FastCompiler
             // name that is not a binding declared inside the with body — those are
             // ordinary locals with an undefined `this`.
             if (callee.Type == FastNodeType.Identifier
-                && (withBoundaries.Count != 0 || isEvalCodeInsideWith)
                 && callee is AstIdentifier withCallee
-                && !withCallee.Name.Equals("eval")
-                && !(TryGetStaticIdentifierVariable(withCallee, out var withStatic) && withStatic != null)
-                && !TryResolveEvalShadow(withCallee, out _))
+                && CallsThroughWith(withCallee))
             {
-                var key = KeyOfName(withCallee.Name);
-                using var beyondWiths = TryResolveBeyondWiths(withCallee, out var resolved) ? new WithReference(this, withCallee, resolved) : null;
-                using var ownWithObjTemp = beyondWiths == null ? scope.Top.GetTempVariable(typeof(JSObject)) : null;
-                var withObjTemp = beyondWiths?.WithObject ?? ownWithObjTemp;
-                using var withTargetTemp = scope.Top.GetTempVariable(typeof(JSValue));
-
-                var hasWithObject = BExpression.NotEqual(withObjTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
-                var withThis = BExpression.Condition(
-                    hasWithObject,
-                    BExpression.Convert(withObjTemp.Expression, typeof(JSValue)),
-                    JSUndefinedBuilder.Value,
-                    typeof(JSValue));
-
-                var withArgs = VisitArguments(withThis, arguments);
-                var variables = beyondWiths?.Variables ?? new Sequence<BParameterExpression> { withObjTemp.Variable };
-                variables.Add(withTargetTemp.Variable);
-
-                return BExpression.Block(
-                    variables,
-                    beyondWiths?.Resolve() ?? BExpression.Assign(withObjTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
-                    BExpression.Assign(
-                        withTargetTemp.Expression,
-                        BExpression.Condition(
-                            hasWithObject,
-                            // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before
-                            // the Get (step 4): HasBinding (ResolveWithObject) and GetBindingValue
-                            // are distinct abstract operations, so a `with` object proxy observes
-                            // a second `has` after the @@unscopables `get`.
-                            JSContextBuilder.GetWithObjectBindingValue(withObjTemp.Expression, key, IsStrictMode),
-                            // The with scopes were already walked by ResolveWithObject above
-                            // (hasWithObject is false here), so resolve the remaining scopes
-                            // without re-probing the binding object — a second `has` trap on
-                            // the with object would violate HasBinding's single-probe contract.
-                            beyondWiths?.ReadVariable() ?? JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
-                            typeof(JSValue))),
-                    JSFunctionBuilder.InvokeFunction(withTargetTemp.Expression, withArgs, coalesce));
+                return CallThroughWith(withCallee, new ArgumentsUse(arguments), coalesce);
             }
 
-            var paramArray = VisitArguments(null, arguments);
-            var target = VisitExpression(callee);
-            return JSFunctionBuilder.InvokeFunction(target, paramArray, coalesce, inChain);
+            return CallValue(callee, new ArgumentsUse(arguments), coalesce, inChain);
         }
+    }
+
+    // Row SC1 (commit 4c): a call of a member, read from either tree (MemberUse). The key is read before the object.
+    private BExpression CallMember(MemberUse me, bool chainBoundary, in ArgumentsUse arguments, bool coalesce, bool inChain)
+    {
+        var name = MethodKey(me, out var isPrivateMethodKey);
+
+        bool isSuper = me.IsSuper;
+        var super = isSuper ? scope.Top.Super : null;
+        var target = isSuper ? scope.Top.ThisExpression : VisitExpression(me.Object);
+
+        if (isSuper)
+        {
+            // The super method runs with the caller's `this`. Use the lexical
+            // this binding (ThisExpression) rather than the current activation's
+            // Arguments.This: inside an arrow function the arrow has its own
+            // Arguments whose This is not the enclosing method's receiver, but
+            // ThisExpression resolves to the captured lexical this in both cases.
+            var paramArray = ArgumentList(target, arguments);
+            var superMethod = JSValueBuilder.Index(super, name, me.Coalesce);
+
+            return JSFunctionBuilder.InvokeFunction(superMethod, paramArray, me.Coalesce);
+        }
+
+        var (args, spread) = ArgumentValues(arguments);
+        if (chainBoundary)
+            return InvokeChainBoundaryCall(target, name, isPrivateMethodKey, args, spread, me.Coalesce, coalesce);
+
+        using var te = scope.Top.GetTempVariable(typeof(JSValue));
+        using var te2 = scope.Top.GetTempVariable(typeof(JSValue));
+
+        // InvokeMethod reads the receiver and the resolved method into these two temps
+        // BEFORE it evaluates the arguments, because that is the order CallExpression
+        // evaluation requires. The temps come from a pool, and a nested call inside those
+        // same arguments is handed the very same two back — which is safe only because
+        // ordinary code has both values on the evaluation stack by the time an argument
+        // runs.
+        //
+        // Inside a generator or async body that is no longer true, because FlattenBlocks
+        // (the generator rewrite's last pass) hoists an operand with a suspension in it
+        // out to statement level and passes a spilled temp in its place. A nested member
+        // call compiles to exactly such a block — `Assign(recv, target); Assign(callee,
+        // recv[name]); Invoke(callee, …)` — so once it is hoisted, ITS two assignments run
+        // between this call's two assignments and this call's invocation. Sharing the pool
+        // then means the outer call invokes the inner call's callee on the inner call's
+        // receiver: `trace.push(items.join('+'))` re-ran `items.join` and dropped the
+        // `trace.push` the source asked for, silently, because the wrong callee returns a
+        // value nobody looks at. Locals declared on this call's own block cannot be handed
+        // to another call, so they cannot be clobbered.
+        //
+        // The test is made against the COMPILED operands rather than against the source,
+        // because "does this hoist?" is a property of what it compiled to. An operand that
+        // compiled to a bare parameter or a constant emits no statements at all, so there
+        // is nothing FlattenBlocks can hoist out of it and the pool stays safe; anything
+        // else is treated as hoistable. That cannot under-approximate, which an AST-level
+        // scan for `await`/`yield` did: it was written for `obj.hit(await p)` and answered
+        // "no" for the far more common `obj.hit(a.b())`, which needs the same locals for
+        // the same reason and had the same bug.
+        //
+        // Asked of the enclosing body first, so an ordinary function pays nothing: nothing
+        // hoists there, and `Generator` is the scope's own record of having a state machine
+        // at all.
+        var operandsHoist = scope.Top.Generator != null && (spread || MayHoist(name) || MayHoist(args));
+
+        // A computed key needs no hoist to get into that window, because it is already inside
+        // it in ordinary code. The key is evaluated after the receiver is assigned, but the
+        // invocation reads the receiver back from its temp only afterwards, when it builds
+        // the call's `this` -- unlike an argument, it is not on the evaluation stack yet. So
+        // a nested member call in the key, handed the same pooled pair, leaves its own
+        // receiver there: `M[(F.f(), 'm')]()` called `M.m` with `this` being `F`. That is the
+        // shape a transpiled generator body ends a state with --
+        // `ctx[(done ? next() : 0, 'jumpToEnd')]()` -- so the jump landed on the wrong
+        // object, the state never changed, and the body ran the same state forever. The key
+        // is tested the same conservative way as the operands above.
+        var keyRunsInWindow = me.Computed && MayHoist(name);
+        var ownTemps = operandsHoist || keyRunsInWindow;
+        var receiver = ownTemps
+            ? BExpression.Parameter(typeof(JSValue), "#recv")
+            : te.Variable;
+        var resolvedMethod = ownTemps
+            ? BExpression.Parameter(typeof(JSValue), "#callee")
+            : te2.Variable;
+
+        // A private name resolves to a per-evaluation key captured from the class
+        // scope. InvokeMethod takes the key as an `in KeyString` (by-address)
+        // argument, and a captured closure variable cannot be loaded by address;
+        // copy it into a method-local temp (which can) first.
+        BExpression invocation;
+        BParameterExpression privateKeyLocal = null;
+        if (isPrivateMethodKey)
+        {
+            // Pooled like the two above, and clobbered the same way: `this.#a(this.#b())`
+            // in an async body hoists the inner call's key assignment between this one's
+            // and its use. Same remedy — a local on this call's own block.
+            using var keyTemp = scope.Top.GetTempVariable(typeof(KeyString));
+            privateKeyLocal = operandsHoist
+                ? BExpression.Parameter(typeof(KeyString), "#key")
+                : null;
+            var key = privateKeyLocal ?? keyTemp.Variable;
+            invocation = BExpression.Block(
+            [
+                BExpression.Assign(key, name),
+                JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, key, args, spread, me.Coalesce, coalesce, inChain || me.InOptionalChain),
+            ]);
+        }
+        else
+        {
+            // `me` is the callee's member access; describing its read site is what lets
+            // `config.server.connect()` on a nullish `config.server` name the expression
+            // rather than only the property (NullishAccess).
+            invocation = JSValueBuilder.InvokeMethod(
+                receiver, resolvedMethod, target, name, args, spread, me.Coalesce, coalesce,
+                inChain || me.InOptionalChain, allowCache: true,
+                access: AccessCodeOf(me), accessProperty: me.Key.PropertyText);
+        }
+
+        if (ownTemps)
+        {
+            var locals = new Sequence<BParameterExpression>
+            {
+                (BParameterExpression)receiver,
+                (BParameterExpression)resolvedMethod,
+            };
+
+            if (privateKeyLocal != null)
+                locals.Add(privateKeyLocal);
+
+            invocation = BExpression.Block(locals, invocation);
+        }
+
+        return invocation;
+    }
+
+    // Row SC1 (commit 4c): whether a call of a name, read from either tree, may take a `with` object as its `this`.
+    private bool CallsThroughWith(NameUse name)
+        => (withBoundaries.Count != 0 || isEvalCodeInsideWith)
+            && !name.Name.Equals("eval")
+            && !(TryGetStaticIdentifierVariable(name, out var withStatic) && withStatic != null)
+            && !TryResolveEvalShadow(name, out _);
+
+    private BExpression CallThroughWith(NameUse name, in ArgumentsUse arguments, bool coalesce)
+    {
+        var key = KeyOfName(name.Name);
+        using var beyondWiths = TryResolveBeyondWiths(name, out var resolved) ? new WithReference(this, name, resolved) : null;
+        using var ownWithObjTemp = beyondWiths == null ? scope.Top.GetTempVariable(typeof(JSObject)) : null;
+        var withObjTemp = beyondWiths?.WithObject ?? ownWithObjTemp;
+        using var withTargetTemp = scope.Top.GetTempVariable(typeof(JSValue));
+
+        var hasWithObject = BExpression.NotEqual(withObjTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
+        var withThis = BExpression.Condition(
+            hasWithObject,
+            BExpression.Convert(withObjTemp.Expression, typeof(JSValue)),
+            JSUndefinedBuilder.Value,
+            typeof(JSValue));
+
+        var withArgs = ArgumentList(withThis, arguments);
+        var variables = beyondWiths?.Variables ?? new Sequence<BParameterExpression> { withObjTemp.Variable };
+        variables.Add(withTargetTemp.Variable);
+
+        return BExpression.Block(
+            variables,
+            beyondWiths?.Resolve() ?? BExpression.Assign(withObjTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
+            BExpression.Assign(
+                withTargetTemp.Expression,
+                BExpression.Condition(
+                    hasWithObject,
+                    // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before
+                    // the Get (step 4): HasBinding (ResolveWithObject) and GetBindingValue
+                    // are distinct abstract operations, so a `with` object proxy observes
+                    // a second `has` after the @@unscopables `get`.
+                    JSContextBuilder.GetWithObjectBindingValue(withObjTemp.Expression, key, IsStrictMode),
+                    // The with scopes were already walked by ResolveWithObject above
+                    // (hasWithObject is false here), so resolve the remaining scopes
+                    // without re-probing the binding object — a second `has` trap on
+                    // the with object would violate HasBinding's single-probe contract.
+                    beyondWiths?.ReadVariable() ?? JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
+                    typeof(JSValue))),
+            JSFunctionBuilder.InvokeFunction(withTargetTemp.Expression, withArgs, coalesce));
+    }
+
+    private BExpression CallValue(AstExpression callee, in ArgumentsUse arguments, bool coalesce, bool inChain)
+    {
+        var paramArray = ArgumentList(null, arguments);
+        var target = VisitExpression(callee);
+        return JSFunctionBuilder.InvokeFunction(target, paramArray, coalesce, inChain);
     }
 
     /// <summary>

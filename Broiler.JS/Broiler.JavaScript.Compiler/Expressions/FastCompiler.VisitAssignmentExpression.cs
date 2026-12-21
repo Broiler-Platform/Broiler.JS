@@ -120,9 +120,10 @@ partial class FastCompiler
 
 
         // we need to rewrite left side if it is computed expression with member assignment...
-        if (assignmentOperator != TokenTypes.Assign && target.Member is { } mem)
+        if (assignmentOperator != TokenTypes.Assign && target.Kind == TargetKind.Member)
         {
-            var isSuperCompound = mem.Object?.Type == FastNodeType.Super;
+            var mem = target.Member;
+            var isSuperCompound = mem.IsSuper;
             using var objectTemp = scope.Top.GetTempVariable(typeof(JSValue));
 
             if (isSuperCompound)
@@ -142,13 +143,13 @@ partial class FastCompiler
                     var leftExp = JSValueBuilder.Index(objectTemp.Expression, superBaseTemp.Expression, keyTemp.Expression);
                     return BExpression.Block(
                         BExpression.Assign(objectTemp.Expression, Visit(mem.Object)),
-                        BExpression.Assign(propertyTemp.Expression, Visit(mem.Property)),
+                        BExpression.Assign(propertyTemp.Expression, Visit(mem.Key.Node)),
                         BExpression.Assign(superBaseTemp.Expression, scope.Top.Super),
                         BExpression.Assign(keyTemp.Expression, BExpression.Call(null, NormalizePropertyKeyMethod, propertyTemp.Expression)),
                         Assign(leftExp, right, assignmentOperator));
                 }
 
-                var superLeftExp = JSValueBuilder.Index(objectTemp.Expression, superBaseTemp.Expression, CreatePropertyKeyExpression(mem.Property, false));
+                var superLeftExp = JSValueBuilder.Index(objectTemp.Expression, superBaseTemp.Expression, PropertyKey(mem.Key));
                 return BExpression.Block(
                     BExpression.Assign(objectTemp.Expression, Visit(mem.Object)),
                     BExpression.Assign(superBaseTemp.Expression, scope.Top.Super),
@@ -162,7 +163,7 @@ partial class FastCompiler
                 var leftExp = JSValueBuilder.Index(objectTemp.Expression, keyTemp.Expression);
                 return BExpression.Block(
                     BExpression.Assign(objectTemp.Expression, Visit(mem.Object)),
-                    BExpression.Assign(propertyTemp.Expression, Visit(mem.Property)),
+                    BExpression.Assign(propertyTemp.Expression, Visit(mem.Key.Node)),
                     BExpression.Call(null, RequireObjectCoercibleMethod, objectTemp.Expression),
                     BExpression.Assign(keyTemp.Expression, BExpression.Call(null, NormalizePropertyKeyMethod, propertyTemp.Expression)),
                     Assign(leftExp, right, assignmentOperator));
@@ -181,7 +182,7 @@ partial class FastCompiler
                     CachedCompoundAssign(objectTemp.Expression, cachedKey, right, assignmentOperator, mem));
             }
 
-            var memberExp = CreateMemberExpression(objectTemp.Expression, mem.Property, false);
+            var memberExp = CreateMemberExpression(objectTemp.Expression, mem.Key);
             return BExpression.Block(
                 BExpression.Assign(objectTemp.Expression, Visit(mem.Object)),
                 Assign(memberExp, right, assignmentOperator));
@@ -348,10 +349,10 @@ partial class FastCompiler
         // build the index node directly here for the write path. (The write path already
         // evaluates the key as part of the index target, so the spilling reorder is not
         // needed to make the existing super-assignment tests pass.)
-        if (target.Member is { Computed: true, Object.Type: FastNodeType.Super } superMember)
+        if (target.Kind == TargetKind.Member && target.Member is { Computed: true, IsSuper: true } superMember)
         {
             var superTarget = JSValueBuilder.Index(
-                scope.Top.ThisExpression, scope.Top.Super, VisitExpression(superMember.Property), superMember.Coalesce);
+                scope.Top.ThisExpression, scope.Top.Super, VisitExpression(superMember.Key.Node), superMember.Coalesce);
             return Assign(superTarget, right, assignmentOperator);
         }
 
@@ -361,8 +362,10 @@ partial class FastCompiler
         // AssignmentTargetType, which is an early SyntaxError. Without this guard the
         // target lowers to an Expression.Assign onto a non-assignable node, which the IL
         // backend rejects with a leaked CLR NotImplementedException / InvalidProgramException.
-        if (target.Member is not { } simpleMember)
+        if (target.Kind != TargetKind.Member)
             throw new FastParseException(left.Start, "Invalid left-hand side in assignment");
+
+        var simpleMember = target.Member;
 
         // A simple `obj.name = value` goes through the store inline cache; anything the cache
         // cannot key (a computed or private key, super, an optional chain) keeps the ordinary
@@ -524,10 +527,10 @@ partial class FastCompiler
         BExpression key,
         AstExpression right,
         TokenTypes assignmentOperator,
-        AstMemberExpression member)
+        in MemberUse member)
     {
-        var access = member.AccessCode();
-        var property = PropertyNameText(member.Property);
+        var access = AccessCodeOf(member);
+        var property = member.Key.PropertyText;
         var read = JSValueBuilder.CachedIndex(target, key, in access, in property);
 
         BExpression computed = null;

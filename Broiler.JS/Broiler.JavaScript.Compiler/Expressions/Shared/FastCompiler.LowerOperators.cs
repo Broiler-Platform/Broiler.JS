@@ -69,9 +69,14 @@ partial class FastCompiler
         if (TryGetNameUse(operand, out var name))
             return DeleteName(name);
 
-        return operand is Lib.MemberExpression
-            ? DeleteMember((AstMemberExpression)PartnerOf(operand))
-            : BExpression.Block(VisitBridgedOf(operand), JSBooleanBuilder.True);
+        if (operand is not Lib.MemberExpression member)
+            return BExpression.Block(VisitBridgedOf(operand), JSBooleanBuilder.True);
+
+        var memberUse = MemberOf(member);
+        if (SharedJoin.IsChecking)
+            CheckSame(memberUse, (AstMemberExpression)PartnerOf(member));
+
+        return DeleteMember(memberUse);
     }
 
     // `typeof` reads a name that is not declared without throwing.

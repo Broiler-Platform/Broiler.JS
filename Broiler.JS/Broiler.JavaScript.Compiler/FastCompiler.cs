@@ -1258,7 +1258,13 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // lexical [[HomeObject]] super of the enclosing method/initializer.
         => CreateFunction(functionExpression, IsArrowOf(functionExpression) ? scope.Top.Super : null);
 
-    protected override BExpression VisitSuper(AstSuper super) => scope.Top.ThisExpression;
+    protected override BExpression VisitSuper(AstSuper super)
+    {
+        if (TryLowerShared(super, out var lowered))
+            return lowered;
+
+        return scope.Top.ThisExpression;
+    }
 
     protected override BExpression VisitSpreadElement(AstSpreadElement spreadElement) => throw new NotImplementedException();
 

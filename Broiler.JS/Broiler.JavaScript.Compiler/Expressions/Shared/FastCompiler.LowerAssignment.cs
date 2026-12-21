@@ -6,8 +6,8 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commit 4b; answers 132a and 164a): assignments lowered from the shared library's tree, and
-// the target an assignment or an update takes from either tree.
+// Row SC1 (milestone SJL-15.5, commits 4b and 4c; answers 132a and 164a): assignments lowered from the shared library's tree,
+// and the target an assignment or an update takes from either tree, a member's facts included (MemberUse, 4c).
 partial class FastCompiler
 {
     private enum TargetKind
@@ -26,7 +26,7 @@ partial class FastCompiler
     /// The target of an assignment or an update. The lowering of both reads the target's kind, its name and its parentheses
     /// from here, so it takes one from either tree and has one body.
     /// </summary>
-    private readonly struct TargetUse(TargetKind kind, AstExpression node, NameUse name, bool isParenthesized)
+    private readonly struct TargetUse(TargetKind kind, AstExpression node, NameUse name, bool isParenthesized, MemberUse member = default)
     {
         internal readonly TargetKind Kind = kind;
 
@@ -38,13 +38,13 @@ partial class FastCompiler
 
         internal readonly bool IsParenthesized = isParenthesized;
 
-        /// <summary>The member, or null. A member is read from the bridged tree until the members move.</summary>
-        internal AstMemberExpression Member => Kind == TargetKind.Member ? (AstMemberExpression)Node : null;
+        /// <summary>The member, where the target is one (<see cref="TargetKind.Member"/>).</summary>
+        internal readonly MemberUse Member = member;
 
         public static implicit operator TargetUse(AstExpression node) => node switch
         {
             AstIdentifier identifier => new(TargetKind.Name, node, identifier, node.WasParenthesized),
-            AstMemberExpression => new(TargetKind.Member, node, default, node.WasParenthesized),
+            AstMemberExpression member => new(TargetKind.Member, node, default, node.WasParenthesized, member),
             AstCallExpression => new(TargetKind.Call, node, default, node.WasParenthesized),
             { Type: FastNodeType.ArrayPattern or FastNodeType.ObjectPattern } => new(TargetKind.Pattern, node, default, node.WasParenthesized),
             _ => new(TargetKind.Other, node, default, node.WasParenthesized),
@@ -66,7 +66,15 @@ partial class FastCompiler
             _ => TargetKind.Other,
         };
         TryGetNameUse(target, out var name);
-        return new TargetUse(kind, PartnerOf(target), name, isParenthesized);
+        var node = PartnerOf(target);
+        if (target is not Lib.MemberExpression member)
+            return new TargetUse(kind, node, name, isParenthesized);
+
+        var memberUse = MemberOf(member);
+        if (SharedJoin.IsChecking)
+            CheckSame(memberUse, (AstMemberExpression)node);
+
+        return new TargetUse(kind, node, name, isParenthesized, memberUse);
     }
 
     private BExpression LowerAssignment(Lib.AssignmentExpression assignment)

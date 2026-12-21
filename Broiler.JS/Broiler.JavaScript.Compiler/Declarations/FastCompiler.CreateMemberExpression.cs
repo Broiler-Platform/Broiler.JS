@@ -86,17 +86,17 @@ partial class FastCompiler
     /// receiver and the key before the right-hand side, which is the order §13.15.2 requires.
     /// </para>
     /// </remarks>
-    private BExpression TryCreateNumericIndexStore(AstMemberExpression member, Func<BExpression> compileValue)
+    private BExpression TryCreateNumericIndexStore(MemberUse member, Func<BExpression> compileValue)
     {
         if (member.Coalesce
             || member.InOptionalChain
             || member.Object == null
-            || member.Object.Type == FastNodeType.Super)
+            || member.IsSuper)
         {
             return null;
         }
 
-        var index = TryGetNumericKeyStorage(member.Property, member.Computed);
+        var index = TryGetNumericKeyStorage(member.Key.Node, member.Computed);
         if (index != null)
         {
             var numericTarget = VisitExpression(member.Object);
@@ -113,7 +113,7 @@ partial class FastCompiler
         if (!member.Computed)
             return null;
 
-        if (TryGetSpeculativeKeyStorage(member.Property) is not { } speculative)
+        if (TryGetSpeculativeKeyStorage(member.Key.Node) is not { } speculative)
             return null;
 
         // Receiver, then value, then the store — the order §13.15.2 asks for, given that the key
@@ -194,9 +194,43 @@ partial class FastCompiler
         throw new NotImplementedException();
     }
 
-    private BExpression CreateMemberExpression(BExpression target, AstExpression property, bool computed)
+    // Row SC1 (commit 4c): a member's key from either tree (KeyUse), as CreatePropertyKeyExpression makes it for a member's
+    // property. A key in brackets is evaluated; a name and an array index are constants.
+    private BExpression PropertyKey(in KeyUse key)
     {
-        var key = CreatePropertyKeyExpression(property, computed);
+        switch (key.Kind)
+        {
+            case KeyKind.Name:
+                return KeyOfName(key.Name);
+            case KeyKind.PrivateName:
+                return KeyOfPrivateName(key.Name);
+            case KeyKind.ComputedName:
+                return VisitIdentifier((AstIdentifier)key.Node);
+            case KeyKind.Number:
+                if (key.Number >= 0
+                    && key.Number < uint.MaxValue
+                    && (key.Number % 1 == 0))
+                    return BExpression.Constant((uint)key.Number);
+
+                return VisitLiteral((AstLiteral)key.Node);
+            case KeyKind.BigInt:
+                // A BigInt key (`o[1n] = v`) keys by the canonical value of its numeric part.
+                return BigIntPropertyKey(key.Text);
+            case KeyKind.True or KeyKind.False or KeyKind.String or KeyKind.OtherLiteral:
+                return VisitLiteral((AstLiteral)key.Node);
+            default:
+                return Visit(key.Node);
+        }
+    }
+
+    private BExpression CreateMemberExpression(BExpression target, AstExpression property, bool computed)
+        => MemberIndex(target, CreatePropertyKeyExpression(property, computed));
+
+    private BExpression CreateMemberExpression(BExpression target, in KeyUse key)
+        => MemberIndex(target, PropertyKey(key));
+
+    private static BExpression MemberIndex(BExpression target, BExpression key)
+    {
         if (key.Type == typeof(KeyString) || key.Type == typeof(uint) || key.Type == typeof(int) || key.Type.IsJSValueType())
             return JSValueBuilder.Index(target, key);
 
@@ -208,10 +242,10 @@ partial class FastCompiler
     /// inline-cache helper call. Destructuring and for-in/of heads share this path
     /// with ordinary assignment writes.
     /// </summary>
-    private BExpression CreateMemberAssignmentTarget(AstMemberExpression member)
+    private BExpression CreateMemberAssignmentTarget(MemberUse member)
     {
-        var key = CreatePropertyKeyExpression(member.Property, member.Computed);
-        return member.Object.Type == FastNodeType.Super
+        var key = PropertyKey(member.Key);
+        return member.IsSuper
             ? JSValueBuilder.Index(scope.Top.ThisExpression, scope.Top.Super, key, member.Coalesce)
             : JSValueBuilder.Index(VisitExpression(member.Object), key, member.Coalesce);
     }
@@ -232,21 +266,21 @@ partial class FastCompiler
     /// the base before the value, and the tree has to be built in that order.
     /// </para>
     /// </remarks>
-    private BExpression TryCreateCachedMemberStore(AstMemberExpression member, Func<BExpression> compileValue)
+    private BExpression TryCreateCachedMemberStore(MemberUse member, Func<BExpression> compileValue)
     {
         if (member.Computed
             || member.Coalesce
             || member.InOptionalChain
             || member.Object == null
-            || member.Object.Type == FastNodeType.Super)
+            || member.IsSuper)
         {
             return null;
         }
 
-        if (member.Property is AstIdentifier { Name.Length: > 0 } id && id.Name.Value[0] == '#')
+        if (member.Key.Kind == KeyKind.PrivateName)
             return null;
 
-        var key = CreatePropertyKeyExpression(member.Property, false);
+        var key = PropertyKey(member.Key);
         if (key.Type != typeof(KeyString))
             return null;
 
@@ -257,17 +291,6 @@ partial class FastCompiler
         // is a constant KeyString by the guards above, so the property name is the member's own
         // identifier or string literal (NullishAccess).
         return JSValueBuilder.CachedStore(
-            target, key, compileValue(), member.AccessCode(), PropertyNameText(member.Property));
+            target, key, compileValue(), AccessCodeOf(member), member.Key.PropertyText);
     }
-
-    /// <summary>
-    /// The source text of a non-computed property name, for a site description. Empty for anything
-    /// whose key is not a compile-time constant, which records no description.
-    /// </summary>
-    private static StringSpan PropertyNameText(AstExpression property) => property switch
-    {
-        AstIdentifier id => id.Name,
-        AstLiteral { TokenType: TokenTypes.String } literal => literal.StringValue,
-        _ => default,
-    };
 }

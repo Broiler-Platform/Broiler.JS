@@ -45,6 +45,9 @@ partial class FastCompiler
 
     protected override BExpression VisitTaggedTemplateExpression(AstTaggedTemplateExpression template)
     {
+        if (TryLowerShared(template, out var lowered))
+            return lowered;
+
         var callee = template.Tag;
 
         var args = new Sequence<BExpression>(template.Arguments.Count);
@@ -67,39 +70,7 @@ partial class FastCompiler
                 var l = p as AstLiteral;
                 if (l.TokenType == TokenTypes.TemplatePart || l.TokenType == TokenTypes.TemplateEnd)
                 {
-                    var r = l.Start.Span.Value;
-                    if (r.StartsWith("`", StringComparison.Ordinal))
-                        r = r.Substring(1);
-
-                    if (r.StartsWith("}", StringComparison.Ordinal))
-                        r = r.TrimStart('}');
-
-                    if (r.EndsWith("${", StringComparison.Ordinal))
-                        r = r.Substring(0, r.Length - 2);
-                    else if (r.EndsWith("`", StringComparison.Ordinal))
-                        r = r.Substring(0, r.Length - 1);
-
-                    // ES TRV normalization: <CR> and <CRLF> in the raw template text both map to
-                    // a single <LF> (so `String.raw` and the `.raw` array never expose a carriage
-                    // return). <LS>/<PS> are preserved.
-                    r = NormalizeTemplateLineTerminators(r);
-
-                    unchecked
-                    {
-                        foreach (var c in r)
-                            rawHash = (rawHash ^ c) * 16777619;
-                        rawHash = (rawHash ^ 0x1F) * 16777619; // part separator
-                    }
-
-                    raw.Add(JSStringBuilder.New(BExpression.Constant(r)));
-
-                    // A template part with an invalid escape sequence has no cooked
-                    // value: its TemplateStringsArray entry is `undefined` (ES2018
-                    // template literal revision). The raw value is still preserved.
-                    var cooked = l.Start.CookedInvalid
-                        ? (BExpression)JSUndefinedBuilder.Value
-                        : JSStringBuilder.New(BExpression.Constant(l.StringValue));
-                    parts.Add(new BElementInit(JSArrayBuilder._Add, cooked));
+                    AddTemplatePiece(l.Start.Span.Value, l.Start.CookedInvalid ? null : l.StringValue, parts, raw, ref rawHash);
                     continue;
                 }
             }
@@ -107,22 +78,7 @@ partial class FastCompiler
             args.Add(VisitExpression(p));
         }
 
-        // replace first node...
-        // §13.2.8.4 GetTemplateObject freezes the template object, so its "raw" property is a
-        // non-writable, non-enumerable, non-configurable data property (ReadonlyValue) — not an
-        // enumerable/configurable one (test262 tagged-template/template-object).
-        var rawArray = BExpression.Call(null, FreezeObjectMethod, JSArrayBuilder.New(raw));
-        parts.Add(new BElementInit(JSObjectBuilder._FastAddValueKeyString, KeyOfName("raw"), rawArray, JSPropertyAttributesBuilder.ReadonlyValue));
-
-        var unfrozenArray = JSArrayBuilder.New(parts);
-
-        // Use source position (combined with a hash of the raw contents) as a
-        // stable cache key for template object identity (ES2015 12.2.9.3), scoped to
-        // THIS compilation so two distinct parse nodes — the same source `eval`'d twice —
-        // get distinct template objects while re-executions of one parse node share one.
-        var cacheKey = unchecked((((compilationId * 397) ^ template.Start.Span.Offset) * 397) ^ rawHash);
-        var partsArray = BExpression.Call(null, GetOrCreateTemplateObjectMethod, BExpression.Constant(cacheKey), unfrozenArray);
-        args[0] = partsArray;
+        CompleteTemplateArguments(args, parts, raw, rawHash, template.Start.Span.Offset);
 
         // A parenthesised optional chain closes the chain at the parens, but its member access is still
         // the tag's Reference: `(o?.m)`x`` calls o.m with `this` being `o`, as `(o?.m)()` does
@@ -136,130 +92,160 @@ partial class FastCompiler
         }
 
         if (callee.Type == FastNodeType.MemberExpression && callee is AstMemberExpression me)
+            return TagMember(me, chainBoundary, args);
+
+        return TagValue(callee, args);
+    }
+
+    // Row SC1 (commit 4c): a piece of a tagged template's text, from either tree. `r` is the source text over the piece, its
+    // delimiters included; `cookedText` is its cooked value, or null where an escape in it is invalid.
+    private void AddTemplatePiece(string r, string cookedText, Sequence<BElementInit> parts, Sequence<BExpression> raw, ref int rawHash)
+    {
+        if (r.StartsWith("`", StringComparison.Ordinal))
+            r = r.Substring(1);
+
+        if (r.StartsWith("}", StringComparison.Ordinal))
+            r = r.TrimStart('}');
+
+        if (r.EndsWith("${", StringComparison.Ordinal))
+            r = r.Substring(0, r.Length - 2);
+        else if (r.EndsWith("`", StringComparison.Ordinal))
+            r = r.Substring(0, r.Length - 1);
+
+        // ES TRV normalization: <CR> and <CRLF> in the raw template text both map to
+        // a single <LF> (so `String.raw` and the `.raw` array never expose a carriage
+        // return). <LS>/<PS> are preserved.
+        r = NormalizeTemplateLineTerminators(r);
+
+        unchecked
         {
-            // The tag's key, read as a method call's is (VisitCallExpression): a private name, a literal
-            // of any kind, a member read, or any other expression evaluated at run time. Anything but the
-            // first four kinds used to fail to compile -- `o[f()]`x``, `o[a + b]`x``, `o[null]`x`` -- and a
-            // private name was looked up as a public property spelled "#m".
-            BExpression name;
-            var isPrivateMethodKey = false;
+            foreach (var c in r)
+                rawHash = (rawHash ^ c) * 16777619;
+            rawHash = (rawHash ^ 0x1F) * 16777619; // part separator
+        }
 
-            switch (me.Property.Type)
-            {
-                case FastNodeType.Identifier:
-                    var id = (me.Property as AstIdentifier)!;
-                    if (!me.Computed && id.Name.Length > 0 && id.Name.Value[0] == '#')
-                    {
-                        name = KeyOfPrivateName(id.Name);
-                        isPrivateMethodKey = true;
-                    }
-                    else
-                    {
-                        name = me.Computed ? VisitExpression(id) : KeyOfName(id.Name);
-                    }
-                    break;
+        raw.Add(JSStringBuilder.New(BExpression.Constant(r)));
 
-                case FastNodeType.Literal:
-                    var l = (me.Property as AstLiteral)!;
-                    if (l.TokenType == TokenTypes.String)
-                        name = KeyOfName(l.Start.CookedText);
-                    else if (l.TokenType == TokenTypes.Number)
-                        name = GetLiteralPropertyKey(l);
-                    else
-                        // null / bigint / regexp / etc.: evaluated and coerced to a key at run time.
-                        name = VisitLiteral(l);
-                    break;
+        // A template part with an invalid escape sequence has no cooked
+        // value: its TemplateStringsArray entry is `undefined` (ES2018
+        // template literal revision). The raw value is still preserved.
+        var cooked = cookedText == null
+            ? (BExpression)JSUndefinedBuilder.Value
+            : JSStringBuilder.New(BExpression.Constant(cookedText));
+        parts.Add(new BElementInit(JSArrayBuilder._Add, cooked));
+    }
 
-                case FastNodeType.MemberExpression:
-                    name = VisitMemberExpression(me.Property as AstMemberExpression);
-                    break;
+    // The strings object, as the call's first argument: its site is the offset of the template's first piece.
+    private void CompleteTemplateArguments(Sequence<BExpression> args, Sequence<BElementInit> parts, Sequence<BExpression> raw, int rawHash, int siteOffset)
+    {
+        // replace first node...
+        // §13.2.8.4 GetTemplateObject freezes the template object, so its "raw" property is a
+        // non-writable, non-enumerable, non-configurable data property (ReadonlyValue) — not an
+        // enumerable/configurable one (test262 tagged-template/template-object).
+        var rawArray = BExpression.Call(null, FreezeObjectMethod, JSArrayBuilder.New(raw));
+        parts.Add(new BElementInit(JSObjectBuilder._FastAddValueKeyString, KeyOfName("raw"), rawArray, JSPropertyAttributesBuilder.ReadonlyValue));
 
-                default:
-                    name = Visit(me.Property);
-                    break;
-            }
+        var unfrozenArray = JSArrayBuilder.New(parts);
 
-            if (me.Object.Type == FastNodeType.Super)
-            {
-                // The superclass's method runs with the caller's `this`, as a super call's does: the
-                // lexical binding, so that an arrow function inside the method passes the method's
-                // receiver. It was called with `undefined`.
-                var superMethod = JSValueBuilder.Index(scope.Top.Super, name, me.Coalesce);
-                return JSFunctionBuilder.InvokeFunction(
-                    superMethod, ArgumentsBuilder.New(scope.Top.ThisExpression, args), me.Coalesce);
-            }
+        // Use source position (combined with a hash of the raw contents) as a
+        // stable cache key for template object identity (ES2015 12.2.9.3), scoped to
+        // THIS compilation so two distinct parse nodes — the same source `eval`'d twice —
+        // get distinct template objects while re-executions of one parse node share one.
+        var cacheKey = unchecked((((compilationId * 397) ^ siteOffset) * 397) ^ rawHash);
+        var partsArray = BExpression.Call(null, GetOrCreateTemplateObjectMethod, BExpression.Constant(cacheKey), unfrozenArray);
+        args[0] = partsArray;
+    }
 
-            var target = VisitExpression(me.Object);
-            if (chainBoundary)
-                return InvokeChainBoundaryTag(target, name, isPrivateMethodKey, args, me.Coalesce);
+    // Row SC1 (commit 4c): a tag that is a member, read from either tree (MemberUse).
+    private BExpression TagMember(MemberUse me, bool chainBoundary, Sequence<BExpression> args)
+    {
+        // The tag's key, read as a method call's is (VisitCallExpression): a private name, a literal
+        // of any kind, a member read, or any other expression evaluated at run time. Anything but the
+        // first four kinds used to fail to compile -- `o[f()]`x``, `o[a + b]`x``, `o[null]`x`` -- and a
+        // private name was looked up as a public property spelled "#m".
+        var name = MethodKey(me, out var isPrivateMethodKey);
 
-            // The receiver and the resolved method go into temps, as a method call's do. A pooled pair is
-            // handed to every call compiled while it is held -- a call inside this tag's key or its
-            // substitutions included -- which is safe only for an operand that runs no code between the
-            // receiver's assignment and the invocation that reads it back as `this`. A computed key runs
-            // exactly there, in any function: `o[f()]`x`` called o's method on f. And in a generator or
-            // async body the rewrite may hoist a block-valued operand into that window, as it does a
-            // method call's. Either way the tag gets locals of its own, which no other call can be handed
-            // (VisitCallExpression has the long account; MayHoist is its test).
-            var ownTemps = me.Computed && MayHoist(name)
-                || scope.Top.Generator != null && (MayHoist(name) || MayHoist(args));
+        if (me.IsSuper)
+        {
+            // The superclass's method runs with the caller's `this`, as a super call's does: the
+            // lexical binding, so that an arrow function inside the method passes the method's
+            // receiver. It was called with `undefined`.
+            var superMethod = JSValueBuilder.Index(scope.Top.Super, name, me.Coalesce);
+            return JSFunctionBuilder.InvokeFunction(
+                superMethod, ArgumentsBuilder.New(scope.Top.ThisExpression, args), me.Coalesce);
+        }
 
-            using var te = scope.Top.GetTempVariable(typeof(JSValue));
-            using var te2 = scope.Top.GetTempVariable(typeof(JSValue));
-            var receiver = ownTemps ? BExpression.Parameter(typeof(JSValue), "#recv") : te.Variable;
-            var resolvedMethod = ownTemps ? BExpression.Parameter(typeof(JSValue), "#callee") : te2.Variable;
+        var target = VisitExpression(me.Object);
+        if (chainBoundary)
+            return InvokeChainBoundaryTag(target, name, isPrivateMethodKey, args, me.Coalesce);
 
-            BExpression invocation;
-            BParameterExpression privateKeyLocal = null;
-            if (isPrivateMethodKey)
-            {
-                // A private name is a per-evaluation key captured from the class scope, and InvokeMethod
-                // takes its key by address, which a captured variable cannot give: it is copied into a
-                // method-local temp first, pooled or this tag's own as the receiver is.
-                using var keyTemp = scope.Top.GetTempVariable(typeof(KeyString));
-                privateKeyLocal = ownTemps ? BExpression.Parameter(typeof(KeyString), "#key") : null;
-                var key = privateKeyLocal ?? keyTemp.Variable;
-                invocation = BExpression.Block(
-                [
-                    BExpression.Assign(key, name),
-                    JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, key, args, false, me.Coalesce),
-                ]);
-            }
-            else
-            {
-                invocation = JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, name, args, false, me.Coalesce);
-            }
+        // The receiver and the resolved method go into temps, as a method call's do. A pooled pair is
+        // handed to every call compiled while it is held -- a call inside this tag's key or its
+        // substitutions included -- which is safe only for an operand that runs no code between the
+        // receiver's assignment and the invocation that reads it back as `this`. A computed key runs
+        // exactly there, in any function: `o[f()]`x`` called o's method on f. And in a generator or
+        // async body the rewrite may hoist a block-valued operand into that window, as it does a
+        // method call's. Either way the tag gets locals of its own, which no other call can be handed
+        // (VisitCallExpression has the long account; MayHoist is its test).
+        var ownTemps = me.Computed && MayHoist(name)
+            || scope.Top.Generator != null && (MayHoist(name) || MayHoist(args));
 
-            if (ownTemps)
-            {
-                var locals = new Sequence<BParameterExpression>
-                {
-                    (BParameterExpression)receiver,
-                    (BParameterExpression)resolvedMethod,
-                };
+        using var te = scope.Top.GetTempVariable(typeof(JSValue));
+        using var te2 = scope.Top.GetTempVariable(typeof(JSValue));
+        var receiver = ownTemps ? BExpression.Parameter(typeof(JSValue), "#recv") : te.Variable;
+        var resolvedMethod = ownTemps ? BExpression.Parameter(typeof(JSValue), "#callee") : te2.Variable;
 
-                if (privateKeyLocal != null)
-                    locals.Add(privateKeyLocal);
-
-                invocation = BExpression.Block(locals, invocation);
-            }
-
-            return invocation;
+        BExpression invocation;
+        BParameterExpression privateKeyLocal = null;
+        if (isPrivateMethodKey)
+        {
+            // A private name is a per-evaluation key captured from the class scope, and InvokeMethod
+            // takes its key by address, which a captured variable cannot give: it is copied into a
+            // method-local temp first, pooled or this tag's own as the receiver is.
+            using var keyTemp = scope.Top.GetTempVariable(typeof(KeyString));
+            privateKeyLocal = ownTemps ? BExpression.Parameter(typeof(KeyString), "#key") : null;
+            var key = privateKeyLocal ?? keyTemp.Variable;
+            invocation = BExpression.Block(
+            [
+                BExpression.Assign(key, name),
+                JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, key, args, false, me.Coalesce),
+            ]);
         }
         else
         {
-            bool isSuper = callee.Type == FastNodeType.Super;
-
-            if (isSuper)
-            {
-                var paramArray1 = ArgumentsBuilder.New(JSUndefinedBuilder.Value, args);
-                var superNewTarget = scope.Top.NewTargetExpression ?? JSUndefinedBuilder.Value;
-                return JSFunctionBuilder.InvokeSuperConstructor(scope.Top.Super, superNewTarget, scope.Top.ThisExpression, paramArray1);
-            }
-
-            var target = VisitExpression(callee);
-            return JSFunctionBuilder.InvokeFunction(target, ArgumentsBuilder.New(JSUndefinedBuilder.Value, args));
+            invocation = JSValueBuilder.InvokeMethod(receiver, resolvedMethod, target, name, args, false, me.Coalesce);
         }
+
+        if (ownTemps)
+        {
+            var locals = new Sequence<BParameterExpression>
+            {
+                (BParameterExpression)receiver,
+                (BParameterExpression)resolvedMethod,
+            };
+
+            if (privateKeyLocal != null)
+                locals.Add(privateKeyLocal);
+
+            invocation = BExpression.Block(locals, invocation);
+        }
+
+        return invocation;
+    }
+
+    private BExpression TagValue(AstExpression callee, Sequence<BExpression> args)
+    {
+        bool isSuper = callee.Type == FastNodeType.Super;
+
+        if (isSuper)
+        {
+            var paramArray1 = ArgumentsBuilder.New(JSUndefinedBuilder.Value, args);
+            var superNewTarget = scope.Top.NewTargetExpression ?? JSUndefinedBuilder.Value;
+            return JSFunctionBuilder.InvokeSuperConstructor(scope.Top.Super, superNewTarget, scope.Top.ThisExpression, paramArray1);
+        }
+
+        var target = VisitExpression(callee);
+        return JSFunctionBuilder.InvokeFunction(target, ArgumentsBuilder.New(JSUndefinedBuilder.Value, args));
     }
 
     /// <summary>

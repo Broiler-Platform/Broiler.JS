@@ -2,11 +2,12 @@ using System;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
+using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a and 4b; answers 132a and 164a): the expressions lowered from the shared library's tree.
+// Row SC1 (milestone SJL-15.5, commits 4a to 4c; answers 132a and 164a): the expressions lowered from the shared library's tree.
 // A visitor of the bridged tree asks here first; an expression the join pairs, of a kind that has moved, is lowered from the
 // library's node, and any other by the visitor's own body, which stays for the families that move later, for the `for`
 // heads and for a compile whose join was dropped.
@@ -41,6 +42,8 @@ partial class FastCompiler
         Lib.UnaryExpression or Lib.UpdateExpression or Lib.BinaryExpression or Lib.LogicalExpression or Lib.PrivateInExpression => true,
         Lib.ConditionalExpression or Lib.SequenceExpression or Lib.AwaitExpression or Lib.YieldExpression => true,
         Lib.AssignmentExpression => true,
+        Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
+        Lib.CallExpression call => IsLoweredCall(call),
         _ => false,
     };
 
@@ -63,6 +66,12 @@ partial class FastCompiler
         Lib.AwaitExpression @await => BExpression.Await(VisitBridgedOf(@await.Argument)),
         Lib.YieldExpression @yield => LowerYield(@yield),
         Lib.AssignmentExpression assignment => LowerAssignment(assignment),
+        Lib.MemberExpression member => LowerMember(member, bridged),
+        Lib.CallExpression call => LowerCall(call, bridged),
+        Lib.NewExpression @new => LowerNew(@new),
+        Lib.ChainExpression chain => JSValueBuilder.UnwrapOptionalChain(VisitBridgedOf(chain.Expression)),
+        Lib.TaggedTemplateExpression tagged => LowerTaggedTemplate(tagged),
+        Lib.SuperExpression => scope.Top.ThisExpression,
         _ => NotMoved(node),
     };
 
