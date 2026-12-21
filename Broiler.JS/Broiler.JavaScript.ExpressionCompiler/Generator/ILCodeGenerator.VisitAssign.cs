@@ -88,7 +88,7 @@ public partial class ILCodeGenerator
 
     private CodeInfo AssignIndex(DataSource exp, BIndexExpression yIndexExpression, int savedIndex = -1)
     {
-        Visit(yIndexExpression.Target);
+        VisitPending(yIndexExpression.Target);
         var pa = yIndexExpression.SetMethod!.GetParameters();
         for (int i = 0; i < pa.Length - 1; i++)
         {
@@ -99,6 +99,7 @@ public partial class ILCodeGenerator
                 if(p.ParameterType.IsValueType)
                 {
                     LoadAddress(pe);
+                    Pend(AddressType(pe));
                     continue;
                 }
             }
@@ -109,12 +110,14 @@ public partial class ILCodeGenerator
                 var ti = t.LocalIndex;
                 VisitAssign((pe as BAssignExpression)!, ti);
                 il.EmitLoadLocal(ti);
+                Pend(pe.Type);
                 continue;
             }
 
-            Visit(pe);
+            VisitPending(pe);
         }
         VisitSave(exp, savedIndex);
+        Unpend(pa.Length);
         il.EmitCall(yIndexExpression.SetMethod);
         return true;
     }
@@ -122,8 +125,10 @@ public partial class ILCodeGenerator
     private CodeInfo AssignProperty(DataSource exp, BPropertyExpression yPropertyExpression, int savedIndex = -1)
     {
         if (!yPropertyExpression.IsStatic)
-            Visit(yPropertyExpression.Target);
+            VisitPending(yPropertyExpression.Target);
         VisitSave(exp, savedIndex);
+        if (!yPropertyExpression.IsStatic)
+            Unpend(1);
         il.EmitCall(yPropertyExpression.SetMethod);
         return true;
     }
@@ -135,7 +140,10 @@ public partial class ILCodeGenerator
             // A generator-rewritten `return` emits a real `ret`/branch as a value
             // sub-expression (completion tracking can lift the assignment target to
             // a boxed field, so a loop body's `return` becomes `box.Value = <return>`,
-            // possibly nested inside a conditional). Evaluating that RHS while the
+            // possibly nested inside a conditional). So does a `break`/`continue` out of
+            // a lowered try statement, which runs the try's finally by a goto to a label
+            // the try's normal completion reaches too, with nothing on the stack
+            // (`box.Value = if (c) { LeaveTry(); goto finally; }`). Evaluating that RHS while the
             // target reference sits on the evaluation stack leaves the stack
             // unbalanced where the transfer fires, which the CLR rejects as an
             // invalid program. Spill the target to a temp first — preserving
@@ -155,16 +163,19 @@ public partial class ILCodeGenerator
                 return true;
             }
 
-            Visit(yFieldExpression.Target);
+            VisitPending(yFieldExpression.Target);
         }
         VisitSave(exp, savedIndex);
+        if (!yFieldExpression.FieldInfo.IsStatic)
+            Unpend(1);
         il.Emit(OpCodes.Stfld, yFieldExpression.FieldInfo);
         return true;
     }
 
     // Detects whether evaluating an expression may transfer control out of itself
-    // (a generator-rewritten `return`) — i.e. emit a `ret`/branch while a value is
-    // mid-computation. Nested lambdas have their own IL stream and are skipped.
+    // (a generator-rewritten `return`, or a `goto`) — i.e. emit a `ret`/branch while a value is
+    // mid-computation. A goto to a label inside the expression counts too, and only spills
+    // needlessly. Nested lambdas have their own IL stream and are skipped.
     private sealed class ControlTransferScanner : BExpressionMapVisitor
     {
         private bool found;
@@ -177,6 +188,12 @@ public partial class ILCodeGenerator
         }
 
         protected override BExpression VisitReturn(BReturnExpression node)
+        {
+            found = true;
+            return node;
+        }
+
+        protected override BExpression VisitGoto(BGoToExpression node)
         {
             found = true;
             return node;

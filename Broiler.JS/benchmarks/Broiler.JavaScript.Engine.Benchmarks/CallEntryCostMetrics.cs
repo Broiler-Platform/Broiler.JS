@@ -334,9 +334,8 @@ internal static class CallEntryCostMetrics
         var accumulator = 0.0;
         for (var i = 0; i < Iterations; i++)
         {
-            using var fallback = context?.PushWithFallbackScopes(null);
             using var scope = context?.PushWithScopes(null);
-            accumulator += fallback == null && scope == null ? 1 : 0;
+            accumulator += scope == null ? 1 : 0;
         }
 
         return accumulator;

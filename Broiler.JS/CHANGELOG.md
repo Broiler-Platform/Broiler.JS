@@ -69,6 +69,92 @@ and for a direct eval there. The constructor's own `new.target`, and the one its
 
 No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
 
+### What code called by a running direct eval sees of the variables around the eval (2026-12-20)
+
+Code that a direct eval calls while the eval code still runs no longer sees the variables around the eval call where it is
+written elsewhere (ECMA-262 9.1, 19.2.1.1, 10.2.3). They were put among the global variables, some as properties of the global
+object, for as long as the eval ran, so everything that ran then read, wrote and deleted them by name. With `look` a function
+outside the one that runs the eval, whose `x` is `1`:
+
+| Source | Was | Is |
+|---|---|---|
+| `eval('look()')`, `look` being `() => typeof x` | `number` | `undefined` |
+| `eval('look()')`, `look` being `() => { x++ }`, with a global `x` of `100` | both are `101` | the global one is `101`, the other `1` |
+| `eval('new Function("return typeof x")()')` | `number` | `undefined` |
+| `eval('(0, eval)("(function () { return typeof x })")')()` | `number` | `undefined` |
+| `eval('"x" in globalThis')` | `true` | `false` |
+
+The same holds for an accessor, a callback, a class or a generator in the place of `look`, for an eval in strict code, in a
+`catch` block and in a block of a script, and for code called in the body of a `with` statement, with an eval or without one:
+`(function () { var x = 1; with ({}) { return look() } })()` is `undefined`. A `with` statement put the variables around it
+among the global variables the same way. A script that a host function evaluates while eval code runs (`$262.evalScript`) is
+global code too: it neither sees the variables nor declares into them. `{ let x = 3; eval('(() => delete x)()') }` answers
+`false` and keeps the variable; it answered `true`.
+
+A function that sloppy eval code declares in the global environment is the global object's property for the eval code too:
+`eval('function f() {} f = 4; eval("f")')` is `4`, not the function. Eval code that runs in that environment and declares a
+function under the name of a catch parameter around the call leaves the parameter as it is.
+
+A function that eval code declares under the name of a catch parameter around the call is now the calling function's own
+variable also where that function declares the name itself (B.3.4):
+`(function () { var x = 9; try { throw 1 } catch (x) { eval('function x() {}'); return typeof x } })()` is `number`, not
+`function`. No test262 path covers these; `EvalRunningCalleeTests` does.
+
+### A step of a generator that sends no value (2026-12-20)
+
+A `yield` a generator is resumed at without a value is now `undefined` (ECMA-262 7.4.6, 27.5.1.2, 27.5.3.3). It was the value an
+earlier `next(v)` had sent, or the completion value of an earlier `yield*`. This holds for `next()` without an argument and for
+everything that iterates a generator: spread, `for`-`of`, array patterns, built-ins such as `Array.from`, and asynchronous code that
+iterates a sync generator. Async generators were right already. With
+`g = (function* () { yield 1; r = yield 2; })()`, and `g.next(); g.next(7)` called before:
+
+| Program | `r` was | `r` is |
+|---|---|---|
+| `g.next()`, `[...g]`, `for (var z of g);`, `var [a, b] = g` | `7` | `undefined` |
+| `for await (var z of g);`, `await Array.fromAsync(g)` | `7` | `undefined` |
+
+The public field `ClrGeneratorV2.LastValue`, which held the stale value, is removed. No test262 path covers it;
+`GeneratorOmittedSentValueTests` does.
+
+### Which functions see the variables of a direct eval's caller (2026-12-20)
+
+The variables of the function that ran a direct eval are in scope for the functions the eval code creates, and only for those
+(ECMA-262 9.1, 19.2.1.1, 10.2.3). With `var b = 5` in that function, which has returned, no global `b`, and
+`function look() { return typeof b; }` outside it:
+
+| Created by the eval, then run | Was | Is |
+|---|---|---|
+| `class { x = b }`, `class { constructor() { this.x = b; } }` | a `ReferenceError` from `new` | `x` is `5` |
+| `function () { return look(); }`, and a generator or async function that does so | `number` | `undefined` |
+| `function () { return (0, eval)('typeof b'); }` | `number` | `undefined` |
+| `function () { return Function('return typeof b')(); }` | `number` | `undefined` |
+| `Function('return typeof b')`, and the generator and async function constructors | `number` | `undefined` |
+
+The same holds for an accessor, a callback, a class or a generator in the place of `look`. A class now keeps what its written
+constructor closes over, the object of a `with` around it included. A function that a `Function` constructor makes in direct
+eval code no longer reaches the private names around the eval either.
+
+A `toJSON` method is now run as any call is: a sloppy one on `BigInt.prototype` gets an object as `this`, not the BigInt
+(ECMA-262 25.5.2.2, 10.2.1.2).
+
+No test262 path covers these; `EvalCallerVariablesTests` does.
+
+### A generator or async function that direct eval code creates (2026-12-20)
+
+A generator, an async function, an async generator and a method of those kinds that direct eval code creates now close over the
+variables of the function that ran the eval, as an ordinary function there does (ECMA-262 19.2.1.1, 27.5.3). They read and
+write them at every step, also after that function has returned. With `var b = 5` in the function:
+
+| Created by the eval, then called | Was | Is |
+|---|---|---|
+| `eval('(function* () { yield b; })')` | a `ReferenceError` from `next()` | yields `5` |
+| `eval('(async function () { return b; })')`, `eval('(async () => b)')` | rejected with a `ReferenceError` | fulfilled with `5` |
+| `eval('(async function* () { yield b; })')` | `next()` rejected with a `ReferenceError` | yields `5` |
+| `eval('({ *m() { yield b++; yield b; } })')` | a `ReferenceError` from `next()` | yields `5`, then `6` |
+
+As for an ordinary function, a property of the global object with the variable's name is still found first. No test262 path
+covers it; `EvalGeneratorCaptureTests` does.
+
 ### A derived class with fields and no constructor, constructed in a constructor (2026-12-20)
 
 The `super(...)` of a derived class that has fields and no written constructor now passes on the class's own `new.target`
@@ -100,6 +186,124 @@ thing it constructs or calls (ECMA-262 7.3.34, 13.3.12.1). That object got the o
 
 The fourth row read the `new.target` of the constructor that created the object; elsewhere `new.target` in an initializer was
 `undefined` already. No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
+### A function expression's own name in generators and async functions (2026-12-20)
+
+A named function expression evaluated in a generator, an async function or an async generator can now refer to itself by its name
+(ECMA-262 15.2.5). Any use of the name threw "Object reference not set to an instance of an object.", a `ReferenceError` to the
+program, with or without a suspension in the surrounding body. The function was created before the variable that holds its name, and
+so closed over nothing. Named generator and async function expressions failed the same way where they are strict code. Expressions in
+ordinary functions, and named class expressions, were right already.
+
+| Program | Was | Is |
+|---|---|---|
+| `(function* () { let f = function me() { return me ? 1 : 0; }; return f(); })().next().value` | ReferenceError | `1` |
+| `return [3].map(function me(n) { return n ? n + me(n - 1) : 0; })[0]` in an async function | ReferenceError | `6` |
+
+### `break` and `continue` beside a suspension in generators and async functions (2026-12-20)
+
+A `break` or `continue` that runs a `finally` block, or the engine's own per-iteration work, in a generator or an async function no
+longer fails with "Common Language Runtime detected an invalid program". Two shapes failed: a jump under an `if` that leaves two or
+more such blocks holding a `yield` or an `await`, which a labelled jump out of an inner `for (let …)` loop is, and in an async
+function a jump under an `if`, or a loop test, that itself holds an `await`. Both now run as ECMA-262 14.7.4.3 and 14.15.3 say:
+
+| Program | Was | Is |
+|---|---|---|
+| `o: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { yield 0; if (j == 1) continue o; } }` in a generator | invalid program | runs |
+| `o: for (var i = 0; i < 3; i++) { try { try { yield 0; if (i == 1) break o; } finally { f(); } } finally { g(); } }` in a generator | invalid program | runs |
+| `for (let i = 0; await 5, i < 3; i++) {}` in an async function | invalid program | runs |
+| `while (true) { if (await f()) break; }` in an async function | invalid program | runs |
+
+### The iterator of an array spread in an array literal (2026-12-20)
+
+A spread of an array in an array literal now uses the array's iterator (ECMA-262 13.2.4.1), as a spread argument,
+destructuring and `for`-`of` did already. It copied the elements whatever the iterator was, and up to the length the array had
+at the start. An array whose iterator is the built-in one is still copied directly.
+
+| Source | Was | Is |
+|---|---|---|
+| `[...a]`, where `a = [5, 6]` and `a[Symbol.iterator]` is a generator that yields `1` | `[5, 6]` | `[1]` |
+| `[...a]`, where `a[Symbol.iterator]` is `null`, or `Array.prototype[Symbol.iterator]` is deleted | the elements | a `TypeError` |
+| `[...a]`, where `%ArrayIteratorPrototype%.next` is replaced | the elements | what the replacement gives |
+| `[...a]`, where a getter among the elements appends to `a` | without the appended element | with it |
+
+`ArrayLiteralSpreadIteratorTests` covers it.
+
+### The order in which a spread is iterated (2026-12-20)
+
+A spread argument is now iterated where it stands (ECMA-262 13.3.8.1), in every call, `new` and `super(...)`. It was iterated
+after the last argument had been evaluated. In generators and async functions the same holds for an array literal in which a
+later element suspends (ECMA-262 13.2.4.1). With `it` an iterable and `g` a function:
+
+| Source | Was | Is |
+|---|---|---|
+| `f(...it, g())`, `new C(...it, g())` | runs `g`, then iterates `it` | iterates `it`, then runs `g` |
+| `f(...1, g())` | runs `g`, then throws the `TypeError` | throws the `TypeError` |
+| `(a => Math.max(...a, a.push(9)))([1, 2])` | `9` | `3` |
+| `f(...it, yield)`, `[...it, yield]`, in a generator | yields, then iterates `it` | iterates `it`, then yields |
+
+Two results beside it change as well. The spread value's `length` is no longer read. In a generator or async function, an
+object literal's spread is copied, and a template's substitution converted to a string, before a later part of the literal
+suspends: `({ ...o, a: yield })` and `` `${o}${yield}` `` ran the getters and the `toString` of `o` after the `yield`.
+
+`SpreadArgumentOrderTests` covers it.
+
+### The value of an array pattern inside a larger expression (2026-12-20)
+
+An array destructuring assignment, also a nested one or one in an object pattern, can now stand anywhere in an expression:
+as an argument, a receiver, an element or property of a literal, an operand, a template's substitution, the right side of an
+assignment to a property, a parameter's default, and under a `with`. The function that held it did not run at all: the
+pattern closes its iterator in a try statement, which .NET does not enter while operands wait on the evaluation stack.
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x; return String([x] = [5]) })()` | an `Error` with an `InvalidProgramException` | `5` |
+| `(function () { var x; return ([x] = [5]).length })()` | the same | `1` |
+| `(function (x, a = ([x] = [1])) { return x })()` | the same | `1` |
+
+In generators and async functions two further results change, with or without a pattern in the expression. What stands before
+such a pattern, or before a `yield` or an `await`, now runs before it (ECMA-262 13.15.2 to 13.15.5), and keeps the value it
+had then:
+
+| Source, in a generator, with `x = 2` | Was | Is |
+|---|---|---|
+| `f(g(), [x] = [1])` | runs the pattern, then `g` | runs `g`, then the pattern |
+| `g() + (yield)` | yields, then runs `g` | runs `g`, then yields |
+| `g()[h()] = yield` | yields, then runs `g` and `h` | runs `g` and `h`, then yields |
+| `x + (yield (x = 4))`, resumed with `4` | `8` | `6` |
+
+`ArrayPatternValueTests` covers it.
+
+### Assignment as the first use of `arguments` (2026-12-20)
+
+An assignment to `arguments` now writes the function's own binding where no reference to `arguments` stands before it in the
+function (ECMA-262 13.15.2 and 13.15.5): in an arrow function, where every assignment missed the binding, and as a
+destructuring target or the head of a `for`-`in` or `for`-`of`, which missed it outside an arrow too. The write made or
+changed a global of that name, and an assignment that reads the name first threw a `ReferenceError` where there was none:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { (() => arguments = 1)(); return arguments })()` | the arguments object, and a global `arguments` | `1` |
+| `(function () { (() => arguments -= 1)(); return arguments })()` | a `ReferenceError` | `NaN` |
+| `(function () { [arguments] = [1]; return arguments })()` | the arguments object, and a global `arguments` | `1` |
+
+`ArgumentsFirstUseAssignmentTests` covers it.
+
+### Names in eval code between declared variables and ones an eval introduced (2026-12-20)
+
+A name in sloppy direct eval code now resolves to the innermost variable where both a declared variable and one that a direct
+eval introduced in a function around it have the name (ECMA-262 9.1.2.1, 19.2.1.3). Eval code looked names up by name alone and
+took one kind before the other, whichever was the inner one:
+
+| Source | Was | Is |
+|---|---|---|
+| `(function () { var x = 100; return (function () { eval('var x=5'); return () => eval('x') })()() })()` | `100` | `5` |
+| `(function () { eval('var x=70'); return (function (x) { return eval('x') })(1) })()` | `70`, in a script host `1` | `1` |
+| `(function () { eval('var x=70'); { let x = 1; return eval('x') } })()` | `70` | `1` |
+| `(function () { eval('var x=70'); return (function () { eval('var x=5'); return () => eval('(() => x)()') })()() })()` | `70`, in a script host `5` | `5` |
+
+Assignments, updates, `typeof` and `delete` in eval code, nested evals, and the functions eval code creates, also once the
+functions around them have returned, follow the same order. No test262 path covers these; `EvalNameOrderTests` does.
 
 ### A variable of a direct eval in a closure that outlives the function (2026-12-20)
 
@@ -428,6 +632,23 @@ the function:
 `arguments` in an arrow function that holds a direct eval, or inside one that does, changes with it. No test262 path covers
 it; `EvalShadowUpdateTests` does.
 
+### `typeof` compared with a string in a conditional's test (2026-12-18)
+
+A conditional (`?:`) whose test compares `typeof` with the string `"object"`, by `===`, `==`, `!==` or `!=`, now gives what
+`typeof` gives (ECMA-262 13.5.3.1) and evaluates the operand once (13.5.3). The test was false for null, and it evaluated
+the operand twice:
+
+| Source | Was | Is |
+|---|---|---|
+| `typeof null === "object" ? "a" : "b"` | `b` | `a` |
+| `typeof null !== "object" ? "a" : "b"` | `a` | `b` |
+| `var i = 0; typeof i++ === "object" ? 0 : 0; i` | `2` | `1` |
+
+Compared with `"undefined"`, an operand written as an object, array, function, class or number literal, as in
+`typeof {} === "undefined" ? "a" : "b"`, failed the compilation with a `NotSupportedException`; it now gives what `typeof`
+gives. The other type names were right, and so was the same comparison anywhere else, such as in an `if`. No test262 path
+covers it; `TypeofConditionalTests` does.
+
 ### Literals substituted in a template (2026-12-18)
 
 A number, a BigInt, a decimal or a regular expression written directly in a template's substitution is now converted to a
@@ -444,6 +665,20 @@ regular expression, as its pattern alone:
 
 A property key written as such a template changes with it. Tagged templates were right. No test262 path covers it;
 `TemplateLiteralSubstitutionTests` does.
+
+### A loop's bindings in generators and async functions (2026-12-20)
+
+A closure made in a loop of a generator or an async function now keeps the bindings of its own iteration where the loop's body or
+head holds a `yield` or an `await` (ECMA-262 14.7.4.4, 14.7.5.7, 14.2.2). All iterations shared one binding, so every closure saw what
+the last iteration left. This holds for the bindings of a `for`, `for`-`of`, `for`-`in` or `for await` head, and for what a block in
+any loop declares: `let`, `const`, `using`, classes, functions and `catch` parameters. Ordinary functions, and loops without a
+suspension, were right already. Results, with `r.map(f => f()).join()` after the loop:
+
+| Program | Was | Is |
+|---|---|---|
+| `[...(function* () { for (let i = 0; i < 3; i++) yield () => i; })()].map(f => f()).join()` | `3,3,3` | `0,1,2` |
+| `for (const x of [1, 2, 3]) { await 0; r.push(() => x); }` in an async function | `3,3,3` | `1,2,3` |
+| `while (i < 3) { let y = i++; r.push(() => y); yield; }` in a generator, from `i = 0` | `2,2,2` | `0,1,2` |
 
 ### The cut-over to the shared syntax library (2026-11-19, milestone SJL-14, window W2, on branch `sjl-14-w2`, not merged)
 

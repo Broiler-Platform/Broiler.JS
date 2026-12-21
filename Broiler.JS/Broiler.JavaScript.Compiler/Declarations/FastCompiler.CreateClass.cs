@@ -735,7 +735,7 @@ partial class FastCompiler
 
             var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), s.Arguments);
             BExpression function = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 0);
-            if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
+            if (withBoundaries.Count > 0 || evalShadowBoundary != null || IsEvalCode)
                 function = CaptureEnclosingScopes(function, looksUpNames: true);
 
             return BExpression.Convert(function, typeof(JSValue));
@@ -812,8 +812,9 @@ partial class FastCompiler
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);
                 BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
-                // Only initializers inside a scope the run-time lookup walks have one to keep.
-                if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
+                // Only initializers inside a scope the run-time lookup walks have one to keep; in eval code, the scopes
+                // around the eval call, which hold the variables of the function that ran it.
+                if (withBoundaries.Count > 0 || evalShadowBoundary != null || IsEvalCode)
                     fx = CaptureEnclosingScopes(fx, looksUpNames: true);
 
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));

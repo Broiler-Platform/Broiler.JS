@@ -35,7 +35,7 @@ partial class FastCompiler
             return TryResolveArgumentsBeyondWiths(reference, out resolved, orEvals);
 
         if (!NameReferenceOf(reference, out var answer)
-            || answer.FallbackKind != NameReferenceKind.Static
+            || (answer.FallbackKind != NameReferenceKind.Static && !IsHostArgumentName(reference))
             || !TryGetReferenceFacts(reference, out var facts)
             || !(answer.HasWithEntry || (orEvals && facts.HasSloppyDirectEvalEntry)))
         {
@@ -48,8 +48,11 @@ partial class FastCompiler
             // A shadow stands for the variable further out where the eval has not introduced the name.
             if (current.TryGetOwnVariable(reference.Name, out var own) && own.CaptureExpression != null && !own.IsEvalShadow)
             {
-                if (own.ReadExpression != null || own.IsDeletable || (current.Function == null && !own.IsLexical && !own.IsFunctionName))
+                if (own.ReadExpression != null
+                    || (current.IsProgramScope && (own.IsDeletable || (!own.IsLexical && !own.IsFunctionName && !IsHostArgumentName(reference)))))
+                {
                     return false;
+                }
 
                 // Asked for its record of a variable of another function, as for every static reference.
                 scope.Top.GetVariable(reference.Name, true);
@@ -72,8 +75,13 @@ partial class FastCompiler
         if (!TryGetArgumentsRoute(reference, out var facts, out var binding) || (facts.WithEntryCount == 0 && !orEvals))
         {
             // An ordinary function's own, which only a `with` in the function lies before.
-            if (!orEvals || withBoundaries.Count == 0 || scope.Top.RootScope.Function == null || WithCountOf(reference) is not { } withCount)
+            if (withBoundaries.Count == 0
+                || scope.Top.RootScope.Function == null
+                || WithCountOf(reference) is not { } withCount
+                || (withCount == 0 && !orEvals))
+            {
                 return false;
+            }
 
             resolved = new BeyondWiths(withCount, -1, MaterializeArgumentsBinding());
             return true;
