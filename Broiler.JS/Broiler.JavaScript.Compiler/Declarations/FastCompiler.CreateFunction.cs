@@ -750,8 +750,16 @@ partial class FastCompiler
                 // outside that scope, so the throw would be lost. Baking the
                 // strictness in (throwOnWrite) makes the TypeError independent of
                 // the runtime flag.
+                //
+                // The variable is made before the function that captures it, and given the
+                // function after. With the function in the variable's own initializer, the
+                // capture depended on the IL generator making the variable's closure box ahead
+                // of the initializer, and FlattenBlocks, which a generator or async body goes
+                // through, hoists the function's creation in front of the assignment: the
+                // function then captured a null box and failed on its own name.
                 return BExpression.Block(fexprVars,
-                    BExpression.Assign(fexprNameParam, JSVariableBuilder.New(jsf, functionName)),
+                    BExpression.Assign(fexprNameParam, JSVariableBuilder.New(functionName)),
+                    BExpression.Assign(JSVariable.ValueExpression(fexprNameParam), jsf),
                     JSVariableBuilder.SetReadOnly(fexprNameParam, throwOnWrite: isStrictFunction),
                     JSVariable.ValueExpression(fexprNameParam));
             }
