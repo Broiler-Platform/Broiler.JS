@@ -124,6 +124,21 @@ partial class FastCompiler
 
     protected override BExpression VisitObjectLiteral(AstObjectLiteral objectExpression)
     {
+        if (TryLowerShared(objectExpression, out var lowered))
+            return lowered;
+
+        var entries = new EntryUse[objectExpression.Properties.Count];
+        var en = objectExpression.Properties.GetFastEnumerator();
+        for (var i = 0; en.MoveNext(out var pn); i++)
+            entries[i] = new EntryUse(pn);
+
+        return ObjectLiteral(entries, objectExpression);
+    }
+
+    // Row SC1 (commit 4d): one body for an object literal from either tree (EntryUse). A method's function, the names
+    // NamedEvaluation gives, and the test for `super` in a method still read the bridged entry, with functions (commit 6).
+    private BExpression ObjectLiteral(EntryUse[] entries, AstObjectLiteral objectExpression)
+    {
         static BExpression PrepareAnonymousFunctionName(BExpression value, BExpression key)
         {
             if (key.Type == typeof(uint))
@@ -146,24 +161,20 @@ partial class FastCompiler
             return BExpression.Call(null, isGetter ? PrepareAnonymousFunctionNameForGetterMethod : PrepareAnonymousFunctionNameForSetterMethod, value, key);
         }
 
-        var properties = objectExpression.Properties;
-
         // A CoverInitializedName (`{ id = expr }`) reaching value compilation means
         // the object literal is being used as a value rather than reinterpreted as a
         // destructuring pattern — e.g. the `{b = 0}` base of `({a: {b = 0}.x} = {})`.
         // That is a SyntaxError (a genuine target is compiled as an ObjectPattern).
-        var coverScan = properties.GetFastEnumerator();
-        while (coverScan.MoveNext(out var coverNode))
+        foreach (var coverEntry in entries)
         {
-            if (coverNode is AstClassProperty { Kind: AstPropertyKind.Data, UsesAssign: true } coverInit)
+            if (coverEntry.Bridged is AstClassProperty { Kind: AstPropertyKind.Data, UsesAssign: true } coverInit)
                 throw new FastParseException(coverInit.Start, "Invalid shorthand property initializer in object literal");
         }
 
         bool hasProtoSetter = false;
-        var protoScan = properties.GetFastEnumerator();
-        while (protoScan.MoveNext(out var propertyNode))
+        foreach (var protoEntry in entries)
         {
-            if (propertyNode is AstClassProperty property && IsObjectLiteralProtoSetter(property))
+            if (protoEntry.IsProtoSetter)
             {
                 hasProtoSetter = true;
                 break;
@@ -177,15 +188,14 @@ partial class FastCompiler
         if (!hasProtoSetter && !usesSuper)
         {
             var elements = new Sequence<BElementInit>();
-            var en = properties.GetFastEnumerator();
 
-            while (en.MoveNext(out var pn))
+            foreach (var entry in entries)
             {
+                var pn = entry.Bridged;
                 switch (pn.Type)
                 {
                     case FastNodeType.SpreadElement:
-                        var spread = pn as AstSpreadElement;
-                        elements.Add(new BElementInit(JSObjectBuilder._FastAddRange, Visit(spread.Argument)));
+                        elements.Add(new BElementInit(JSObjectBuilder._FastAddRange, Visit(entry.Value)));
                         continue;
 
                     case FastNodeType.ClassProperty:
@@ -195,28 +205,28 @@ partial class FastCompiler
                         throw new FastParseException(pn.Start, $"Invalid token {pn.Start} in object literal");
                 }
 
-                AstClassProperty p = pn as AstClassProperty;
+                AstClassProperty p = entry.Property;
 
                 BExpression key = null;
                 BExpression value = null;
-                var pKey = p.Key;
 
-                value = p.Kind switch
+                value = entry.Kind switch
                 {
-                    AstPropertyKind.Get when p.Init is AstFunctionExpression function =>
+                    AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
                         CreateFunction(function, inferredFunctionName: GetPropertyFunctionName(p, "get"), createPrototype: false),
-                    AstPropertyKind.Set when p.Init is AstFunctionExpression function =>
+                    AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
                         CreateFunction(function, inferredFunctionName: GetPropertyFunctionName(p, "set"), createPrototype: false),
-                    AstPropertyKind.Method or AstPropertyKind.Constructor when p.Init is AstFunctionExpression function =>
+                    AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                         CreateFunction(function, createPrototype: false),
-                    _ => VisitExpression(p.Init)
+                    _ => VisitExpression(entry.Value)
                 };
 
-                if (p.Computed)
+                if (entry.Computed)
                 {
                     // there is a possibility of numeric index
-                    var keyIsLiteral = pKey.IsUIntLiteral(out var num);
-                    var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(pKey);
+                    var keyIsLiteral = entry.KeyIsUInt;
+                    var num = entry.UInt;
+                    var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.KeyNode);
 
                     // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
                     // runs before the value expression (PropertyDefinitionEvaluation order).
@@ -234,20 +244,20 @@ partial class FastCompiler
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                     // constructor keep the shape test.
-                    if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
-                        || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
+                    if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
+                        || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                     {
                         value = PrepareAnonymousFunctionName(value, keyForName);
                     }
 
-                    if (p.Kind == AstPropertyKind.Get)
+                    if (entry.Kind == AstPropertyKind.Get)
                     {
                         value = PrepareAnonymousAccessorName(value, keyForName, isGetter: true);
                         elements.Add(JSObjectBuilder.AddGetter(keyExp, value));
                         continue;
                     }
 
-                    if (p.Kind == AstPropertyKind.Set)
+                    if (entry.Kind == AstPropertyKind.Set)
                     {
                         value = PrepareAnonymousAccessorName(value, keyForName, isGetter: false);
                         elements.Add(JSObjectBuilder.AddSetter(keyExp, value));
@@ -258,38 +268,17 @@ partial class FastCompiler
                     continue;
                 }
 
-                switch (pKey.Type)
-                {
-                    case FastNodeType.Identifier:
-                        var id = pKey as AstIdentifier;
-                        if (!p.Computed)
-                        {
-                            key = KeyOfName(id.Name);
-                        }
-                        else
-                        {
-                            key = scope.Top.GetVariable(id.Name).Expression;
-                        }
-                        break;
-
-                    case FastNodeType.Literal:
-                        var l = pKey as AstLiteral;
-                        key = GetLiteralPropertyKey(l);
-                        break;
-
-                    default:
-                        throw new NotSupportedException();
-                }
+                key = EntryKey(entry);
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                     // constructor keep the shape test.
-                    if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
-                        || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
+                    if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
+                        || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                     {
                         value = PrepareAnonymousFunctionName(value, key);
                     }
 
-                    switch (p.Kind)
+                    switch (entry.Kind)
                     {
                         case AstPropertyKind.Get:
                             elements.Add(JSObjectBuilder.AddGetter(key, value));
@@ -331,14 +320,13 @@ partial class FastCompiler
         if (usesSuper)
             statements.Add(BExpression.Assign(homeObjectVar, temp.Variable));
 
-        var enWithProto = properties.GetFastEnumerator();
-        while (enWithProto.MoveNext(out var pn))
+        foreach (var entry in entries)
         {
+            var pn = entry.Bridged;
             switch (pn.Type)
             {
                 case FastNodeType.SpreadElement:
-                    var spread = pn as AstSpreadElement;
-                    statements.Add(JSObjectBuilder.AddRange(temp.Variable, Visit(spread.Argument)));
+                    statements.Add(JSObjectBuilder.AddRange(temp.Variable, Visit(entry.Value)));
                     continue;
 
                 case FastNodeType.ClassProperty:
@@ -348,28 +336,28 @@ partial class FastCompiler
                     throw new FastParseException(pn.Start, $"Invalid token {pn.Start} in object literal");
             }
 
-            AstClassProperty p = pn as AstClassProperty;
+            AstClassProperty p = entry.Property;
 
             // Home object prototype for super.x inside this object's methods/accessors.
             BExpression MethodSuper() => usesSuper ? JSValueBuilder.SuperPrototypeOf(homeObjectVar) : null;
 
             BExpression key = null;
-            BExpression value = p.Kind switch
+            BExpression value = entry.Kind switch
             {
-                AstPropertyKind.Get when p.Init is AstFunctionExpression function =>
+                AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
                     CreateFunction(function, super: MethodSuper(), inferredFunctionName: GetPropertyFunctionName(p, "get"), createPrototype: false),
-                AstPropertyKind.Set when p.Init is AstFunctionExpression function =>
+                AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
                     CreateFunction(function, super: MethodSuper(), inferredFunctionName: GetPropertyFunctionName(p, "set"), createPrototype: false),
-                AstPropertyKind.Method or AstPropertyKind.Constructor when p.Init is AstFunctionExpression function =>
+                AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                     CreateFunction(function, super: MethodSuper(), createPrototype: false),
-                _ => VisitExpression(p.Init)
+                _ => VisitExpression(entry.Value)
             };
-            var pKey = p.Key;
 
-            if (p.Computed)
+            if (entry.Computed)
             {
-                var keyIsLiteral = pKey.IsUIntLiteral(out var num);
-                var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(pKey);
+                var keyIsLiteral = entry.KeyIsUInt;
+                var num = entry.UInt;
+                var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.KeyNode);
 
                 // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
                 // runs before the value expression (PropertyDefinitionEvaluation order).
@@ -382,20 +370,20 @@ partial class FastCompiler
 
                 // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                 // constructor keep the shape test.
-                if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
-                    || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
+                if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
+                    || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                 {
                     value = PrepareAnonymousFunctionName(value, keyForName);
                 }
 
-                if (p.Kind == AstPropertyKind.Get)
+                if (entry.Kind == AstPropertyKind.Get)
                 {
                     value = PrepareAnonymousAccessorName(value, keyForName, isGetter: true);
                     statements.Add(JSObjectBuilder.AddGetter(temp.Variable, keyExp, value));
                     continue;
                 }
 
-                if (p.Kind == AstPropertyKind.Set)
+                if (entry.Kind == AstPropertyKind.Set)
                 {
                     value = PrepareAnonymousAccessorName(value, keyForName, isGetter: false);
                     statements.Add(JSObjectBuilder.AddSetter(temp.Variable, keyExp, value));
@@ -406,23 +394,9 @@ partial class FastCompiler
                 continue;
             }
 
-            switch (pKey.Type)
-            {
-                case FastNodeType.Identifier:
-                    var id = pKey as AstIdentifier;
-                    key = KeyOfName(id.Name);
-                    break;
+            key = EntryKey(entry);
 
-                case FastNodeType.Literal:
-                    var l = pKey as AstLiteral;
-                    key = GetLiteralPropertyKey(l);
-                    break;
-
-                default:
-                    throw new NotSupportedException();
-            }
-
-            if (IsObjectLiteralProtoSetter(p))
+            if (entry.IsProtoSetter)
             {
                 // B.3.1: `__proto__: value` mutates [[Prototype]] directly, NOT via a property
                 // assignment (which a preceding/following own "__proto__" data property would shadow).
@@ -432,13 +406,13 @@ partial class FastCompiler
 
             // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
             // constructor keep the shape test.
-            if ((p.Kind == AstPropertyKind.Data && IsNamedEvaluation(p.Init, out _))
-                || (p.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(p.Init)))
+            if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
+                || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
             {
                 value = PrepareAnonymousFunctionName(value, key);
             }
 
-            switch (p.Kind)
+            switch (entry.Kind)
             {
                 case AstPropertyKind.Get:
                     statements.Add(JSObjectBuilder.AddGetter(temp.Variable, key, value));

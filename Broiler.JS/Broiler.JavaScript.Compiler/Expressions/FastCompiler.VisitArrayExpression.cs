@@ -26,6 +26,9 @@ partial class FastCompiler
 
     protected override BExpression VisitArrayExpression(AstArrayExpression arrayExpression)
     {
+        if (TryLowerShared(arrayExpression, out var lowered))
+            return lowered;
+
         if (TryEncodeConstantArrayLiteral(arrayExpression, out var template))
             return JSArrayBuilder.FromTemplate(template);
 
@@ -50,6 +53,11 @@ partial class FastCompiler
             list.Add(BExpression.ElementInit(JSArrayBuilder._Add, [Visit(item)]));
         }
 
+        return NewArray(list);
+    }
+
+    private static BExpression NewArray(Sequence<BElementInit> list)
+    {
         if (list.Count > 0)
             return BExpression.ListInit(BExpression.New(JSArrayBuilder._New), list);
 
@@ -124,16 +132,11 @@ partial class FastCompiler
         switch (literal.TokenType)
         {
             case TokenTypes.String:
-                var text = literal.StringValue;
-                builder.Append('s');
-                builder.Append(text.Length.ToString(CultureInfo.InvariantCulture));
-                builder.Append(':');
-                builder.Append(text);
+                EncodeConstantString(literal.StringValue, builder);
                 return true;
 
             case TokenTypes.Number:
-                builder.Append('d');
-                builder.Append(BitConverter.DoubleToInt64Bits(literal.NumericValue).ToString("X16", CultureInfo.InvariantCulture));
+                EncodeConstantNumber(literal.NumericValue, builder);
                 return true;
 
             case TokenTypes.True:
@@ -151,5 +154,19 @@ partial class FastCompiler
             default:
                 return false;
         }
+    }
+
+    private static void EncodeConstantString(string text, StringBuilder builder)
+    {
+        builder.Append('s');
+        builder.Append(text.Length.ToString(CultureInfo.InvariantCulture));
+        builder.Append(':');
+        builder.Append(text);
+    }
+
+    private static void EncodeConstantNumber(double value, StringBuilder builder)
+    {
+        builder.Append('d');
+        builder.Append(BitConverter.DoubleToInt64Bits(value).ToString("X16", CultureInfo.InvariantCulture));
     }
 }
