@@ -1,14 +1,27 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace Broiler.JavaScript.Runtime;
 
-public class JSSpreadValue(JSValue value) : JSValue(null)
+/// <summary>
+/// A spread argument, <c>...value</c>, of a call. Constructing one iterates the value (ECMA-262 13.3.8.1), so that the
+/// iteration runs where the spread stands: before a later argument is evaluated, or a generator suspends in one.
+/// </summary>
+public class JSSpreadValue : JSValue
 {
-    private readonly int _length = value.Length;
+    public JSSpreadValue(JSValue value) : base(null)
+    {
+        Value = value;
 
-    internal override bool IsSpread => true;
+        var enumerator = value.GetIterableEnumerator();
+        while (enumerator.MoveNext(out var item))
+            Items.Add(item);
+    }
 
-    public override int Length { get => _length; set { } }
+    /// <summary>The values the iteration gave.</summary>
+    internal List<JSValue> Items { get; } = [];
+
+    public override int Length { get => Value.Length; set { } }
 
     public override JSValue this[uint key] { 
         get => Value[key]; 
@@ -18,7 +31,7 @@ public class JSSpreadValue(JSValue value) : JSValue(null)
 
     public override bool BooleanValue => throw new NotImplementedException();
 
-    public JSValue Value { get; } = value;
+    public JSValue Value { get; }
 
     public override bool Equals(JSValue value) => throw new NotImplementedException();
 

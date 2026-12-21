@@ -800,6 +800,13 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // (CreatedArguments).
     public IEnumerable<string> GetImmediateVarEnvNames()
     {
+        foreach (var variable in GetImmediateVarEnvVariables())
+            yield return variable.Name;
+    }
+
+    /// <summary>The bindings <see cref="GetImmediateVarEnvNames"/> names, those that an inner scope's variable hides included.</summary>
+    internal IEnumerable<VariableScope> GetImmediateVarEnvVariables()
+    {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var parametersAreOutside = false;
         var argumentsIsOutside = false;
@@ -823,7 +830,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
                     continue;
                 }
 
-                yield return variable.Name;
+                yield return variable;
             }
 
             parametersAreOutside |= current.IsBodyEnvironment;
@@ -905,6 +912,9 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     }
 
     public bool IsFunctionScope => Parent?.Function != Function;
+
+    /// <summary>Whether this is the scope of a whole compile or of the program directly in it, and of no block or class there.</summary>
+    internal bool IsProgramScope => Function == null && Parent?.Parent == null;
 
     private static string NormalizeVisibleName(string name)
     {

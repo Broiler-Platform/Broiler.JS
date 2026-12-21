@@ -26,18 +26,14 @@ partial class FastCompiler
             withBoundaries.Pop();
         }
 
-        var withBindings = BExpression.Parameter(typeof(IDisposable), "#withBindings");
         var withScope = BExpression.Parameter(typeof(IDisposable), "#withScope");
         return BExpression.Block(
-            new Sequence<BParameterExpression> { withBindings, withScope, completionVar },
+            new Sequence<BParameterExpression> { withScope, completionVar },
             BExpression.Assign(completionVar, JSUndefinedBuilder.Value),
-            BExpression.Assign(withBindings, JSContextBuilder.PushWithFallbackScope(CaptureWithFallbackBindings(), CaptureWithFallbackShadowedBindings())),
             BExpression.Assign(withScope, JSContextBuilder.PushWithScope(VisitExpression(withStatement.Object))),
             BExpression.TryFinally(
-                BExpression.TryFinally(
-                    BExpression.TryFinally(body, BExpression.Call(withScope, DisposeMethod)),
-                    PropagateCompletion(completionVar, outerCompletionVars)),
-                BExpression.Call(withBindings, DisposeMethod)),
+                BExpression.TryFinally(body, BExpression.Call(withScope, DisposeMethod)),
+                PropagateCompletion(completionVar, outerCompletionVars)),
             completionVar);
     }
 }

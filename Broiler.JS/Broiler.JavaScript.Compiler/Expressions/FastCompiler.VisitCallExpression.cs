@@ -153,7 +153,7 @@ partial class FastCompiler
             // the dated remake text of 2026-12-15, item 2): the plan's count is read before the call's captured
             // bindings, and where there is a plan the function that owns arguments makes its binding now
             // (MaterializeArgumentsBinding works on the call's root scope, which is that function's, and returns the
-            // binding where it is made already). The overlay then captures it and the plan's last step finds it, also
+            // binding where it is made already). The call then passes it and the plan's last step finds it, also
             // where the function's eval detector misses the call (a catch parameter's or an arrow parameter's pattern
             // default) and where the call stands in the function's own parameter list, which is compiled before the
             // function makes the binding for its body.
@@ -163,7 +163,6 @@ partial class FastCompiler
                 MaterializeArgumentsBinding();
             var lexicalBindings = CaptureDirectEvalLexicalBindings();
             var capturedBindings = CaptureDirectEvalBindings();
-            var shadowedBindings = CaptureDirectEvalShadowedBindings();
             var capturedBindingPositions = CaptureDirectEvalBindingPositions();
             var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
             var parameterBindings = CaptureDirectEvalParameterBindings();
@@ -328,7 +327,7 @@ partial class FastCompiler
                 }
             }
 
-            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, shadowedBindings, capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
+            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
             if (argumentsLocal == null)
             {
                 if (evalCalleeProbe == null)
@@ -454,7 +453,7 @@ partial class FastCompiler
             // runs.
             //
             // Inside a generator or async body that is no longer true, because FlattenBlocks
-            // (the generator rewrite's last pass) hoists any operand that compiled to a BLOCK
+            // (the generator rewrite's last pass) hoists an operand with a suspension in it
             // out to statement level and passes a spilled temp in its place. A nested member
             // call compiles to exactly such a block — `Assign(recv, target); Assign(callee,
             // recv[name]); Invoke(callee, …)` — so once it is hoisted, ITS two assignments run
@@ -884,23 +883,54 @@ partial class FastCompiler
     private BExpression CaptureDirectEvalBindings()
     {
         var bindings = new Sequence<BExpression>();
-        foreach (var variable in scope.Top.GetVisibleVariables())
+        foreach (var (variable, _) in VariablesAroundDirectEval())
+            bindings.Add(variable.CaptureExpression);
+
+        foreach (var variable in VariablesHiddenByCatchParameters())
             bindings.Add(variable.CaptureExpression);
 
         return BExpression.NewArrayInit(typeof(JSVariable), bindings);
     }
 
+    // The variables visible at a direct eval call, innermost first, but for a `var` of eval code that a catch parameter of its
+    // caller hides: its cell is the parameter's, which the eval code's own scopes hold.
+    private IEnumerable<(FastFunctionScope.VariableScope Variable, FastFunctionScope Owner)> VariablesAroundDirectEval()
+    {
+        foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
+        {
+            if (!(isDirectEvalCompilation && owner.IsProgramScope && variable.IsDeletable && IsDirectEvalCatchShadowedName(variable.Name)))
+                yield return (variable, owner);
+        }
+    }
+
+    // The calling function's own variables that a catch parameter around the call hides. The eval code does not see them, but a
+    // `var` or function it declares is one of them (B.3.4).
+    private IEnumerable<FastFunctionScope.VariableScope> VariablesHiddenByCatchParameters()
+    {
+        if (IsStrictMode || scope.Top.Function == null)
+            yield break;
+
+        var catchParameters = new HashSet<string>(scope.Top.GetImmediateCatchParameterNames(), StringComparer.Ordinal);
+        if (catchParameters.Count == 0)
+            yield break;
+
+        foreach (var variable in scope.Top.GetImmediateVarEnvVariables())
+        {
+            if (catchParameters.Contains(variable.Name) && variable.CaptureExpression?.Type == typeof(JSVariable))
+                yield return variable;
+        }
+    }
+
     // Where each binding CaptureDirectEvalBindings gives lies among the scopes around the call that are searched by name
     // (JSContext.PushEvalCodeScopes): the number of `with` statements between the call and the binding's scope, and where the
     // outermost function between the two begins, whose direct evals may introduce a variable over the binding. A function's
-    // parameters and `var`s are outside the variables its evals introduce, and its blocks are inside them. A binding no `with`
-    // object around this code can be outside of is left out: a global or a module's, and a variable eval code adds to its
-    // caller's environment, which holds it there.
+    // parameters and `var`s are outside the variables its evals introduce, and its blocks are inside them. A binding that is
+    // not searched there has -1: a script's, which the global environment holds, and a variable eval code adds to its caller's
+    // environment, which holds it; and so has one a catch parameter hides. First comes whether a `with` may be around the
+    // call. Null where nothing is searched: every variable is the global environment's.
     private BExpression CaptureDirectEvalBindingPositions()
     {
-        if (withBoundaries.Count == 0 && !IsEvalCode)
-            return BExpression.Constant(null, typeof(int[]));
-
+        var isInsideWith = withBoundaries.Count > 0 || IsEvalCode;
         var places = new Dictionary<FastFunctionScope, (int WithCount, int OutermostFunction)>();
         var boundaries = withBoundaries.ToArray();
         var withCount = 0;
@@ -916,63 +946,37 @@ partial class FastCompiler
             places[current] = (withCount, outermostFunction);
         }
 
-        var positions = new Sequence<BExpression>();
-        foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
+        var positions = new Sequence<BExpression> { BExpression.Constant(isInsideWith ? 1 : 0) };
+        var anySearched = false;
+        foreach (var (variable, owner) in VariablesAroundDirectEval())
         {
             var (count, function) = places[owner];
-            var isSearched = owner.Function != null || owner.IsFunctionNameScope || (IsEvalCode && !variable.IsDeletable);
+            var isSearched = !IsProgramVariableFoundElsewhere(variable, owner);
+            anySearched |= isSearched;
             positions.Add(BExpression.Constant(isSearched ? count : -1));
             positions.Add(BExpression.Constant(owner.Function != null && !variable.IsLexical && !owner.IsFunctionNameScope ? owner.Function.Code.Offset : function));
+        }
+
+        if (!anySearched && !isInsideWith && evalShadowBoundary == null)
+            return BExpression.Constant(null, typeof(int[]));
+
+        foreach (var _ in VariablesHiddenByCatchParameters())
+        {
+            positions.Add(BExpression.Constant(-1));
+            positions.Add(BExpression.Constant(int.MaxValue));
         }
 
         return BExpression.NewArrayInit(typeof(int), positions);
     }
 
-    // The function-owned subset of the direct-eval captured bindings whose writes
-    // must stay local. A function-local binding genuinely shadows a same-named
-    // program-level global, so an assignment to it inside the eval body must not
-    // leak to that global or its global-object property. A program-level global
-    // `var` is resolvable through the global environment and kept in sync with its
-    // property by the normal dual-binding path, so it is not isolated. Mirrors the
-    // `with`-fallback shadowed subset.
-    private BExpression CaptureDirectEvalShadowedBindings()
-        => BExpression.NewArrayInit(typeof(JSVariable), ShadowedBindings());
-
-    // So are eval code's own variables, but for a sloppy one's `var`s and functions in the global environment, and the name of
-    // a function expression inside it: an overlay that ends would otherwise write them to a variable outside of that name.
-    private Sequence<BExpression> ShadowedBindings()
-    {
-        var bindings = new Sequence<BExpression>();
-        foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
-        {
-            // The name of a function expression is the function's, though its scope is of the code around it.
-            if (owner.Function != null
-                || owner.IsFunctionNameScope
-                || (IsEvalCode && (usesDirectEvalLocalVarEnvironment || variable.IsLexical || !variable.IsDeletable)))
-            {
-                bindings.Add(variable.CaptureExpression);
-            }
-        }
-
-        return bindings;
-    }
-
-    // All in-scope bindings, overlaid so they remain resolvable inside a `with`
-    // body even though the object environment is consulted first.
-    private BExpression CaptureWithFallbackBindings()
-    {
-        var bindings = new Sequence<BExpression>();
-        foreach (var variable in scope.Top.GetVisibleVariables())
-            bindings.Add(variable.CaptureExpression);
-
-        return BExpression.NewArrayInit(typeof(JSVariable), bindings);
-    }
-
-    // The function-owned subset whose writes must stay local. A program-level
-    // global `var` is resolvable through the global environment and kept in sync
-    // with its property by the normal dual-binding path, so it is not isolated.
-    private BExpression CaptureWithFallbackShadowedBindings()
-        => BExpression.NewArrayInit(typeof(JSVariable), ShadowedBindings());
+    // Whether a variable of the program itself is found by name without the scopes of eval code: a script's is the global
+    // environment's, and a `var` or function of sloppy eval code its caller's variable environment's. Eval code's other
+    // variables, a module's, the names a host gives a program for arguments, and what blocks and classes declare are in no
+    // such environment.
+    private bool IsProgramVariableFoundElsewhere(FastFunctionScope.VariableScope variable, FastFunctionScope owner)
+        => owner.IsProgramScope
+            && !owner.IsFunctionNameScope
+            && (isDirectEvalCompilation ? variable.IsDeletable : !isModuleCompilation && hostArgumentNames?.Contains(variable.Name) != true);
 
     private BExpression CaptureDirectEvalBindingLexicalNames()
     {
@@ -988,7 +992,7 @@ partial class FastCompiler
 
     // The immediate calling function's var-environment binding names: a sloppy direct eval's
     // `var X` reuses such a binding (it already exists in that var environment) instead of creating
-    // a separate overlay, so reads/writes inside the eval reach the function's own binding.
+    // one of its own, so reads/writes inside the eval reach the function's own binding.
     private BExpression CaptureEvalVarEnvNames()
     {
         var names = new Sequence<BExpression>();
@@ -1007,7 +1011,14 @@ partial class FastCompiler
     private BExpression CaptureDirectEvalCatchParameterNames()
     {
         var names = new Sequence<BExpression>();
-        foreach (var name in scope.Top.GetImmediateCatchParameterNames())
+        var immediateNames = new HashSet<string>(scope.Top.GetImmediateCatchParameterNames());
+
+        // Sloppy eval code shares its caller's variable environment, so what lies between the caller and that environment also
+        // lies between it and an eval in the eval code. A function in the eval code has an environment of its own.
+        if (scope.Top.Function == null && IsEvalCode && !IsStrictMode && directEvalCatchParameterNames != null)
+            immediateNames.UnionWith(directEvalCatchParameterNames);
+
+        foreach (var name in immediateNames)
             names.Add(BExpression.Constant(name));
 
         return BExpression.NewArrayInit(typeof(string), names);

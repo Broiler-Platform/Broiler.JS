@@ -6,6 +6,7 @@ using Broiler.JavaScript.Runtime;
 using System;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Broiler.JavaScript.BuiltIns.Function;
 using Broiler.JavaScript.BuiltIns.Symbol;
@@ -17,7 +18,13 @@ namespace Broiler.JavaScript.BuiltIns.Generator;
 [JSClassGenerator("Generator")]
 public partial class JSGenerator : JSObject, IJSGenerator
 {
+    private const string ArrayIteratorName = "Array Iterator";
+    private static readonly KeyString IteratorKey = KeyStrings.GetOrCreate("Iterator");
     private static readonly ConcurrentDictionary<string, JSObject> IteratorPrototypes = new(StringComparer.Ordinal);
+
+    // Each realm's %ArrayIteratorPrototype% and the `next` it was created with, by the realm's %Iterator.prototype%.
+    private static readonly ConditionalWeakTable<JSObject, Tuple<JSObject, JSValue>> ArrayIteratorPrototypes = [];
+
     readonly IElementEnumerator en;
     private ClrGeneratorV2 cg;
     private readonly string name;
@@ -62,7 +69,25 @@ public partial class JSGenerator : JSObject, IJSGenerator
     public override string ToString() => $"[object {name}]";
 
     private static JSObject GetIteratorPrototype()
-        => Intrinsics.Prototype(KeyStrings.GetOrCreate("Iterator"));
+        => Intrinsics.Prototype(in IteratorKey);
+
+    /// <summary>
+    /// Whether an array iterator of the current realm steps with the built-in <c>next</c>. If so, iterating an array whose
+    /// @@iterator method is %Array.prototype.values% runs no program code except the getters of its elements.
+    /// </summary>
+    internal static bool ArrayIteratorNextIsBuiltIn()
+    {
+        var iteratorPrototype = GetIteratorPrototype();
+        if (iteratorPrototype == null)
+            return false;
+
+        // The prototype is made with the realm's first array iterator. Before that no program can have changed it.
+        if (!ArrayIteratorPrototypes.TryGetValue(iteratorPrototype, out var created))
+            return true;
+
+        var next = created.Item1.GetInternalProperty(KeyStrings.next, false);
+        return next.IsValue && ReferenceEquals(next.value, created.Item2);
+    }
 
     private static JSObject CreateIteratorPrototype(string name)
         => CreateIteratorPrototype(name, null);
@@ -73,7 +98,11 @@ public partial class JSGenerator : JSObject, IJSGenerator
         {
             BasePrototypeObject = prototypeBase
         };
-        prototype.FastAddValue(KeyStrings.next, CreateFunction(IteratorNext, "next", null, 0, false), JSPropertyAttributes.ConfigurableValue);
+        var next = CreateFunction(IteratorNext, "next", null, 0, false);
+        prototype.FastAddValue(KeyStrings.next, next, JSPropertyAttributes.ConfigurableValue);
+        if (name == ArrayIteratorName && prototypeBase != null)
+            ArrayIteratorPrototypes.AddOrUpdate(prototypeBase, Tuple.Create(prototype, next));
+
         prototype.FastAddValue((IJSSymbol)JSSymbol.iterator, CreateFunction(static (in Arguments a) => a.This, "[Symbol.iterator]", null, 0, false), JSPropertyAttributes.ConfigurableValue);
         prototype.FastAddValue((IJSSymbol)JSSymbol.toStringTag, CreateString(name), JSPropertyAttributes.ConfigurableReadonlyValue);
         return prototype;
@@ -700,11 +729,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
     {
         if (IsAsyncGenerator)
         {
-            // Per spec, next() with no argument resumes the suspended yield with
-            // `undefined`. Pass it explicitly (not null) so cg.Next does not fall
-            // back to the stale LastValue — which, in an async generator, holds the
-            // value of the most recent internal await (e.g. the for-await iteration
-            // value) and would otherwise leak into the user yield's result.
+            // Per spec, next() with no argument resumes the suspended yield with `undefined`.
             var asyncNextValue = a.Length == 0 ? JSUndefined.Value : a.Get1();
             return DriveAsync(() => Next(asyncNextValue));
         }
