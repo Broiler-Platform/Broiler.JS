@@ -1739,9 +1739,9 @@ names the fact the storage gate reads, as the owner's answer 143a chose ("Update
 of 5) on commit 3e's candidate.
 
 **Its admitted moves.** At its step d, seven snippets of its inputs and one B-1 probe moved, each toward the
-specification's answer, as the owner's answers 140a and 141a ("List all (Recommended)") listed them: a block function
-named like an arrow's parameter (`s12-function-kinds`, 3a-38), a Script's `arguments` (3a-10, 3a-21), a block function
-named `arguments` in a function with parameter expressions (3a-41), a direct eval in a class heritage
+specification's answer, as the owner's answers 140a and 141a (the latter "List all (Recommended)") listed them: a block
+function named like an arrow's parameter (`s12-function-kinds`, 3a-38), a Script's `arguments` (3a-10, 3a-21), a block
+function named `arguments` in a function with parameter expressions (3a-41), a direct eval in a class heritage
 (`s12-offset-key`), a global eval's function withheld by a later `let` (3b-17, which returns to the reference's answer,
 so the known wrong answer commit 3b admitted is gone), and a destructured arrow's body var (probe
 `ff2-arrow-destructured`). A dated text of 2026-12-16 under answers 140a and 141a admitted the six that differ from the
@@ -1763,9 +1763,9 @@ there, so the arrow's writes and reads no longer reach the function's parameter 
 the specification's answer is a TypeError), on no gated input.
 
 **What 3e leaves.** The copy-out's own blocking test and target search for names other than `arguments`, for the
-lowering of statements (commits 4 to 9); the eval code's own Annex B path and the eval-argument write scan's arrow
-tests, with the eval-code group at commit 10; and the items the owner's answer 142a ("Place at 3g (Recommended)") sent
-to commit 3g's design, placed after 3g by answer 159a (below).
+lowering of statements (the lowering commits 4 to 9); the eval code's own Annex B path and the eval-argument write
+scan's arrow tests, with the eval-code group at commit 10; and the items the owner's answer 142a ("Place at 3g
+(Recommended)") sent to commit 3g's design, placed after 3g by answer 159a (below).
 
 **The texts behind it.** The redo's design of commit 3e (2026-12-16), its dated addendum of 2026-12-16 and that
 addendum's correction, the dated admission text under answers 140a and 141a, the development expected file and its
@@ -1817,14 +1817,15 @@ on commit 3e's build and on commit 3f's candidate, as the owner's answer 150a ch
 
 **What 3f leaves.** With the commit that lowers functions and classes on the shared tree (commit 6), as the owner's
 answer 149a chose ("With NE1's commit 6 (Recommended)"): a destructuring default's own naming rule (a default to a
-parenthesised identifier is still named, where the specification names nothing); the class name before static elements
-at the other sites (the negative class population's default-export row, which fails at the reference and at commits 3e
-to 3g alike); literal-key name strings; and the module default export's naming test. Open: a name that a binding store
-gives outside named evaluation (a catch binding, a for-of binding, a pending value from an array), outside the
-compiler's folder; the eval shadow's parenthesised logical target, which adds no clear; the runtime's placeholder test,
-outside the compiler's folder, which reads a class's own name and converts it, the cause of the change away; the right
-side of a logical assignment to a name, compiled once for the with branch and once for the dynamic branch; one over-wide
-comment line in the assignment visitor; and seven of 3f's comments that cite row NE1 without an answer number.
+parenthesised identifier is still named, where the specification names nothing; on no gated input); the class name
+before static elements at the other sites (the negative class population's default-export row, which fails at the
+reference and at commits 3e to 3g alike); and literal-key name strings (whether any answer differs is open; unchanged at
+3f). Apart from answer 149a's list, the module default export's naming test is recorded open. Open also: a name that a
+binding store gives outside named evaluation (a catch binding, a for-of binding, a pending value from an array), outside
+the compiler's folder; the eval shadow's parenthesised logical target, which adds no clear; the runtime's placeholder
+test, outside the compiler's folder, which reads a class's own name and converts it, the cause of the change away; the
+right side of a logical assignment to a name, compiled once for the with branch and once for the dynamic branch; one
+over-wide comment line in the assignment visitor; and seven of 3f's comments that cite row NE1 without an answer number.
 
 **The texts behind it.** The redo's design of commit 3f (2026-12-16), its dated addendum of 2026-12-17 and that
 addendum's five revisions, the remake text and the restated predictions of its draft snippets, and the three-row allow
@@ -1861,11 +1862,11 @@ move from bound to unbound, a form no input is known to hold. Two of these move 
 arrow's use of `this` is no longer charged as a capture, and a closure in the test or update of a const or using loop
 head is looked up by its source name, which the loop's rewrite has renamed.
 
-**The deferral instruments' tests.** The instruments are off by default, and step c is the only gated step that runs
-their tests (step b runs the capture-layout tests, not the deferral-population tests). As the owner's answer 158a chose
-("Grant one test run (Recommended)"), one filtered run of the deferral-population, capture-layout and free-name-scan
-tests on commit 3g's candidate, before any gated step, passed 52 of 52 (18, 11 and 23), each equal to commit 3f's step
-c; commit 3g's step c then gave its 7552 rows, equal to commit 3f's.
+**The deferral instruments' tests.** The instruments are off by default, and step c is the only gated step that runs the
+deferral-population tests (steps b and c both run the capture-layout and free-name-scan tests). As the owner's answer
+158a chose ("Grant one test run (Recommended)"), one filtered run of the deferral-population, capture-layout and
+free-name-scan tests on commit 3g's candidate, before any gated step, passed 52 of 52 (18, 11 and 23), each equal to
+commit 3f's step c; commit 3g's step c then gave its 7552 rows, equal to commit 3f's.
 
 **What 3g leaves.** For commit 10, with the free-name scan's facade over the model: the scan itself, whose comment's
 `debugger` claim is not what its walker does; its comments in the deferred body, the deferrable-functions and the
@@ -1895,7 +1896,7 @@ the eval-argument write scan's arrow tests.
 
 **Where the open items go.** As the owner's answer 159a chose ("Named later home (Recommended)"), each is recorded open
 with its reach and a later code home: the arrow whose own body declares `var arguments` and shares the enclosing
-function's object, with the family of commit 3e's listed change (on no gated input), with the storage commits 4 to 9;
+function's object, with the family of commit 3e's listed change (on no gated input), with the lowering commits 4 to 9;
 3a's chain at a `With` entry and at a holder whose parameters hold a direct eval, the run-time declaration of
 `arguments` under a with, and the holder-chain check's coverage limit (each on no gated input), with commit 10. The two
 known answers that differ from the specification's, 3d-06 and 3e-09, on no gated input, are recorded above, and the
@@ -1903,13 +1904,13 @@ class-kind parameters of the class-creation path (a constructor's `createClass` 
 of the series took, are recorded open; these, and every item the notes above record as open without a home, are placed
 by the re-plan of the later stages. The unused private-name helper goes to the later compiler cleanup, and the two "No
 label found" jump fallbacks go to commit 5, as the owner's answer 132a chose ("Table governs (Recommended)"); no commit
-of the series changed `Execute`'s parameters, so its three binding lists are re-placed with the eval commit of the
-correspondence table (commit 8), whose design takes `Execute`'s signature.
+of the series changed `Execute`'s parameters, so its three binding lists are re-placed with the commit that is to take
+`Execute`'s signature, the eval commit (commit 8).
 
-**The e step's populations.** Every design of the series read the e step's three negative populations (eval code, Annex
-B, class elements) and predicted them, and every commit's steps gave the predicted rows; at commit 3g they gave 694,
-2102 and 5924 rows, each equal to commit 3f's and the reference's. The prediction premise the session's reading (viii)
-carried for them is discharged at the series' close.
+**The e step's populations.** Every design of commits 3c to 3g read the e step's three negative populations (eval code,
+Annex B, class elements) and predicted them, and every commit's steps gave the predicted rows; at commit 3g they gave
+694, 2102 and 5924 rows, each equal to commit 3f's and the reference's. The prediction premise the session's reading
+(viii) carried for them is discharged at the series' close.
 
 **The lost texts.** The revised texts of commit 3b's design, and a session point and two residual texts of that design,
 lost with the records of 2026-12-10/11, were not applied (answer 88a); they are closed as lost.
@@ -1927,3 +1928,113 @@ replaces the earlier drafts of that question, is one of 3b's texts; and "the lis
 series that changes `Execute`'s parameters" reads "the list goes with the later commit that takes `Execute`'s signature,
 the eval commit, since no commit of the series changed `Execute`'s parameters". Nothing here is a run of the rule; every
 clause is unmet, and none of it is accepted.
+
+### SJL-15.5's commits 4a to 4d: their cut-over record (noted 2026-12-21)
+
+Commit 4, the expressions family, was made as four commits, as the owner's answer 165a chose ("Split into 4a-4d
+(Recommended)"): 4a pairing, names, literals and templates; 4b operators and assignment; 4c members, calls, `new`,
+optional chains and tagged templates; 4d array and object literals. This note is their cut-over record and the records
+commit after 4d that the answer names.
+
+**How they were made, which is not as planned.** The four were made in a later session on a Windows machine, from
+`main`, and each went into `main` by a pull request of its own: 4a `4b14de5b` by Broiler-Platform/Broiler.JS#1160
+(`0c9cb378`, 2026-12-18); 4b `2378a1b9` by Broiler-Platform/Broiler.JS#1162 (`1828cacd`, 2026-12-20), with the
+correction of a literal substituted in a template (`afd8114b`, Broiler-Platform/Broiler.JS#1161); 4c `fc42180d` by
+Broiler-Platform/Broiler.JS#1188 (`af55783a`, 2026-12-21); and 4d `e984d1b0` by Broiler-Platform/Broiler.JS#1189, open
+when this note was written. None was gated by the seven steps (a, b, c, d and the e step's three negative populations):
+their scripts are tied to the container the redo ran in. Answer 167a's diagnostic run was not taken in its designed form
+either; the checks below stand in for it, and the snippets, the B-1 probes and the 58 forms were not run. `main` moved
+under the series, as the changelog records: the template correction above, which changes answers, and the fixes of
+Broiler-Platform/Broiler.JS#1163 to #1187, most of which change answers, between commits 4a and 4c. The rule's base
+commit, which the commit plan asked the owner to decide before commit 4a, is still undecided, and the series' shape now
+also differs from the rule's in those merges.
+
+**The checks of each commit.** Each was compared with `main` as it stood before it. (1) The lowered tree of every file
+of test262's checkout and of the parse conformance inputs, 55,844 files, each compiled as sloppy, strict and module
+code, 167,532 compiles: every printed tree identical to `main`'s, with the join's diagnosis switch set to `check`, so
+that a dropped join throws, and at 4b to 4d also with it set to `off`. No join was dropped at any of the four commits,
+which measures what residual R-4-4 left open. (2) A copy with deliberate mistakes, built at 4b, 4c and 4d, which the
+comparison found: at 4b one mistake in each of ten moved kinds, all ten found; at 4c a wrong access text and a dropped
+optional flag on a call, at 4d an entry's name held the wrong way. (3) A part of test262 run as tests on both builds:
+1,869 tests at 4a, 4,734 at 4b, 6,701 at 4c and 3,516 at 4d, the families each moves, with no verdict changed. (4) The
+Integration, BuiltIns, Parser, Compiler and Architecture test projects, which passed. At 4c the Compiler project's
+timing test `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` failed on time in the full run and passed twice
+alone, the case of the owner's answer 170a ("Add 4a-4d now (Recommended)"). (5) A compile-cost measurement over 178
+files and the timing test's scaling: at 4a about 5 to 7% more time and 5% more allocation, the join's cost, which ends
+when commit 10 removes the bridge; at 4b, 4c and 4d no time change beyond the variation between runs and less than 0.5%
+more allocation, with the scaling unchanged.
+
+**What they take.** Row SC1's and row RS1's expressions share, as the owner's answer 164a and the design of commit 4
+(2026-12-17) place it. The join pairs each bridged expression with the library node it was built from, in one walk over
+both trees; each bridged visitor of a moved kind asks the join first and keeps its own body for the `for` heads, the
+for-loop pass's own nodes and a compile whose join is dropped. 4a: identifiers, `this`, literals, untagged templates and
+`new.target`. 4b: unary and update expressions, the binary and logical operators, `#x in`, the conditional, the comma
+operator, `await`, `yield` and assignment. 4c: member accesses, calls, `new`, optional chains, tagged templates, `super`
+as an object, and the member targets of assignment, update and `delete`, which 4b left on the bridged tree. 4d: array
+and object literals.
+
+**Where they depart from the design.** The design held library-form copies of the long bodies; the commits instead give
+each body one form that takes its facts from either tree (a name, an assignment's or an update's target, a member, a
+call's arguments, an object literal's entry), so no body is written twice. 4a pairs the trees in one walk, not by
+zipping two lists built apart. 4c moves the member targets of assignment, update and `delete` with the members, as 4b's
+message said it would, and so touches the assignment, update and `delete` visitors and the member helpers, outside the
+design's list of 4c's files. 4c's shared lowering reads the `this` binding where the bridged call lowering reads it,
+before it tells a callee apart, because that read can capture the binding. 4d holds an entry's name over the source's
+text where the name is one of the seven contextual keywords the old scanner marked (`get`, `set`, `of`, `constructor`,
+`from`, `as`, `accessor`) and is written without an escape, and as a string of its own otherwise, as the bridged tree
+holds it; the first comparison of 4d found five trees in two files that differed until it did. The design's dead lookup
+of a computed key by name is not ported.
+
+**What stays on the bridged tree, and where it goes.** A direct eval's call goes with eval (commit 8), and a
+`super(...)` call with classes (commit 6). Read from a child's bridged node through the join (residual R-4-2): the
+numeric tier's guarded and speculative trees (commit 9); a function or class an assignment names, an object literal's
+method and accessor functions, the names NamedEvaluation gives, the test for `super` in a method, and a shorthand
+entry's value, which is its name (commit 6); a destructuring pattern, a member inside one, and `CreateAssignment`'s
+declaration callers (commit 5). The bridged visitors stay whole as the fallback (R-4-1), the library's nodes stay
+reachable through the join (R-4-3), every expression in a `for` head stays bridged (R-4-5, rule H; commit 5 if it ports
+the for-loop pass, else commit 10), and one stack guard serves both paths (R-4-6), each until commit 10. The access text
+a nullish read's message quotes is taken from the library's spans as the bridged tokens gave it, its declines kept
+(R-4-7). The answer to `eval("var undefined = 5; undefined")` in a function stays untraced (R-4-8, commit 8).
+
+**The template raw text, kept.** A tagged template's raw text is the source over each piece, trimmed as before, and not
+the library's raw value: a piece that begins with `}` loses every leading `}`, so `` String.raw`}a` `` gives `"a"` where
+the specification gives `"}a"` (R-4-9). As the owner's answer 168a chose ("Keep and record (Recommended)"), it is a
+known difference, recorded here; a later design may propose its fix, asked then. A tagged template's strings object
+stays keyed by its first piece's offset.
+
+**Where the open items go.** As the owner's answer 166a chose ("Place as drafted (Recommended)"): to commit 5, the
+for-loop pass's lists and scope pushes, the copy-out's blocking test and 3d-06; to commit 6, the class and function-name
+pushes, the arrow whose own body declares `var arguments` and its family (R-3e-9), and the class-kind parameters; to
+commit 8, the eval shadow's parenthesised logical target that adds no clear, and 3e-09; to commit 9, the instruments'
+cell lookup by name, the counting test's blindness to a tiering change, the capture prediction's remark "exactly the
+set", and the right side of a logical assignment compiled twice; to the comment-only cleanup of answer 120a, the two
+comments that say the name answers are sorted by offset, the over-wide comment line in the assignment visitor and the
+comments that cite row NE1 without an answer number. The two items of commit 3f outside the compiler's folder stay the
+owner's (answer 83a). Each later commit's design decides its fix, and a fix that moves an answer is asked then. Commits
+5 to 11 may each stand over one docs-only commit, as the owner's answer 169a chose ("One hop for 5-11 (Recommended)").
+
+**The parse goal.** No commit of 4a to 4d reads it, so answer 114a's form stays with the first later commit that changes
+the parse goal.
+
+**The public surface.** Commits 4a to 4d add, change or remove no public member: every protected override keeps its
+signature, and the members they add are private or internal.
+
+**Corrected in place by this commit** (RB-31's wording corrections, as the session's ruling (cv) placed them after
+commit 4). In the note on commit 3e: "as the owner's answers 140a and 141a ("List all (Recommended)") listed them" reads
+"... (the latter "List all (Recommended)") ...", because the label is 141a's; and "for the lowering of statements
+(commits 4 to 9)" reads "(the lowering commits 4 to 9)". In the note on commit 3f: answer 149a's items are named with
+their reach, "on no gated input" for the destructuring default's naming rule and "whether any answer differs is open;
+unchanged at 3f" for the literal-key name strings, and the module default export's naming test is set apart from 149a's
+list. In the note on commit 3g: "step c is the only gated step that runs their tests (step b runs the capture-layout
+tests, not the deferral-population tests)" reads "step c is the only gated step that runs the deferral-population tests
+(steps b and c both run the capture-layout and free-name-scan tests)". In the close of the commit-3 series: "with the
+storage commits 4 to 9" reads "with the lowering commits 4 to 9"; "the eval commit of the correspondence table (commit
+8), whose design takes `Execute`'s signature" reads "the commit that is to take `Execute`'s signature, the eval commit
+(commit 8)"; and "Every design of the series" reads "Every design of commits 3c to 3g". The records commit after commit
+3g's message said `docs/public-api.md` gains rows for the members commit 3d adds; it adds or changes them. Two citations
+of commit 4's design, which stays on the backup branch, are corrected here: answer 159a stands at line 1182 of the
+session's records, not 1188; and the for-loop pass's line 796 writes an array pattern's element (`elements[i]`), not a
+pattern's property list.
+
+**The texts behind it.** The design of commit 4 (2026-12-17) and the owner's answers 164a to 170a stay on the backup
+branch; the pull requests above hold each commit's checks.
