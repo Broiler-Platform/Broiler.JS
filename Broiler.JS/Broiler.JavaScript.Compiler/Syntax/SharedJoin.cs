@@ -43,6 +43,12 @@ internal sealed class SharedJoin
 
     private static readonly string Mode = Environment.GetEnvironmentVariable(EnvironmentVariable);
 
+    /// <summary>
+    /// Whether the mode is <c>check</c>, in which the lowering also compares the facts it reads of a library node with the
+    /// bridged node's, where the lowered tree would not show a difference.
+    /// </summary>
+    internal static readonly bool IsChecking = string.Equals(Mode, "check", StringComparison.Ordinal);
+
     private readonly Dictionary<AstNode, Lib.SyntaxNode> sharedOf = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Lib.SyntaxNode, AstNode> bridgedOf = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 

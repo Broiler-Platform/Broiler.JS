@@ -45,21 +45,21 @@ partial class FastCompiler
     /// evaluated the base into a temp, so the key is the only thing left to decide.
     /// </para>
     /// </remarks>
-    private BExpression TryCreateCachedUpdateKey(AstMemberExpression member)
+    private BExpression TryCreateCachedUpdateKey(in MemberUse member)
     {
         if (member.Computed
             || member.Coalesce
             || member.InOptionalChain
             || member.Object == null
-            || member.Object.Type == FastNodeType.Super)
+            || member.IsSuper)
         {
             return null;
         }
 
-        if (member.Property is AstIdentifier { Name.Length: > 0 } id && id.Name.Value[0] == '#')
+        if (member.Key.Kind == KeyKind.PrivateName)
             return null;
 
-        var key = CreatePropertyKeyExpression(member.Property, false);
+        var key = PropertyKey(member.Key);
         return key.Type == typeof(KeyString) ? key : null;
     }
 
@@ -381,9 +381,10 @@ partial class FastCompiler
 
         var right = VisitExpression(operand.Node);
 
-        if (operand.Member is { } memberExpression)
+        if (operand.Kind == TargetKind.Member)
         {
-            var isSuper = memberExpression.Object?.Type == FastNodeType.Super;
+            var memberExpression = operand.Member;
+            var isSuper = memberExpression.IsSuper;
 
             // Computed against named, which is the same split the numeric tree's order-blocker
             // sub-census uses. It is syntactic rather than semantic — `a["x"]++` counts as an
@@ -412,7 +413,7 @@ partial class FastCompiler
                 if (memberExpression.Computed)
                 {
                     key = scope.Top.GetTempVariable(typeof(JSValue));
-                    list.Add(BExpression.Assign(key.Variable, VisitExpression(memberExpression.Property)));
+                    list.Add(BExpression.Assign(key.Variable, VisitExpression(memberExpression.Key.Node)));
                     list.Add(BExpression.Assign(superBase.Variable, scope.Top.Super));
                     list.Add(BExpression.Assign(key.Variable, BExpression.Call(null, NormalizeUpdatePropertyKeyMethod, key.Expression)));
                     right = JSValueBuilder.Index(target.Expression, superBase.Expression, key.Expression);
@@ -420,13 +421,13 @@ partial class FastCompiler
                 else
                 {
                     list.Add(BExpression.Assign(superBase.Variable, scope.Top.Super));
-                    right = JSValueBuilder.Index(target.Expression, superBase.Expression, CreatePropertyKeyExpression(memberExpression.Property, false));
+                    right = JSValueBuilder.Index(target.Expression, superBase.Expression, PropertyKey(memberExpression.Key));
                 }
             }
             else if (memberExpression.Computed)
             {
                 key = scope.Top.GetTempVariable(typeof(JSValue));
-                list.Add(BExpression.Assign(key.Variable, VisitExpression(memberExpression.Property)));
+                list.Add(BExpression.Assign(key.Variable, VisitExpression(memberExpression.Key.Node)));
                 // Per spec, ToObject(base) must precede ToPropertyKey(key).
                 // RequireObjectCoercible throws TypeError for null/undefined before
                 // NormalizePropertyKey can trigger observable side effects (e.g. toString).
@@ -439,11 +440,11 @@ partial class FastCompiler
                 cachedKey = TryCreateCachedUpdateKey(memberExpression);
                 // `obj.x++` on a nullish `obj` fails on this read, before the step or the
                 // write-back, so both sites carry the access's source text (NullishAccess).
-                cachedAccess = memberExpression.AccessCode();
-                cachedAccessProperty = PropertyNameText(memberExpression.Property);
+                cachedAccess = AccessCodeOf(memberExpression);
+                cachedAccessProperty = memberExpression.Key.PropertyText;
                 right = cachedKey != null
                     ? JSValueBuilder.CachedIndex(target.Expression, cachedKey, in cachedAccess, in cachedAccessProperty)
-                    : CreateMemberExpression(target.Expression, memberExpression.Property, false);
+                    : CreateMemberExpression(target.Expression, memberExpression.Key);
             }
         }
 

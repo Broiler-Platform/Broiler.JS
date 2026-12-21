@@ -55,17 +55,7 @@ partial class FastCompiler
         }
 
         if (literal.TokenType == TokenTypes.Number)
-        {
-            var value = literal.NumericValue;
-            // An array index is an integer in [0, 2**32-1); 4294967295 (uint.MaxValue) is
-            // NOT one and names the ordinary string property "4294967295" (matching
-            // TryGetArrayIndex and the member-read path). Folding it to a uint key would
-            // store it at the element table's reserved sentinel slot and silently drop it.
-            if (value == 0 || (value > 0 && value < uint.MaxValue && value % 1 == 0))
-                return BExpression.Constant((uint)value);
-
-            return VisitLiteral(literal);
-        }
+            return NumberPropertyKey(literal.NumericValue, literal);
 
         if (literal.TokenType == TokenTypes.BigInt)
             return BigIntPropertyKey(literal.StringValue);

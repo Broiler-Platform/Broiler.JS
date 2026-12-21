@@ -11,10 +11,19 @@ partial class FastCompiler
 {
     protected override BExpression VisitMemberExpression(AstMemberExpression memberExpression)
     {
-        var isSuper = memberExpression.Object?.Type == FastNodeType.Super;
+        if (TryLowerShared(memberExpression, out var lowered))
+            return lowered;
+
+        return Member(memberExpression);
+    }
+
+    // Row SC1 (commit 4c): one body for a member read from either tree (MemberUse).
+    private BExpression Member(MemberUse memberExpression)
+    {
+        var isSuper = memberExpression.IsSuper;
         var target = isSuper ? scope.Top.ThisExpression : VisitExpression(memberExpression.Object);
         var super = isSuper ? scope.Top.Super : null;
-        var mp = memberExpression.Property;
+        var key = memberExpression.Key;
 
         // Row EE1 (commit 2): a SuperProperty outside a method, accessor or constructor is the library's early error at
         // the parse; the compiler's own check is deleted.
@@ -38,7 +47,7 @@ partial class FastCompiler
             using var keyTemp = scope.Top.GetTempVariable(typeof(JSValue));
             return BExpression.Block(
                 BExpression.Assign(thisTemp.Expression, target),
-                BExpression.Assign(keyTemp.Expression, VisitExpression(mp)),
+                BExpression.Assign(keyTemp.Expression, VisitExpression(key.Node)),
                 JSValueBuilder.Index(thisTemp.Expression, super, keyTemp.Expression, memberExpression.Coalesce));
         }
 
@@ -61,7 +70,7 @@ partial class FastCompiler
                 // The whole access as it was written — `config.server.tls.enabled` — recorded
                 // against the emitted site so that a nullish base is reported as the expression
                 // rather than only as the property name it failed to read (NullishAccess).
-                return JSValueBuilder.CachedIndex(target, keyExpr, memberExpression.AccessCode(), in property);
+                return JSValueBuilder.CachedIndex(target, keyExpr, AccessCodeOf(memberExpression), in property);
             }
 
             return memberExpression.InOptionalChain
@@ -89,19 +98,18 @@ partial class FastCompiler
                     JSValueBuilder.Index(recv.Expression, super, compileKey(), false)));
         }
 
-        switch (mp.Type)
+        switch (key.Kind)
         {
-            case FastNodeType.Identifier:
-                var id = mp as AstIdentifier;
-                if (!memberExpression.Computed)
+            case KeyKind.Name:
+            case KeyKind.PrivateName:
                 {
                     // `obj.#x` is the only way to reach a non-computed IdentifierName
                     // starting with '#'; route it to the private key namespace so it
                     // does not alias a public `obj["#x"]` string property.
-                    var isPrivate = id.Name.Length > 0 && id.Name.Value[0] == '#';
-                    var key = isPrivate
-                        ? KeyOfPrivateName(id.Name)
-                        : KeyOfName(id.Name);
+                    var isPrivate = key.Kind == KeyKind.PrivateName;
+                    var nameKey = isPrivate
+                        ? KeyOfPrivateName(key.Name)
+                        : KeyOfName(key.Name);
 
                     // `obj?.#x` (and a private access trailing an optional link): short-circuit
                     // on a nullish/short-circuited receiver, otherwise read through the
@@ -117,12 +125,13 @@ partial class FastCompiler
                             BExpression.Condition(
                                 JSValueBuilder.OptionalChainGuard(recv.Expression, memberExpression.Coalesce),
                                 JSValueBuilder.OptionalChainSkip(),
-                                JSValueBuilder.Index(recv.Expression, super, key, false)));
+                                JSValueBuilder.Index(recv.Expression, super, nameKey, false)));
                     }
 
-                    return Access(key, allowCache: !isPrivate, property: id.Name);
+                    return Access(nameKey, allowCache: !isPrivate, property: key.Name);
                 }
 
+            case KeyKind.ComputedName:
                 // Item 3-0: `a[i]` where the compiler holds `i` in a raw double reads the element
                 // from that double, instead of boxing a JSNumber purely to name a slot. Measured
                 // at ~32 B per indexed read, which — the element already being a heap object — is
@@ -134,7 +143,7 @@ partial class FastCompiler
                 // this fires on cannot throw or short-circuit anyway.
                 if (super == null && !memberExpression.InOptionalChain && !memberExpression.Coalesce)
                 {
-                    var numericKey = TryGetNumericKeyStorage(mp, computed: true);
+                    var numericKey = TryGetNumericKeyStorage(key.Node, computed: true);
                     if (numericKey != null)
                         return JSValueBuilder.IndexByNumber(target, numericKey);
 
@@ -150,7 +159,7 @@ partial class FastCompiler
                     // tier. What the temp buys is that `target` is not duplicated into two arms,
                     // where it would be emitted twice and would put one inline-cache site behind
                     // two call sites.
-                    if (TryGetSpeculativeKeyStorage(mp) is { } speculativeKey)
+                    if (TryGetSpeculativeKeyStorage(key.Node) is { } speculativeKey)
                     {
                         using var receiver = scope.Top.GetTempVariable(typeof(JSValue));
                         return BExpression.Block(
@@ -166,45 +175,36 @@ partial class FastCompiler
                 // Computed identifier key (`a?.[b]` where b parsed as an Identifier reference).
                 // Reading `b` can have side effects (a TDZ ReferenceError, a get-trap on the
                 // global, …) and per spec must not fire when the optional chain short-circuits.
+                var id = (AstIdentifier)key.Node;
                 return GatedComputedAccess(() => VisitIdentifier(id));
 
-            case FastNodeType.Literal:
-                var l = mp as AstLiteral;
-                switch (l.TokenType)
-                {
-                    case TokenTypes.True:
-                        return Access(KeyOfName(l.StringValue), property: l.StringValue);
+            case KeyKind.True:
+            case KeyKind.False:
+                return Access(KeyOfName(key.Text), property: key.Text);
 
-                    case TokenTypes.False:
-                        return Access(KeyOfName(l.StringValue), property: l.StringValue);
+            case KeyKind.String:
+                var text = key.Text;
+                if (NumberParser.TryGetArrayIndex(text, out var d))
+                    return Access(BExpression.Constant(d));
 
-                    case TokenTypes.String:
-                        var text = l.StringValue;
-                        if (NumberParser.TryGetArrayIndex(text, out var d))
-                            return Access(BExpression.Constant(d));
+                return Access(KeyOfName(text), property: text);
 
-                        return Access(KeyOfName(text), property: text);
+            case KeyKind.Number:
+                var number = key.Number;
+                if (number >= 0 && number < uint.MaxValue && (number % 1) == 0)
+                    return Access(BExpression.Constant((uint)number));
 
-                    case TokenTypes.Number:
-                        var number = l.NumericValue;
-                        if (number >= 0 && number < uint.MaxValue && (number % 1) == 0)
-                            return Access(BExpression.Constant((uint)l.NumericValue));
+                return Access(VisitLiteral((AstLiteral)key.Node));
 
-                        return Access(VisitLiteral(l));
-
-                    default:
-                        // null / bigint / regexp / template literal key: evaluate
-                        // the literal and coerce it to a property key at runtime.
-                        return Access(VisitLiteral(l));
-                }
-
-            case FastNodeType.MemberExpression:
-                var se = mp as AstMemberExpression;
-                return GatedComputedAccess(() => VisitExpression(se));
+            case KeyKind.BigInt:
+            case KeyKind.OtherLiteral:
+                // null / bigint / regexp / template literal key: evaluate
+                // the literal and coerce it to a property key at runtime.
+                return Access(VisitLiteral((AstLiteral)key.Node));
         }
 
         if (memberExpression.Computed)
-            return GatedComputedAccess(() => VisitExpression(memberExpression.Property));
+            return GatedComputedAccess(() => VisitExpression(key.Node));
 
         throw new NotImplementedException();
     }

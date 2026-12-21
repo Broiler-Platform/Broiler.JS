@@ -66,7 +66,7 @@ partial class FastCompiler
                         return DeleteName(target as AstIdentifier);
 
                     case FastNodeType.MemberExpression:
-                        return DeleteMember(target as AstMemberExpression);
+                        return DeleteMember((AstMemberExpression)target);
 
                     default:
                         return BExpression.Block(Visit(target), JSBooleanBuilder.True);
@@ -170,12 +170,13 @@ partial class FastCompiler
     }
 
     // `delete object.name` and `delete object[key]`.
-    private BExpression DeleteMember(AstMemberExpression me)
+    // Row SC1 (commit 4c): the member from either tree (MemberUse).
+    private BExpression DeleteMember(MemberUse me)
     {
         // delete of a SuperProperty reference is always a ReferenceError
         // (delete operator runtime semantics step 5a: IsSuperReference).
         // A computed key is still evaluated for its side effects first.
-        if (me.Object.Type == FastNodeType.Super)
+        if (me.IsSuper)
         {
             var refError = JSExceptionBuilder.ThrowReferenceError("Unsupported reference to 'super'");
             if (!me.Computed)
@@ -190,7 +191,7 @@ partial class FastCompiler
             using var thisTemp = scope.Top.GetTempVariable(typeof(JSValue));
             return BExpression.Block(
                 BExpression.Assign(thisTemp.Expression, scope.Top.ThisExpression),
-                VisitExpression(me.Property),
+                VisitExpression(me.Key.Node),
                 refError);
         }
 
@@ -198,22 +199,21 @@ partial class FastCompiler
         BExpression DeleteFrom(BExpression baseObj)
         {
             if (me.Computed)
-                return JSValueBuilder.Delete(baseObj, VisitExpression(me.Property));
+                return JSValueBuilder.Delete(baseObj, VisitExpression(me.Key.Node));
 
-            var mep = me.Property;
-            switch (mep.Type)
+            var key = me.Key;
+            switch (key.Kind)
             {
-                case FastNodeType.Literal:
-                    AstLiteral l = mep as AstLiteral;
-                    if (l.TokenType == TokenTypes.Number)
-                        return JSValueBuilder.Delete(baseObj, BExpression.Constant((uint)l.NumericValue));
-                    if (l.TokenType == TokenTypes.String)
-                        return JSValueBuilder.Delete(baseObj, KeyOfName(l.StringValue));
-                    return null;
+                case KeyKind.Number:
+                    return JSValueBuilder.Delete(baseObj, BExpression.Constant((uint)key.Number));
 
-                case FastNodeType.Identifier:
-                    AstIdentifier id = mep as AstIdentifier;
-                    return JSValueBuilder.Delete(baseObj, KeyOfName(id.Name));
+                case KeyKind.String:
+                    return JSValueBuilder.Delete(baseObj, KeyOfName(key.Text));
+
+                case KeyKind.Name:
+                case KeyKind.PrivateName:
+                case KeyKind.ComputedName:
+                    return JSValueBuilder.Delete(baseObj, KeyOfName(key.Name));
 
                 default:
                     return null;

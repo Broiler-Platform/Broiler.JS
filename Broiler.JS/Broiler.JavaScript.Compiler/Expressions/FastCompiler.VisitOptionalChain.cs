@@ -10,5 +10,10 @@ partial class FastCompiler
     // skip-aware links that propagate a short-circuit via the skip sentinel; here that
     // sentinel is converted back to the observable `undefined`.
     protected override BExpression VisitOptionalChain(AstOptionalChain node)
-        => JSValueBuilder.UnwrapOptionalChain(VisitExpression(node.Expression));
+    {
+        if (TryLowerShared(node, out var lowered))
+            return lowered;
+
+        return JSValueBuilder.UnwrapOptionalChain(VisitExpression(node.Expression));
+    }
 }
