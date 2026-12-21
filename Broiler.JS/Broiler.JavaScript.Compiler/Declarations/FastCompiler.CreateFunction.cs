@@ -563,6 +563,17 @@ partial class FastCompiler
             BExpression CaptureEnclosing(BExpression function)
                 => CaptureEnclosingScopes(function, createClass || LooksUpNames(facts));
 
+            // A function created by directly-evalled code must capture the eval site's
+            // bindings for the same reason: a direct eval's scope is lexical, so
+            // `eval("(function(){ return b; })")` is a closure over the caller's `b` and
+            // has to find it when invoked later. Those bindings are otherwise resolved
+            // against the live call stack, which answers correctly only while the eval
+            // site is still executing — the moment it returns the frame is gone and the
+            // name reads as undefined. A generator function, and an async function's inner
+            // one, need them even sooner: no step of the body runs inside the eval.
+            BExpression CaptureEvalSite(BExpression function)
+                => isDirectEvalCompilation ? JSFunctionBuilder.CaptureDirectEvalBindings(function) : function;
+
             if (facts.IsGenerator)
             {
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
@@ -578,7 +589,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     jsf = JSFunctionBuilder.EnableStrictMode(jsf);
 
-                jsf = CaptureEnclosing(jsf);
+                jsf = CaptureEvalSite(CaptureEnclosing(jsf));
             }
             else if (facts.IsAsync)
             {
@@ -602,7 +613,7 @@ partial class FastCompiler
                 if (isStrictFunction)
                     innerGenerator = JSFunctionBuilder.EnableStrictMode(innerGenerator);
 
-                jsf = JSAsyncFunctionBuilder.Create(CaptureEnclosing(innerGenerator));
+                jsf = JSAsyncFunctionBuilder.Create(CaptureEvalSite(CaptureEnclosing(innerGenerator)));
             }
             else
             {
@@ -639,17 +650,7 @@ partial class FastCompiler
                 if (!isStrictFunction && !facts.IsArrow && createPrototype)
                     jsf = JSFunctionBuilder.EnableLegacyCallerAndArguments(jsf);
 
-                jsf = CaptureEnclosing(jsf);
-
-                // A function created by directly-evalled code must capture the eval site's
-                // bindings for the same reason: a direct eval's scope is lexical, so
-                // `eval("(function(){ return b; })")` is a closure over the caller's `b` and
-                // has to find it when invoked later. Those bindings are otherwise resolved
-                // against the live call stack, which answers correctly only while the eval
-                // site is still executing — the moment it returns the frame is gone and the
-                // name reads as undefined.
-                if (isDirectEvalCompilation)
-                    jsf = JSFunctionBuilder.CaptureDirectEvalBindings(jsf);
+                jsf = CaptureEvalSite(CaptureEnclosing(jsf));
 
                 // RECOMPILE CONTRACT (item 4-2a): a promoted function is recompiled from its
                 // source text into a SECOND function object, so a body that can observe its own
@@ -749,8 +750,16 @@ partial class FastCompiler
                 // outside that scope, so the throw would be lost. Baking the
                 // strictness in (throwOnWrite) makes the TypeError independent of
                 // the runtime flag.
+                //
+                // The variable is made before the function that captures it, and given the
+                // function after. With the function in the variable's own initializer, the
+                // capture depended on the IL generator making the variable's closure box ahead
+                // of the initializer, and FlattenBlocks, which a generator or async body goes
+                // through, hoists the function's creation in front of the assignment: the
+                // function then captured a null box and failed on its own name.
                 return BExpression.Block(fexprVars,
-                    BExpression.Assign(fexprNameParam, JSVariableBuilder.New(jsf, functionName)),
+                    BExpression.Assign(fexprNameParam, JSVariableBuilder.New(functionName)),
+                    BExpression.Assign(JSVariable.ValueExpression(fexprNameParam), jsf),
                     JSVariableBuilder.SetReadOnly(fexprNameParam, throwOnWrite: isStrictFunction),
                     JSVariable.ValueExpression(fexprNameParam));
             }
