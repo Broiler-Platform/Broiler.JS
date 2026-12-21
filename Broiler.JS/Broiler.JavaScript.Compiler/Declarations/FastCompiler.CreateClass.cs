@@ -752,13 +752,17 @@ partial class FastCompiler
             // A super() in direct eval code binds `this` where the constructor's compiled code cannot install the private
             // methods and fields right after it, so a derived constructor that holds a direct eval hands the eval a function
             // that installs them on its `this`, made once per class evaluation, beside the methods.
+            // Initializers that name a binding of the constructor, or hold a direct eval, run in that function too, called where
+            // they are installed: compiled into the constructor they would see its parameters and variables.
+            var installFieldsByCall = InitializersNeedTheirOwnScope(constructor, memberInits);
             BExpression fieldInitializer = null;
-            if (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructor).DirectEvalOrWithWithin)
+            if (installFieldsByCall
+                || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructor).DirectEvalOrWithWithin))
                 fieldInitializer = SharedMemberFunctionVar(CreateFieldInitializer(), "#fields");
 
             var fx = CreateFunction(constructor, InstanceSuper(), true, className, memberInits, true, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,
                 thisIsUninitialized: hasSuperClass, superConstructor: hasSuperClass ? StaticSuper() : null, privateInstanceElements: privateInstanceElements,
-                autoAccessorBackingKeys: autoAccessorBackingKeys, fieldInitializer: fieldInitializer);
+                autoAccessorBackingKeys: autoAccessorBackingKeys, fieldInitializer: fieldInitializer, installFieldsByCall: installFieldsByCall);
             staticElements.Add(JSClassBuilder.AddConstructor(fx));
         }
         else

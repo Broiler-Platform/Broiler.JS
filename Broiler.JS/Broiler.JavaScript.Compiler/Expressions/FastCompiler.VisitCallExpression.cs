@@ -591,7 +591,11 @@ partial class FastCompiler
                 if (root.InstanceFieldInits?.Any() == true || root.PrivateInstanceElements?.Count > 0)
                 {
                     var initList = new Sequence<BExpression>() { BindSuperResult() };
-                    InitMembers(initList, top, root);
+                    // Initializers that need the class's scope run in the function CreateClass made for them.
+                    if (root.InstallsFieldsByCall)
+                        initList.Add(JSFunctionBuilder.InvokeFunction(root.FieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)));
+                    else
+                        InitMembers(initList, top, root);
                     initList.Add(top.ThisExpression);
                     root.MemberInits = null;
                     top.MemberInits = null;
