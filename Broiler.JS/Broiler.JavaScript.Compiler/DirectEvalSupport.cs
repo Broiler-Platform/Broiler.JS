@@ -194,6 +194,12 @@ public static class DirectEvalSupport
     // (JSContext.PushEvalCodeScopes), so that the eval code's names, looked up by name, find the innermost of them; null where
     // the call is written inside no with statement and not in eval code.
     public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, int[] capturedBindingPositions, bool tailCall = false)
+        => Execute(arguments, callee, @this, activationOwner, inheritStrictMode, disallowArgumentsDeclaration, lexicalBindings, capturedBindings, shadowedBindings, capturedLexicalBindingNames, parameterBindings, privateNamesInScope, allowSuperProperty, allowSuperCall, useActivationBinding, directEvalSuper, inFieldInitializer, rejectNewTarget, directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, directEvalDepth, inDerivedConstructor, callerScopes, inheritedContext, capturedBindingPositions, directEvalFieldInitializer: null, tailCall: tailCall);
+
+    // directEvalFieldInitializer: beside directEvalThisBinding, the function a super() in the eval code calls on the object it
+    // binds, to install the fields and private methods of the derived class whose constructor holds the call; null where
+    // there is none (JSContext.PushDirectEvalSuperCall).
+    public static JSValue Execute(Arguments arguments, JSValue callee, JSValue @this, FrameToken activationOwner, bool inheritStrictMode, bool disallowArgumentsDeclaration, string[] lexicalBindings, JSVariable[] capturedBindings, JSVariable[] shadowedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool useActivationBinding, JSValue directEvalSuper, bool inFieldInitializer, bool rejectNewTarget, JSValue directEvalSuperConstructor, JSVariable directEvalThisBinding, string[] evalVarEnvNames, JSValue directEvalNewTarget, string[] catchParameterNames, int directEvalDepth, bool inDerivedConstructor, string[] callerScopes, int inheritedContext, int[] capturedBindingPositions, JSValue directEvalFieldInitializer, bool tailCall = false)
     {
         // Row RS2 (commit 3b; correction-1 1.2 item 2): the plan the call stored is taken, and the slot cleared, before any
         // early return, on every path the three overloads reach.
@@ -292,7 +298,7 @@ public static class DirectEvalSupport
             // A base class's constructor shares its own binding with inDerivedConstructor false (window W2,
             // row R24), so that its eval code reads its own `this` and inherits no super-call grant.
             using var superCallScope = directEvalThisBinding != null
-                ? context.PushDirectEvalSuperCall(directEvalSuperConstructor, directEvalThisBinding, inDerivedConstructor)
+                ? context.PushDirectEvalSuperCall(directEvalSuperConstructor, directEvalThisBinding, inDerivedConstructor, directEvalFieldInitializer)
                 : null;
             // Thread the caller's new.target so `new.target` at the eval's top level
             // (and a nested eval) observes it. Pushed unconditionally so a nested
