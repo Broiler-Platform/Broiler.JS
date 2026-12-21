@@ -631,13 +631,23 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     protected override BExpression VisitContinueStatement(AstContinueStatement continueStatement)
     {
-        string name = continueStatement.Label?.Name.Value;
+        if (TryLowerShared(continueStatement, out var lowered))
+            return lowered;
+
+        return Continue(continueStatement.Label?.Name.Value);
+    }
+
+    // Row SC1 (commit 5a): the body of both paths, given the label's name, or null.
+    private BExpression Continue(string name)
+    {
         if (name != null)
         {
             var target = LoopScope.GetContinue(name);
             // `continue <label>` jumps to the labelled loop's CONTINUE target (next
             // iteration), not its Break target — otherwise it exits the loop entirely.
-            return target == null ? throw JSEngine.NewSyntaxError($"No label found for {name}") : BExpression.Continue(target);
+            // Answer 174a: the library refuses an undefined label at the parse, so a label the loop scopes miss is the
+            // compiler's error, not the program's.
+            return target == null ? throw NoLabelFound(name) : BExpression.Continue(target);
         }
 
         // An unlabeled `continue` targets the innermost loop, skipping any enclosing
@@ -645,7 +655,13 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return BExpression.Continue(LoopScope.GetUnlabeledContinue().Continue);
     }
 
-    protected override BExpression VisitDebuggerStatement(AstDebuggerStatement debuggerStatement) => JSDebuggerBuilder.RaiseBreak();
+    protected override BExpression VisitDebuggerStatement(AstDebuggerStatement debuggerStatement)
+        => TryLowerShared(debuggerStatement, out var lowered) ? lowered : JSDebuggerBuilder.RaiseBreak();
+
+    // Answer 174a: a `break` or `continue` whose label no enclosing loop scope holds. The library reports an undefined
+    // label as an early error, so the program has none, and this is a label the compiler's loop scopes missed.
+    private static InvalidOperationException NoLabelFound(string name)
+        => new("No label found for " + name + ", which the library resolved at the parse: the compiler's loop scopes miss it.");
 
     protected override BExpression VisitEmptyExpression(AstEmptyExpression emptyExpression) => BExpression.Empty;
 
@@ -664,6 +680,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     protected override BExpression VisitExpressionStatement(AstExpressionStatement expressionStatement)
     {
+        if (TryLowerShared(expressionStatement, out var lowered))
+            return lowered;
+
         // A FunctionDeclaration and a ClassDeclaration complete with an empty value
         // (per spec), so they must NOT update the script/eval completion value —
         // e.g. `eval('1; function f(){}')` is 1, not the function. Visit them
@@ -689,9 +708,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var assignmentInStatementPosition = expressionStatement.Expression is AstBinaryExpression assignment
             && assignment.Operator > TokenTypes.BeginAssignTokens
             && assignment.Operator < TokenTypes.EndAssignTokens;
-        discardAssignmentResult = assignmentInStatementPosition;
-        var visited = Visit(expressionStatement.Expression);
-        discardAssignmentResult = false;
+        var visited = StatementExpression(expressionStatement.Expression, assignmentInStatementPosition);
         var result = producesEmptyCompletion ? visited : TrackCompletion(visited);
 
         if (IsStrictMode
@@ -737,6 +754,15 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         statements.Add(temp.Variable);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
+    }
+
+    // Row SC1 (commit 5a): the expression of an expression statement, in both paths, given as a bridged node.
+    private BExpression StatementExpression(AstExpression expression, bool assignmentInStatementPosition)
+    {
+        discardAssignmentResult = assignmentInStatementPosition;
+        var visited = Visit(expression);
+        discardAssignmentResult = false;
+        return visited;
     }
 
     private BExpression VisitRuntimeFunctionDeclaration(AstFunctionExpression functionDeclaration, bool implicitBlockScoped = false)
@@ -1268,7 +1294,11 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     protected override BExpression VisitSpreadElement(AstSpreadElement spreadElement) => throw new NotImplementedException();
 
-    protected override BExpression VisitThrowStatement(AstThrowStatement throwStatement) => JSExceptionBuilder.Throw(VisitExpression(throwStatement.Argument));
+    protected override BExpression VisitThrowStatement(AstThrowStatement throwStatement)
+        => TryLowerShared(throwStatement, out var lowered) ? lowered : Throw(throwStatement.Argument);
+
+    // Row SC1 (commit 5a): the body of both paths, given the argument as a bridged node.
+    private BExpression Throw(AstExpression argument) => JSExceptionBuilder.Throw(VisitExpression(argument));
 
     protected override BExpression VisitYieldExpression(AstYieldExpression yieldExpression)
     {

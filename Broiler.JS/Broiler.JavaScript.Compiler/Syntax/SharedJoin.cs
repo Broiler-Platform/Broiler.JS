@@ -34,6 +34,10 @@ namespace Broiler.JavaScript.Compiler;
 /// rebuilds them, and they are lowered with the statements. So are names and patterns that bind, and property names, which
 /// are no expressions.
 /// </para>
+/// <para>
+/// <b>Statements</b> (commit 5a). Each statement is kept with the bridged statement built from it, so that the statement
+/// lowering, too, reads the library's node. A statement the for-loop pass rebuilds later, and one it adds, is in no pair.
+/// </para>
 /// <para>It goes when the compiler no longer reads the bridged tree (commit 10).</para>
 /// </remarks>
 internal sealed class SharedJoin
@@ -211,36 +215,69 @@ internal sealed class SharedJoin
         {
             switch (node)
             {
-                case Lib.EmptyStatement:
-                case Lib.DebuggerStatement:
-                case Lib.ContinueStatement:
-                case Lib.BreakStatement:
                 case Lib.ImportDeclaration:
                 case Lib.ExportAllDeclaration:
-                    // No expression in any of them: labels and module names are read as names.
+                    // No expression in either: module names are read as names.
+                    return;
+                case Lib.EmptyStatement:
+                    // Outside a list, where it is dropped, the bridge builds an empty expression's statement for it.
+                    if (Is<AstExpressionStatement>(node, bridged, out var emptyStatement) && emptyStatement.Expression is AstEmptyExpression)
+                        Keep(node, emptyStatement);
+                    else
+                        Differ(node, bridged);
+                    return;
+                case Lib.DebuggerStatement:
+                    if (Is<AstDebuggerStatement>(node, bridged, out var debuggerStatement))
+                        Keep(node, debuggerStatement);
+                    return;
+                case Lib.ContinueStatement:
+                    // A label is read as a name.
+                    if (Is<AstContinueStatement>(node, bridged, out var continueStatement))
+                        Keep(node, continueStatement);
+                    return;
+                case Lib.BreakStatement:
+                    if (Is<AstBreakStatement>(node, bridged, out var breakStatement))
+                        Keep(node, breakStatement);
                     return;
                 case Lib.BlockStatement block:
                     if (Is<AstBlock>(node, bridged, out var blockStatement))
+                    {
+                        Keep(node, blockStatement);
                         Statements(block.Body, blockStatement.Statements);
+                    }
+
                     return;
                 case Lib.ExpressionStatement expression:
                     if (Is<AstExpressionStatement>(node, bridged, out var expressionStatement))
+                    {
+                        Keep(node, expressionStatement);
                         Expression(expression.Expression, expressionStatement.Expression);
+                    }
+
                     return;
                 case Lib.VariableDeclaration declaration:
                     Declaration(declaration, bridged);
                     return;
                 case Lib.FunctionDeclaration function:
                     if (Is<AstExpressionStatement>(node, bridged, out var functionStatement))
+                    {
+                        Keep(node, functionStatement);
                         Function(function.Function, functionStatement.Expression);
+                    }
+
                     return;
                 case Lib.ClassDeclaration @class:
                     if (Is<AstExpressionStatement>(node, bridged, out var classStatement))
+                    {
+                        Keep(node, classStatement);
                         Class(@class.Class, classStatement.Expression);
+                    }
+
                     return;
                 case Lib.IfStatement @if:
                     if (Is<AstIfStatement>(node, bridged, out var ifStatement))
                     {
+                        Keep(node, ifStatement);
                         Expression(@if.Test, ifStatement.Test);
                         Clause(@if.Consequent, ifStatement.True);
                         Clause(@if.Alternate, ifStatement.False);
@@ -250,6 +287,7 @@ internal sealed class SharedJoin
                 case Lib.WhileStatement @while:
                     if (Is<AstWhileStatement>(node, bridged, out var whileStatement))
                     {
+                        Keep(node, whileStatement);
                         Expression(@while.Test, whileStatement.Test);
                         Statement(@while.Body, whileStatement.Body);
                     }
@@ -258,6 +296,7 @@ internal sealed class SharedJoin
                 case Lib.DoWhileStatement doWhile:
                     if (Is<AstDoWhileStatement>(node, bridged, out var doWhileStatement))
                     {
+                        Keep(node, doWhileStatement);
                         Statement(doWhile.Body, doWhileStatement.Body);
                         Expression(doWhile.Test, doWhileStatement.Test);
                     }
@@ -269,6 +308,7 @@ internal sealed class SharedJoin
                 case Lib.ForInStatement forIn:
                     if (Is<AstForInStatement>(node, bridged, out var forInStatement))
                     {
+                        Keep(node, forInStatement);
                         ForHead(forIn.Left, forInStatement.Init);
                         Expression(forIn.Right, forInStatement.Target);
                         Statement(forIn.Body, forInStatement.Body);
@@ -278,6 +318,7 @@ internal sealed class SharedJoin
                 case Lib.ForOfStatement forOf:
                     if (Is<AstForOfStatement>(node, bridged, out var forOfStatement))
                     {
+                        Keep(node, forOfStatement);
                         ForHead(forOf.Left, forOfStatement.Init);
                         Expression(forOf.Right, forOfStatement.Target);
                         Statement(forOf.Body, forOfStatement.Body);
@@ -286,11 +327,19 @@ internal sealed class SharedJoin
                     return;
                 case Lib.ReturnStatement @return:
                     if (Is<AstReturnStatement>(node, bridged, out var returnStatement))
+                    {
+                        Keep(node, returnStatement);
                         Optional(node, @return.Argument, returnStatement.Argument);
+                    }
+
                     return;
                 case Lib.ThrowStatement @throw:
                     if (Is<AstThrowStatement>(node, bridged, out var throwStatement))
+                    {
+                        Keep(node, throwStatement);
                         Expression(@throw.Argument, throwStatement.Argument);
+                    }
+
                     return;
                 case Lib.TryStatement @try:
                     Try(@try, bridged);
@@ -300,11 +349,16 @@ internal sealed class SharedJoin
                     return;
                 case Lib.LabelledStatement labelled:
                     if (Is<AstLabeledStatement>(node, bridged, out var labeledStatement))
+                    {
+                        Keep(node, labeledStatement);
                         Statement(labelled.Body, labeledStatement.Body);
+                    }
+
                     return;
                 case Lib.WithStatement with:
                     if (Is<AstWithStatement>(node, bridged, out var withStatement))
                     {
+                        Keep(node, withStatement);
                         Expression(with.Object, withStatement.Object);
                         Statement(with.Body, withStatement.Body);
                     }
@@ -329,6 +383,7 @@ internal sealed class SharedJoin
             if (!Is<AstVariableDeclaration>(node, bridged, out var declaration) || !Same(node, node.Declarations.Count, declaration.Declarators.Count))
                 return;
 
+            Keep(node, declaration);
             var declarators = declaration.Declarators.GetFastEnumerator();
             foreach (var declarator in node.Declarations)
             {
@@ -352,6 +407,7 @@ internal sealed class SharedJoin
             if (!Is<AstForStatement>(node, bridged, out var statement))
                 return;
 
+            Keep(node, statement);
             var outer = inForHead;
             inForHead = true;
             if (node.Init is Lib.VariableDeclaration declaration)
@@ -392,6 +448,7 @@ internal sealed class SharedJoin
             if (!Is<AstTryStatement>(node, bridged, out var statement))
                 return;
 
+            Keep(node, statement);
             Statement(node.Block, statement.Block);
             if (node.Handler is { } handler)
             {
@@ -408,6 +465,7 @@ internal sealed class SharedJoin
             if (!Is<AstSwitchStatement>(node, bridged, out var statement))
                 return;
 
+            Keep(node, statement);
             Expression(node.Discriminant, statement.Target);
             if (!Same(node, node.Cases.Count, statement.Cases.Count))
                 return;
