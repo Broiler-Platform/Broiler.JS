@@ -10,6 +10,37 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### What code called by a running direct eval sees of the variables around the eval (2026-12-20)
+
+Code that a direct eval calls while the eval code still runs no longer sees the variables around the eval call where it is
+written elsewhere (ECMA-262 9.1, 19.2.1.1, 10.2.3). They were put among the global variables, some as properties of the global
+object, for as long as the eval ran, so everything that ran then read, wrote and deleted them by name. With `look` a function
+outside the one that runs the eval, whose `x` is `1`:
+
+| Source | Was | Is |
+|---|---|---|
+| `eval('look()')`, `look` being `() => typeof x` | `number` | `undefined` |
+| `eval('look()')`, `look` being `() => { x++ }`, with a global `x` of `100` | both are `101` | the global one is `101`, the other `1` |
+| `eval('new Function("return typeof x")()')` | `number` | `undefined` |
+| `eval('(0, eval)("(function () { return typeof x })")')()` | `number` | `undefined` |
+| `eval('"x" in globalThis')` | `true` | `false` |
+
+The same holds for an accessor, a callback, a class or a generator in the place of `look`, for an eval in strict code, in a
+`catch` block and in a block of a script, and for code called in the body of a `with` statement, with an eval or without one:
+`(function () { var x = 1; with ({}) { return look() } })()` is `undefined`. A `with` statement put the variables around it
+among the global variables the same way. A script that a host function evaluates while eval code runs (`$262.evalScript`) is
+global code too: it neither sees the variables nor declares into them. `{ let x = 3; eval('(() => delete x)()') }` answers
+`false` and keeps the variable; it answered `true`.
+
+A function that sloppy eval code declares in the global environment is the global object's property for the eval code too:
+`eval('function f() {} f = 4; eval("f")')` is `4`, not the function. Eval code that runs in that environment and declares a
+function under the name of a catch parameter around the call leaves the parameter as it is.
+
+A function that eval code declares under the name of a catch parameter around the call is now the calling function's own
+variable also where that function declares the name itself (B.3.4):
+`(function () { var x = 9; try { throw 1 } catch (x) { eval('function x() {}'); return typeof x } })()` is `number`, not
+`function`. No test262 path covers these; `EvalRunningCalleeTests` does.
+
 ### A step of a generator that sends no value (2026-12-20)
 
 A `yield` a generator is resumed at without a value is now `undefined` (ECMA-262 7.4.6, 27.5.1.2, 27.5.3.3). It was the value an
@@ -47,8 +78,7 @@ eval code no longer reaches the private names around the eval either.
 A `toJSON` method is now run as any call is: a sloppy one on `BigInt.prototype` gets an object as `this`, not the BigInt
 (ECMA-262 25.5.2.2, 10.2.1.2).
 
-Where `look()` is called while the eval code itself still runs, it sees `b` as before. No test262 path covers these;
-`EvalCallerVariablesTests` does.
+No test262 path covers these; `EvalCallerVariablesTests` does.
 
 ### A generator or async function that direct eval code creates (2026-12-20)
 

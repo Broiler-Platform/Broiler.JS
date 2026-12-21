@@ -772,14 +772,10 @@ partial class FastCompiler
 
                 var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), args);
                 BExpression fx = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 1);
-                // Only initializers inside a scope the run-time lookup walks have one to keep.
-                if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
+                // Only initializers inside a scope the run-time lookup walks have one to keep; in eval code, the scopes
+                // around the eval call, which hold the variables of the function that ran it.
+                if (withBoundaries.Count > 0 || evalShadowBoundary != null || IsEvalCode)
                     fx = CaptureEnclosingScopes(fx, looksUpNames: true);
-
-                // A written constructor gets the variables of the function that ran the eval in CreateFunction
-                // (CaptureEvalSite); the field initializers this one runs read them too.
-                if (isDirectEvalCompilation)
-                    fx = JSFunctionBuilder.CaptureDirectEvalBindings(fx);
 
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));
             }
