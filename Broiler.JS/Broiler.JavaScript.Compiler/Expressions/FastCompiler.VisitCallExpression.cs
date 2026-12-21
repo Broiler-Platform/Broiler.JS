@@ -14,11 +14,11 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    // Rows DE3 and FF6 (commit 1): the overload with the caller's records and the inherited context, and the captured
-    // bindings' positions, before tailCall.
+    // Rows DE3 and FF6 (commit 1): the overload with the caller's records and the inherited context, the captured
+    // bindings' positions and the derived class's field initializer, before tailCall.
     private static readonly System.Reflection.MethodInfo DirectEvalMethod = typeof(DirectEvalSupport)
-        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(string[]), typeof(int), typeof(int[]), typeof(bool)])
-        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, string[], int, int[], bool) not found");
+        .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(string[]), typeof(int), typeof(int[]), typeof(JSValue), typeof(bool)])
+        ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, string[], int, int[], JSValue, bool) not found");
 
     protected override BExpression VisitCallExpression(AstCallExpression callExpression)
     {
@@ -192,7 +192,7 @@ partial class FastCompiler
                 && nestedCtx.HasDirectEvalSuperCall;
             var allowSuperCall = allowSuperProperty
                 && !inMemberInitializer
-                && (scope.Top.RootScope.MemberInits != null || nestedEvalInheritsSuperCall);
+                && (scope.Top.RootScope.InstanceFieldInits != null || nestedEvalInheritsSuperCall);
             // MemberInits is set in every class constructor's scope, a base class's included, so allowSuperCall does not
             // tell a derived constructor from a base one. The class's heritage does: only a derived constructor's scope
             // has a superclass constructor binding (CreateClass). Window W2 (decision D44; row R24) passes it to the
@@ -246,6 +246,7 @@ partial class FastCompiler
             var thisArg = scope.Top.ThisExpression;
             BExpression directEvalSuperConstructor = BExpression.Constant(null, typeof(JSValue));
             BExpression directEvalThisBinding = BExpression.Constant(null, typeof(JSVariable));
+            BExpression directEvalFieldInitializer = BExpression.Constant(null, typeof(JSValue));
             // Every class constructor's eval shares the binding, a base class's included, whose `this` is initialised
             // before any of its code runs: the eval code then reads its own constructor's binding, the innermost one the
             // context holds, and not that of a derived constructor whose eval's super() reached this constructor. Only a
@@ -255,6 +256,10 @@ partial class FastCompiler
             {
                 directEvalThisBinding = thisBindingTarget;
                 directEvalSuperConstructor = scope.Top.SuperConstructor ?? scope.Top.Super ?? directEvalSuperConstructor;
+                // The function that installs the derived class's fields and private methods, which the eval's super() calls
+                // on the object it binds: the constructor's (CreateClass makes it where a direct eval stands in it), or the
+                // one an enclosing eval was handed.
+                directEvalFieldInitializer = scope.Top.RootScope.FieldInitializer ?? directEvalFieldInitializer;
                 thisArg = BExpression.Constant(null, typeof(JSValue));
             }
 
@@ -264,8 +269,7 @@ partial class FastCompiler
             // (PerformEval shares the calling context's [[NewTarget]]) resolves to it.
             // Inside an enclosing direct-eval compilation read the already-threaded
             // value so a nested eval inherits it.
-            var directEvalNewTarget = scope.Top.NewTargetExpression
-                ?? (isDirectEvalCompilation ? JSContextBuilder.DirectEvalNewTarget : JSContextBuilder.NewTarget());
+            var directEvalNewTarget = CurrentNewTarget();
             // The eval code is compiled one direct-eval level deeper than this program, a constant of the
             // call, so a function compiled here names its eval code's temporaries apart from its own
             // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
@@ -323,7 +327,7 @@ partial class FastCompiler
                 }
             }
 
-            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions);
+            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
             if (argumentsLocal == null)
             {
                 if (evalCalleeProbe == null)
@@ -553,7 +557,6 @@ partial class FastCompiler
                 var paramArray1 = VisitArguments(ArgumentsBuilder.This(scope.Top.ArgumentsExpression), arguments);
                 FastFunctionScope top = scope.Top;
                 var root = top.RootScope;
-                var members = root.MemberInits;
                 // super(...) targets the superclass constructor, not the home-object prototype.
                 var super = top.SuperConstructor ?? top.Super;
 
@@ -579,17 +582,34 @@ partial class FastCompiler
                     ? JSVariableBuilder.BindThis(thisBinding, JSFunctionBuilder.ConstructSuper(super, superNewTarget, paramArray1))
                     : JSFunctionBuilder.InvokeSuperConstructor(super, superNewTarget, @this, paramArray1);
 
-                // we need to set this to null
-                // to inform function creator that we have
-                // initialized members.. and super has been called...
-                if (members?.Any() ?? false)
+                // The object super() binds gets the class's private methods and fields right after the binding, before
+                // anything after the call runs (ECMA-262 13.3.7.1, step 11, InitializeInstanceElements), and the call's
+                // value is that object. Every super() of the constructor installs them, in whichever branch or arrow it
+                // stands: only the one that binds `this` gets past BindThis, so they are installed once. Compiling one
+                // clears MemberInits, after which `this` is read unchecked; InstanceFieldInits keeps the fields for the next.
+                if (root.InstanceFieldInits?.Any() == true || root.PrivateInstanceElements?.Count > 0)
                 {
                     var initList = new Sequence<BExpression>() { BindSuperResult() };
-                    InitMembers(initList, top);
+                    InitMembers(initList, top, root);
+                    initList.Add(top.ThisExpression);
                     root.MemberInits = null;
                     top.MemberInits = null;
 
                     return BExpression.Block(initList);
+                }
+
+                // A super() in direct eval code, or in an arrow in it, calls the function its constructor handed the eval
+                // to install them (CreateClass), which is null where the class has none.
+                if (root.FieldInitializer is { } fieldInitializer)
+                {
+                    return BExpression.Block(
+                        BindSuperResult(),
+                        BExpression.Condition(
+                            BExpression.Equal(fieldInitializer, BExpression.Constant(null, typeof(JSValue))),
+                            JSUndefinedBuilder.Value,
+                            JSFunctionBuilder.InvokeFunction(fieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)),
+                            typeof(JSValue)),
+                        top.ThisExpression);
                 }
 
                 return BindSuperResult();

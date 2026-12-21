@@ -10,6 +10,46 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A derived class's fields installed by the `super()` that binds `this` (2026-12-20)
+
+A derived class's fields and private methods are now installed by the `super(...)` call that binds `this`, right after the
+binding and before anything after the call runs (ECMA-262 13.3.7.1, step 11), wherever that call stands: in the constructor,
+in an arrow in it, in a direct eval or in an arrow in eval code. A `super()` in an arrow installed none of them; after one in a
+direct eval they were installed only once the constructor's body had run; a second `super()` in the constructor's code, in
+another branch, installed none; private methods and accessors of a class without fields were installed after the body even
+beside a plain `super()`; and an `eval('super()')` after a `super()` threw a `TypeError` instead of the `ReferenceError` of a
+second binding. With `class B {}`:
+
+| Source | Was | Is |
+|---|---|---|
+| `class N extends B { x = 1; constructor() { (() => super())(); } }`, then `JSON.stringify(new N())` | `{}` | `{"x":1}` |
+| `class N extends B { x = 1; constructor() { eval('super()'); this.y = this.x } }`, then `new N().y` | `undefined` | `1` |
+| `class N extends B { x = 1; constructor(c) { if (c) super(); else super(); } }`, then `JSON.stringify(new N(false))` | `{}` | `{"x":1}` |
+| `class N extends B { #m() { return 3 } static g(o) { return o.#m() } constructor() { super(); this.y = N.g(this) } }`, then `new N().y` | `TypeError` | `3` |
+| `class N extends B { x = 1; constructor() { super(); eval('super()') } }`, then `new N()` | `TypeError` | `ReferenceError` |
+
+A derived constructor that holds a direct eval gets, once per class evaluation, a function that installs them, which the
+eval's `super()` calls. No test262 path covers these; `DerivedClassFieldsAtSuperCallTests` does.
+
+### `new.target` in a field initializer beside a written constructor (2026-12-20)
+
+`new.target` in a field initializer is now `undefined` also where the class has a written constructor, and in a static field
+initializer inside a function (ECMA-262 7.3.34, 15.7.10): an initializer is a method of its own, called without one. It read the
+`new.target` of the constructor that ran it, or of the function around the class. The same holds for an arrow in the initializer
+and for a direct eval there. The constructor's own `new.target`, and the one its `super(...)` passes on, are unchanged. With
+`class B { constructor() { this.p = new.target } }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (class { constructor() {} x = new.target })().x` | the class | `undefined` |
+| `new (class extends Array { constructor() { super() } x = new.target })().x` | the class | `undefined` |
+| `new (class { constructor() {} x = () => new.target })().x()` | the class | `undefined` |
+| `new (class { constructor() {} #x = eval('new.target'); get() { return this.#x } })().get()` | the class | `undefined` |
+| `new (function F() { this.r = (class { static x = new.target }).x })().r` | `F` | `undefined` |
+| `class D extends B { constructor() { super() } x = new.target }`, then `new D().p === D` | `true` | `true` |
+
+No test262 path covers these; `ClassFieldInitializerNewTargetTests` does.
+
 ### What code called by a running direct eval sees of the variables around the eval (2026-12-20)
 
 Code that a direct eval calls while the eval code still runs no longer sees the variables around the eval call where it is

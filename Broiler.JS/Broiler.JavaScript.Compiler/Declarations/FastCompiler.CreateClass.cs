@@ -712,6 +712,35 @@ partial class FastCompiler
         // then skipped because the constructor already carries a real name.
         var className = id?.Name.Value ?? nameHint ?? string.Empty;
 
+        // The function that installs the class's private methods and fields on its `this` (InitializeInstanceElements), in a
+        // frame of its own as the initializers of a class without a written constructor run.
+        BExpression CreateFieldInitializer()
+        {
+            using var s = this.scope.Push(new FastFunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames));
+            s.PrivateInstanceElements = privateInstanceElements;
+            s.AutoAccessorBackingKeys = autoAccessorBackingKeys;
+            var inits = new Sequence<BExpression>();
+            inits.AddRange(s.InitList);
+            var variables = new Sequence<BParameterExpression> { s.Context, s.StackItem };
+            var position = body.Start.Start;
+            inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
+            inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
+                body.Code.Offset, body.Code.Offset + body.Code.Length)));
+            var members = new Sequence<BExpression>();
+            InitMembers(members, s);
+            members.Add(BExpression.Empty);
+            inits.Add(BExpression.TryFinally(BExpression.Block(members), JSContextStackBuilder.Pop(s.StackItem, s.Context)));
+            inits.Add(JSUndefinedBuilder.Value);
+            variables.AddRange(s.VariableParameters);
+
+            var lambda = BExpression.Lambda<JSFunctionDelegate>(className, BExpression.Block(variables, inits), s.Arguments);
+            BExpression function = JSFunctionBuilder.New(lambda, StringSpanBuilder.New(className), StringSpanBuilder.Empty, 0);
+            if (withBoundaries.Count > 0 || evalShadowBoundary != null || IsEvalCode)
+                function = CaptureEnclosingScopes(function, looksUpNames: true);
+
+            return BExpression.Convert(function, typeof(JSValue));
+        }
+
         if (constructor != null)
         {
             // super.x in the constructor body / field initializers resolves against
@@ -720,9 +749,16 @@ partial class FastCompiler
             // constructor gets a super-constructor binding: a base class constructor must
             // reject super() (it is the signal that distinguishes the two — see the super
             // call check in VisitCallExpression).
+            // A super() in direct eval code binds `this` where the constructor's compiled code cannot install the private
+            // methods and fields right after it, so a derived constructor that holds a direct eval hands the eval a function
+            // that installs them on its `this`, made once per class evaluation, beside the methods.
+            BExpression fieldInitializer = null;
+            if (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructor).DirectEvalOrWithWithin)
+                fieldInitializer = SharedMemberFunctionVar(CreateFieldInitializer(), "#fields");
+
             var fx = CreateFunction(constructor, InstanceSuper(), true, className, memberInits, true, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,
                 thisIsUninitialized: hasSuperClass, superConstructor: hasSuperClass ? StaticSuper() : null, privateInstanceElements: privateInstanceElements,
-                autoAccessorBackingKeys: autoAccessorBackingKeys);
+                autoAccessorBackingKeys: autoAccessorBackingKeys, fieldInitializer: fieldInitializer);
             staticElements.Add(JSClassBuilder.AddConstructor(fx));
         }
         else

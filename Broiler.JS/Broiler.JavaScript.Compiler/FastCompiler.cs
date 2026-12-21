@@ -325,6 +325,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             var evalThis = fx.CreateVariable("#evalThis", JSContextBuilder.DirectEvalThisBinding);
             evalThis.SkipRegistration = true;
             fx.ThisExpression = evalThis.Expression;
+
+            // The function the eval's super() calls on the object it binds, to install the derived class's fields and
+            // private methods there and then, before the code after it runs (null where the class has none).
+            var evalFieldInitializer = fx.CreateVariable("#evalFieldInitializer", JSContextBuilder.DirectEvalFieldInitializer, type: typeof(JSValue));
+            evalFieldInitializer.SkipRegistration = true;
+            fx.FieldInitializer = evalFieldInitializer.Expression;
         }
 
         // A direct eval shares the calling context's [[NewTarget]] (PerformEval). Capture

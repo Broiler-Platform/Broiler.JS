@@ -426,6 +426,10 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     // SJL-14, row R24): a base class's constructor shares its own, initialised `this` too, so that its eval code reads that
     // binding and not an enclosing derived constructor's, and records that no super() is available there.
     private readonly List<bool> directEvalSuperCallInDerivedConstructorValues = [];
+    // Beside each shared binding, the function that installs the derived class's fields and private methods on the object a
+    // super() in the eval code binds (InitializeInstanceElements), or null where the class has none, or the constructor
+    // holds no direct eval its compiler made the function for.
+    private readonly List<JSValue> directEvalFieldInitializerValues = [];
 
     private sealed class DirectEvalSuperCallScope(JSContext context) : IDisposable
     {
@@ -434,6 +438,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             context.directEvalSuperConstructorValues.RemoveAt(context.directEvalSuperConstructorValues.Count - 1);
             context.directEvalThisBindingValues.RemoveAt(context.directEvalThisBindingValues.Count - 1);
             context.directEvalSuperCallInDerivedConstructorValues.RemoveAt(context.directEvalSuperCallInDerivedConstructorValues.Count - 1);
+            context.directEvalFieldInitializerValues.RemoveAt(context.directEvalFieldInitializerValues.Count - 1);
         }
     }
 
@@ -457,6 +462,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// derived constructor whose eval reached it through <c>super()</c>, and inherit no super-call grant.
     /// </summary>
     internal IDisposable PushDirectEvalSuperCall(JSValue superConstructor, JSVariable thisBinding, bool inDerivedConstructor)
+        => PushDirectEvalSuperCall(superConstructor, thisBinding, inDerivedConstructor, fieldInitializer: null);
+
+    /// <summary>
+    /// Shares a class constructor's <c>this</c> binding with a direct eval body, as the overload without
+    /// <paramref name="fieldInitializer"/> does, and the function a <c>super(...)</c> in the eval code calls on the object it
+    /// binds to install the derived class's fields and private methods, right after the binding (ECMA-262 13.3.7.1, step 11).
+    /// </summary>
+    internal IDisposable PushDirectEvalSuperCall(JSValue superConstructor, JSVariable thisBinding, bool inDerivedConstructor, JSValue fieldInitializer)
     {
         if (thisBinding == null)
             return null;
@@ -464,6 +477,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         directEvalSuperConstructorValues.Add(superConstructor ?? JSUndefined.Value);
         directEvalThisBindingValues.Add(thisBinding);
         directEvalSuperCallInDerivedConstructorValues.Add(inDerivedConstructor);
+        directEvalFieldInitializerValues.Add(fieldInitializer);
         return new DirectEvalSuperCallScope(this);
     }
 
@@ -472,6 +486,12 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     /// <summary>The derived constructor <c>this</c> binding shared with the direct eval being compiled/executed, or null.</summary>
     public JSVariable DirectEvalThisBinding => directEvalThisBindingValues.Count == 0 ? null : directEvalThisBindingValues[^1];
+
+    /// <summary>
+    /// The function a <c>super(...)</c> in the direct eval being executed calls on the object it binds, to install the
+    /// derived class's fields and private methods; null when there is none.
+    /// </summary>
+    public JSValue DirectEvalFieldInitializer => directEvalFieldInitializerValues.Count == 0 ? null : directEvalFieldInitializerValues[^1];
 
     /// <summary>Whether a <c>super(...)</c> call is available to the direct eval currently being compiled.</summary>
     public bool HasDirectEvalSuperCall => directEvalThisBindingValues.Count > 0;

@@ -3,9 +3,9 @@ using Broiler.JavaScript.Engine;
 namespace Broiler.JavaScript.Integration.Tests;
 
 /// <summary>
-/// What the field initializers of a class without a written constructor run: an initializer is a method of its own, called
-/// without a <c>new.target</c> (ECMA-262 7.3.34), so the one of the <c>new</c> that creates the object is nothing its code or
-/// the functions it calls can find.
+/// What the field initializers of a class run, with and without a written constructor: an initializer is a method of its own,
+/// called without a <c>new.target</c> (ECMA-262 7.3.34), so the one of the <c>new</c> that creates the object is nothing its
+/// code or the functions it calls can find.
 /// </summary>
 public class ClassFieldInitializerNewTargetTests
 {
@@ -140,4 +140,111 @@ public class ClassFieldInitializerNewTargetTests
     public void A_Trap_That_A_Field_Runs_Has_No_New_Target()
         => Check("undefined", "class P { constructor() { return new Proxy({}, { defineProperty(t, k, d) { t.n = typeof new.target; return true; } }); } } "
             + "class D extends P { x = 1; } new D().n");
+
+    // Ways to ask for new.target in an initializer; each gives the type of what it finds.
+    private static readonly string[] NewTargets =
+    [
+        "typeof new.target",
+        "(() => typeof new.target)()",
+        "(() => () => typeof new.target)()()",
+        "eval('typeof new.target')",
+        "eval('new.target') === undefined ? 'undefined' : 'other'",
+        "eval('() => typeof new.target')()",
+        "(() => eval('typeof new.target'))()",
+        "eval('eval(\"typeof new.target\")')",
+        "eval('(() => eval(\"typeof new.target\"))()')",
+        "((a = new.target) => typeof a)()",
+        "Object.keys(new (class { [typeof new.target] = 1; })())[0]",
+        "Object.keys(new (class { constructor() {} [eval('typeof new.target')] = 1; })())[0]",
+        "typeof new (class { constructor() {} y = new.target; })().y",
+        "typeof new (class extends Object { constructor() { super(); } y = eval('new.target'); })().y",
+        "typeof (class { static y = new.target; }).y",
+    ];
+
+    // Fields that hold the initializer, and how the object's value is read.
+    private static readonly (string Field, string Read)[] Fields =
+    [
+        ("x = %;", "o.x"),
+        ("y = 1; x = %; z = 2;", "o.x"),
+        ("x = () => %;", "o.x()"),
+        ("#x = %; get() { return this.#x; }", "o.get()"),
+        ("['x'] = %;", "o.x"),
+        ("accessor x = %;", "o.x"),
+        ("accessor #x = %; get() { return this.#x; }", "o.get()"),
+    ];
+
+    [Theory]
+    // Each constructor sets p to whether its own new.target is the class, after the initializers have run or before.
+    [InlineData("class N { constructor() { this.p = new.target === N; } % }")]
+    [InlineData("class N { constructor(p = new.target === N) { this.p = p; } % }")]
+    [InlineData("class N { constructor() { this.p = (() => new.target === N)(); } % }")]
+    [InlineData("class N { constructor() { this.p = eval('new.target === N'); } % }")]
+    [InlineData("class N { constructor() { this.p = (() => eval('new.target === N'))(); } % }")]
+    [InlineData("class N extends Array { constructor() { super(); this.p = new.target === N; } % }")]
+    [InlineData("class N extends Object { constructor() { var p = new.target === N; super(); this.p = p; } % }")]
+    // The super call passes the real new.target on.
+    [InlineData("class N extends B { constructor() { super(); } % }")]
+    [InlineData("class N extends B { constructor() { super(); this.q = new.target; } % }")]
+    [InlineData("class N extends B { constructor() { eval('super()'); } % }")]
+    public void An_Initializer_Beside_A_Written_Constructor_Has_No_New_Target(string declaration)
+    {
+        foreach (var (field, read) in Fields)
+        {
+            foreach (var newTarget in NewTargets)
+            {
+                Check("undefined,true,true", "class B { constructor() { this.p = new.target === N; } } "
+                    + declaration.Replace("%", field.Replace("%", newTarget, StringComparison.Ordinal), StringComparison.Ordinal)
+                    + " var o = new N(); [" + read + ", o.p, o instanceof N].join()");
+            }
+        }
+    }
+
+    [Theory]
+    // A super call in an arrow or in eval code constructs with the real new.target.
+    [InlineData("(() => super())();")]
+    [InlineData("(() => (() => super())())();")]
+    [InlineData("eval('super()');")]
+    [InlineData("(() => eval('super()'))();")]
+    [InlineData("eval('(() => super())()');")]
+    public void A_Nested_Super_Call_Keeps_The_New_Target(string superCall)
+        => Check("true,true", "class B { constructor() { this.p = new.target === N; } } class N extends B { constructor() { " + superCall
+            + " } x = new.target; } var o = new N(); [o.p, o instanceof N].join()");
+
+    [Theory]
+    // The same for a static field, whose initializer is compiled in the scope around the class.
+    [InlineData("(function F() { return %; })()")]
+    [InlineData("new (function F() { this.r = %; })().r")]
+    [InlineData("new (class { constructor() { this.r = %; } })().r")]
+    [InlineData("new (class { constructor() { this.r = (() => %)(); } })().r")]
+    [InlineData("new (class { constructor() { this.r = eval(`%`); } })().r")]
+    public void A_Static_Initializer_Has_No_New_Target_Of_The_Function_Around_It(string source)
+    {
+        foreach (var newTarget in NewTargets)
+        {
+            foreach (var value in new[]
+            {
+                "(class { static x = %; }).x",
+                "(class { static #x = %; static get() { return this.#x; } }).get()",
+                "(class { static accessor x = %; constructor() {} }).x",
+            })
+            {
+                Check("undefined", source.Replace("%", value.Replace("%", newTarget, StringComparison.Ordinal), StringComparison.Ordinal));
+            }
+        }
+    }
+
+    [Theory]
+    // A function in an initializer has a new.target of its own.
+    [InlineData("new (function G() { this.r = new.target === G; })().r", "true")]
+    [InlineData("eval('new (function G() { this.r = new.target === G; })().r')", "true")]
+    [InlineData("(function () { return typeof new.target; })()", "undefined")]
+    [InlineData("new (class Z { constructor() { this.r = new.target === Z; } y = 1; })().r", "true")]
+    [InlineData("new (class Z extends Object { constructor() { super(); this.r = eval('new.target === Z'); } y = 1; })().r", "true")]
+    [InlineData("(() => { var r; class Z { static { r = typeof new.target; } } return r; })()", "undefined")]
+    public void A_Function_In_An_Initializer_Has_Its_Own_New_Target(string value, string expected)
+    {
+        Check(expected, "new (class { constructor() {} x = " + value + "; })().x");
+        Check(expected, "new (class extends Array { constructor() { super(); } #x = " + value + "; get() { return this.#x; } })().get()");
+        Check(expected, "new (class { x = " + value + "; })().x");
+    }
 }

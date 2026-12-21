@@ -39,10 +39,20 @@ partial class FastCompiler
         // in a direct eval, whose top-level new.target shares the caller's [[NewTarget]]
         // threaded in by PerformEval (a function declared inside the eval still gets its
         // own cell and so keeps using NewTargetExpression).
-        if (scope.Top.NewTargetExpression != null)
-            return scope.Top.NewTargetExpression;
+        return CurrentNewTarget();
+    }
 
-        return isDirectEvalCompilation ? JSContextBuilder.DirectEvalNewTarget : JSContextBuilder.NewTarget();
+    // The value of `new.target` at this place, for code here and for the eval code of a direct eval here.
+    // A field initializer is a method of its own, called without one (ECMA-262 7.3.34, DefineField), but it is compiled in
+    // the scope of the constructor that runs it, or for a static field in the scope around the class, whose cell is another
+    // function's. inMemberInitializer tells it apart, and the arrows in it, which share its value.
+    private BExpression CurrentNewTarget()
+    {
+        if (inMemberInitializer)
+            return JSUndefinedBuilder.Value;
+
+        return scope.Top.NewTargetExpression
+            ?? (isDirectEvalCompilation ? JSContextBuilder.DirectEvalNewTarget : JSContextBuilder.NewTarget());
     }
 
     /// <summary>
