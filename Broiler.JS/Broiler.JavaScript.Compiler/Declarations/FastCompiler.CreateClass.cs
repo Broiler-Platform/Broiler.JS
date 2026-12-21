@@ -776,6 +776,11 @@ partial class FastCompiler
                 if (withBoundaries.Count > 0 || evalShadowBoundary != null || isEvalCodeInsideWith)
                     fx = CaptureEnclosingScopes(fx, looksUpNames: true);
 
+                // A written constructor gets the variables of the function that ran the eval in CreateFunction
+                // (CaptureEvalSite); the field initializers this one runs read them too.
+                if (isDirectEvalCompilation)
+                    fx = JSFunctionBuilder.CaptureDirectEvalBindings(fx);
+
                 staticElements.Add(JSClassBuilder.AddConstructor(fx));
             }
         }

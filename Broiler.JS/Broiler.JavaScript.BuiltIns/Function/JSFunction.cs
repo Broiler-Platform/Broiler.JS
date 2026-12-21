@@ -1146,16 +1146,17 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     /// scopes <see cref="InvokeFunction"/> pushes, in the same order.
     /// </summary>
     /// <remarks>
-    /// Returns a disposable that does nothing for a function carrying none of them — which is
-    /// almost every function — so the callback path keeps costing what it did.
+    /// A function carrying none of them — which is almost every function — only has the bindings a
+    /// function that eval code created is running with taken off, where there are any, so the
+    /// callback path keeps costing what it did.
     /// </remarks>
     internal CapturedScopeGuard EnterCapturedScopes()
     {
-        if (CapturedDirectEvalBindings == null && CapturedWithObjects == null && CapturedWithFallbackScopes == null)
-            return default;
-
         if (JSEngine.Current is not JSContext context)
             return default;
+
+        if (CapturedDirectEvalBindings == null && CapturedWithObjects == null && CapturedWithFallbackScopes == null)
+            return new CapturedScopeGuard(null, null, null, context.PushDirectEvalBindings(null));
 
         return new CapturedScopeGuard(
             context.Options.ScriptHostMode ? context.SuspendWithScopes() : null,
@@ -1381,6 +1382,10 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         }
 
         var parameterText = string.Join(",", sargs);
+
+        // The function is written in the global scope (its [[Environment]] is the realm's global environment), also where eval
+        // code calls the constructor.
+        using var ownCompilation = (context as JSContext)?.SuspendDirectEvalCompilation();
 
         // The function is built from an *anonymous* function expression: the spec's
         // CreateDynamicFunction uses OrdinaryFunctionCreate (no self-name binding),

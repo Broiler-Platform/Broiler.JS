@@ -790,11 +790,11 @@ public partial class JSJSON : JSObject
             {
                 var bigIntToJson = value[KeyStrings.toJSON];
                 if (bigIntToJson is IJSFunction bp)
-                    // Resolve a tail-call sentinel: under the script host a toJSON whose body
-                    // ends in `return f()` (e.g. `return this.toString()`) returns a JSTailCall,
-                    // which would otherwise be serialized as a bare object ("{}") instead of its
-                    // resolved value (#912 Problem 14).
-                    return JSTailCall.Resolve(bp.Delegate(new Arguments(value, key)));
+                    // A [[Call]], not the bare delegate: it runs the method with the scopes it
+                    // closed over, and resolves the tail call a toJSON whose body ends in
+                    // `return f()` returns under the script host, which would otherwise be
+                    // serialized as a bare object ("{}") (#912 Problem 14).
+                    return bp.InvokeFunction(new Arguments(value, key));
             }
 
             return value;
@@ -811,9 +811,8 @@ public partial class JSJSON : JSObject
         // GetMethod abstract op which throws on a non-callable own property.
         var toJson = jobj[KeyStrings.toJSON];
         if (toJson is IJSFunction p)
-            // Resolve a tail-call sentinel (script host): a toJSON ending in `return f()`
-            // returns a JSTailCall that must be trampolined to its value before serialization.
-            return JSTailCall.Resolve(p.Delegate(new Arguments(value, key)));
+            // A [[Call]], as above.
+            return p.InvokeFunction(new Arguments(value, key));
 
         return value;
     }

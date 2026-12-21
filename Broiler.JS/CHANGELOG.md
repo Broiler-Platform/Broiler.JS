@@ -10,6 +10,46 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Which functions see the variables of a direct eval's caller (2026-12-20)
+
+The variables of the function that ran a direct eval are in scope for the functions the eval code creates, and only for those
+(ECMA-262 9.1, 19.2.1.1, 10.2.3). With `var b = 5` in that function, which has returned, no global `b`, and
+`function look() { return typeof b; }` outside it:
+
+| Created by the eval, then run | Was | Is |
+|---|---|---|
+| `class { x = b }`, `class { constructor() { this.x = b; } }` | a `ReferenceError` from `new` | `x` is `5` |
+| `function () { return look(); }`, and a generator or async function that does so | `number` | `undefined` |
+| `function () { return (0, eval)('typeof b'); }` | `number` | `undefined` |
+| `function () { return Function('return typeof b')(); }` | `number` | `undefined` |
+| `Function('return typeof b')`, and the generator and async function constructors | `number` | `undefined` |
+
+The same holds for an accessor, a callback, a class or a generator in the place of `look`. A class now keeps what its written
+constructor closes over, the object of a `with` around it included. A function that a `Function` constructor makes in direct
+eval code no longer reaches the private names around the eval either.
+
+A `toJSON` method is now run as any call is: a sloppy one on `BigInt.prototype` gets an object as `this`, not the BigInt
+(ECMA-262 25.5.2.2, 10.2.1.2).
+
+Where `look()` is called while the eval code itself still runs, it sees `b` as before. No test262 path covers these;
+`EvalCallerVariablesTests` does.
+
+### A generator or async function that direct eval code creates (2026-12-20)
+
+A generator, an async function, an async generator and a method of those kinds that direct eval code creates now close over the
+variables of the function that ran the eval, as an ordinary function there does (ECMA-262 19.2.1.1, 27.5.3). They read and
+write them at every step, also after that function has returned. With `var b = 5` in the function:
+
+| Created by the eval, then called | Was | Is |
+|---|---|---|
+| `eval('(function* () { yield b; })')` | a `ReferenceError` from `next()` | yields `5` |
+| `eval('(async function () { return b; })')`, `eval('(async () => b)')` | rejected with a `ReferenceError` | fulfilled with `5` |
+| `eval('(async function* () { yield b; })')` | `next()` rejected with a `ReferenceError` | yields `5` |
+| `eval('({ *m() { yield b++; yield b; } })')` | a `ReferenceError` from `next()` | yields `5`, then `6` |
+
+As for an ordinary function, a property of the global object with the variable's name is still found first. No test262 path
+covers it; `EvalGeneratorCaptureTests` does.
+
 ### A derived class with fields and no constructor, constructed in a constructor (2026-12-20)
 
 The `super(...)` of a derived class that has fields and no written constructor now passes on the class's own `new.target`
