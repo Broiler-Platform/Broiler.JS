@@ -36,14 +36,15 @@ partial class FastCompiler
         IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null)
+        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
+        bool installFieldsByCall = false)
     {
         if (!DeferredTreeCompilation.Retaining)
         {
             return CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
                 hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
                 computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
-                autoAccessorBackingKeys, fieldInitializer);
+                autoAccessorBackingKeys, fieldInitializer, installFieldsByCall);
         }
 
         // Taken BEFORE the core runs, because the core pushes this function's own scope and the
@@ -52,7 +53,7 @@ partial class FastCompiler
         var eager = CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
             hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
             computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
-            autoAccessorBackingKeys, fieldInitializer);
+            autoAccessorBackingKeys, fieldInitializer, installFieldsByCall);
 
         // Only the plain shape is retained. Everything else — a class member, a derived
         // constructor, a direct-eval compilation, a body with private names or computed member
@@ -85,7 +86,8 @@ partial class FastCompiler
         IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null)
+        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
+        bool installFieldsByCall = false)
     {
         var node = functionDeclaration;
         var functionLength = GetExpectedArgumentCount(functionDeclaration.Params);
@@ -211,6 +213,7 @@ partial class FastCompiler
             cs.PrivateInstanceElements = privateInstanceElements;
             cs.AutoAccessorBackingKeys = autoAccessorBackingKeys;
             cs.FieldInitializer = fieldInitializer;
+            cs.InstallsFieldsByCall = installFieldsByCall;
             cs.InParameterInitializer = previousScope.InParameterInitializer;
             var lexicalScopeVar = cs.Context;
 
@@ -482,7 +485,12 @@ partial class FastCompiler
             // already-initialized field. (A derived class initializes its fields only after
             // super(), by the call that binds `this` — see VisitCallExpression.)
             if (s.MemberInits != null && !thisIsUninitialized)
-                InitMembers(sList, s);
+            {
+                if (s.InstallsFieldsByCall)
+                    sList.Add(JSFunctionBuilder.InvokeFunction(s.FieldInitializer, ArgumentsBuilder.NewEmpty(s.ThisExpression)));
+                else
+                    InitMembers(sList, s);
+            }
 
             sList.AddRange(bodyInits);
 

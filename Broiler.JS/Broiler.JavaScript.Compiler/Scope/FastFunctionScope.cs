@@ -572,6 +572,10 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // the local holding the one its caller handed it. A super() in eval code calls it on the object it binds.
     public BExpression FieldInitializer { get; set; }
 
+    // On a class constructor's scope: its instance fields are installed by calling FieldInitializer, in place of being
+    // compiled into it, because an initializer names one of its bindings or holds a direct eval (CreateClass).
+    public bool InstallsFieldsByCall { get; set; }
+
     public IReadOnlyDictionary<AstClassProperty, BExpression> ComputedMemberNames { get; set; }
 
     // For each public instance auto-accessor (`accessor x = v`), the class-scope
@@ -683,6 +687,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         MemberInits = p.MemberInits;
         InstanceFieldInits = p.InstanceFieldInits;
         FieldInitializer = p.FieldInitializer;
+        InstallsFieldsByCall = p.InstallsFieldsByCall;
         ComputedMemberNames = p.ComputedMemberNames;
         AutoAccessorBackingKeys = p.AutoAccessorBackingKeys;
         PrivateInstanceElements = p.PrivateInstanceElements;

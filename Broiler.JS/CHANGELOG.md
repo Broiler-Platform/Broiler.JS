@@ -10,6 +10,25 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The names in a field initializer beside a written constructor (2026-12-21)
+
+A field initializer of a class with a written constructor now resolves its names in the class's scope (ECMA-262 15.7.10), as
+one of a class without a constructor did. It found the constructor's parameters and variables: in a base class, which installs
+its fields before it binds its parameters, as `undefined` or in their temporal dead zone; in a derived class, with their values,
+and also those of a block or an arrow around the `super()` that installs the fields. An initializer that names a binding of the
+constructor, or holds a direct eval, now runs in a function of its own made in the class's scope; every other initializer is
+still compiled into the constructor. With `var a = 'outer'` and `class B {}`:
+
+| Source | Was | Is |
+|---|---|---|
+| `new (class { x = a; constructor(a) {} })('arg').x` | `undefined` | `outer` |
+| `new (class { x = a; constructor(a = 1) {} })().x` | a `ReferenceError` | `outer` |
+| `new (class extends B { x = a; constructor(a) { super() } })('arg').x` | `arg` | `outer` |
+| `new (class extends B { x = a; constructor() { (a => super())('v') } })().x` | `v` | `outer` |
+| `[new (class extends B { x = (a = 'w'); constructor(a) { super(); this.c = a } })('arg').c, a].join()` | `w,outer` | `arg,w` |
+
+No test262 path covers these; `ClassFieldInitializerScopeTests` does.
+
 ### A derived class's fields installed by the `super()` that binds `this` (2026-12-20)
 
 A derived class's fields and private methods are now installed by the `super(...)` call that binds `this`, right after the
