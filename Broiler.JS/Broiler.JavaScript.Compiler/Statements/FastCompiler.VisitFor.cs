@@ -8,6 +8,7 @@ using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
 using System;
 using System.Reflection;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -56,11 +57,23 @@ partial class FastCompiler
 
     protected override BExpression VisitForInStatement(AstForInStatement forInStatement, string? label = null)
     {
+        if (TryLowerShared(forInStatement, out var lowered, label))
+            return lowered;
+
+        return ForIn(forInStatement.Init, forInStatement.Init.Type == FastNodeType.VariableDeclaration, forInStatement.Target,
+            forInStatement.Body, forInStatement.HeadTdzNames, label);
+    }
+
+    // Row SC1 (commit 5c): the body of both paths, given the loop's head, target and body as bridged nodes, whether the head
+    // is a declaration, and the names the head's dead zone holds while the target is evaluated (only the for-loop pass's).
+    private BExpression ForIn(AstNode head, bool headIsDeclaration, AstExpression forInTarget, AstStatement forInBody,
+        IFastEnumerable<StringSpan>? headTdzNames, string? label)
+    {
         FastFunctionScope? tdzScope = null;
-        if (forInStatement.HeadTdzNames != null)
+        if (headTdzNames != null)
         {
             tdzScope = scope.Push(new FastFunctionScope(scope.Top));
-            var tdzNames = forInStatement.HeadTdzNames.GetFastEnumerator();
+            var tdzNames = headTdzNames.GetFastEnumerator();
             while (tdzNames.MoveNext(out var name))
             {
                 var variable = tdzScope.CreateVariable(name, null, true, initialize: false);
@@ -82,38 +95,25 @@ partial class FastCompiler
         // key into a temporary and run the assignment per-iteration.
         var perIterationInits = new Sequence<BExpression>();
         BParameterExpression? iterationValueVariable = null;
-        BExpression? identifier = forInStatement.Init.Type switch
-        {
-            // A bare-identifier head (whether it resolves to a known binding or is a
-            // free/undeclared identifier) is assigned through the per-iteration
-            // assignment path (`x = key`), NOT used directly as the enumerator
-            // out-parameter. Passing the loop-target binding's value expression
-            // (a boxed `JSVariable.Value`) as the MoveNext out-argument did not
-            // write back to the binding, so `for (x of …)` / `for (x in …)` over an
-            // existing `var`/`let` `x` left it unchanged after the loop. Routing it
-            // through CreateForOfDestructuringAssignment assigns the real binding
-            // (and, for a free identifier in sloppy mode, creates/assigns the global)
-            // exactly like the member-expression and destructuring heads already do.
-            FastNodeType.Identifier =>
-                CreateForOfDestructuringAssignment(
-                    (AstExpression)forInStatement.Init,
-                    perIterationInits,
-                    out iterationValueVariable,
-                    forceDynamicAssignment: false),
-            FastNodeType.VariableDeclaration when TryCreateForOfDestructuringAssignment(
-                (AstVariableDeclaration)forInStatement.Init,
-                perIterationInits,
-                out iterationValueVariable)
-                => iterationValueVariable,
-            FastNodeType.VariableDeclaration => Visit(forInStatement.Init),
-            _ when forInStatement.Init is AstExpression expression =>
-                CreateForOfDestructuringAssignment(
-                    expression,
-                    perIterationInits,
-                    out iterationValueVariable,
-                    forceDynamicAssignment: false),
-            _ => throw new FastParseException(forInStatement.Start, $"Unexpcted"),
-        };
+        // A bare-identifier head (whether it resolves to a known binding or is a
+        // free/undeclared identifier) is assigned through the per-iteration
+        // assignment path (`x = key`), NOT used directly as the enumerator
+        // out-parameter. Passing the loop-target binding's value expression
+        // (a boxed `JSVariable.Value`) as the MoveNext out-argument did not
+        // write back to the binding, so `for (x of …)` / `for (x in …)` over an
+        // existing `var`/`let` `x` left it unchanged after the loop. Routing it
+        // through CreateForOfDestructuringAssignment assigns the real binding
+        // (and, for a free identifier in sloppy mode, creates/assigns the global)
+        // exactly like the member-expression and destructuring heads already do.
+        // Row SC1 (commit 5c): a head is a declaration or an assignment target, which the library's node says; a bare
+        // identifier is assigned through the per-iteration path as any other target.
+        BExpression? identifier = headIsDeclaration
+            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable)
+                ? iterationValueVariable
+                : Visit(head)
+            : head is AstExpression expression
+                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false)
+                : throw new FastParseException(head.Start, $"Unexpcted");
 
         // AnnexB B.3.7: `for (var a = <init> in obj)` — a `var` binding carrying an
         // initializer, valid only in sloppy mode — evaluates the initializer and assigns it
@@ -121,7 +121,7 @@ partial class FastCompiler
         // and for-of initializers are rejected by the parser; the per-iteration path above
         // only assigns each enumerated key.)
         BExpression? headInitAssignment = null;
-        if (forInStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Var } headDeclaration)
+        if (head is AstVariableDeclaration { Kind: FastVariableKind.Var } headDeclaration)
         {
             var declEnumerator = headDeclaration.Declarators.GetFastEnumerator();
             if (declEnumerator.MoveNext(out var headDeclarator)
@@ -146,7 +146,7 @@ partial class FastCompiler
         if (iterationValueVariable != null)
             pList.Add(iterationValueVariable);
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forInStatement.Body);
+        var body = VisitStatement(forInBody);
         var bodyListItems = new Sequence<BExpression>
         {
             BExpression.IfThen(BExpression.Not(IElementEnumeratorBuilder.MoveNext(en, identifier)), BExpression.Goto(s.Break)),
@@ -154,7 +154,7 @@ partial class FastCompiler
         bodyListItems.AddRange(perIterationInits);
         bodyListItems.Add(body);
         var bodyList = BExpression.Block(bodyListItems);
-        var right = VisitExpression(forInStatement.Target);
+        var right = VisitExpression(forInTarget);
         var loop = BExpression.Loop(bodyList, s.Break, s.Continue);
 
         var resultItems = new Sequence<BExpression> { BExpression.Assign(completionVar, JSUndefinedBuilder.Value) };
@@ -174,11 +174,22 @@ partial class FastCompiler
 
     protected override BExpression VisitForOfStatement(AstForOfStatement forOfStatement, string? label = null)
     {
+        if (TryLowerShared(forOfStatement, out var lowered, label))
+            return lowered;
+
+        return ForOf(forOfStatement.Init, forOfStatement.Init.Type == FastNodeType.VariableDeclaration, forOfStatement.Target,
+            forOfStatement.Body, forOfStatement.IsAwait, forOfStatement.HeadTdzNames, label);
+    }
+
+    // Row SC1 (commit 5c): the body of both paths, as ForIn's, and whether the loop is a `for await`.
+    private BExpression ForOf(AstNode head, bool headIsDeclaration, AstExpression forOfTarget, AstStatement forOfBody, bool isAwait,
+        IFastEnumerable<StringSpan>? headTdzNames, string? label)
+    {
         FastFunctionScope? tdzScope = null;
-        if (forOfStatement.HeadTdzNames != null)
+        if (headTdzNames != null)
         {
             tdzScope = scope.Push(new FastFunctionScope(scope.Top));
-            var tdzNames = forOfStatement.HeadTdzNames.GetFastEnumerator();
+            var tdzNames = headTdzNames.GetFastEnumerator();
             while (tdzNames.MoveNext(out var name))
             {
                 var variable = tdzScope.CreateVariable(name, null, true, initialize: false);
@@ -195,49 +206,36 @@ partial class FastCompiler
 
         var perIterationInits = new Sequence<BExpression>();
         BParameterExpression? iterationValueVariable = null;
-        BExpression? identifier = forOfStatement.Init.Type switch
-        {
-            // See VisitForInStatement: a bare-identifier head (declared or free) is
-            // assigned through the per-iteration path (`x = value`). Using the
-            // binding's boxed value expression directly as the MoveNext out-argument
-            // failed to persist the write, so `for (x of o)` over an existing
-            // `var`/`let` left it unchanged after the loop.
-            FastNodeType.Identifier =>
-                CreateForOfDestructuringAssignment(
-                    (AstExpression)forOfStatement.Init,
-                    perIterationInits,
-                    out iterationValueVariable,
-                    forceDynamicAssignment: false),
-            FastNodeType.VariableDeclaration when TryCreateForOfDestructuringAssignment(
-                (AstVariableDeclaration)forOfStatement.Init,
-                perIterationInits,
-                out iterationValueVariable)
-                => iterationValueVariable,
-            FastNodeType.VariableDeclaration => Visit(forOfStatement.Init),
-            // A for-await head must resolve declared (lexical) destructuring targets
-            // statically, exactly like sync for-of: the static JSVariable reference
-            // survives the async state-machine rewrite (a plain `x = …` in the body
-            // does). Forcing a dynamic assignment here (the old `IsAwait` flag) wrote
-            // to the global object instead of a `let`/`const` binding's cell, leaving
-            // the bound variable undefined. Undeclared free identifiers still fall
-            // back to a dynamic assignment via the TryGetStaticIdentifierVariable
-            // check inside CreateAssignment.
-            _ when forOfStatement.Init is AstExpression expression =>
-                CreateForOfDestructuringAssignment(
-                    expression,
-                    perIterationInits,
-                    out iterationValueVariable,
-                    forceDynamicAssignment: false),
-            _ => throw new FastParseException(forOfStatement.Start, $"Unexpcted"),
-        };
+        // See VisitForInStatement: a bare-identifier head (declared or free) is
+        // assigned through the per-iteration path (`x = value`). Using the
+        // binding's boxed value expression directly as the MoveNext out-argument
+        // failed to persist the write, so `for (x of o)` over an existing
+        // `var`/`let` left it unchanged after the loop.
+        // A for-await head must resolve declared (lexical) destructuring targets
+        // statically, exactly like sync for-of: the static JSVariable reference
+        // survives the async state-machine rewrite (a plain `x = …` in the body
+        // does). Forcing a dynamic assignment here (the old `IsAwait` flag) wrote
+        // to the global object instead of a `let`/`const` binding's cell, leaving
+        // the bound variable undefined. Undeclared free identifiers still fall
+        // back to a dynamic assignment via the TryGetStaticIdentifierVariable
+        // check inside CreateAssignment.
+        // Row SC1 (commit 5c): a head is a declaration or an assignment target, which the library's node says; a bare
+        // identifier is assigned through the per-iteration path as any other target.
+        BExpression? identifier = headIsDeclaration
+            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable)
+                ? iterationValueVariable
+                : Visit(head)
+            : head is AstExpression expression
+                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false)
+                : throw new FastParseException(head.Start, $"Unexpcted");
 
         using var completion = completionScopes.Push(completionVar);
         using var s = scope.Top.Loop.Push(new LoopScope(breakTarget, continueTarget, false, label) { CompletionVariable = completionVar });
         var en = BExpression.Variable(typeof(IElementEnumerator));
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forOfStatement.Body);
-        var right = VisitExpression(forOfStatement.Target);
-        var enumerator = forOfStatement.IsAwait ? IElementEnumeratorBuilder.GetAsync(right) : IElementEnumeratorBuilder.Get(right);
+        var body = VisitStatement(forOfBody);
+        var right = VisitExpression(forOfTarget);
+        var enumerator = isAwait ? IElementEnumeratorBuilder.GetAsync(right) : IElementEnumeratorBuilder.Get(right);
 
         // Wrap loop in try-finally to call iterator.return() on abrupt
         // completion (break/return/throw) per ECMAScript IteratorClose.
@@ -250,7 +248,7 @@ partial class FastCompiler
         // the promise is already settled — the moment next() returns `something.then(…)`, the job
         // that would settle it can never run, because the queue that runs it drains on the way out
         // of the execution the thread is blocked inside. See Runtime/AsyncIterationStep.
-        var asyncStepVar = forOfStatement.IsAwait ? BExpression.Variable(typeof(JSValue)) : null;
+        var asyncStepVar = isAwait ? BExpression.Variable(typeof(JSValue)) : null;
 
         var pList = new Sequence<BParameterExpression> { en, returnableVar, iterDoneVar, completionVar };
         if (iterationValueVariable != null)
@@ -294,7 +292,7 @@ partial class FastCompiler
         // a value of a real async iterator is not awaited again. The conditional await is void: a
         // valued conditional around an await is lowered by the generator rewrite into an invalid
         // program.
-        if (forOfStatement.IsAwait)
+        if (isAwait)
             bodyListItems.Add(BExpression.IfThen(
                 IElementEnumeratorBuilder.AsyncStepAwaitsValue(en),
                 BExpression.Block(BExpression.Assign(identifier, BExpression.Await(identifier)), BExpression.Empty)));
@@ -310,7 +308,7 @@ partial class FastCompiler
         var caughtException = scope.Top.CreateException("#forOfIteratorClose");
         BExpression closeIterator;
         BExpression closeIteratorAfterThrow;
-        if (forOfStatement.IsAwait)
+        if (isAwait)
         {
             // for await closes an async iterator with AsyncIteratorClose: the result of its
             // return() is awaited before the loop's completion goes on, and must be an object.
@@ -463,6 +461,29 @@ partial class FastCompiler
 
     protected override BExpression VisitForStatement(AstForStatement forStatement, string? label = null)
     {
+        if (TryLowerShared(forStatement, out var lowered, label))
+            return lowered;
+
+        var update = forStatement.Update;
+        return For(forStatement.Init, forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const },
+            forStatement.Test, update,
+            update is AstBinaryExpression updateAssignment
+                && updateAssignment.Operator > TokenTypes.BeginAssignTokens
+                && updateAssignment.Operator < TokenTypes.EndAssignTokens,
+            update is AstUnaryExpression { Operator: UnaryOperator.Increment or UnaryOperator.Decrement } counterUpdate
+                ? new CounterUpdate(counterUpdate, null)
+                : null,
+            forStatement.Body, label);
+    }
+
+    // Row SC1 (commit 5c): an update clause that only increments or decrements, whose result is discarded, in either tree.
+    private sealed record CounterUpdate(AstUnaryExpression Bridged, Lib.UpdateExpression Shared);
+
+    // Row SC1 (commit 5c): the body of both paths, given the loop's head, test, update and body as bridged nodes, whether the
+    // head declares lexical bindings, whether the update is an assignment, and whether it is a counter's update.
+    private BExpression For(AstNode forInit, bool isLexicalHead, AstExpression forTest, AstExpression forUpdate,
+        bool updateIsAssignment, CounterUpdate counterUpdate, AstStatement forBody, string? label)
+    {
         var breakTarget = BExpression.Label();
         var continueTarget = BExpression.Label();
         var completionVar = BExpression.Variable(typeof(JSValue), "#cv");
@@ -474,30 +495,27 @@ partial class FastCompiler
         // compile-time scope push the head's `let x` shares the enclosing scope's
         // bindings — silently replacing an outer `let x` and leaving its value
         // visible after the loop (test262 language/statements/for/scope-head-lex-open).
-        var forScope = forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const }
+        var forScope = isLexicalHead
             ? scope.Push(new FastFunctionScope(scope.Top))
             : null;
         try
         {
         // this will create a variable if needed...
         // desugar takes care of let so do not worry
-        BExpression init = Visit(forStatement.Init);
+        BExpression init = Visit(forInit);
         var innerBody = new Sequence<BExpression>();
 
         // The update clause's value is discarded, so an `i++` on a numeric local needs no
         // boxed result (docs/performance-roadmap.md P2-2 item 3).
         // The same holds for an assignment update (`for (…; …; i = i + 1)` / `i += 1`): its
         // value is discarded, so a numeric local's store need not be boxed either.
-        var updateIsAssignment = forStatement.Update is AstBinaryExpression updateAssignment
-            && updateAssignment.Operator > TokenTypes.BeginAssignTokens
-            && updateAssignment.Operator < TokenTypes.EndAssignTokens;
         discardAssignmentResult = updateIsAssignment;
-        var update = forStatement.Update is AstUnaryExpression
-            { Operator: UnaryOperator.Increment or UnaryOperator.Decrement } counterUpdate
-            ? InternalVisitUpdateExpression(counterUpdate, discardResult: true)
-            : Visit(forStatement.Update);
+        var update = counterUpdate == null ? Visit(forUpdate)
+            : counterUpdate.Shared is { } shared
+                ? Update(TargetOf(shared.Operand), shared.Operator == Lib.UpdateOperator.Increment, shared.IsPrefix, discardResult: true)
+                : InternalVisitUpdateExpression(counterUpdate.Bridged, discardResult: true);
         discardAssignmentResult = false;
-        var test = Visit(forStatement.Test);
+        var test = Visit(forTest);
 
         if (test != null)
         {
@@ -508,7 +526,7 @@ partial class FastCompiler
         using var completion = completionScopes.Push(completionVar);
         using var s = scope.Top.Loop.Push(new LoopScope(breakTarget, continueTarget, false, label) { CompletionVariable = completionVar });
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forStatement.Body);
+        var body = VisitStatement(forBody);
 
         innerBody.Add(body);
         innerBody.Add(BExpression.Label(continueTarget));

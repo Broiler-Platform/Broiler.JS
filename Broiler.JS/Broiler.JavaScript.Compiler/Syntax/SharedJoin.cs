@@ -30,8 +30,9 @@ namespace Broiler.JavaScript.Compiler;
 /// show that none happens.
 /// </para>
 /// <para>
-/// <b>What is left out.</b> The expressions in a <c>for</c> head are compared but not kept: the for-loop pass renames and
-/// rebuilds them, and they are lowered with the statements. So are names and patterns that bind, and property names, which
+/// <b>What is left out.</b> The expressions in a <c>for</c> head that declares lexical bindings are compared but not kept: the
+/// for-loop pass renames and rebuilds them, and they are lowered with the statements (from commit 5c any other head is
+/// kept). So are names and patterns that bind, and property names, which
 /// are no expressions.
 /// </para>
 /// <para>
@@ -68,6 +69,12 @@ internal sealed class SharedJoin
 
     /// <summary>The bridged node built from <paramref name="node"/>, or null where the join holds none.</summary>
     internal AstNode BridgedOf(Lib.SyntaxNode node) => bridgedOf.GetValueOrDefault(node);
+
+    // A head that declares let, const, using or await using bindings, which the for-loop pass rewrites: its expressions are
+    // compared and not kept, and the loop is lowered from the bridged tree until the pass is ported (commit 5d). Any other
+    // head is kept from commit 5c: the pass leaves it as the bridge built it.
+    internal static bool IsLexicalHead(Lib.SyntaxNode head)
+        => head is Lib.VariableDeclaration { DeclarationKind: not Lib.DeclarationKind.Var };
 
     /// <summary>The join of <paramref name="tree"/> and the program the bridge built from it, or null where it is dropped.</summary>
     /// <exception cref="InvalidOperationException">The trees differ, and the mode is <c>check</c>.</exception>
@@ -425,7 +432,7 @@ internal sealed class SharedJoin
 
             Keep(node, statement);
             var outer = inForHead;
-            inForHead = true;
+            inForHead = outer || IsLexicalHead(node.Init);
             if (node.Init is Lib.VariableDeclaration declaration)
                 Declaration(declaration, statement.Init);
             else
@@ -439,7 +446,7 @@ internal sealed class SharedJoin
         private void ForHead(Lib.SyntaxNode node, AstNode bridged)
         {
             var outer = inForHead;
-            inForHead = true;
+            inForHead = outer || IsLexicalHead(node);
             switch (node)
             {
                 case Lib.VariableDeclaration declaration:
@@ -447,6 +454,10 @@ internal sealed class SharedJoin
                     break;
                 case Lib.Pattern pattern:
                     CoverPattern(pattern, bridged);
+                    // The head's pattern is kept, so that the loop lowered from the library's node hands the destructuring
+                    // engine the pattern the bridge built (commit 5c).
+                    if (pattern is Lib.ArrayPattern or Lib.ObjectPattern)
+                        Keep(pattern, bridged);
                     break;
                 case Lib.Expression expression:
                     Expression(expression, bridged);

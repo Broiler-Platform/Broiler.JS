@@ -68,11 +68,18 @@ partial class FastCompiler
         return false;
     }
 
-    // Whether a statement's kind has moved (commits 5a and 5b). Like the expressions' test, it reads the library's node alone.
-    private static bool IsLoweredShared(Lib.Statement node) => node is Lib.ExpressionStatement or Lib.EmptyStatement
-        or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
-        or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
-        or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration;
+    // Whether a statement's kind has moved (commits 5a to 5c). Like the expressions' test, it reads the library's node alone.
+    // A loop whose head declares lexical bindings stays with the for-loop pass until 5d.
+    private static bool IsLoweredShared(Lib.Statement node) => node switch
+    {
+        Lib.ForStatement loop => !SharedJoin.IsLexicalHead(loop.Init),
+        Lib.ForInStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
+        Lib.ForOfStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
+        _ => node is Lib.ExpressionStatement or Lib.EmptyStatement
+            or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
+            or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
+            or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration,
+    };
 
     // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
     private BExpression LowerShared(Lib.Statement node, AstStatement bridged, string label) => node switch
@@ -93,6 +100,9 @@ partial class FastCompiler
         Lib.SwitchStatement statement => LowerSwitch(statement, (AstSwitchStatement)bridged),
         Lib.TryStatement statement => LowerTry(statement),
         Lib.VariableDeclaration statement => LowerVariableDeclaration(statement),
+        Lib.ForStatement statement => LowerFor(statement, (AstForStatement)bridged, label),
+        Lib.ForInStatement statement => LowerForIn(statement, (AstForInStatement)bridged, label),
+        Lib.ForOfStatement statement => LowerForOf(statement, (AstForOfStatement)bridged, label),
         _ => throw new InvalidOperationException("No lowering from the shared tree for a statement of the kind " + node.Kind + "."),
     };
 
