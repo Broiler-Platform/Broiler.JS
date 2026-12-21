@@ -113,7 +113,11 @@ public class M6ValidationTests
     [Fact]
     public void M6_PropertySequenceTypeErrorFactory_WiredByModuleInitializer()
     {
-        // PropertySequenceCoreExtensions wires TypeErrorFactory.
+        // PropertySequenceCoreExtensions wires TypeErrorFactory when the Engine module
+        // is initialized. Nothing else in this test touches that module, so run its
+        // initializer here instead of relying on an earlier test to have done it.
+        RuntimeHelpers.RunModuleConstructor(typeof(JSEngine).Module.ModuleHandle);
+
         Assert.NotNull(PropertySequence.TypeErrorFactory);
     }
 
@@ -153,12 +157,26 @@ public class M6ValidationTests
     {
         EnsureAllAssembliesLoaded();
 
-        // Collect the engine assemblies that are loaded.
+        static bool IsEngineAssembly(string? name) =>
+            name?.StartsWith("Broiler.JavaScript") == true
+            && !name.Contains("Tests")
+            && !name.Contains("Generator");
+
+        // Collect the engine assemblies that are loaded, and load every engine assembly
+        // they reference: which ones are loaded already depends on the tests that ran
+        // before this one.
         var engineAssemblies = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a.GetName().Name?.StartsWith("Broiler.JavaScript") == true
-                     && !a.GetName().Name!.Contains("Tests")
-                     && !a.GetName().Name!.Contains("Generator"))
+            .Where(a => IsEngineAssembly(a.GetName().Name))
             .ToList();
+        var seen = engineAssemblies.Select(a => a.GetName().Name!).ToHashSet();
+        for (var i = 0; i < engineAssemblies.Count; i++)
+        {
+            foreach (var reference in engineAssemblies[i].GetReferencedAssemblies())
+            {
+                if (IsEngineAssembly(reference.Name) && seen.Add(reference.Name!))
+                    engineAssemblies.Add(System.Reflection.Assembly.Load(reference));
+            }
+        }
 
         Assert.True(engineAssemblies.Count >= 10,
             $"Expected at least 10 engine assemblies loaded but found {engineAssemblies.Count}");
