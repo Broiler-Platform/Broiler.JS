@@ -47,6 +47,10 @@ public class JSContextBuilder
     /// <summary>Reads the derived constructor <c>this</c> binding shared with a direct eval body.</summary>
     public static Expression DirectEvalThisBinding => Expression.Property(Expression.Convert(Current, typeof(JSContext)), _DirectEvalThisBinding);
 
+    private static readonly PropertyInfo _DirectEvalFieldInitializer = typeof(JSContext).GetProperty(nameof(JSContext.DirectEvalFieldInitializer));
+    /// <summary>Reads the function a <c>super(...)</c> in a direct eval body calls to install the derived class's fields.</summary>
+    public static Expression DirectEvalFieldInitializer => Expression.Property(Expression.Convert(Current, typeof(JSContext)), _DirectEvalFieldInitializer);
+
     private static PropertyInfo _Index = typeof(JSObject).IndexProperty(typeof(KeyString));
     private static MethodInfo _AssignIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.AssignIdentifier), [typeof(KeyString).MakeByRefType(), typeof(JSValue)]);
     private static MethodInfo _AssignIdentifierStrict = typeof(JSContext).GetMethod(nameof(JSContext.AssignIdentifier), [typeof(KeyString).MakeByRefType(), typeof(JSValue), typeof(bool)]);

@@ -563,6 +563,15 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 
     public IFastEnumerable<AstClassProperty> MemberInits { get; set; }
 
+    // A class constructor's field definitions, as MemberInits holds them before the first super() is compiled; never
+    // cleared, so that every super() that can bind `this`, in whichever branch or arrow, installs the fields it binds.
+    public IFastEnumerable<AstClassProperty> InstanceFieldInits { get; set; }
+
+    // On a derived constructor's scope where a direct eval stands in it, the class-scope variable holding the function that
+    // installs the class's private methods and fields on its argument's `this` (CreateClass); on direct eval code's scope,
+    // the local holding the one its caller handed it. A super() in eval code calls it on the object it binds.
+    public BExpression FieldInitializer { get; set; }
+
     public IReadOnlyDictionary<AstClassProperty, BExpression> ComputedMemberNames { get; set; }
 
     // For each public instance auto-accessor (`accessor x = v`), the class-scope
@@ -588,6 +597,7 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         TopScope = this;
         var sID = Interlocked.Increment(ref scopeID);
         MemberInits = memberInits;
+        InstanceFieldInits = memberInits;
         ComputedMemberNames = computedMemberNames;
         DirectEvalPrivateNames = directEvalPrivateNames;
         InParameterInitializer = previous?.InParameterInitializer ?? false;
@@ -671,6 +681,8 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         TopScope = p.TopScope;
         RootScope = p.RootScope;
         MemberInits = p.MemberInits;
+        InstanceFieldInits = p.InstanceFieldInits;
+        FieldInitializer = p.FieldInitializer;
         ComputedMemberNames = p.ComputedMemberNames;
         AutoAccessorBackingKeys = p.AutoAccessorBackingKeys;
         PrivateInstanceElements = p.PrivateInstanceElements;

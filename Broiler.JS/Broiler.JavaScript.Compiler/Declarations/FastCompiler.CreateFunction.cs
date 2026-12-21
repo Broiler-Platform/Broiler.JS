@@ -36,14 +36,14 @@ partial class FastCompiler
         IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null)
+        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null)
     {
         if (!DeferredTreeCompilation.Retaining)
         {
             return CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
                 hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
                 computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
-                autoAccessorBackingKeys);
+                autoAccessorBackingKeys, fieldInitializer);
         }
 
         // Taken BEFORE the core runs, because the core pushes this function's own scope and the
@@ -52,7 +52,7 @@ partial class FastCompiler
         var eager = CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
             hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
             computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
-            autoAccessorBackingKeys);
+            autoAccessorBackingKeys, fieldInitializer);
 
         // Only the plain shape is retained. Everything else — a class member, a derived
         // constructor, a direct-eval compilation, a body with private names or computed member
@@ -72,7 +72,8 @@ partial class FastCompiler
             && !thisIsUninitialized
             && superConstructor == null
             && privateInstanceElements == null
-            && autoAccessorBackingKeys == null)
+            && autoAccessorBackingKeys == null
+            && fieldInitializer == null)
         {
             RetainDeferredBody(functionDeclaration, enclosing, eager);
         }
@@ -84,7 +85,7 @@ partial class FastCompiler
         IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null)
+        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null)
     {
         var node = functionDeclaration;
         var functionLength = GetExpectedArgumentCount(functionDeclaration.Params);
@@ -209,6 +210,7 @@ partial class FastCompiler
             cs.SuperConstructor = superConstructor ?? (facts.IsArrow ? previousScope.SuperConstructor : null);
             cs.PrivateInstanceElements = privateInstanceElements;
             cs.AutoAccessorBackingKeys = autoAccessorBackingKeys;
+            cs.FieldInitializer = fieldInitializer;
             cs.InParameterInitializer = previousScope.InParameterInitializer;
             var lexicalScopeVar = cs.Context;
 
@@ -478,7 +480,7 @@ partial class FastCompiler
             // are initialized before the parameter initializers (bodyInits) evaluate. A
             // parameter default such as `constructor(o = this.#x)` can therefore observe an
             // already-initialized field. (A derived class initializes its fields only after
-            // super() — handled by the thisIsUninitialized path below.)
+            // super(), by the call that binds `this` — see VisitCallExpression.)
             if (s.MemberInits != null && !thisIsUninitialized)
                 InitMembers(sList, s);
 
@@ -493,8 +495,8 @@ partial class FastCompiler
 
             sList.Add(lambdaBody);
 
-            if (thisIsUninitialized && s.MemberInits != null)
-                InitMembers(sList, s);
+            // A derived class's private methods and fields are installed by the super() that binds `this` (see
+            // VisitCallExpression), in the constructor, in an arrow in it or in eval code, and not after the body.
 
             // Collect the lambda's locals AFTER InitMembers: a member (field)
             // initializer can allocate fresh temporaries while it is compiled (e.g.
@@ -961,17 +963,20 @@ partial class FastCompiler
         return count;
     }
 
-    private void InitMembers(Sequence<BExpression> sList, FastFunctionScope s)
+    // Installs the class's private methods and fields on the `this` of s, the scope the code is compiled in; fields is the
+    // class constructor's scope that holds them (s itself where omitted), which a super() in an arrow names.
+    private void InitMembers(Sequence<BExpression> sList, FastFunctionScope s, FastFunctionScope fields = null)
     {
         var @this = s.ThisExpression;
+        fields ??= s;
 
         // InitializeInstanceElements installs the class's private methods/accessors
         // (the shared function objects created once at class evaluation) onto the
         // instance BEFORE any field initializer runs, so a field initializer can
         // call them. Each install also establishes the per-instance private brand.
-        if (s.PrivateInstanceElements != null)
+        if (fields.PrivateInstanceElements != null)
         {
-            foreach (var element in s.PrivateInstanceElements)
+            foreach (var element in fields.PrivateInstanceElements)
             {
                 if (element.Method != null)
                 {
@@ -986,18 +991,14 @@ partial class FastCompiler
             }
         }
 
-        // `super()` nested in an arrow compiles its member-initialization against the arrow's
-        // scope (`scope.Top`), whose MemberInits is null — the constructor's inits live on the
-        // root scope. Guard the null so compiling such a `super()` does not NullReference; the
-        // instance fields are still installed for the common (non-arrow) constructor path.
-        if (s.MemberInits == null)
+        if (fields.InstanceFieldInits == null)
             return;
 
-        var en = s.MemberInits.GetFastEnumerator();
+        var en = fields.InstanceFieldInits.GetFastEnumerator();
 
         while (en.MoveNext(out var member))
         {
-            var name = s.ComputedMemberNames != null && s.ComputedMemberNames.TryGetValue(member, out var computedName)
+            var name = fields.ComputedMemberNames != null && fields.ComputedMemberNames.TryGetValue(member, out var computedName)
                 ? computedName
                 : GetClassElementName(member);
             BExpression value;
@@ -1023,7 +1024,7 @@ partial class FastCompiler
             // backing field is installed via PrivateFieldAdd under the minted key, NOT
             // as a public data property.
             BElementInit init;
-            if (s.AutoAccessorBackingKeys != null && s.AutoAccessorBackingKeys.TryGetValue(member, out var backingKey))
+            if (fields.AutoAccessorBackingKeys != null && fields.AutoAccessorBackingKeys.TryGetValue(member, out var backingKey))
             {
                 init = JSObjectBuilder.PrivateFieldAdd(backingKey, value);
             }
