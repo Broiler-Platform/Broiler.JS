@@ -10,6 +10,26 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Field initializers resolve names in the class's scope beside a written constructor (2026-12-21)
+
+A field initializer now resolves names in the class's scope also where the class has a written constructor (ECMA-262 15.7.10:
+an initializer is a method of its own). It was compiled into the constructor's code and saw the constructor's parameters, its
+locals and functions, a catch parameter, a block's binding around its `super()` or the parameter of the arrow that called
+`super()`. In a base class, whose fields are installed before the parameters are bound, such a name read `undefined`. With
+`var a = 'outer'; class B {}`:
+
+| Source | Was | Is |
+|---|---|---|
+| `class A { x = a; constructor(a) {} }`, then `new A('param').x` | `undefined` | `'outer'` |
+| `class N extends B { x = a; constructor(a) { super() } }`, then `new N('param').x` | `'param'` | `'outer'` |
+| `class N extends B { x = a; constructor() { let a = 'local'; super() } }`, then `new N().x` | `'local'` | `'outer'` |
+| `class N extends B { x = () => a; constructor() { ((a) => super())('arrow') } }`, then `new N().x()` | `'arrow'` | `'outer'` |
+
+Where an initializer mentions a name the constructor mentions too, or holds a direct eval, the class's private methods and
+fields are installed by the function a constructor with a direct eval already hands its eval (see the entry below), called at
+the constructor's start or at its `super()`; other classes keep them inline. No test262 path covers these;
+`ClassFieldInitializerScopeTests` does.
+
 ### A derived class's fields installed by the `super()` that binds `this` (2026-12-20)
 
 A derived class's fields and private methods are now installed by the `super(...)` call that binds `this`, right after the

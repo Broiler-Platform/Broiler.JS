@@ -567,9 +567,10 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
     // cleared, so that every super() that can bind `this`, in whichever branch or arrow, installs the fields it binds.
     public IFastEnumerable<AstClassProperty> InstanceFieldInits { get; set; }
 
-    // On a derived constructor's scope where a direct eval stands in it, the class-scope variable holding the function that
-    // installs the class's private methods and fields on its argument's `this` (CreateClass); on direct eval code's scope,
-    // the local holding the one its caller handed it. A super() in eval code calls it on the object it binds.
+    // On a class constructor's scope, where CreateClass makes one (a direct eval in a derived constructor, or an initializer
+    // that could see the constructor's own bindings), the class-scope variable holding the function that installs the class's
+    // private methods and fields on its argument's `this`; on direct eval code's scope, the local holding the one its caller
+    // handed it. The constructor calls it in place of installing them inline, and a super() in eval code calls it too.
     public BExpression FieldInitializer { get; set; }
 
     public IReadOnlyDictionary<AstClassProperty, BExpression> ComputedMemberNames { get; set; }

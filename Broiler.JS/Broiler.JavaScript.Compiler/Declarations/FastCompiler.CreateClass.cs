@@ -33,6 +33,42 @@ partial class FastCompiler
         return true;
     }
 
+    // Whether an initializer compiled into the constructor's code could resolve a name to one of the constructor's own
+    // bindings instead of the class's scope (ECMA-262 15.7.10: an initializer is a method of its own, whose scope is the
+    // class's): a name an initializer mentions is mentioned anywhere in the constructor, its parameters and the functions in
+    // it included, or an initializer holds a direct eval. Over-approximated, as only the cost of a call depends on it.
+    private static bool InitializersMaySeeConstructorNames(AstFunctionExpression constructor, IFastEnumerable<AstClassProperty> fields)
+    {
+        var initializerNames = new HashSet<string>(StringComparer.Ordinal);
+        var initializers = new NestedFunctionScanner(initializerNames);
+        var en = fields.GetFastEnumerator();
+        while (en.MoveNext(out var field))
+        {
+            if (field.Init != null)
+                initializers.Visit(field.Init);
+        }
+
+        if (initializers.Dynamic)
+            return true;
+
+        initializerNames.Remove("this");
+        if (initializerNames.Count == 0)
+            return false;
+
+        var constructorNames = new HashSet<string>(StringComparer.Ordinal);
+        new NestedFunctionScanner(constructorNames).Visit(constructor);
+        return initializerNames.Overlaps(constructorNames);
+    }
+
+    // Calls the function that installs a class's private methods and fields (CreateClass) on the object `this` holds; the
+    // function is null in eval code whose constructor has none.
+    private static BExpression CallFieldInitializer(BExpression fieldInitializer, BExpression @this)
+        => BExpression.Condition(
+            BExpression.Equal(fieldInitializer, BExpression.Constant(null, typeof(JSValue))),
+            JSUndefinedBuilder.Value,
+            JSFunctionBuilder.InvokeFunction(fieldInitializer, ArgumentsBuilder.NewEmpty(@this)),
+            typeof(JSValue));
+
     private static string FormatLiteralPropertyName(AstLiteral literal)
     {
         if (literal.TokenType == TokenTypes.String)
@@ -749,11 +785,14 @@ partial class FastCompiler
             // constructor gets a super-constructor binding: a base class constructor must
             // reject super() (it is the signal that distinguishes the two — see the super
             // call check in VisitCallExpression).
-            // A super() in direct eval code binds `this` where the constructor's compiled code cannot install the private
-            // methods and fields right after it, so a derived constructor that holds a direct eval hands the eval a function
-            // that installs them on its `this`, made once per class evaluation, beside the methods.
+            // The private methods and fields are installed by a function of their own, made once per class evaluation beside
+            // the methods, where the constructor's compiled code cannot install them itself: where a super() in direct eval
+            // code binds `this`, which the eval calls the function for, and where an initializer compiled into the
+            // constructor could see the constructor's own bindings in place of the class's scope. Elsewhere the constructor
+            // installs them inline, at its start or at every super().
             BExpression fieldInitializer = null;
-            if (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructor).DirectEvalOrWithWithin)
+            if ((memberInits.Any() || privateInstanceElements.Count > 0)
+                && ((hasSuperClass && FunctionFactsOf(constructor).DirectEvalOrWithWithin) || InitializersMaySeeConstructorNames(constructor, memberInits)))
                 fieldInitializer = SharedMemberFunctionVar(CreateFieldInitializer(), "#fields");
 
             var fx = CreateFunction(constructor, InstanceSuper(), true, className, memberInits, true, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,

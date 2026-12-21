@@ -588,6 +588,15 @@ partial class FastCompiler
                 // value is that object. Every super() of the constructor installs them, in whichever branch or arrow it
                 // stands: only the one that binds `this` gets past BindThis, so they are installed once. Compiling one
                 // clears MemberInits, after which `this` is read unchecked; InstanceFieldInits keeps the fields for the next.
+                // Where the class has a function that installs them (CreateClass), the call calls it: always in direct eval
+                // code, or in an arrow in it, which is handed the function of its constructor, null where it has none.
+                if (root.FieldInitializer is { } fieldInitializer)
+                {
+                    root.MemberInits = null;
+                    top.MemberInits = null;
+                    return BExpression.Block(BindSuperResult(), CallFieldInitializer(fieldInitializer, top.ThisExpression), top.ThisExpression);
+                }
+
                 if (root.InstanceFieldInits?.Any() == true || root.PrivateInstanceElements?.Count > 0)
                 {
                     var initList = new Sequence<BExpression>() { BindSuperResult() };
@@ -597,20 +606,6 @@ partial class FastCompiler
                     top.MemberInits = null;
 
                     return BExpression.Block(initList);
-                }
-
-                // A super() in direct eval code, or in an arrow in it, calls the function its constructor handed the eval
-                // to install them (CreateClass), which is null where the class has none.
-                if (root.FieldInitializer is { } fieldInitializer)
-                {
-                    return BExpression.Block(
-                        BindSuperResult(),
-                        BExpression.Condition(
-                            BExpression.Equal(fieldInitializer, BExpression.Constant(null, typeof(JSValue))),
-                            JSUndefinedBuilder.Value,
-                            JSFunctionBuilder.InvokeFunction(fieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)),
-                            typeof(JSValue)),
-                        top.ThisExpression);
                 }
 
                 return BindSuperResult();

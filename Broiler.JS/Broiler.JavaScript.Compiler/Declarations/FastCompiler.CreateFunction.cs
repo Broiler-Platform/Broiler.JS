@@ -482,7 +482,12 @@ partial class FastCompiler
             // already-initialized field. (A derived class initializes its fields only after
             // super(), by the call that binds `this` — see VisitCallExpression.)
             if (s.MemberInits != null && !thisIsUninitialized)
-                InitMembers(sList, s);
+            {
+                if (s.FieldInitializer != null)
+                    sList.Add(CallFieldInitializer(s.FieldInitializer, s.ThisExpression));
+                else
+                    InitMembers(sList, s);
+            }
 
             sList.AddRange(bodyInits);
 
