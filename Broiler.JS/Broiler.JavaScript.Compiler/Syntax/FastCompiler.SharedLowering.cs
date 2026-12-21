@@ -7,7 +7,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a to 4c; answers 132a and 164a): the expressions lowered from the shared library's tree.
+// Row SC1 (milestone SJL-15.5, commits 4a to 4d; answers 132a and 164a): the expressions lowered from the shared library's tree.
 // A visitor of the bridged tree asks here first; an expression the join pairs, of a kind that has moved, is lowered from the
 // library's node, and any other by the visitor's own body, which stays for the families that move later, for the `for`
 // heads and for a compile whose join was dropped.
@@ -44,6 +44,7 @@ partial class FastCompiler
         Lib.AssignmentExpression => true,
         Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
         Lib.CallExpression call => IsLoweredCall(call),
+        Lib.ArrayLiteral or Lib.ObjectLiteral => true,
         _ => false,
     };
 
@@ -72,6 +73,8 @@ partial class FastCompiler
         Lib.ChainExpression chain => JSValueBuilder.UnwrapOptionalChain(VisitBridgedOf(chain.Expression)),
         Lib.TaggedTemplateExpression tagged => LowerTaggedTemplate(tagged),
         Lib.SuperExpression => scope.Top.ThisExpression,
+        Lib.ArrayLiteral array => LowerArray(array),
+        Lib.ObjectLiteral @object => LowerObject(@object, bridged),
         _ => NotMoved(node),
     };
 

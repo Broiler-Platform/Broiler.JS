@@ -327,6 +327,13 @@ partial class FastCompiler
 
     // ---- the check mode's comparison ------------------------------------------------------------------
 
+    // Whether two names are the same and held the same way: a name the tree keys by is a constant over the source's text, or
+    // a string of its own, and the lowered tree holds whichever it is given.
+    private static bool SameName(in StringSpan name, in StringSpan expected)
+        => string.Equals(name.Value, expected.Value, StringComparison.Ordinal)
+            && name.Offset == expected.Offset
+            && name.Length == expected.Length;
+
     // In the join's check mode, every fact the lowering reads of a library member is compared with the bridged node's, so
     // that a run shows they agree, the site descriptions included, which the lowered tree does not print.
     private void CheckSame(in MemberUse shared, AstMemberExpression bridged)
@@ -342,7 +349,7 @@ partial class FastCompiler
             || shared.InOptionalChain != expected.InOptionalChain
             || key.Kind != expectedKey.Kind
             || !named && !ReferenceEquals(key.Node, expectedKey.Node)
-            || !string.Equals(key.Name.Value, expectedKey.Name.Value, StringComparison.Ordinal)
+            || !SameName(key.Name, expectedKey.Name)
             || !string.Equals(key.Text, expectedKey.Text, StringComparison.Ordinal)
             || !key.Number.Equals(expectedKey.Number)
             || !string.Equals(AccessCodeOf(shared).Value, AccessCodeOf(expected).Value, StringComparison.Ordinal))
