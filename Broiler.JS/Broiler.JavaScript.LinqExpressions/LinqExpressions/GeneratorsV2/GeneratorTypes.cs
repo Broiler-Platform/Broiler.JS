@@ -78,8 +78,6 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
     private JSValue delegatedCompletionValue;
     private bool delegatedNeedsInitialNext;
 
-    public JSValue LastValue;
-
     public IJSExecutionContext Context = JSEngine.Current as IJSExecutionContext;
 
     internal bool IsAsyncGenerator => asyncGenerator;
@@ -282,16 +280,16 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
                 }
 
                 delegatedEnumerator = null;
-                LastValue = delegatedCompletionValue ?? JSUndefined.Value;
-                delegatedCompletionValue = null;
                 // The sent value was already consumed by the delegated iterator;
                 // the `yield*` expression must now resume with the delegate's
-                // completion value (LastValue), not re-apply `next` below.
-                next = null;
+                // completion value instead.
+                next = delegatedCompletionValue;
+                delegatedCompletionValue = null;
             }
 
-            LastValue = next ?? LastValue ?? JSUndefined.Value;
-            v = GetNext(NextJump, LastValue);
+            // Iteration and a next() without an argument send no value: the `yield` the body is
+            // suspended at evaluates to undefined, whatever an earlier step sent (§27.5.3.3).
+            v = GetNext(NextJump, next ?? JSUndefined.Value);
             NextJump = v.NextJump;
 
             if (v.HasValue)
@@ -392,7 +390,6 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
                     }
 
                     // The `yield*` expression completes with the delegate's return value.
-                    LastValue = completion;
                     next = completion;
                     return false;
                 }
