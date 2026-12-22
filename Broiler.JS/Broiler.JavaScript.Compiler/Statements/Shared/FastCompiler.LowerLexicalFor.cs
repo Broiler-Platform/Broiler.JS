@@ -23,9 +23,6 @@ partial class FastCompiler
 
     private static AstIdentifier MadeName(FastToken at, string name) => new(at, name);
 
-    // A temporary that stands for a head's name, which an anonymous function assigned to it takes.
-    private static AstIdentifier MadeCarrier(FastToken at, string carrier, string name) => new(at, carrier) { InferenceName = name };
-
     private BExpression LowerLetLoop(Lib.ForStatement loop, AstForStatement bridged, LoopPlan plan, string label)
     {
         var head = (AstVariableDeclaration)bridged.Init;
@@ -45,7 +42,7 @@ partial class FastCompiler
             foreach (var name in bound)
             {
                 places[next] = place;
-                declarators.Add(new DeclaratorUse(MadeCarrier(place, plan.Carriers[next], name), null, MadeName(place, name)));
+                declarators.Add(new DeclaratorUse(MadeName(place, plan.Carriers[next]), null, MadeName(place, name)));
                 next++;
             }
         }
@@ -57,7 +54,7 @@ partial class FastCompiler
         // iteration, and the test.
         var iteration = new Sequence<AstDeclarator>();
         for (var i = 0; i < plan.Names.Length; i++)
-            iteration.Add(new AstDeclarator(MadeName(places[i], plan.Names[i]), MadeCarrier(places[i], plan.Carriers[i], plan.Names[i])));
+            iteration.Add(new AstDeclarator(MadeName(places[i], plan.Names[i]), MadeName(places[i], plan.Carriers[i])));
         var before = new List<AstStatement>
         {
             new AstVariableDeclaration(head.Start, head.End, iteration, FastVariableKind.Let) { IsLoopBookkeeping = true },
