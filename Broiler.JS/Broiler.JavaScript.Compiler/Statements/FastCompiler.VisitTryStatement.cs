@@ -26,11 +26,11 @@ partial class FastCompiler
 
     private static TryUse TryUseOf(AstTryStatement tryStatement)
         => new(tryStatement.Block, tryStatement.Catch != null, tryStatement.CatchParam is AstIdentifier id ? (NameUse?)id : null,
-            tryStatement.CatchParam is AstArrayPattern or AstObjectPattern ? tryStatement.CatchParam : null, tryStatement.Catch, tryStatement.Finally);
+            tryStatement.CatchParam is AstArrayPattern or AstObjectPattern ? PatternOf(tryStatement.CatchParam) : null, tryStatement.Catch, tryStatement.Finally);
 
     // Row SC1 (commit 5b): a try statement's parts in either tree, each a bridged node: its block, whether it has a catch,
     // the catch's simple parameter or its pattern (neither for `catch { }`), the catch's block and the finally block.
-    private readonly record struct TryUse(AstStatement Block, bool HasCatch, NameUse? CatchName, AstExpression CatchPattern, AstStatement Catch, AstStatement Finally);
+    private readonly record struct TryUse(AstStatement Block, bool HasCatch, NameUse? CatchName, PatternUse? CatchPattern, AstStatement Catch, AstStatement Finally);
 
     // Row SC1 (commit 5b): the body of both paths.
     private BExpression Try(TryUse tryStatement)
@@ -119,7 +119,7 @@ partial class FastCompiler
                     // not a plain anonymous function definition (e.g. `[x = (0, function(){})]`)
                     // does NOT adopt the binding name — matching the let/var declaration path
                     // (a covered/comma initializer is not an AnonymousFunctionDefinition).
-                    CreateAssignment(destrList, catchParam, v.Expression, createVariable: true, newScope: true,
+                    CreateAssignment(destrList, catchParam.Value, v.Expression, createVariable: true, newScope: true,
                         suppressAnonymousFunctionNameInference: true);
                     // Collect all variables created in this scope (including destructured bindings)
                     var vars = new Sequence<BParameterExpression>();

@@ -26,7 +26,8 @@ partial class FastCompiler
     /// The target of an assignment or an update. The lowering of both reads the target's kind, its name and its parentheses
     /// from here, so it takes one from either tree and has one body.
     /// </summary>
-    private readonly struct TargetUse(TargetKind kind, AstExpression node, NameUse name, bool isParenthesized, MemberUse member = default)
+    private readonly struct TargetUse(TargetKind kind, AstExpression node, NameUse name, bool isParenthesized, MemberUse member = default,
+        Lib.SyntaxNode sharedPattern = null)
     {
         internal readonly TargetKind Kind = kind;
 
@@ -40,6 +41,12 @@ partial class FastCompiler
 
         /// <summary>The member, where the target is one (<see cref="TargetKind.Member"/>).</summary>
         internal readonly MemberUse Member = member;
+
+        /// <summary>
+        /// The library's pattern, where the target is one of the library's tree (<see cref="TargetKind.Pattern"/>; commit 5d,
+        /// answer 177a), which the destructuring engine reads.
+        /// </summary>
+        internal readonly Lib.SyntaxNode SharedPattern = sharedPattern;
 
         public static implicit operator TargetUse(AstExpression node) => node switch
         {
@@ -67,6 +74,9 @@ partial class FastCompiler
         };
         TryGetNameUse(target, out var name);
         var node = PartnerOf(target);
+        if (kind == TargetKind.Pattern)
+            return new TargetUse(kind, node, name, isParenthesized, default, target);
+
         if (target is not Lib.MemberExpression member)
             return new TargetUse(kind, node, name, isParenthesized);
 

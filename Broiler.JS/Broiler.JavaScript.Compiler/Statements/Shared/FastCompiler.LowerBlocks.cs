@@ -325,14 +325,14 @@ partial class FastCompiler
     {
         var handler = statement.Handler;
         NameUse? catchName = null;
-        AstExpression catchPattern = null;
+        PatternUse? catchPattern = null;
         switch (handler?.Parameter)
         {
             case Lib.BindingIdentifier identifier:
                 catchName = BindingNameOf(identifier);
                 break;
             case Lib.ArrayPattern or Lib.ObjectPattern:
-                catchPattern = PatternPartnerOf(handler.Parameter);
+                catchPattern = SharedPatternOf(handler.Parameter, PatternPartnerOf(handler.Parameter));
                 break;
         }
 
@@ -357,7 +357,7 @@ partial class FastCompiler
             var init = declarator.Initializer == null ? null : PartnerOf(declarator.Initializer);
             declarators.Add(declarator.Target is Lib.BindingIdentifier identifier
                 ? new DeclaratorUse(BindingNameOf(identifier), null, init)
-                : new DeclaratorUse(null, PatternPartnerOf(declarator.Target), init));
+                : new DeclaratorUse(null, SharedPatternOf(declarator.Target, PatternPartnerOf(declarator.Target)), init));
         }
 
         return VariableDeclaration(kind, dispose, async, declarators);

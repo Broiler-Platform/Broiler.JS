@@ -30,9 +30,10 @@ namespace Broiler.JavaScript.Compiler;
 /// show that none happens.
 /// </para>
 /// <para>
-/// <b>What is left out.</b> The expressions in a <c>for</c> head that declares lexical bindings are compared but not kept: the
-/// for-loop pass renames and rebuilds them, and they are lowered with the statements (from commit 5c any other head is
-/// kept). So are names and patterns that bind, and property names, which
+/// <b>What is left out.</b> Until commit 5c the expressions in a <c>for</c> head were compared but not kept, since the for-loop
+/// pass renames and rebuilds some of them. From 5c a head that declares no lexical bindings is kept, and from 5d a lexical
+/// head's expressions too: a node the pass rebuilds is a new one, in no pair. A lexical head's patterns and their keys are
+/// still not kept, since the pass renames their leaves in place. So are names and patterns that bind, and property names, which
 /// are no expressions.
 /// </para>
 /// <para>
@@ -70,9 +71,9 @@ internal sealed class SharedJoin
     /// <summary>The bridged node built from <paramref name="node"/>, or null where the join holds none.</summary>
     internal AstNode BridgedOf(Lib.SyntaxNode node) => bridgedOf.GetValueOrDefault(node);
 
-    // A head that declares let, const, using or await using bindings, which the for-loop pass rewrites: its expressions are
-    // compared and not kept, and the loop is lowered from the bridged tree until the pass is ported (commit 5d). Any other
-    // head is kept from commit 5c: the pass leaves it as the bridge built it.
+    // A head that declares let, const, using or await using bindings, which the for-loop pass rewrites: the loop is lowered
+    // from the bridged tree until the pass is ported (commit 9, answer 180a), and the head's patterns are not kept. Any other
+    // head the pass leaves as the bridge built it.
     internal static bool IsLexicalHead(Lib.SyntaxNode head)
         => head is Lib.VariableDeclaration { DeclarationKind: not Lib.DeclarationKind.Var };
 
@@ -99,8 +100,9 @@ internal sealed class SharedJoin
     {
         private string difference;
 
-        // Set inside a `for` head, whose expressions are compared and not kept.
-        private bool inForHead;
+        // Set inside a `for` head that declares lexical bindings: from commit 5d its expressions are kept, but not its
+        // patterns and their keys, whose leaves the for-loop pass renames in place.
+        private bool inLexicalHead;
 
         internal string Program(Lib.ProgramNode tree, AstProgram program)
         {
@@ -127,9 +129,6 @@ internal sealed class SharedJoin
 
         private void Keep(Lib.SyntaxNode node, AstNode bridged)
         {
-            if (inForHead)
-                return;
-
             if (!join.sharedOf.TryAdd(bridged, node) || !join.bridgedOf.TryAdd(node, bridged))
                 Differ(node, bridged);
         }
@@ -431,22 +430,22 @@ internal sealed class SharedJoin
                 return;
 
             Keep(node, statement);
-            var outer = inForHead;
-            inForHead = outer || IsLexicalHead(node.Init);
+            var outerLexical = inLexicalHead;
+            inLexicalHead = outerLexical || IsLexicalHead(node.Init);
             if (node.Init is Lib.VariableDeclaration declaration)
                 Declaration(declaration, statement.Init);
             else
                 Optional(node, (Lib.Expression)node.Init, statement.Init);
             Optional(node, node.Test, statement.Test);
             Optional(node, node.Update, statement.Update);
-            inForHead = outer;
+            inLexicalHead = outerLexical;
             Statement(node.Body, statement.Body);
         }
 
         private void ForHead(Lib.SyntaxNode node, AstNode bridged)
         {
-            var outer = inForHead;
-            inForHead = outer || IsLexicalHead(node);
+            var outerLexical = inLexicalHead;
+            inLexicalHead = outerLexical || IsLexicalHead(node);
             switch (node)
             {
                 case Lib.VariableDeclaration declaration:
@@ -457,7 +456,7 @@ internal sealed class SharedJoin
                     // The head's pattern is kept, so that the loop lowered from the library's node hands the destructuring
                     // engine the pattern the bridge built (commit 5c).
                     if (pattern is Lib.ArrayPattern or Lib.ObjectPattern)
-                        Keep(pattern, bridged);
+                        KeepPattern(pattern, bridged);
                     break;
                 case Lib.Expression expression:
                     Expression(expression, bridged);
@@ -467,7 +466,7 @@ internal sealed class SharedJoin
                     break;
             }
 
-            inForHead = outer;
+            inLexicalHead = outerLexical;
         }
 
         private void Try(Lib.TryStatement node, AstNode bridged)
@@ -674,7 +673,7 @@ internal sealed class SharedJoin
                     // A binding pattern is kept, so that a declaration or a `catch` lowered from the library's node hands
                     // the destructuring engine the pattern the bridge built (commit 5b).
                     if (isBinding)
-                        Keep(node, arrayPattern);
+                        KeepPattern(node, arrayPattern);
 
                     var elements = arrayPattern.Elements.GetFastEnumerator();
                     foreach (var element in array.Elements)
@@ -700,7 +699,7 @@ internal sealed class SharedJoin
                 return;
 
             if (isBinding)
-                Keep(node, pattern);
+                KeepPattern(node, pattern);
 
             var properties = pattern.Properties.GetFastEnumerator();
             foreach (var property in node.Properties)
@@ -714,6 +713,11 @@ internal sealed class SharedJoin
 
                 var entry = (Lib.PatternProperty)property;
                 Key(entry.Key, item.Key);
+
+                // A key that is a name or a literal is kept too (commit 5d): the destructuring engine enters the key of a
+                // pattern of the library's tree by its bridged node. A computed key is an expression, kept as one.
+                if (entry.Key is not Lib.ComputedPropertyName)
+                    KeepPattern(entry.Key, item.Key);
                 var value = entry.Value;
                 Lib.Expression initializer = null;
                 if (value is Lib.AssignmentPattern assignment)
@@ -947,6 +951,13 @@ internal sealed class SharedJoin
                     Differ(node, bridged);
                     return;
             }
+        }
+
+        // A pattern, or a key of one, outside a lexical `for` head, whose patterns the for-loop pass renames in place.
+        private void KeepPattern(Lib.SyntaxNode node, AstNode bridged)
+        {
+            if (!inLexicalHead)
+                Keep(node, bridged);
         }
 
         private void KeepIfSame(Lib.SyntaxNode node, AstNode bridged)

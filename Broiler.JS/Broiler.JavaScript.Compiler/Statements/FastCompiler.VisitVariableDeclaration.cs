@@ -23,15 +23,15 @@ partial class FastCompiler
         {
             declarators.Add(declarator.Identifier is AstIdentifier name
                 ? new DeclaratorUse(name, null, declarator.Init)
-                : new DeclaratorUse(null, declarator.Identifier, declarator.Init));
+                : new DeclaratorUse(null, PatternOf(declarator.Identifier), declarator.Init));
         }
 
         return VariableDeclaration(variableDeclaration.Kind, variableDeclaration.Using, variableDeclaration.AwaitUsing, declarators);
     }
 
-    // Row SC1 (commit 5b): one declarator in either tree: its name, or its pattern as a bridged node, which the destructuring
-    // engine reads; and its initializer as a bridged node, or null.
-    private readonly record struct DeclaratorUse(NameUse? Name, AstExpression Pattern, AstExpression Init);
+    // Row SC1 (commits 5b and 5d): one declarator in either tree: its name, or its pattern, which the destructuring engine
+    // reads; and its initializer as a bridged node, or null.
+    private readonly record struct DeclaratorUse(NameUse? Name, PatternUse? Pattern, AstExpression Init);
 
     // Row SC1 (commit 5b): the body of both paths, given the declaration's kind and its declarators.
     private BExpression VariableDeclaration(FastVariableKind kind, bool dispose, bool async, Sequence<DeclaratorUse> declarators)
@@ -47,9 +47,9 @@ partial class FastCompiler
         var isInsideWith = withBoundaries.Count > 0 || isEvalCodeInsideWith;
         foreach (var d in declarators)
         {
-            switch (d.Name != null ? FastNodeType.Identifier : d.Pattern.Type)
+            switch (d.Name != null ? PatternKind.Name : d.Pattern.Value.Kind)
             {
-                case FastNodeType.Identifier:
+                case PatternKind.Name:
                     var id = d.Name.Value;
                     // Only the eval program's OWN top-level `var` belongs to the eval
                     // var environment. A `var` inside a function the eval code declares
@@ -210,8 +210,8 @@ partial class FastCompiler
                     }
                     break;
 
-                case FastNodeType.ObjectPattern:
-                    var objectPattern = d.Pattern as AstObjectPattern;
+                case PatternKind.Object:
+                    var objectPattern = d.Pattern.Value;
                     using (var temp = top.GetTempVariable())
                     {
                         if (d.Init != null)
@@ -227,8 +227,8 @@ partial class FastCompiler
                     }
                     break;
 
-                case FastNodeType.ArrayPattern:
-                    var arrayPattern = d.Pattern as AstArrayPattern;
+                case PatternKind.Array:
+                    var arrayPattern = d.Pattern.Value;
                     using (var temp = scope.Top.GetTempVariable())
                     {
                         if (d.Init != null)
@@ -244,7 +244,7 @@ partial class FastCompiler
                     break;
 
                 default:
-                    throw new FastParseException(d.Pattern.Start, $"Invalid pattern {d.Pattern.Type}");
+                    throw new FastParseException(d.Pattern.Value.Bridged?.Start, $"Invalid pattern {TypeNameOf(d.Pattern.Value)}");
             }
         }
 
