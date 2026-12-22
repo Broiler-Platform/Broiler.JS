@@ -100,6 +100,33 @@ partial class FastCompiler
     // position (a call argument, a for-init), because the evaluation stack is non-empty
     // on entry to the try region (#912). Descends into nested functions/classes so an
     // IIFE store in the key (also sloppy-compiled, also runtime-gated) keeps the scope.
+    // Row SC1 (commit 6d): both facts of a key of the library's tree are read there, `await` and `yield` in a class's
+    // superclass and own computed keys among them.
+    private static (bool MaySuspend, bool Stores) ScanComputedKey(in ElementUse element)
+    {
+        var key = element.Shared switch
+        {
+            Lib.MethodDefinition method => method.Key,
+            Lib.FieldDefinition field => field.Key,
+            _ => null,
+        };
+
+        if (key == null)
+            return (AwaitYieldParameterDetector.Contains(element.Key.Node), ComputedKeyContainsStore(element.Key.Node));
+
+        var suspension = new SuspensionScan();
+        suspension.Visit(key);
+        var store = new StoreScan();
+        store.Visit(key);
+        if (SharedJoin.IsChecking
+            && ((!suspension.Found && AwaitYieldParameterDetector.Contains(element.Key.Node)) || (!store.Found && ComputedKeyContainsStore(element.Key.Node))))
+        {
+            throw new InvalidOperationException("The scan of the shared tree misses a store or a suspension of the computed key at " + key.Span.Offset + ".");
+        }
+
+        return (suspension.Found, store.Found);
+    }
+
     private static bool ComputedKeyContainsStore(AstNode key)
     {
         if (key == null)
@@ -417,11 +444,11 @@ partial class FastCompiler
                 // key (it would disrupt the generator/async state machine); a computed key
                 // can only contain those when the enclosing function is a generator/async,
                 // so skip the runtime wrap there (the compile-time strict flag still applies).
-                var mayContainSuspension = AwaitYieldParameterDetector.Contains(element.Key.Node);
+                var (mayContainSuspension, containsStore) = ScanComputedKey(element);
                 // Only wrap in the runtime strict-mode scope when the key actually has an
                 // inline store whose throw is strict-gated (#867). A store-free key needs no
                 // scope, and its try/finally would be invalid IL in value position (#912).
-                var needsRuntimeStrictScope = !mayContainSuspension && ComputedKeyContainsStore(element.Key.Node);
+                var needsRuntimeStrictScope = !mayContainSuspension && containsStore;
                 stmts.Add(needsRuntimeStrictScope ? WrapStatementInStrictMode(keyAssign) : keyAssign);
                 computedMemberNames[element.Bridged] = computedNameVar;
             }
@@ -679,7 +706,7 @@ partial class FastCompiler
             // that installs them on its `this`, made once per class evaluation, beside the methods.
             // Initializers that name a binding of the constructor, or hold a direct eval, run in that function too, called where
             // they are installed: compiled into the constructor they would see its parameters and variables.
-            var installFieldsByCall = InitializersNeedTheirOwnScope(constructorFunction, memberInits);
+            var installFieldsByCall = InitializersNeedTheirOwnScope(constructor.Value, memberInits);
             BExpression fieldInitializer = null;
             if (installFieldsByCall
                 || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructorFunction).DirectEvalOrWithWithin))

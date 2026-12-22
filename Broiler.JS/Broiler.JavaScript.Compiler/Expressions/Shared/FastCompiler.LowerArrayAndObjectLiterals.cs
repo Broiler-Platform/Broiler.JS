@@ -282,7 +282,11 @@ partial class FastCompiler
                 CheckSame(entries[i], new EntryUse(item), @object.Properties[i]);
         }
 
-        return ObjectLiteral(entries, literal);
+        var usesSuper = SuperScan.Finds(@object);
+        if (SharedJoin.IsChecking && usesSuper != ObjectLiteralUsesSuper(literal))
+            throw new InvalidOperationException("The object literal at " + @object.Span.Offset + " uses super differently in the shared tree.");
+
+        return ObjectLiteral(entries, usesSuper);
     }
 
     // In the join's check mode, every fact the lowering reads of a library entry is compared with the bridged entry's.

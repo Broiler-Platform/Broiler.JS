@@ -1233,6 +1233,16 @@ internal sealed class NumericLocalAnalysis
             return statement;
         }
 
+        // A catch parameter that is a pattern holds expressions, its defaults and computed keys, which AstReduce does not
+        // visit: a store there, or in a closure there, is a write like any other.
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam is not (null or AstIdentifier))
+                Visit(tryStatement.CatchParam);
+
+            return base.VisitTryStatement(tryStatement);
+        }
+
         private void RejectDeclarationNames(AstNode init)
         {
             if (init is not AstVariableDeclaration declaration)

@@ -133,12 +133,12 @@ partial class FastCompiler
         for (var i = 0; en.MoveNext(out var pn); i++)
             entries[i] = new EntryUse(pn);
 
-        return ObjectLiteral(entries, objectExpression);
+        return ObjectLiteral(entries, ObjectLiteralUsesSuper(objectExpression));
     }
 
     // Row SC1 (commit 4d): one body for an object literal from either tree (EntryUse). A method's function, the names
     // NamedEvaluation gives, and the test for `super` in a method still read the bridged entry, with functions (commit 6).
-    private BExpression ObjectLiteral(EntryUse[] entries, AstObjectLiteral objectExpression)
+    private BExpression ObjectLiteral(EntryUse[] entries, bool usesSuper)
     {
         static BExpression PrepareAnonymousFunctionName(BExpression value, BExpression key)
         {
@@ -183,9 +183,7 @@ partial class FastCompiler
         }
 
         // Object literal methods/accessors that reference super need a home object,
-        // so build the object into a temp and resolve super against its prototype.
-        var usesSuper = ObjectLiteralUsesSuper(objectExpression);
-
+        // so build the object into a temp and resolve super against its prototype (usesSuper).
         if (!hasProtoSetter && !usesSuper)
         {
             var elements = new Sequence<BElementInit>();

@@ -10,6 +10,7 @@ using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions.GeneratorsV2;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -153,7 +154,7 @@ partial class FastCompiler
             var firstReadSite = PropertyInlineCacheSite.NextReadSite;
             // Row FF5 (commit 3e; answer 141a): a direct eval or a `with` within the function is the model's
             // DirectEvalOrWithWithin, in place of the compiler's own scans for a direct eval call.
-            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(functionDeclaration, facts.IsAsync || facts.IsGenerator, facts.DirectEvalOrWithWithin, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction);
+            cs.CanScalarReplaceLocals = TryPlanScalarReplacement(function, facts.IsAsync || facts.IsGenerator, facts.DirectEvalOrWithWithin, out var capturedNames, out var hoistedCapturedNames, out var hasNestedFunction);
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
@@ -1244,7 +1245,7 @@ partial class FastCompiler
     /// eval, a <c>with</c>, or a <c>debugger</c> — disqualifies the whole function as before.
     /// </para>
     /// </remarks>
-    private static bool TryPlanScalarReplacement(AstFunctionExpression functionDeclaration, bool isAsyncOrGenerator,
+    private static bool TryPlanScalarReplacement(in FunctionUse function, bool isAsyncOrGenerator,
         bool directEvalOrWithWithin, out IReadOnlySet<string> capturedNames, out IReadOnlySet<string> hoistedCapturedNames,
         out bool hasNestedFunction)
     {
@@ -1259,14 +1260,36 @@ partial class FastCompiler
         if (isAsyncOrGenerator || directEvalOrWithWithin)
             return false;
 
+        // Row SC1 (commit 6d): a function of the library's tree is scanned there. The static block has no parameters and no
+        // name; it is scanned as its bridged function.
+        if (function.Shared is Lib.FunctionNode shared)
+        {
+            var planned = TryPlanScalarReplacement(shared, out capturedNames, out hoistedCapturedNames, out hasNestedFunction);
+            if (SharedJoin.IsChecking)
+            {
+                var bridgedPlanned = TryPlanScalarReplacement(function.Bridged.Body, out var bridgedCaptured, out var bridgedHoisted, out var bridgedHasNested);
+                CheckCapturedNames(shared, planned, capturedNames, hoistedCapturedNames, hasNestedFunction, bridgedPlanned, bridgedCaptured, bridgedHoisted, bridgedHasNested);
+            }
+
+            return planned;
+        }
+
+        return TryPlanScalarReplacement(function.Bridged.Body, out capturedNames, out hoistedCapturedNames, out hasNestedFunction);
+    }
+
+    private static bool TryPlanScalarReplacement(AstStatement body, out IReadOnlySet<string> capturedNames,
+        out IReadOnlySet<string> hoistedCapturedNames, out bool hasNestedFunction)
+    {
+        capturedNames = NoCapturedNames;
+        hoistedCapturedNames = NoCapturedNames;
         var detector = new ScalarReplacementHazardDetector();
-        detector.Visit(functionDeclaration.Body);
+        detector.Visit(body);
         hasNestedFunction = detector.HasNestedFunction;
         if (detector.Found)
             return false;
 
         capturedNames = detector.Captured;
-        hoistedCapturedNames = CollectHoistedFunctionCaptures(functionDeclaration.Body);
+        hoistedCapturedNames = CollectHoistedFunctionCaptures(body);
         return true;
     }
 
@@ -1369,6 +1392,16 @@ partial class FastCompiler
             return @case;
         }
 
+        // A catch parameter that is a pattern holds expressions, its defaults and computed keys (answer 189a); one that is a name
+        // is the clause's own binding.
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam is not (null or AstIdentifier))
+                Visit(tryStatement.CatchParam);
+
+            return base.VisitTryStatement(tryStatement);
+        }
+
         protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
         {
             HasNestedFunction = true;
@@ -1440,6 +1473,16 @@ partial class FastCompiler
             while (statements.MoveNext(out var statement))
                 Visit(statement);
             return @case;
+        }
+
+        // A catch parameter that is a pattern holds expressions, its defaults and computed keys (answer 189a); one that is a name
+        // is the clause's own binding.
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam is not (null or AstIdentifier))
+                Visit(tryStatement.CatchParam);
+
+            return base.VisitTryStatement(tryStatement);
         }
 
         protected override AstNode VisitIdentifier(AstIdentifier identifier)
