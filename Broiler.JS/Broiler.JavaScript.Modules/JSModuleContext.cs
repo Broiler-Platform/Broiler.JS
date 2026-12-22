@@ -10,8 +10,10 @@ using System.Threading.Tasks;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.Engine;
+using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.BuiltIns.Function;
 using Broiler.JavaScript.Engine.Core;
+using Broiler.JavaScript.Parser.Bridge;
 
 namespace Broiler.JavaScript.Modules;
 
@@ -64,7 +66,12 @@ public class JSModuleContext : JSContext
     private long asyncEvaluationCount;
 
     private static readonly string[] ModuleParameters = ["import", "#module"];
-    private static readonly string[] CommonJsParameters = ["exports", "require", "module", "__filename", "__dirname", "import"];
+
+    // A CommonJS module is the body of this function. The loader its import() calls, whose name no parameter can have, is an
+    // argument of the program that makes the function.
+    private const string CommonJsFunctionHead = "(function (exports, require, module, __filename, __dirname) {";
+    private const string CommonJsFunctionEnd = "\n})";
+    private static readonly string[] CommonJsProgramParameters = ["import"];
 
     public JSModuleContext(SynchronizationContext ctx = null, bool enableClrIntegration = true)
         : this(ctx, enableClrIntegration, registerBuiltInModules: true)
@@ -1120,15 +1127,15 @@ public class JSModuleContext : JSContext
         DynamicImportFunction(module);
 
         var exports = module.CommonJsExports;
-        module.Body(new Arguments(exports,
+        var function = JSTailCall.Resolve(module.Body(new Arguments(JSUndefined.Value, module.Import)));
+        JSTailCall.Resolve(function.InvokeFunction(new Arguments(exports,
         [
             exports,
             module.Require,
             module,
             module.Id,
-            CreateString(dirPath ?? string.Empty),
-            module.Import
-        ]));
+            CreateString(dirPath ?? string.Empty)
+        ])));
     }
 
     /// <summary>
@@ -1209,11 +1216,9 @@ public class JSModuleContext : JSContext
             return;
         }
 
-        // A CommonJS module is a script without top-level await, compiled as a function of its
-        // parameters, under this context's options.
         if (module.Kind == ModuleKind.CommonJs)
         {
-            module.Body = CoreScript.Compile(code, filePath, CommonJsParameters, codeCache: CodeCache, compilationOptions: CompilationOptions);
+            module.Body = CompileCommonJs(code, filePath);
             return;
         }
 
@@ -1226,5 +1231,31 @@ public class JSModuleContext : JSContext
 
         module.Analysis = ModuleSourceAnalysis.Parse(code);
         module.Kind = ModuleKind.SourceText;
+    }
+
+    /// <summary>
+    /// Compiles a CommonJS module as the body of a function, so that what it declares at its top level, with a direct eval too,
+    /// is the function's own. The delegate returned makes that function, given the module's import() loader.
+    /// </summary>
+    private JSFunctionDelegate CompileCommonJs(string code, string filePath)
+    {
+        // A hashbang comment may only begin a script; as a line comment it keeps every position.
+        if (code.StartsWith("#!", StringComparison.Ordinal))
+            code = string.Concat("//", code.AsSpan(2));
+
+        // The body is parsed alone first, so that text which closes the function early is a SyntaxError.
+        try
+        {
+            SharedSyntaxBridge.CheckDynamicFunction(string.Empty, code, BridgeFunctionKind.Normal);
+        }
+        catch (FastParseException ex)
+        {
+            throw JSEngine.NewSyntaxError(ex.Message, "Compile", filePath, ex.Token.Start.Line);
+        }
+
+        // Eval code that calls require() is still running, and the module is no part of it.
+        using var ownCompilation = SuspendDirectEvalCompilation();
+        return CoreScript.Compile(CommonJsFunctionHead + code + CommonJsFunctionEnd, filePath, CommonJsProgramParameters, codeCache: CodeCache,
+            compilationOptions: CompilationOptions with { FirstLinePrefixLength = CommonJsFunctionHead.Length });
     }
 }

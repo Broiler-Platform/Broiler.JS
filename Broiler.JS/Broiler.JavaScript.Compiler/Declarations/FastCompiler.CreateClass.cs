@@ -679,7 +679,7 @@ partial class FastCompiler
             inits.AddRange(s.InitList);
             var variables = new Sequence<BParameterExpression> { s.Context, s.StackItem };
             inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-            inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, @class.Column,
+            inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, ColumnInSource(@class.Line, @class.Column),
                 @class.Code.Offset, @class.Code.Offset + @class.Code.Length)));
             var members = new Sequence<BExpression>();
             InitMembers(members, s);
@@ -753,7 +753,7 @@ partial class FastCompiler
                     variables.Add(s.Context);
                     variables.Add(s.StackItem);
                     inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, @class.Column,
+                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, ColumnInSource(@class.Line, @class.Column),
                         @class.Code.Offset, @class.Code.Offset + @class.Code.Length)));
                     var members = new Sequence<BExpression>();
                     InitMembers(members, s);

@@ -29,6 +29,12 @@ public readonly record struct JSCompilationOptions(
     /// context answered a compile from the other mode's entry (correction J2 in the changelog).
     /// </remarks>
     public bool AllowTopLevelAwait { get; init; }
+
+    /// <summary>
+    /// How many characters of the first line the engine put before the source it was given (a CommonJS module's function head).
+    /// The compiler takes them off the columns of that line, so that a stack trace gives the source's own positions.
+    /// </summary>
+    internal int FirstLinePrefixLength { get; init; }
 }
 
 public readonly struct JSCode(
