@@ -1821,7 +1821,8 @@ answer 149a chose ("With NE1's commit 6 (Recommended)"): a destructuring default
 parenthesised identifier is still named, where the specification names nothing; on no gated input); the class name
 before static elements at the other sites (the negative class population's default-export row, which fails at the
 reference and at commits 3e to 3g alike); and literal-key name strings (whether any answer differs is open; unchanged at
-3f). Apart from answer 149a's list, the module default export's naming test is recorded open. Open also: a name that a
+3f). Commit 6f took the first two and the default export, and the third is no defect (answers 185a and 186a; see the note on
+commits 6a to 6f). Apart from answer 149a's list, the module default export's naming test is recorded open. Open also: a name that a
 binding store gives outside named evaluation (a catch binding, a for-of binding, a pending value from an array), outside
 the compiler's folder; the eval shadow's parenthesised logical target, which adds no clear; the runtime's placeholder
 test, outside the compiler's folder, which reads a class's own name and converts it, the cause of the change away; the
@@ -1899,11 +1900,11 @@ the eval-argument write scan's arrow tests.
 with its reach and a later code home: the arrow whose own body declares `var arguments` and shares the enclosing
 function's object, with the family of commit 3e's listed change (on no gated input), with the lowering commits 4 to 9;
 3a's chain at a `With` entry and at a holder whose parameters hold a direct eval, the run-time declaration of
-`arguments` under a with, and the holder-chain check's coverage limit (each on no gated input), with commit 10. The
+`arguments` under a with, and the holder-chain check's coverage limit (each on no gated input), with commit 10 (the first of these was fixed by commit 6e, answer 184a). The
 known answer that differs from the specification's, 3e-09, on no gated input, is recorded above (3d-06, first counted
 with it, gives the specification's answer: corrected in place after commit 5), and the
 class-kind parameters of the class-creation path (a constructor's `createClass` and `forceStrictMode`), which no commit
-of the series took, are recorded open; these, and every item the notes above record as open without a home, are placed
+of the series took, are recorded open (commit 6b deleted `forceStrictMode`); these, and every item the notes above record as open without a home, are placed
 by the re-plan of the later stages. The unused private-name helper goes to the later compiler cleanup, and the two "No
 label found" jump fallbacks go to commit 5, as the owner's answer 132a chose ("Table governs (Recommended)"); no commit
 of the series changed `Execute`'s parameters, so its three binding lists are re-placed with the commit that is to take
@@ -2007,7 +2008,8 @@ stays keyed by its first piece's offset.
 **Where the open items go.** As the owner's answer 166a chose ("Place as drafted (Recommended)"): to commit 5, the
 for-loop pass's lists and scope pushes, the copy-out's blocking test and 3d-06 (each placed again during commit 5:
 see the note on commits 5a to 5e); to commit 6, the class and function-name
-pushes, the arrow whose own body declares `var arguments` and its family (R-3e-9), and the class-kind parameters; to
+pushes, the arrow whose own body declares `var arguments` and its family (R-3e-9), and the class-kind parameters (see
+the note on commits 6a to 6f); to
 commit 8, the eval shadow's parenthesised logical target that adds no clear, and 3e-09; to commit 9, the instruments'
 cell lookup by name, the counting test's blindness to a tiering change, the capture prediction's remark "exactly the
 set", and the right side of a logical assignment compiled twice; to the comment-only cleanup of answer 120a, the two
@@ -2135,3 +2137,106 @@ close of the commit-3 series counted 3d-06 among the known answers that differ f
 
 **The texts behind it.** Commit 5's design and 5d's design, with the owner's answers 171a to 182a, are in Broiler.VM;
 the branches above hold the commits, and their messages each commit's checks.
+
+### SJL-15.5's commits 6a to 6f: their cut-over record (noted 2026-12-22)
+
+Commit 6, functions and classes, was made as six commits, as the owner's answer 183a chose: 6a functions, 6b classes and
+`super(...)`, 6c the Annex B copy-out, 6d the scans over code, 6e the arrow's own `var arguments`, 6f the rest of row NE1.
+Three fixes of defects found on the way stand between them as commits of their own. This note is their cut-over record and
+the records commit after commit 6. The design is Broiler.VM's (`docs/javascript-shared-libraries/milestones/
+sjl-15-5-commit-6-design.md`), which holds every answer below with its question and the probes behind it.
+
+**How they were made.** In one session in a Linux container, one after another on one branch from the records commit after
+5e as merged (`6bf66f20`), which did not move under them:
+
+| Commit | What |
+|---|---|
+| `aa46cad0` | A fix to commit 5d: the expressions of a lexical `for` head keep their patterns in the join |
+| `cd4c9481` | 6a: functions |
+| `13d7257e` | `super` found anywhere in an object literal's method (answer 187a) |
+| `d1d96eef` | 6b: classes and `super(...)` |
+| `73209178` | 6c: the Annex B copy-out |
+| `6228b6d5` | 6d: the scans |
+| `e15e3a25` | The loop heads: a `const` head kept as written, a `let` head's own bindings renamed alone (answer 190a) |
+| `c8d9dfd5` | 6e: an arrow's own `var arguments` |
+| `b4744a37` | 6f: a class's name before its static elements |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives; the checks are those of 4a to 5e, made with a
+harness of the session's own, which is kept in no repository.
+
+**The checks.** (1) The lowered trees of 55,348 files, test262 at the pin without its fixture files and the parse
+conformance inputs, each as sloppy, strict and module code: 166,044 compiles, each commit against the one before it, with
+the join's switch at `check` and at `off`, and at 6a and 6b unset too; `aa46cad0` was compared only as part of 6a's base. No
+join was dropped. The comparison compiles and does not run, so code a program hands to `eval` is not in it. (2) Probes run in
+a fresh context, each with the specification's answer beside it: 116 before the commit, and sets of their own for the
+parts that change answers. (3) Copies with deliberate mistakes, each alone. (4) Parts of test262. (5) The Integration,
+BuiltIns, Parser, Compiler, Architecture and Modules test projects.
+
+| Commit | Trees moved | Deliberate mistakes | test262 |
+|---|---|---|---|
+| 6a | None | 15 of 16 found; the other could change nothing, and its code is gone | 7,625 run, 48 fail |
+| `super` | 48 compiles of 16 files | Not made | 436 on both builds: one goes from fail to pass, 5 fail on both |
+| 6b | None | 20 of 20 | 4,334 run, 32 fail |
+| 6c | 2 compiles | 3 of 4; the fourth drops the scope walk in eval code, which may be needless there (commit 8) | 2,282 on both builds: 23 fail on both |
+| 6d | 1 file | 14 of 15 by the trees, the other by its new tests | 3,380 run, 7 fail |
+| Loop heads | 261 compiles of 87 files | Not made | 919 on both builds: all pass |
+| 6e | None; a handmade input shows the comparison sees the change | 3 of 3, by probes | 3,817 run, 13 fail |
+| 6f | 846 compiles of 298 files | 7 of 7, by probes | 2,717 run, 39 fail |
+
+Where a row does not say "on both builds", only the tests that failed were run on the build before, and each failed there
+too: no test went from pass to fail, and one that went from fail to pass would not have been seen.
+
+The test projects pass at 6f with 6,901, 3,769, 664, 1,586, 30 and 195 tests; 133 of Integration's, twelve of Compiler's and two of
+Modules' are new. One row of an existing test changed: `ForLoopPreparationTests` pinned a statement the pass added to a
+`const` loop, and the pass adds none now. Compile time over the 178 largest corpus files under 100 KB that compile stayed within the variation
+between runs and allocation did not change, where measured; 6c, 6e and the `super` fix were not measured.
+
+**A timing test failed twice.** At the loop heads' commit `ManyTopLevelDeclarations_CompileInTimeLinearInTheirCount` passed
+once and then failed twice (8.2 times on the last run, over its bound of 8). Measured alone, 2,000 declarations cost 6.2 to
+6.9 times what 500 do on `6bf66f20` and 6.0 to 7.1 with the fix. The owner chose "Commit it, record it (Recommended)"
+(answer 191a). The test and its bound are unchanged, and it passed at 6e and 6f.
+
+**What they take.** 6a: a function's name, text, position, parameters and body are read through one view of either tree, and
+the join keeps every function. 6b: a class, its elements and their keys likewise; `super(...)` is one method for both
+paths; a decorated class's position comes from the library, which the note on 5a to 5e left to this commit;
+`forceStrictMode` is deleted, since the model calls every part of a class strict. 6c: whether a block function's evaluation
+sets the outer variable is the model's answer. 6d: the captured names, a constructor's field initializers, a computed key's
+store and its suspension, and an object literal's `super` are read from the library's tree; in `check` mode each scan must
+find all that the bridged one finds. 6e: the body's hoisting asks the body's own function whether it is an arrow. 6f:
+`CreateClass` takes an anonymous class's name from the model, or from the value of its computed key, at every site.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 187a: `super` only in a declarator, a `switch` case, a `catch` parameter or a pattern's entry of an object literal's
+   method had no home object; the code crashed, recursed without end or read a wrong object.
+2. 188a ("Take both fixes in 6c (Recommended)"): a block function named like the body's own function is copied out, and one
+   nested in the block of another of its name no longer replaces that one.
+3. 189a ("Take the whole fix in 6d (Recommended)"): the expressions of a `catch` parameter's pattern are read by the scans
+   and by the numeric analysis; a store there could leave a variable `NaN`.
+4. 190a ("After 6d, before 6e (Recommended)"): a `const` loop head's initializers find the head's own bindings, and a `let`
+   head's update no longer takes a property's name for a binding. The question named only the first; the cause is one.
+5. 184a, item R-3e-9: an arrow's own `var arguments` is a variable apart from the enclosing function's object, also inside
+   a `with`, where a `let arguments` in an ordinary function is found now too.
+6. 185a: an anonymous class has its name before its static fields and blocks run, at every site and in `export default`; a
+   pattern's default for a parenthesised target gives no name.
+
+`aa46cad0` moves an answer too: a pattern in an expression of a lexical `for` head threw at compile time from commit 5d on.
+
+**What is no defect.** Names from literal keys (answer 186a): ten probes give the specification's answers.
+
+**Recorded open.** A loop head's name used before its declarator, `for (let a = a; ; )`, reads an outer binding or
+`undefined` where the specification throws a ReferenceError. A store to a frozen object in a computed class key that also
+suspends is ignored where class code throws a TypeError. Both were so before commit 6. The gated row that failed for the
+default export's name, in the negative class population, was not run again.
+
+**What stays on the bridged tree, and where it goes.** The program's own collectors and the module items (commit 7). Eval
+code's own paths, with the copy-out's scope walk there (commit 8). The numeric-local analyses, the loop planner, the tier-up
+test, deferred bodies, the free-name scan and the for-loop pass (commit 9). The function's identity in the compiler's
+scopes, the block the bridge makes for an `if` clause's function, the offset of a body's opening brace, and the bridged
+visitors with the join (commit 10).
+
+**The public surface.** The commits add, change or remove no public member of the packages: every protected override of the
+compiler keeps its signature, and the types and members they add are private or internal.
+
+**Corrected in place by this commit.** The notes on commit 3f, on the close of the commit-3 series and on 4a to 4d name items
+as open that this commit took; each now says so.
