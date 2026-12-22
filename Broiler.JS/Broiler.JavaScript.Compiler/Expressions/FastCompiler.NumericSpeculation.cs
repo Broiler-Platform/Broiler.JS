@@ -251,8 +251,10 @@ partial class FastCompiler
         var body = new Sequence<BExpression>();
         var guarded = 0;
 
-        foreach (var leaf in leaves)
+        for (var index = 0; index < leaves.Count; index++)
         {
+            var leaf = leaves[index];
+
             // Visited exactly once, here, in source order — both arms then read what this
             // produced rather than compiling the leaf again.
             var (isString, isNumber, expression) = ToNativeExpression(leaf);
@@ -265,8 +267,12 @@ partial class FastCompiler
             if (isNumber)
             {
                 // Already a raw double, and pure — a literal or a proven-numeric local — so it can
-                // be read in both arms without a temporary.
-                compiled[leaf] = new SpeculativeLeaf(expression, null);
+                // be read in both arms without a temporary, unless a later leaf can write the local.
+                compiled[leaf] = new SpeculativeLeaf(
+                    leaf is AstIdentifier && AnyMayRunCode(leaves, index + 1)
+                        ? SaveNumericLocal(expression, locals, body)
+                        : expression,
+                    null);
                 continue;
             }
 
@@ -405,7 +411,7 @@ partial class FastCompiler
         NumericLocalMiss miss,
         FastFunctionScope.VariableScope storeTarget)
     {
-        var built = BuildOrderedTree(root, locals, body, ref guarded, out var refusal);
+        var built = BuildOrderedTree(root, codeMayFollow: false, locals, body, ref guarded, out var refusal);
         if (built is not { } node)
             return Refuse(refusal);
 
@@ -475,6 +481,7 @@ partial class FastCompiler
 
     private OrderedNode? BuildOrderedTree(
         AstExpression node,
+        bool codeMayFollow,
         Sequence<BParameterExpression> locals,
         Sequence<BExpression> body,
         ref int guarded,
@@ -486,11 +493,11 @@ partial class FastCompiler
         {
             // Postorder, and it is the whole correctness argument: the left subtree's leaves are
             // emitted before the right subtree's, exactly as the reference emission evaluates them.
-            var left = BuildOrderedTree(binary.Left, locals, body, ref guarded, out refusal);
+            var left = BuildOrderedTree(binary.Left, codeMayFollow || MayRunCode(binary.Right), locals, body, ref guarded, out refusal);
             if (left is not { } l)
                 return null;
 
-            var right = BuildOrderedTree(binary.Right, locals, body, ref guarded, out refusal);
+            var right = BuildOrderedTree(binary.Right, codeMayFollow, locals, body, ref guarded, out refusal);
             if (right is not { } r)
                 return null;
 
@@ -591,7 +598,14 @@ partial class FastCompiler
         }
 
         if (isNumber)
+        {
+            // A numeric local is read where its value is used, after the leaves that follow it have run. Where one of them,
+            // or a coercion between them, can write the local, its value is saved here, at its own place in the order.
+            if (codeMayFollow && node is AstIdentifier)
+                expression = SaveNumericLocal(expression, locals, body);
+
             return new OrderedNode(expression, null, null, IsLeaf: true);
+        }
 
         // Block-declared rather than pooled, for the reason item 3-5 records: a pooled temp
         // acquired after the operands were compiled can be one that compiling them released, and
@@ -606,6 +620,56 @@ partial class FastCompiler
             JSValueBuilder.IsNumber(temp),
             temp,
             IsLeaf: true);
+    }
+
+    // Copies a numeric local's double into a temporary of the tree's block, which allocates nothing.
+    private static BExpression SaveNumericLocal(BExpression storage, Sequence<BParameterExpression> locals, Sequence<BExpression> body)
+    {
+        var saved = BExpression.Parameter(typeof(double), "#raw" + locals.Count);
+        locals.Add(saved);
+        body.Add(BExpression.Assign(saved, storage));
+        return saved;
+    }
+
+    private bool AnyMayRunCode(List<AstExpression> leaves, int from)
+    {
+        for (var i = from; i < leaves.Count; i++)
+        {
+            if (MayRunCode(leaves[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    // Whether evaluating this part of a tree can run code that writes a local. A literal and a binding of the function itself
+    // cannot; an operator can where an operand is not proven numeric, through its coercion. Anything else may: a name from
+    // outside the function can be a global accessor, even where a `var` declares it.
+    private bool MayRunCode(AstExpression node) => node switch
+    {
+        AstLiteral => false,
+        AstIdentifier identifier => !IsBindingOfThisFunction(identifier),
+        AstBinaryExpression binary when IsNativeNumericOperator(binary.Operator)
+            => !IsNativeNumericAst(binary) || MayRunCode(binary.Left) || MayRunCode(binary.Right),
+        _ => true,
+    };
+
+    private bool IsBindingOfThisFunction(AstIdentifier identifier)
+    {
+        if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
+            return false;
+
+        var function = scope.Top.TopScope;
+        for (var current = scope.Top; current != null; current = current.Parent)
+        {
+            if (current.TryGetOwnVariable(identifier.Name, out var own))
+                return ReferenceEquals(own, variable);
+
+            if (ReferenceEquals(current, function))
+                return false;
+        }
+
+        return false;
     }
 
     /// <summary>

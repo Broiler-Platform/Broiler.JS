@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A number is read before a later operand changes it (2026-12-22)
+
+In a function, an operator whose left side is a variable the compiler keeps as a raw number now uses the value the variable had
+when it was read (ECMA-262 13.15.4). It used the value a later operand of the same expression had written since, whether by an
+assignment, a call, a getter or a `valueOf`. It is so for every numeric operator. In a function, with `var x = 1` and
+`f = () => { x = 5; return 1 }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `x + (x = 5)` | `10` | `6` |
+| `x + x++` | `3` | `2` |
+| `x * 10 + f()` | `51` | `11` |
+| `x + { get p() { return f() } }.p` | `6` | `2` |
+
+No test262 path covers these; `NumericOperandOrderTests` does.
+
 ### The names in a field initializer beside a written constructor (2026-12-21)
 
 A field initializer of a class with a written constructor now resolves its names in the class's scope (ECMA-262 15.7.10), as
