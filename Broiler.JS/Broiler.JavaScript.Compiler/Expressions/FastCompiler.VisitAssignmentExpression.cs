@@ -193,11 +193,9 @@ partial class FastCompiler
         if (target.Kind == TargetKind.Name)
         {
             var identifier = target.Name;
-            var shouldSuppressAnonymousFunctionName = target.IsParenthesized && IsAnonymousFunctionDefinition(right);
             // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right
             // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
-            // operator, a parenthesised target and a right side that is no anonymous definition. The flag above stays
-            // only as the condition of the parenthesised logical target's clear.
+            // operator, a parenthesised target and a right side that is no anonymous definition.
             var namedEvaluationName = assignmentOperator is TokenTypes.Assign or TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce
                 ? NamedEvaluationNameOf(right)
                 : null;
@@ -297,17 +295,17 @@ partial class FastCompiler
                 return NumericStoreResult(AssignToVariable(variable, initExpr), discardResult);
             }
 
-            // A parenthesized assignment target is not an IdentifierReference, so a
-            // short-circuit assignment (`||=` / `&&=` / `??=`) of an anonymous function
-            // must NOT name it (LogicalAssignment NamedEvaluation requires IsIdentifierRef
-            // of the LHS). The JSVariable setter would otherwise infer the variable's name,
-            // so clear the placeholder to "" as part of evaluating the RHS (which only runs
-            // when the assignment is actually performed). Plain `=` is handled above.
-            if (shouldSuppressAnonymousFunctionName
+            // Answer 198a (commit 8b): a short-circuit assignment (`||=` / `&&=` / `??=`) names its value only where the
+            // right side is an anonymous function definition and the target an unparenthesised name, as a plain `=` does.
+            // The JSVariable setter would otherwise infer the variable's name for any unnamed function, that of
+            // `x ??= (0, () => {})` among them, so clear the placeholder to "" as part of evaluating the RHS (which only
+            // runs when the assignment is actually performed). Plain `=` is handled above.
+            if (namedEvaluationName == null
+                && variable.NumericStorage == null
+                && MayBeUnnamedFunction(right)
                 && assignmentOperator is TokenTypes.AssignBooleanOr or TokenTypes.AssignBooleanAnd or TokenTypes.AssignCoalesce)
             {
-                var suppressedRight = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
-                    Visit(right), BExpression.Constant(""), BExpression.Constant(false));
+                var suppressedRight = WithoutInferredName(Visit(right));
                 // Item 3-8a: the binding is not an assignable JSValue while its raw half is live,
                 // so the slot is materialized, written in place, and the halves resynchronized.
                 if (variable.SpeculativeNumericFlag != null)
@@ -397,11 +395,19 @@ partial class FastCompiler
                 : NumberBoxingConversionSite.GuardedTreeRootIntoProperty);
     }
 
+    // A value that a store must not name: an unnamed function keeps the empty name (answer 198a).
+    private static BExpression WithoutInferredName(BExpression value)
+        => BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, value, BExpression.Constant(""), BExpression.Constant(false));
+
+    // Whether an expression's value can be a function no evaluation has named. A literal's, a unary operator's and a new
+    // array's or object's cannot.
+    private static bool MayBeUnnamedFunction(AstExpression expression) => expression is not
+        (AstLiteral or AstTemplateExpression or AstUnaryExpression or AstArrayExpression or AstObjectLiteral);
+
     // Compiles an assignment whose target is an EvalShadowVariable. Reads/writes use
     // GetValue/SetValue (the binding may forward to its outer binding), so the target
     // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
-    // namedEvaluationName is the name the model's named evaluation passes the right side, or null; no clear is added
-    // for a parenthesised target of a logical operator here.
+    // namedEvaluationName is the name the model's named evaluation passes the right side, or null.
     private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
@@ -460,7 +466,7 @@ partial class FastCompiler
                     BExpression.Condition(
                         condition,
                         EvalShadowBuilder.SetCaptured(target, referenceTemp.Expression, namedEvaluationName == null
-                            ? Visit(right)
+                            ? WithoutInferredName(Visit(right))
                             : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
                                 Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true))),
                         currentTemp.Expression,
@@ -590,9 +596,10 @@ partial class FastCompiler
         }
 
         // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment's right side, named explicitly where the
-        // model passes a name, in each of the two paths below.
+        // model passes a name, in each of the two paths below, and kept from a store's inference where it passes none.
+        var isLogical = assignmentOperator is TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce;
         BExpression NamedRight() => namedEvaluationName == null
-            ? Visit(right)
+            ? isLogical ? WithoutInferredName(Visit(right)) : Visit(right)
             : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
                 Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
 
