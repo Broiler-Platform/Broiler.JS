@@ -238,7 +238,7 @@ partial class FastCompiler
         // `export default <AssignmentExpression>` and `export default class {}`: evaluate, name an
         // anonymous function or class "default" (NamedEvaluation), and initialize `*default*`.
         var value = declaration is AstClassExpression anonymousClass
-            ? CreateClass(anonymousClass.Identifier, anonymousClass.Base, anonymousClass)
+            ? CreateClass(anonymousClass)
             : VisitExpression((AstExpression)declaration);
 
         if (declaration is AstFunctionExpression { Id: null } or AstClassExpression { Identifier: null })

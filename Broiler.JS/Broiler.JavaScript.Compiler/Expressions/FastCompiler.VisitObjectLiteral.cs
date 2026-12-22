@@ -57,15 +57,15 @@ partial class FastCompiler
     // Row NE1 (commit 3f; answers 131a, 132a and 148a): whether a name is passed, and whether the key's run-time value
     // is it, are the model's answers for the initializer; a literal or private key's name string stays the compiler's
     // own.
-    private BExpression ApplyFieldFunctionName(AstClassProperty property, BExpression nameExpr, BExpression value)
+    private BExpression ApplyFieldFunctionName(in ElementUse element, BExpression nameExpr, BExpression value)
     {
-        if (!IsNamedEvaluation(property.Init, out var byKey))
+        if (!IsNamedEvaluation(element.Value, out var byKey))
             return value;
 
         if (byKey)
             return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, nameExpr);
 
-        var fieldName = GetPropertyFunctionName(property);
+        var fieldName = element.Key.FunctionName();
         if (fieldName == null)
             return value;
 
@@ -212,9 +212,9 @@ partial class FastCompiler
                 value = entry.Kind switch
                 {
                     AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
-                        CreateFunction(function, inferredFunctionName: EntryFunctionName(entry, "get"), createPrototype: false),
+                        CreateFunction(function, inferredFunctionName: entry.Key.FunctionName("get"), createPrototype: false),
                     AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
-                        CreateFunction(function, inferredFunctionName: EntryFunctionName(entry, "set"), createPrototype: false),
+                        CreateFunction(function, inferredFunctionName: entry.Key.FunctionName("set"), createPrototype: false),
                     AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                         CreateFunction(function, createPrototype: false),
                     _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
@@ -223,9 +223,9 @@ partial class FastCompiler
                 if (entry.Computed)
                 {
                     // there is a possibility of numeric index
-                    var keyIsLiteral = entry.KeyIsUInt;
-                    var num = entry.UInt;
-                    var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.KeyNode);
+                    var keyIsLiteral = entry.Key.IsUInt;
+                    var num = entry.Key.UInt;
+                    var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.Key.Node);
 
                     // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
                     // runs before the value expression (PropertyDefinitionEvaluation order).
@@ -267,7 +267,7 @@ partial class FastCompiler
                     continue;
                 }
 
-                key = EntryKey(entry);
+                key = PropertyKey(entry.Key);
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                     // constructor keep the shape test.
@@ -342,9 +342,9 @@ partial class FastCompiler
             BExpression value = entry.Kind switch
             {
                 AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
-                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: EntryFunctionName(entry, "get"), createPrototype: false),
+                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: entry.Key.FunctionName("get"), createPrototype: false),
                 AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
-                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: EntryFunctionName(entry, "set"), createPrototype: false),
+                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: entry.Key.FunctionName("set"), createPrototype: false),
                 AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                     CreateFunction(function, super: MethodSuper(), createPrototype: false),
                 _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
@@ -352,9 +352,9 @@ partial class FastCompiler
 
             if (entry.Computed)
             {
-                var keyIsLiteral = entry.KeyIsUInt;
-                var num = entry.UInt;
-                var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.KeyNode);
+                var keyIsLiteral = entry.Key.IsUInt;
+                var num = entry.Key.UInt;
+                var keyExp = keyIsLiteral ? BExpression.Constant(num) : Visit(entry.Key.Node);
 
                 // Evaluate ToPropertyKey eagerly so a computed key's ToString/valueOf
                 // runs before the value expression (PropertyDefinitionEvaluation order).
@@ -391,7 +391,7 @@ partial class FastCompiler
                 continue;
             }
 
-            key = EntryKey(entry);
+            key = PropertyKey(entry.Key);
 
             if (entry.IsProtoSetter)
             {

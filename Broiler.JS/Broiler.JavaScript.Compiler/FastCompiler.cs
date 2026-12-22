@@ -627,7 +627,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     private BExpression VisitStatement(AstStatement exp) => Visit(exp);
 
-    protected override BExpression VisitClassStatement(AstClassExpression classStatement) => CreateClass(classStatement.Identifier, classStatement.Base, classStatement);
+    protected override BExpression VisitClassStatement(AstClassExpression classStatement) => CreateClass(classStatement);
 
     protected override BExpression VisitContinueStatement(AstContinueStatement continueStatement)
     {

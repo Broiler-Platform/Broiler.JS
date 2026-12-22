@@ -631,7 +631,7 @@ partial class FastCompiler
 
         internal Dictionary<int, HashSet<string>> SwitchLexicalNames { get; } = new();
 
-        // Row SC1 (commit 6a): the same of each function's Function scope, by the function's offset: the names its body's let,
+        // Row SC1 (commits 6a and 6b): the same of each function's Function scope and static block's scope, by its offset: the names its body's let,
         // const, using and class declarations bind, and the names of the functions its body declares at its top level.
         internal Dictionary<int, HashSet<string>> BodyLexicalNames { get; } = new();
 
@@ -708,7 +708,12 @@ partial class FastCompiler
                         throw new InvalidOperationException("A StaticBlock scope on another node than a class static block: its declarations are read by the static block's offset.");
 
                     if (scope.Declarations.Count > 0)
+                    {
                         AddDeclarations(declarations.Bodies, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                        declarations.BodyLexicalNames[scope.Node.Span.Offset] = NamesOf(scope, isFunction: false);
+                        declarations.BodyFunctionNames[scope.Node.Span.Offset] = NamesOf(scope, isFunction: true);
+                    }
+
                     break;
 
                 case Sem.ScopeKind.Block:

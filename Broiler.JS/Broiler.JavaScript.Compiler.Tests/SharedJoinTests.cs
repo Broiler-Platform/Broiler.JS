@@ -22,6 +22,7 @@ public class SharedJoinTests
     [InlineData("var f = a => a, g = (a) => ({ a, b: a }), h = async ({ a }, [b] = []) => { await a; }, i = (a = 1, ...b) => { };")]
     [InlineData("if (a) function b() { } else function c() { } function d(b) { if (b) function b() { } }")]
     [InlineData("class A extends (0, B) { static #a = 1; b = 2; 'c'; 3 = 4; static { ; var d; } get e() { return #a in this; } set e(f) { } constructor() { super(); super.x; } [g]() { } async *h() { yield; yield* 1; } }")]
+    [InlineData("class A { accessor a = 1; static accessor #b; static { } 'constructor'() { } static constructor() { } get; static; 1n = 2; } (class B { }); @c class D { @e.f m() { } @g() static #h = 1; }")]
     [InlineData("var o = { a, 'b': 1, 2: 3, [c]: 4, d() { }, get e() { return 1; }, set e(f) { }, async *g() { }, ...h, if: 5 };")]
     [InlineData("a?.b.c?.[d](e)?.f; new (g()).h(...i); new j; k`l${m}n${`o`}p`; `q`; r.if; (s, t); ((u)); -(1); delete (v).w;")]
     [InlineData("for (let i = 0, f = () => i; i < 2; i++) f(i); for (var [a, b = 1] of []) ; for (c.d in e) { } for ({ g, h: [i] } of j) ; for (k = 1; ;) break;")]
@@ -55,6 +56,17 @@ public class SharedJoinTests
     {
         using var context = new JSContext();
         Assert.Equal(expected, context.Eval("(function () { var r; " + source + " return r; })()").IntValue);
+    }
+
+    // A decorated class and its elements start at the token after the last decorator (commit 6b), which no node of the shared
+    // tree does; the source text toString answers shows it.
+    [Theory]
+    [InlineData("@d class A { }", "class A { }")]
+    [InlineData("@d @d /* c */ // e\n  class A { m() { } }", "class A { m() { } }")]
+    public void A_Decorated_Classs_Text_Starts_After_Its_Decorators(string source, string expected)
+    {
+        using var context = new JSContext();
+        Assert.Equal(expected, context.Eval("var d = x => x; " + source + "; A.toString()").ToString());
     }
 
     private static void AssertJoined(string source, bool isModule)
