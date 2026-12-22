@@ -68,7 +68,7 @@ partial class FastCompiler
         return false;
     }
 
-    // Whether a statement's kind has moved (commits 5a to 5c, and 6a's function declarations). Like the expressions' test, it reads the library's node alone.
+    // Whether a statement's kind has moved (commits 5a to 5c, and 6a's and 6b's declarations). Like the expressions' test, it reads the library's node alone.
     // A loop whose head declares lexical bindings stays with the for-loop pass until 5d.
     private static bool IsLoweredShared(Lib.Statement node) => node switch
     {
@@ -78,7 +78,8 @@ partial class FastCompiler
         _ => node is Lib.ExpressionStatement or Lib.EmptyStatement
             or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
             or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
-            or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration or Lib.FunctionDeclaration,
+            or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration or Lib.FunctionDeclaration
+            or Lib.ClassDeclaration,
     };
 
     // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
@@ -101,6 +102,7 @@ partial class FastCompiler
         Lib.TryStatement statement => LowerTry(statement),
         Lib.VariableDeclaration statement => LowerVariableDeclaration(statement),
         Lib.FunctionDeclaration statement => LowerFunctionDeclaration(statement, bridged),
+        Lib.ClassDeclaration statement => LowerClassDeclaration(statement, bridged),
         Lib.ForStatement statement => LowerFor(statement, (AstForStatement)bridged, label),
         Lib.ForInStatement statement => LowerForIn(statement, (AstForInStatement)bridged, label),
         Lib.ForOfStatement statement => LowerForOf(statement, (AstForOfStatement)bridged, label),

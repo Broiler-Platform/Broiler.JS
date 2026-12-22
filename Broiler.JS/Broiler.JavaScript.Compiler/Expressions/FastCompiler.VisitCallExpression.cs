@@ -405,72 +405,7 @@ partial class FastCompiler
             var @this = scope.Top.ThisExpression;
 
             if (isSuper)
-            {
-                // check if there are pending member inits...
-                var paramArray1 = VisitArguments(ArgumentsBuilder.This(scope.Top.ArgumentsExpression), arguments);
-                FastFunctionScope top = scope.Top;
-                var root = top.RootScope;
-                // super(...) targets the superclass constructor, not the home-object prototype.
-                var super = top.SuperConstructor ?? top.Super;
-
-                // Row EE1 (commit 2): a SuperCall outside a derived class constructor (or an arrow nested in one) is
-                // the library's early error at the parse; the compiler's own check is deleted.
-
-                // super(...) performs BindThisValue: the derived constructor's
-                // `this` binding may be initialized only once, so a second
-                // super() call (or a super() after `this` is already bound) is a
-                // ReferenceError. The superclass [[Construct]] runs on every call
-                // (it precedes the bind), and the bind throws when the binding is
-                // already initialized. `@this` is the `this` binding's value read
-                // (a property over the underlying JSVariable parameter); bind that
-                // parameter directly when available, else fall back to a plain
-                // assignment for non-JSVariable `this` representations.
-                var thisBinding = (@this as BPropertyExpression)?.Target;
-                // Thread the lexically-captured new.target (inherited correctly across
-                // arrow functions) so a super() nested in an arrow allocates the instance
-                // with the most-derived prototype. The arrow's own call-stack item carries
-                // no new target, so the runtime fallback would otherwise be undefined.
-                var superNewTarget = scope.Top.NewTargetExpression ?? JSContextBuilder.NewTarget();
-                BExpression BindSuperResult() => thisBinding != null
-                    ? JSVariableBuilder.BindThis(thisBinding, JSFunctionBuilder.ConstructSuper(super, superNewTarget, paramArray1))
-                    : JSFunctionBuilder.InvokeSuperConstructor(super, superNewTarget, @this, paramArray1);
-
-                // The object super() binds gets the class's private methods and fields right after the binding, before
-                // anything after the call runs (ECMA-262 13.3.7.1, step 11, InitializeInstanceElements), and the call's
-                // value is that object. Every super() of the constructor installs them, in whichever branch or arrow it
-                // stands: only the one that binds `this` gets past BindThis, so they are installed once. Compiling one
-                // clears MemberInits, after which `this` is read unchecked; InstanceFieldInits keeps the fields for the next.
-                if (root.InstanceFieldInits?.Any() == true || root.PrivateInstanceElements?.Count > 0)
-                {
-                    var initList = new Sequence<BExpression>() { BindSuperResult() };
-                    // Initializers that need the class's scope run in the function CreateClass made for them.
-                    if (root.InstallsFieldsByCall)
-                        initList.Add(JSFunctionBuilder.InvokeFunction(root.FieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)));
-                    else
-                        InitMembers(initList, top, root);
-                    initList.Add(top.ThisExpression);
-                    root.MemberInits = null;
-                    top.MemberInits = null;
-
-                    return BExpression.Block(initList);
-                }
-
-                // A super() in direct eval code, or in an arrow in it, calls the function its constructor handed the eval
-                // to install them (CreateClass), which is null where the class has none.
-                if (root.FieldInitializer is { } fieldInitializer)
-                {
-                    return BExpression.Block(
-                        BindSuperResult(),
-                        BExpression.Condition(
-                            BExpression.Equal(fieldInitializer, BExpression.Constant(null, typeof(JSValue))),
-                            JSUndefinedBuilder.Value,
-                            JSFunctionBuilder.InvokeFunction(fieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)),
-                            typeof(JSValue)),
-                        top.ThisExpression);
-                }
-
-                return BindSuperResult();
-            }
+                return SuperCall(@this, new ArgumentsUse(arguments));
 
             // Calling a name resolved through a `with` object binds that object as
             // the call's `this` (the reference's WithBaseObject). Only applies to a
@@ -485,6 +420,75 @@ partial class FastCompiler
 
             return CallValue(callee, new ArgumentsUse(arguments), coalesce, inChain);
         }
+    }
+
+    // Row SC1 (commit 6b): `super(...)`, given its arguments from either tree and the `this` binding, which is read before them.
+    private BExpression SuperCall(BExpression @this, in ArgumentsUse arguments)
+    {
+        // check if there are pending member inits...
+        var paramArray1 = ArgumentList(ArgumentsBuilder.This(scope.Top.ArgumentsExpression), arguments);
+        FastFunctionScope top = scope.Top;
+        var root = top.RootScope;
+        // super(...) targets the superclass constructor, not the home-object prototype.
+        var super = top.SuperConstructor ?? top.Super;
+
+        // Row EE1 (commit 2): a SuperCall outside a derived class constructor (or an arrow nested in one) is
+        // the library's early error at the parse; the compiler's own check is deleted.
+
+        // super(...) performs BindThisValue: the derived constructor's
+        // `this` binding may be initialized only once, so a second
+        // super() call (or a super() after `this` is already bound) is a
+        // ReferenceError. The superclass [[Construct]] runs on every call
+        // (it precedes the bind), and the bind throws when the binding is
+        // already initialized. `@this` is the `this` binding's value read
+        // (a property over the underlying JSVariable parameter); bind that
+        // parameter directly when available, else fall back to a plain
+        // assignment for non-JSVariable `this` representations.
+        var thisBinding = (@this as BPropertyExpression)?.Target;
+        // Thread the lexically-captured new.target (inherited correctly across
+        // arrow functions) so a super() nested in an arrow allocates the instance
+        // with the most-derived prototype. The arrow's own call-stack item carries
+        // no new target, so the runtime fallback would otherwise be undefined.
+        var superNewTarget = scope.Top.NewTargetExpression ?? JSContextBuilder.NewTarget();
+        BExpression BindSuperResult() => thisBinding != null
+            ? JSVariableBuilder.BindThis(thisBinding, JSFunctionBuilder.ConstructSuper(super, superNewTarget, paramArray1))
+            : JSFunctionBuilder.InvokeSuperConstructor(super, superNewTarget, @this, paramArray1);
+
+        // The object super() binds gets the class's private methods and fields right after the binding, before
+        // anything after the call runs (ECMA-262 13.3.7.1, step 11, InitializeInstanceElements), and the call's
+        // value is that object. Every super() of the constructor installs them, in whichever branch or arrow it
+        // stands: only the one that binds `this` gets past BindThis, so they are installed once. Compiling one
+        // clears MemberInits, after which `this` is read unchecked; InstanceFieldInits keeps the fields for the next.
+        if (root.InstanceFieldInits?.Any() == true || root.PrivateInstanceElements?.Count > 0)
+        {
+            var initList = new Sequence<BExpression>() { BindSuperResult() };
+            // Initializers that need the class's scope run in the function CreateClass made for them.
+            if (root.InstallsFieldsByCall)
+                initList.Add(JSFunctionBuilder.InvokeFunction(root.FieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)));
+            else
+                InitMembers(initList, top, root);
+            initList.Add(top.ThisExpression);
+            root.MemberInits = null;
+            top.MemberInits = null;
+
+            return BExpression.Block(initList);
+        }
+
+        // A super() in direct eval code, or in an arrow in it, calls the function its constructor handed the eval
+        // to install them (CreateClass), which is null where the class has none.
+        if (root.FieldInitializer is { } fieldInitializer)
+        {
+            return BExpression.Block(
+                BindSuperResult(),
+                BExpression.Condition(
+                    BExpression.Equal(fieldInitializer, BExpression.Constant(null, typeof(JSValue))),
+                    JSUndefinedBuilder.Value,
+                    JSFunctionBuilder.InvokeFunction(fieldInitializer, ArgumentsBuilder.NewEmpty(top.ThisExpression)),
+                    typeof(JSValue)),
+                top.ThisExpression);
+        }
+
+        return BindSuperResult();
     }
 
     // Row SC1 (commit 4c): a call of a member, read from either tree (MemberUse). The key is read before the object.

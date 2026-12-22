@@ -33,7 +33,7 @@ partial class FastCompiler
     /// this is one boolean test per compiled function.
     /// </remarks>
     private BExpression CreateFunction(AstFunctionExpression functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
-        IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
+        IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
         IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
@@ -41,7 +41,7 @@ partial class FastCompiler
     {
         if (!DeferredTreeCompilation.Retaining)
         {
-            return CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
+            return CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits,
                 hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
                 computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
                 autoAccessorBackingKeys, fieldInitializer, installFieldsByCall);
@@ -50,7 +50,7 @@ partial class FastCompiler
         // Taken BEFORE the core runs, because the core pushes this function's own scope and the
         // context has to name the scope the body was written in, not the one it creates.
         var enclosing = scope.Top;
-        var eager = CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits, forceStrictMode,
+        var eager = CreateFunctionCore(functionDeclaration, super, createClass, className, memberInits,
             hoistStatementDeclaration, inferredFunctionName, createPrototype, directEvalPrivateNames,
             computedMemberNames, thisIsUninitialized, superConstructor, privateInstanceElements,
             autoAccessorBackingKeys, fieldInitializer, installFieldsByCall);
@@ -64,7 +64,6 @@ partial class FastCompiler
             && !createClass
             && className == null
             && memberInits == null
-            && !forceStrictMode
             && hoistStatementDeclaration
             && inferredFunctionName == null
             && createPrototype
@@ -83,7 +82,7 @@ partial class FastCompiler
     }
 
     private BExpression CreateFunctionCore(AstFunctionExpression functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
-        IFastEnumerable<AstClassProperty> memberInits = null, bool forceStrictMode = false, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
+        IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
         IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
@@ -271,9 +270,10 @@ partial class FastCompiler
             var stackItem = cs.StackItem;
             var r = s.ReturnLabel;
 
-            var inheritedStrictMode = IsStrictMode || forceStrictMode || createClass;
+            var inheritedStrictMode = IsStrictMode;
             // Row FF1 (commit 3c; ruling (lxxiii)(2)): the function's own term is the model's FunctionFacts.IsStrict, in place
             // of the compiler's directive test; the inherited term stays, so the parse goal decides nothing here.
+            // From commit 6b so is a class's: every part of a class is strict in the model, a constructor and a static block too.
             var isStrictFunction = inheritedStrictMode || facts.IsStrict;
             // Row EE1 (commit 2): the function's own early errors are the library's, at the parse; the compiler's check
             // (ValidateFunctionEarlyErrors) is deleted.
@@ -971,17 +971,17 @@ partial class FastCompiler
         // call them. Each install also establishes the per-instance private brand.
         if (fields.PrivateInstanceElements != null)
         {
-            foreach (var element in fields.PrivateInstanceElements)
+            foreach (var instanceElement in fields.PrivateInstanceElements)
             {
-                if (element.Method != null)
+                if (instanceElement.Method != null)
                 {
-                    sList.Add(JSObjectBuilder.PrivateMethodAdd(@this, element.Key, element.Method));
+                    sList.Add(JSObjectBuilder.PrivateMethodAdd(@this, instanceElement.Key, instanceElement.Method));
                 }
                 else
                 {
-                    sList.Add(JSObjectBuilder.PrivateAccessorAdd(@this, element.Key,
-                        element.Getter ?? BExpression.Constant(null, typeof(JSValue)),
-                        element.Setter ?? BExpression.Constant(null, typeof(JSValue))));
+                    sList.Add(JSObjectBuilder.PrivateAccessorAdd(@this, instanceElement.Key,
+                        instanceElement.Getter ?? BExpression.Constant(null, typeof(JSValue)),
+                        instanceElement.Setter ?? BExpression.Constant(null, typeof(JSValue))));
                 }
             }
         }
@@ -993,11 +993,12 @@ partial class FastCompiler
 
         while (en.MoveNext(out var member))
         {
+            var element = ElementUseOf(member);
             var name = fields.ComputedMemberNames != null && fields.ComputedMemberNames.TryGetValue(member, out var computedName)
                 ? computedName
-                : GetClassElementName(member);
+                : GetClassElementName(element);
             BExpression value;
-            if (member.Init == null)
+            if (element.Value == null)
             {
                 value = JSUndefinedBuilder.Value;
             }
@@ -1007,7 +1008,7 @@ partial class FastCompiler
                 inMemberInitializer = true;
                 try
                 {
-                    value = ApplyFieldFunctionName(member, name, Visit(member.Init));
+                    value = ApplyFieldFunctionName(element, name, Visit(element.Value));
                 }
                 finally
                 {
@@ -1031,7 +1032,7 @@ partial class FastCompiler
                 // added directly via PrivateFieldAdd (never consults proxy traps), which
                 // also enforces the TypeError on a non-extensible target or a re-added
                 // private name.
-                init = member.IsPrivate
+                init = element.IsPrivate
                     ? JSObjectBuilder.PrivateFieldAdd(name, value)
                     : JSObjectBuilder.CreateDataProperty(name, value);
             }

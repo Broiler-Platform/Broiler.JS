@@ -47,6 +47,10 @@ namespace Broiler.JavaScript.Compiler;
 /// <b>Functions</b> (commit 6a). Every function is kept with its bridged function, a declaration's and a method's too, so that
 /// CreateFunction reads its parameters and its body from the library's node.
 /// </para>
+/// <para>
+/// <b>Classes</b> (commit 6b). Every class is kept, each of its elements by its bridged element, and a static block with the
+/// function the bridge makes of it.
+/// </para>
 /// <para>It goes when the compiler no longer reads the bridged tree (commit 10).</para>
 /// </remarks>
 internal sealed class SharedJoin
@@ -586,11 +590,13 @@ internal sealed class SharedJoin
             }
         }
 
-        private void Class(Lib.ClassNode node, AstNode bridged)
+        // From commit 6b every class is kept: an expression's by the expression, `owner`, and a declaration's by its own node.
+        private void Class(Lib.ClassNode node, AstNode bridged, Lib.Expression owner = null)
         {
             if (!Is<AstClassExpression>(node, bridged, out var @class))
                 return;
 
+            Keep(owner != null ? owner : node, @class);
             if (node.Name is { } name)
                 Name(name, name.Name, @class.Identifier);
             Optional(node, node.Heritage, @class.Base);
@@ -601,6 +607,11 @@ internal sealed class SharedJoin
             foreach (var element in node.Elements)
             {
                 members.MoveNext(out var member);
+
+                // An element is looked up from its bridged node alone, and a static block's node is its function's partner.
+                if (!join.sharedOf.TryAdd(member, element))
+                    Differ(element, member);
+
                 switch (element)
                 {
                     case Lib.MethodDefinition method:
@@ -614,7 +625,11 @@ internal sealed class SharedJoin
                     case Lib.StaticBlock block:
                         // The bridge makes a function of a static block.
                         if (Is<AstFunctionExpression>(block, member.Init, out var function) && Is<AstBlock>(block, function.Body, out var body))
+                        {
+                            Keep(block, function);
                             Statements(block.Body, body.Statements);
+                        }
+
                         break;
                     default:
                         Differ(element, member);
@@ -871,8 +886,7 @@ internal sealed class SharedJoin
                     Function(arrow.Function, bridged, arrow);
                     return;
                 case Lib.ClassExpression @class:
-                    Class(@class.Class, bridged);
-                    KeepIfSame(node, bridged);
+                    Class(@class.Class, bridged, @class);
                     return;
                 case Lib.MetaProperty meta:
                     if (Is<AstMeta>(node, bridged, out var metaProperty))

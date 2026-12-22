@@ -45,6 +45,8 @@ partial class FastCompiler
 
         internal static ListItem Shared(AstStatement node, Lib.Statement statement) => new(node, null, statement.Span.Line, statement.Span.Column);
 
+        internal static ListItem At(AstStatement node, int line, int column) => new(node, null, line, column);
+
         internal static ListItem HeldEmpty(Lib.Statement statement) => new(null, statement, statement.Span.Line, statement.Span.Column);
     }
 
@@ -184,10 +186,12 @@ partial class FastCompiler
         if (forLoopRecord != null && forLoopRecord.ReplacedStatements.TryGetValue(node, out var replacement))
             node = replacement;
 
-        // A decorated class declaration starts, in the bridged tree, at the token after its last decorator, which no node of
-        // the library's tree starts at: its position is read from its bridged node, with the classes (commit 6).
-        if (statement is Lib.ClassDeclaration { Class.Decorators.Count: > 0 })
-            return ListItem.Bridged(node);
+        // A decorated class declaration's position is its first token's after its last decorator (commit 6b).
+        if (statement is Lib.ClassDeclaration { Class: { Decorators.Count: > 0 } @class })
+        {
+            var (_, line, column) = StartOf(@class.Span, @class.Decorators);
+            return ListItem.At(node, line, column);
+        }
 
         return ListItem.Shared(node, statement);
     }

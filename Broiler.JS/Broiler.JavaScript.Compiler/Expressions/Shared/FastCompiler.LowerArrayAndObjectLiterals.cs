@@ -1,6 +1,5 @@
 using System;
 using System.Text;
-using Broiler.ECMAScript;
 using Broiler.ECMAScript.Numbers;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
@@ -110,10 +109,13 @@ partial class FastCompiler
 
     // ---- object literals --------------------------------------------------------------------------------
 
-    /// <summary>What an object literal's entry is named by, where its name is no expression in brackets.</summary>
+    /// <summary>What an object literal's entry or a class's element is named by, where its name is no expression in brackets.</summary>
     private enum EntryKeyKind
     {
         Name,
+
+        /// <summary>A class element's private name, <c>#x</c>.</summary>
+        Private,
         String,
 
         /// <summary>A number, not a BigInt and not a decimal.</summary>
@@ -123,7 +125,7 @@ partial class FastCompiler
         /// <summary>An expression in brackets.</summary>
         Computed,
 
-        /// <summary>A name the lowering refuses, a decimal or a private name.</summary>
+        /// <summary>A name the lowering refuses, a decimal.</summary>
         Other,
     }
 
@@ -145,29 +147,12 @@ partial class FastCompiler
         /// <summary>A shorthand's name, which is its value too (commit 6a).</summary>
         internal readonly NameUse? Shorthand;
 
-        internal readonly bool Computed;
-
         /// <summary>Whether the entry is <c>__proto__: value</c>, which sets the prototype (B.3.1).</summary>
         internal readonly bool IsProtoSetter;
 
-        internal readonly EntryKeyKind KeyKind;
-        internal readonly StringSpan Name;
+        internal readonly PropertyKeyUse Key;
 
-        /// <summary>A string's value, and a BigInt's text.</summary>
-        internal readonly string Text;
-
-        internal readonly double Number;
-
-        /// <summary>The bridged node of a key in brackets, or the bridged literal of a number.</summary>
-        internal readonly AstExpression KeyNode;
-
-        /// <summary>The library's literal of a number, where the entry is read from the library's tree.</summary>
-        internal readonly Lib.NumericLiteral SharedNumber;
-
-        /// <summary>Whether the key is a number that is an array index (<see cref="UInt"/>).</summary>
-        internal readonly bool KeyIsUInt;
-
-        internal readonly uint UInt;
+        internal bool Computed => Key.Computed;
 
         internal EntryUse(AstNode entry)
         {
@@ -184,46 +169,12 @@ partial class FastCompiler
 
             Kind = property.Kind;
             Value = property.Init;
-            Computed = property.Computed;
             IsProtoSetter = IsObjectLiteralProtoSetter(property);
-            var key = property.Key;
-            if (Computed)
+            Key = new PropertyKeyUse(property.Key, property.Computed, property.IsPrivate);
+            if (Key.Kind == EntryKeyKind.Name && ReferenceEquals(property.Init, property.Key))
             {
-                KeyKind = EntryKeyKind.Computed;
-                KeyNode = key;
-                KeyIsUInt = key.IsUIntLiteral(out UInt);
-                return;
-            }
-
-            switch (key)
-            {
-                case AstIdentifier { Type: FastNodeType.Identifier } id:
-                    KeyKind = EntryKeyKind.Name;
-                    Name = id.Name;
-                    if (ReferenceEquals(property.Init, id))
-                    {
-                        Shorthand = id;
-                        Value = null;
-                    }
-
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.String } @string:
-                    KeyKind = EntryKeyKind.String;
-                    Text = @string.StringValue;
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.Number } number:
-                    KeyKind = EntryKeyKind.Number;
-                    Number = number.NumericValue;
-                    KeyNode = number;
-                    KeyIsUInt = number.IsUIntLiteral(out UInt);
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.BigInt } bigInt:
-                    KeyKind = EntryKeyKind.BigInt;
-                    Text = bigInt.StringValue;
-                    break;
-                default:
-                    KeyKind = EntryKeyKind.Other;
-                    break;
+                Shorthand = (AstIdentifier)property.Key;
+                Value = null;
             }
         }
 
@@ -258,41 +209,9 @@ partial class FastCompiler
             IsProtoSetter = definition.PropertyKind == Lib.PropertyKind.Init
                 && definition.Key is Lib.IdentifierName { Name: "__proto__" } or Lib.StringLiteral { Value: "__proto__" };
 
-            switch (definition.Key)
-            {
-                case Lib.ComputedPropertyName computed:
-                    Computed = true;
-                    KeyKind = EntryKeyKind.Computed;
-                    KeyNode = compiler.PartnerOf(computed.Expression);
-                    KeyIsUInt = IsUIntNumber(WithoutParentheses(computed.Expression), out UInt);
-                    break;
-                case Lib.IdentifierName name:
-                    // The bridged entry's name is the source's own text where the name is one of the seven contextual
-                    // keywords the old scanner marked, written without an escape, and the name's own string otherwise; the
-                    // key is the same, and the constant the tree holds for it is the bridged tree's.
-                    KeyKind = EntryKeyKind.Name;
-                    Name = !name.IsEscaped && IsMarkedContextualKeyword(name.Name) ? compiler.Written(name) : name.Name;
-                    if (definition.PropertyKind == Lib.PropertyKind.Shorthand)
-                        Shorthand = new NameUse(name.Span.Offset, Name);
-                    break;
-                case Lib.StringLiteral @string:
-                    KeyKind = EntryKeyKind.String;
-                    Text = @string.Value;
-                    break;
-                case Lib.NumericLiteral number when (number.Flags & Lib.NumericLiteralFlags.BigInt) != 0:
-                    KeyKind = EntryKeyKind.BigInt;
-                    Text = compiler.Written(number).Value;
-                    break;
-                case Lib.NumericLiteral number when (number.Flags & Lib.NumericLiteralFlags.DecimalSuffix) == 0:
-                    KeyKind = EntryKeyKind.Number;
-                    Number = number.Value;
-                    SharedNumber = number;
-                    KeyIsUInt = IsUIntNumber(number, out UInt);
-                    break;
-                default:
-                    KeyKind = EntryKeyKind.Other;
-                    break;
-            }
+            Key = new PropertyKeyUse(compiler, definition.Key);
+            if (definition.PropertyKind == Lib.PropertyKind.Shorthand)
+                Shorthand = new NameUse(definition.Key.Span.Offset, Key.Name);
         }
     }
 
@@ -322,43 +241,29 @@ partial class FastCompiler
         return false;
     }
 
-    // The name a method's or an accessor's key gives its function, `get` or `set` before it where that is given; null for a key
-    // in brackets, whose value names it at run time (as GetPropertyFunctionName answers for a class's element).
-    private static string EntryFunctionName(in EntryUse entry, string prefix)
+    // The key of an entry or a class's element that is not in brackets.
+    private BExpression PropertyKey(in PropertyKeyUse key)
     {
-        var name = entry.KeyKind switch
-        {
-            EntryKeyKind.Name => entry.Name.Value,
-            EntryKeyKind.String => entry.Text,
-            EntryKeyKind.Number => NumberText.ToString(entry.Number),
-            EntryKeyKind.BigInt => BigIntText.ToString(BigIntLiteralValue(entry.Text), 10, null),
-            _ => null,
-        };
-
-        return name == null ? null : prefix + " " + name;
-    }
-
-    // The key of an entry that is not in brackets, as GetLiteralPropertyKey makes a literal's.
-    private BExpression EntryKey(in EntryUse entry)
-    {
-        switch (entry.KeyKind)
+        switch (key.Kind)
         {
             case EntryKeyKind.Name:
-                return KeyOfName(entry.Name);
+                return KeyOfName(key.Name);
+            case EntryKeyKind.Private:
+                return KeyOfPrivateName(key.Name);
             case EntryKeyKind.String:
-                if (NumberParser.TryGetArrayIndex(entry.Text, out var index))
+                if (NumberParser.TryGetArrayIndex(key.Text, out var index))
                     return BExpression.Constant(index);
 
-                return KeyOfName(entry.Text);
+                return KeyOfName(key.Text);
             case EntryKeyKind.Number:
                 // An array index is an integer in [0, 2**32-1); 4294967295 names the ordinary string property (NumberPropertyKey).
-                if (entry.KeyIsUInt)
-                    return BExpression.Constant(entry.UInt);
+                if (key.IsUInt)
+                    return BExpression.Constant(key.UInt);
 
                 // A name is no expression of the join, so a number's literal is lowered from the library's node itself.
-                return entry.SharedNumber != null ? LowerLiteral(entry.SharedNumber) : VisitLiteral((AstLiteral)entry.KeyNode);
+                return key.SharedNumber != null ? LowerLiteral(key.SharedNumber) : VisitLiteral((AstLiteral)key.Node);
             case EntryKeyKind.BigInt:
-                return BigIntPropertyKey(entry.Text);
+                return BigIntPropertyKey(key.Text);
             default:
                 throw new NotSupportedException();
         }
@@ -388,15 +293,8 @@ partial class FastCompiler
             || shared.Shorthand.HasValue != expected.Shorthand.HasValue
             || shared.Shorthand is { } shorthand && (shorthand.Offset != expected.Shorthand.Value.Offset || !SameName(shorthand.Name, expected.Shorthand.Value.Name))
             || shared.Kind != expected.Kind
-            || shared.Computed != expected.Computed
             || shared.IsProtoSetter != expected.IsProtoSetter
-            || shared.KeyKind != expected.KeyKind
-            || shared.Computed && !ReferenceEquals(shared.KeyNode, expected.KeyNode)
-            || !SameName(shared.Name, expected.Name)
-            || !string.Equals(shared.Text, expected.Text, StringComparison.Ordinal)
-            || !shared.Number.Equals(expected.Number)
-            || shared.KeyIsUInt != expected.KeyIsUInt
-            || shared.UInt != expected.UInt)
+            || !shared.Key.Equals(expected.Key))
         {
             throw new InvalidOperationException(
                 "The object literal's entry at " + node.Span.Offset + " reads differently from the shared tree.");

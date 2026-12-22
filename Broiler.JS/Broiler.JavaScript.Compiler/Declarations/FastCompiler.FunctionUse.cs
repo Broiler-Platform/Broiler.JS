@@ -13,14 +13,14 @@ namespace Broiler.JavaScript.Compiler;
 // Row SC1 (milestone SJL-15.5, commit 6a; answers 132a, 164a and 183a): a function in either tree, as CreateFunction reads it.
 // CreateFunction has one body, which reads the function's name, its text, its position, its parameters and its body from here.
 // A function the join pairs gives them from the library's node, and each expression and statement in it is entered through its
-// bridged node, as the expressions and the statements are; a function the for-loop pass rebuilt, a class static block's and one
-// of a compile whose join was dropped give them from the bridged node.
+// bridged node, as the expressions and the statements are; a function the for-loop pass rebuilt and one of a compile whose join
+// was dropped give them from the bridged node. A class's static block, a function in the bridged tree, is one here too (6b).
 partial class FastCompiler
 {
     // One parameter: its target, a name, a pattern or a rest of either, and the bridged node of its default, or null.
     private readonly record struct ParameterUse(PatternUse Target, AstExpression Init);
 
-    private readonly struct FunctionUse(AstFunctionExpression bridged, Lib.FunctionNode shared, bool isDeclaration, NameUse? name,
+    private readonly struct FunctionUse(AstFunctionExpression bridged, Lib.SyntaxNode shared, bool isDeclaration, NameUse? name,
         in StringSpan code, int line, int column, Sequence<ParameterUse> parameters, bool hasBlockBody)
     {
         /// <summary>
@@ -29,8 +29,8 @@ partial class FastCompiler
         /// </summary>
         internal readonly AstFunctionExpression Bridged = bridged;
 
-        /// <summary>The library's node, where the function is read from the library's tree; null otherwise.</summary>
-        internal readonly Lib.FunctionNode Shared = shared;
+        /// <summary>The library's node, a function or a static block, where the function is read from the library's tree; null otherwise.</summary>
+        internal readonly Lib.SyntaxNode Shared = shared;
 
         /// <summary>Whether the function, where it has a name, declares it around itself: a declaration, not an expression.</summary>
         internal readonly bool IsDeclaration = isDeclaration;
@@ -78,6 +78,15 @@ partial class FastCompiler
             Lib.ArrowFunctionExpression arrow => arrow.Function,
             _ => null,
         };
+
+        if (owner is Lib.StaticBlock block)
+        {
+            var staticBlock = new FunctionUse(function, block, false, default(NameUse?), Written(block), block.Span.Line, block.Span.Column, new Sequence<ParameterUse>(), true);
+            if (SharedJoin.IsChecking)
+                CheckSame(staticBlock, BridgedFunctionUseOf(function));
+
+            return staticBlock;
+        }
 
         if (shared == null)
             return BridgedFunctionUseOf(function);
@@ -140,7 +149,7 @@ partial class FastCompiler
         if (function.Shared == null)
             return VisitStatement(function.Bridged.Body);
 
-        if (function.Shared.ExpressionBody is { } expression)
+        if (function.Shared is Lib.FunctionNode { ExpressionBody: { } expression })
         {
             if (SharedJoin.IsChecking)
                 CheckSameChild(PartnerOf(expression), ((AstReturnStatement)function.Bridged.Body).Argument);
@@ -150,7 +159,8 @@ partial class FastCompiler
 
         // The bridged tree holds the list in a block, which the numeric tier's test for a function's own block still reads.
         var block = (AstBlock)function.Bridged.Body;
-        var items = ItemsOf(function.Shared.Body, block.Statements);
+        var body = function.Shared is Lib.StaticBlock staticBlock ? staticBlock.Body : ((Lib.FunctionNode)function.Shared).Body;
+        var items = ItemsOf(body, block.Statements);
         if (items.Count == 0)
             return BExpression.Empty;
 
@@ -165,7 +175,7 @@ partial class FastCompiler
             throw new InvalidOperationException("The body of the function at " + offset + " declares other names in the shared tree.");
         }
 
-        return Block(block, items, BodyDeclarationsOf(function.Bridged), lexicalBindings, functionNames, function.Shared.Body);
+        return Block(block, items, BodyDeclarationsOf(function.Bridged), lexicalBindings, functionNames, body);
     }
 
     // The name a declaration declares, from the library's node where the join pairs its function.

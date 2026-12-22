@@ -10,8 +10,8 @@ using Lib = Broiler.ECMAScript.Syntax;
 namespace Broiler.JavaScript.Compiler;
 
 // Row SC1 (milestone SJL-15.5, commit 4c; answers 132a and 164a): calls, `new`, optional chains and tagged templates lowered
-// from the shared library's tree. A direct eval's call and a `super(...)` call keep the bridged lowering, which moves with
-// eval (commit 8) and with classes (commit 6).
+// from the shared library's tree, and `super(...)` from commit 6b. A direct eval's call keeps the bridged lowering, which
+// moves with eval (commit 8).
 partial class FastCompiler
 {
     /// <summary>The arguments of a call or a <c>new</c>, from either tree; each is entered by its bridged node.</summary>
@@ -27,10 +27,9 @@ partial class FastCompiler
         internal int Count => Shared?.Count ?? Bridged.Count;
     }
 
-    // Whether a call moves: a direct eval's call and a super call are the families' that move later.
+    // Whether a call moves: a direct eval's call is the family's that moves later.
     private static bool IsLoweredCall(Lib.CallExpression call) => WithoutParentheses(call.Callee) switch
     {
-        Lib.SuperExpression => false,
         Lib.Identifier { Name: "eval" } => call.IsOptional,
         _ => true,
     };
@@ -58,7 +57,9 @@ partial class FastCompiler
 
         // The bridged lowering reads the `this` binding here, before it tells the other callees apart, and reading it may
         // capture it; it is read here too, so that both lower a call the same.
-        _ = scope.Top.ThisExpression;
+        var @this = scope.Top.ThisExpression;
+        if (callee is Lib.SuperExpression)
+            return SuperCall(@this, arguments);
 
         if (TryGetNameUse(callee, out var name) && CallsThroughWith(name))
             return CallThroughWith(name, arguments, call.IsOptional);

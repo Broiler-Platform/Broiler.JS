@@ -11,6 +11,7 @@ using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using System.Globalization;
 using System.Reflection;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -19,48 +20,29 @@ partial class FastCompiler
     // Whether the fields are given nothing but primitive literals, or no value at all. Storing those in the object a class
     // without a superclass has just created runs no code that could tell whether the initializers have a frame, and a frame is
     // a good part of what constructing such an object costs. (A superclass can hand back a Proxy, whose traps can tell.)
-    private static bool InitializersRunNoCode(IFastEnumerable<AstClassProperty> fields)
+    private bool InitializersRunNoCode(IFastEnumerable<AstClassProperty> fields)
     {
         var en = fields.GetFastEnumerator();
         while (en.MoveNext(out var field))
         {
-            if (field.Init != null
-                && field.Init is not AstLiteral { TokenType: TokenTypes.Number or TokenTypes.String or TokenTypes.BigInt
-                    or TokenTypes.True or TokenTypes.False or TokenTypes.Null })
+            var element = ElementUseOf(field);
+            if (element.Value != null && !IsPrimitiveLiteral(element))
                 return false;
         }
 
         return true;
     }
 
-    private static string FormatLiteralPropertyName(AstLiteral literal)
+    private static bool IsPrimitiveLiteral(in ElementUse field)
     {
-        if (literal.TokenType == TokenTypes.String)
-            return literal.StringValue;
-
-        if (literal.TokenType == TokenTypes.BigInt)
-            return BigIntText.ToString(BigIntLiteralValue(literal.StringValue), 10, null);
-
-        return NumberText.ToString(literal.NumericValue);
-    }
-
-    private BExpression GetLiteralPropertyKey(AstLiteral literal)
-    {
-        if (literal.TokenType == TokenTypes.String)
+        if (field.Shared is Lib.FieldDefinition { Value: { } value })
         {
-            if (NumberParser.TryGetArrayIndex(literal.StringValue, out var ui))
-                return BExpression.Constant(ui);
-
-            return KeyOfName(literal.StringValue);
+            return WithoutParentheses(value) is Lib.StringLiteral or Lib.BooleanLiteral or Lib.NullLiteral
+                || (WithoutParentheses(value) is Lib.NumericLiteral number && (number.Flags & Lib.NumericLiteralFlags.DecimalSuffix) == 0);
         }
 
-        if (literal.TokenType == TokenTypes.Number)
-            return NumberPropertyKey(literal.NumericValue, literal);
-
-        if (literal.TokenType == TokenTypes.BigInt)
-            return BigIntPropertyKey(literal.StringValue);
-
-        throw new NotSupportedException();
+        return field.Value is AstLiteral { TokenType: TokenTypes.Number or TokenTypes.String or TokenTypes.BigInt
+            or TokenTypes.True or TokenTypes.False or TokenTypes.Null };
     }
 
     // Builds the property-key expression for a BigInt literal property name. The key
@@ -71,7 +53,7 @@ partial class FastCompiler
     {
         var value = BigIntLiteralValue(literalText);
         // 4294967295 (uint.MaxValue) is not an array index — it names the string property
-        // "4294967295" — so exclude it from the integer-key fast path (see GetLiteralPropertyKey).
+        // "4294967295" — so exclude it from the integer-key fast path (see PropertyKey).
         if (value >= 0 && value < uint.MaxValue)
             return BExpression.Constant((uint)value);
 
@@ -88,56 +70,12 @@ partial class FastCompiler
         return literal.BigInt;
     }
 
-    private static string GetPropertyFunctionName(AstClassProperty property, string prefix = null)
-    {
-        if (property.Computed)
-            return null;
-
-        string name = property.Key switch
-        {
-            AstIdentifier id => id.Name.Value,
-            AstLiteral literal when literal.TokenType is TokenTypes.String or TokenTypes.Number or TokenTypes.BigInt => FormatLiteralPropertyName(literal),
-            _ => null
-        };
-
-        if (name == null)
-            return null;
-
-        return prefix == null ? name : $"{prefix} {name}";
-    }
-
     private static readonly MethodInfo ValidateClassStaticPropertyNameKeyStringMethod = typeof(JSClassStaticPropertyValidator)
         .PublicMethod(nameof(JSClassStaticPropertyValidator.Validate), KeyStringsBuilder.RefType)
         ?? throw new InvalidOperationException("JSClassStaticPropertyValidator.Validate(KeyString) not found");
     private static readonly MethodInfo ValidateClassStaticPropertyNameJSValueMethod = typeof(JSClassStaticPropertyValidator)
         .PublicMethod(nameof(JSClassStaticPropertyValidator.Validate), typeof(JSValue))
         ?? throw new InvalidOperationException("JSClassStaticPropertyValidator.Validate(JSValue) not found");
-
-    private BExpression GetName(AstClassProperty property)
-    {
-        var exp = property.Key;
-        var computed = property.Computed;
-
-        switch ((exp.Type, exp))
-        {
-            case (FastNodeType.Identifier, AstIdentifier id):
-                if (computed)
-                    return VisitIdentifier(id);
-                // A `#x` class element is an IdentifierName starting with '#'; a
-                // public `"#x"` element is an AstLiteral and never reaches here.
-                if (id.Name.Length > 0 && id.Name.Value[0] == '#')
-                    return KeyOfPrivateName(id.Name);
-                return KeyOfName(id.Name);
-
-            case (FastNodeType.Literal, AstLiteral l):
-                if (computed)
-                    return VisitLiteral(l);
-                return GetLiteralPropertyKey(l);
-
-            default:
-                return Visit(exp);
-        }
-    }
 
 
     // Wrap a (value-discarding) statement so it executes inside a runtime strict-mode
@@ -200,10 +138,11 @@ partial class FastCompiler
         }
     }
 
-    private BExpression GetClassElementName(AstClassProperty property)
+    private BExpression GetClassElementName(in ElementUse element)
     {
-        var name = GetName(property);
-        return property.Computed && name.Type.IsJSValueType()
+        // A `#x` element's name is a private name; a public `"#x"` element's is a string.
+        var name = element.Computed ? Visit(element.Key.Node) : PropertyKey(element.Key);
+        return element.Computed && name.Type.IsJSValueType()
             ? BExpression.Call(null, NormalizePropertyKeyMethod, name)
             : name;
     }
@@ -211,30 +150,26 @@ partial class FastCompiler
     // The accessor's own name, used to label the synthesized getter/setter functions
     // ("get x" / "set x"). Null for a computed / non-identifier name (the function name
     // is then a generic "get"/"set", which is not observable to the auto-accessor tests).
-    private static string AutoAccessorNameLabel(AstClassProperty property)
+    private static string AutoAccessorNameLabel(in ElementUse element) => element.Key.Kind switch
     {
-        if (!property.Computed && property.Key is AstIdentifier id)
-        {
-            var n = id.Name.Value;
-            return n.StartsWith("#", StringComparison.Ordinal) ? n[1..] : n;
-        }
-
-        return null;
-    }
+        EntryKeyKind.Name => element.Key.Name.Value,
+        EntryKeyKind.Private => element.Key.Name.Value[1..],
+        _ => null,
+    };
 
     // Diagnostic text for the minted private backing-field key (it already carries the
     // leading '#' that MintPrivateName expects); uniqueness comes from the mint counter.
-    private static string AutoAccessorBackingLabel(AstClassProperty property)
-        => "#" + (AutoAccessorNameLabel(property) ?? "accessor");
+    private static string AutoAccessorBackingLabel(in ElementUse element)
+        => "#" + (AutoAccessorNameLabel(element) ?? "accessor");
 
-    private static BExpression ValidateStaticPropertyName(AstClassProperty property, BExpression name)
+    private static BExpression ValidateStaticPropertyName(in ElementUse element, BExpression name)
     {
         // Only a public static element can collide with the reserved "prototype"
         // name. A private name (`#x`) lives in the marker-prefixed private namespace
         // and can never be "prototype", so it needs no validation — and skipping it
         // avoids passing a per-evaluation minted key (a captured local) by reference,
         // which would load a stale value for the static field's key.
-        if (!property.IsStatic || property.IsPrivate)
+        if (!element.IsStatic || element.IsPrivate)
             return name;
 
         return name.Type switch
@@ -251,8 +186,10 @@ partial class FastCompiler
     // applied (too late) when the class object is stored into its binding.
     private string anonymousClassNameHint;
 
-    private BExpression CreateClass(AstIdentifier id, AstExpression super, AstClassExpression body)
+    // Row SC1 (commit 6b): the class's name, superclass, elements, text and position are read from either tree (ClassUse).
+    private BExpression CreateClass(AstClassExpression classExpression)
     {
+        var @class = ClassUseOf(classExpression);
         // Consume the inferred-name hint immediately so a nested class in the body,
         // base clause or a member initializer does not inherit it.
         var nameHint = anonymousClassNameHint;
@@ -260,7 +197,7 @@ partial class FastCompiler
 
         var scope = pool.NewScope();
         var tempVar = this.scope.Top.GetTempVariable(JSClassBuilder.Type);
-        var hasSuperClass = super != null;
+        var hasSuperClass = @class.Heritage != null;
 
         var prototypeElements = new Sequence<BElementInit>();
         var staticElements = new Sequence<BBinding>();
@@ -273,13 +210,13 @@ partial class FastCompiler
         // after the heritage has already run as the first emitted statement).
         FastFunctionScope classNameScope = null;
         FastFunctionScope.VariableScope innerNameVar = null;
-        if (id?.Name != null)
+        if (@class.Name is { } declaredName)
         {
             classNameScope = this.scope.Push(new FastFunctionScope(this.scope.Top));
             // initialize: false → the binding starts in its temporal dead zone, so the
             // heritage reading it (`class x extends x {}`) throws a ReferenceError. Its
             // value is set further below once the class object exists.
-            innerNameVar = classNameScope.CreateVariable(id.Name, newScope: true, initialize: false);
+            innerNameVar = classNameScope.CreateVariable(declaredName.Name, newScope: true, initialize: false);
         }
 
         // need to save super..
@@ -296,7 +233,7 @@ partial class FastCompiler
             IsStrictMode = true;
             try
             {
-                superExp = VisitExpression(super);
+                superExp = VisitExpression(@class.Heritage);
             }
             finally
             {
@@ -326,7 +263,7 @@ partial class FastCompiler
         BExpression StaticSuper() => JSValueBuilder.SuperPrototypeOf(JSVariable.ValueExpression(homeConstructorVar));
         BExpression InstanceSuper() => JSValueBuilder.SuperPrototypeOf(JSVariable.ValueExpression(homePrototypeVar));
 
-        var stmts = new Sequence<BExpression>(body.Members.Count)
+        var stmts = new Sequence<BExpression>(@class.Elements.Count)
         {
             BExpression.Assign(superVar, superExp),
             // ClassDefinitionEvaluation reads the superclass's "prototype" exactly once
@@ -353,7 +290,7 @@ partial class FastCompiler
         // InitMembers to install the backing field.
         var autoAccessorBackingKeys = new Dictionary<AstClassProperty, BExpression>();
         var classScopeVariables = new Sequence<BParameterExpression> { superVar, homeConstructorVar, homePrototypeVar };
-        AstFunctionExpression constructor = null;
+        ElementUse? constructor = null;
 
         // Non-static private methods/accessors are installed PER INSTANCE (not on the
         // prototype) so that a `return`-override object carries them and a second
@@ -375,18 +312,18 @@ partial class FastCompiler
         // block sees the first field's value and the second field sees the block's effect).
         // The deferred initializers therefore share ONE source-ordered list, with each entry
         // tagged as either a field (StaticBlock == null) or a block (Name/Value unused).
-        var staticInits = new List<(BExpression Name, BExpression Value, bool IsPrivate, AstClassProperty StaticBlock)>();
+        var staticInits = new List<(BExpression Name, BExpression Value, bool IsPrivate, AstFunctionExpression StaticBlock)>();
 
-        PrivateInstanceElement PrivateElementFor(AstClassProperty property, BExpression keyName)
+        PrivateInstanceElement PrivateElementFor(in ElementUse element, BExpression keyName)
         {
-            var pname = ((AstIdentifier)property.Key).Name.Value;
-            if (!privateElementByName.TryGetValue(pname, out var element))
+            var pname = element.Key.Name.Value;
+            if (!privateElementByName.TryGetValue(pname, out var instanceElement))
             {
-                element = new PrivateInstanceElement { Key = keyName };
-                privateElementByName[pname] = element;
-                privateInstanceElements.Add(element);
+                instanceElement = new PrivateInstanceElement { Key = keyName };
+                privateElementByName[pname] = instanceElement;
+                privateInstanceElements.Add(instanceElement);
             }
-            return element;
+            return instanceElement;
         }
 
         BParameterExpression SharedMemberFunctionVar(BExpression fx, string label)
@@ -396,7 +333,7 @@ partial class FastCompiler
             stmts.Add(BExpression.Assign(fnVar, fx));
             return fnVar;
         }
-        var ownPrivateNames = CollectPrivateNames(body.Members);
+        var ownPrivateNames = CollectPrivateNames(@class.Elements);
         var directEvalPrivateNames = CombinePrivateNames(this.scope.Top.DirectEvalPrivateNames, ownPrivateNames);
         // Every declared private name — instance AND static — gets a per-evaluation
         // minted key. ClassDefinitionEvaluation creates a fresh Private Name for each
@@ -422,7 +359,7 @@ partial class FastCompiler
         // for the whole class — losing per-evaluation brand distinctness for that
         // class but keeping private names visible to the eval (#667). The common
         // (eval-free) class still gets unique per-evaluation brands.
-        if (mintablePrivateNames != null && !ClassBodyMayDirectEval(body.Members))
+        if (mintablePrivateNames != null && !ClassBodyMayDirectEval(@class.Elements))
         {
             privateNameScope = new Dictionary<string, BExpression>(mintablePrivateNames.Length);
             foreach (var privateName in mintablePrivateNames)
@@ -453,10 +390,9 @@ partial class FastCompiler
         // collide with the outer, mutable declaration binding, which is (re)created
         // after this scope is popped.
 
-        var en = body.Members.GetFastEnumerator();
-        while (en.MoveNext(out var property))
+        foreach (var element in @class.Elements)
         {
-            var isPrivateName = property.Key is AstIdentifier propertyIdentifier && propertyIdentifier.Name.Value.StartsWith("#", StringComparison.Ordinal);
+            var isPrivateName = element.IsPrivate;
 
             // ECMA-262 ClassDefinitionEvaluation evaluates every ClassElementName
             // (the computed key) in source order, before any static field
@@ -468,34 +404,34 @@ partial class FastCompiler
             // static data fields then consume the cached value instead of
             // re-evaluating it inside the deferred MemberInit; instance fields read
             // it at construction time via ComputedMemberNames.
-            if (property.Computed
-                && property.Kind is AstPropertyKind.Data or AstPropertyKind.Get
+            if (element.Computed
+                && element.Kind is AstPropertyKind.Data or AstPropertyKind.Get
                     or AstPropertyKind.Set or AstPropertyKind.Method)
             {
                 var computedNameVar = BExpression.Parameter(typeof(JSValue), string.Create(CultureInfo.InvariantCulture, $"#className{computedMemberNames.Count}"));
                 classScopeVariables.Add(computedNameVar);
-                var keyAssign = BExpression.Assign(computedNameVar, ValidateStaticPropertyName(property, GetClassElementName(property)));
+                var keyAssign = BExpression.Assign(computedNameVar, ValidateStaticPropertyName(element, GetClassElementName(element)));
                 // The computed key evaluates as strict-mode code at runtime too, so a store
                 // inside it (e.g. to a non-extensible object) throws. The runtime strict
                 // scope is a try/finally, which must not wrap a `yield`/`await` inside the
                 // key (it would disrupt the generator/async state machine); a computed key
                 // can only contain those when the enclosing function is a generator/async,
                 // so skip the runtime wrap there (the compile-time strict flag still applies).
-                var mayContainSuspension = AwaitYieldParameterDetector.Contains(property.Key);
+                var mayContainSuspension = AwaitYieldParameterDetector.Contains(element.Key.Node);
                 // Only wrap in the runtime strict-mode scope when the key actually has an
                 // inline store whose throw is strict-gated (#867). A store-free key needs no
                 // scope, and its try/finally would be invalid IL in value position (#912).
-                var needsRuntimeStrictScope = !mayContainSuspension && ComputedKeyContainsStore(property.Key);
+                var needsRuntimeStrictScope = !mayContainSuspension && ComputedKeyContainsStore(element.Key.Node);
                 stmts.Add(needsRuntimeStrictScope ? WrapStatementInStrictMode(keyAssign) : keyAssign);
-                computedMemberNames[property] = computedNameVar;
+                computedMemberNames[element.Bridged] = computedNameVar;
             }
 
             BExpression name;
-            // var el = property.IsStatic ? staticElements : prototypeElements;
-            switch (property.Kind)
+            // var el = element.IsStatic ? staticElements : prototypeElements;
+            switch (element.Kind)
             {
                 case AstPropertyKind.Init:
-                    staticInits.Add((null, null, false, property));
+                    staticInits.Add((null, null, false, element.Function));
                     break;
 
                 case AstPropertyKind.Data:
@@ -508,22 +444,22 @@ partial class FastCompiler
                     // accessor is read through a derived class. Private auto-accessors
                     // (`accessor #x`) keep the plain private-field treatment below.
                     BExpression autoAccessorBackingKey = null;
-                    if (property.IsAutoAccessor && !isPrivateName)
+                    if (element.IsAutoAccessor && !isPrivateName)
                     {
-                        var backingLabel = AutoAccessorBackingLabel(property);
+                        var backingLabel = AutoAccessorBackingLabel(element);
                         autoAccessorBackingKey = BExpression.Parameter(typeof(KeyString), string.Create(CultureInfo.InvariantCulture, $"{backingLabel}$acc{privateKeyVarCounter++}"));
                         classScopeVariables.Add((BParameterExpression)autoAccessorBackingKey);
                         stmts.Add(BExpression.Assign(autoAccessorBackingKey, JSObjectBuilder.MintPrivateName(backingLabel)));
 
-                        var accessorName = property.Computed
-                            ? computedMemberNames[property]
-                            : ValidateStaticPropertyName(property, GetClassElementName(property));
-                        var nameLabel = AutoAccessorNameLabel(property);
+                        var accessorName = element.Computed
+                            ? computedMemberNames[element.Bridged]
+                            : ValidateStaticPropertyName(element, GetClassElementName(element));
+                        var nameLabel = AutoAccessorNameLabel(element);
                         var getterFx = JSObjectBuilder.CreateAutoAccessorGetter(autoAccessorBackingKey, nameLabel);
                         var setterFx = JSObjectBuilder.CreateAutoAccessorSetter(autoAccessorBackingKey, nameLabel);
                         var getterAdd = JSObjectBuilder.AddGetter(accessorName, getterFx, JSPropertyAttributes.ConfigurableProperty);
                         var setterAdd = JSObjectBuilder.AddSetter(accessorName, setterFx, JSPropertyAttributes.ConfigurableProperty);
-                        if (property.IsStatic)
+                        if (element.IsStatic)
                         {
                             staticElements.Add(getterAdd);
                             staticElements.Add(setterAdd);
@@ -535,13 +471,13 @@ partial class FastCompiler
                         }
                     }
 
-                    if (property.IsStatic)
+                    if (element.IsStatic)
                     {
-                        name = property.Computed
-                            ? computedMemberNames[property]
-                            : ValidateStaticPropertyName(property, GetClassElementName(property));
+                        name = element.Computed
+                            ? computedMemberNames[element.Bridged]
+                            : ValidateStaticPropertyName(element, GetClassElementName(element));
                         BExpression value;
-                        if (property.Init == null)
+                        if (element.Value == null)
                             value = JSUndefinedBuilder.Value;
                         else
                         {
@@ -578,7 +514,7 @@ partial class FastCompiler
                             inMemberInitializer = true;
                             try
                             {
-                                value = ApplyFieldFunctionName(property, name, Visit(property.Init));
+                                value = ApplyFieldFunctionName(element, name, Visit(element.Value));
                             }
                             finally
                             {
@@ -603,89 +539,89 @@ partial class FastCompiler
                     // auto-accessor records its backing key so InitMembers installs the
                     // private backing field (not a public data property).
                     if (autoAccessorBackingKey != null)
-                        autoAccessorBackingKeys[property] = autoAccessorBackingKey;
-                    memberInits.Add(property);
+                        autoAccessorBackingKeys[element.Bridged] = autoAccessorBackingKey;
+                    memberInits.Add(element.Bridged);
                     break;
                 }
 
                 case AstPropertyKind.Get:
-                    name = property.Computed
-                        ? computedMemberNames[property]
-                        : ValidateStaticPropertyName(property, GetClassElementName(property));
-                    if (property.IsStatic)
+                    name = element.Computed
+                        ? computedMemberNames[element.Bridged]
+                        : ValidateStaticPropertyName(element, GetClassElementName(element));
+                    if (element.IsStatic)
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, StaticSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property, "get"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
-                        if (property.Computed)
+                        var fx = CreateFunction(element.Function, StaticSuper(),
+                            inferredFunctionName: element.Key.FunctionName("get"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForGetterMethod, fx, name);
                         staticElements.Add(JSObjectBuilder.AddGetter(name, fx, JSPropertyAttributes.ConfigurableProperty));
                         break;
                     }
                     else
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, InstanceSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property, "get"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
-                        if (property.Computed)
+                        var fx = CreateFunction(element.Function, InstanceSuper(),
+                            inferredFunctionName: element.Key.FunctionName("get"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForGetterMethod, fx, name);
                         if (isPrivateName)
-                            PrivateElementFor(property, name).Getter = SharedMemberFunctionVar(fx, "#get");
+                            PrivateElementFor(element, name).Getter = SharedMemberFunctionVar(fx, "#get");
                         else
                             prototypeElements.Add(JSObjectBuilder.AddGetter(name, fx, JSPropertyAttributes.ConfigurableProperty));
                     }
                     break;
 
                 case AstPropertyKind.Set:
-                    name = property.Computed
-                        ? computedMemberNames[property]
-                        : ValidateStaticPropertyName(property, GetClassElementName(property));
-                    if (property.IsStatic)
+                    name = element.Computed
+                        ? computedMemberNames[element.Bridged]
+                        : ValidateStaticPropertyName(element, GetClassElementName(element));
+                    if (element.IsStatic)
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, StaticSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property, "set"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
-                        if (property.Computed)
+                        var fx = CreateFunction(element.Function, StaticSuper(),
+                            inferredFunctionName: element.Key.FunctionName("set"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForSetterMethod, fx, name);
                         staticElements.Add(JSObjectBuilder.AddSetter(name, fx, JSPropertyAttributes.ConfigurableProperty));
                     }
                     else
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, InstanceSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property, "set"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
-                        if (property.Computed)
+                        var fx = CreateFunction(element.Function, InstanceSuper(),
+                            inferredFunctionName: element.Key.FunctionName("set"), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForSetterMethod, fx, name);
                         if (isPrivateName)
-                            PrivateElementFor(property, name).Setter = SharedMemberFunctionVar(fx, "#set");
+                            PrivateElementFor(element, name).Setter = SharedMemberFunctionVar(fx, "#set");
                         else
                             prototypeElements.Add(JSObjectBuilder.AddSetter(name, fx, JSPropertyAttributes.ConfigurableProperty));
                     }
                     break;
 
                 case AstPropertyKind.Constructor:
-                    constructor = property.Init as AstFunctionExpression;
+                    constructor = element;
                     break;
 
                 case AstPropertyKind.Method:
-                    name = property.Computed
-                        ? computedMemberNames[property]
-                        : ValidateStaticPropertyName(property, GetClassElementName(property));
-                    if (property.IsStatic)
+                    name = element.Computed
+                        ? computedMemberNames[element.Bridged]
+                        : ValidateStaticPropertyName(element, GetClassElementName(element));
+                    if (element.IsStatic)
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, StaticSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        var fx = CreateFunction(element.Function, StaticSuper(),
+                            inferredFunctionName: element.Key.FunctionName(), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
                         // A computed-key method has no compile-time inferred name; set it
                         // from the runtime key value (SetFunctionName) so `name` reflects the
                         // key, e.g. `[Symbol('x')]() {}` → "[x]", `[1]() {}` → "1".
-                        if (property.Computed)
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, fx, name);
                         staticElements.Add(JSObjectBuilder.AddValue(name, fx, isPrivateName ? JSPropertyAttributes.ConfigurableReadonlyValue : JSPropertyAttributes.ConfigurableValue));
                     }
                     else
                     {
-                        var fx = CreateFunction(property.Init as AstFunctionExpression, InstanceSuper(), forceStrictMode: true,
-                            inferredFunctionName: GetPropertyFunctionName(property), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
-                        if (property.Computed)
+                        var fx = CreateFunction(element.Function, InstanceSuper(),
+                            inferredFunctionName: element.Key.FunctionName(), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames);
+                        if (element.Computed)
                             fx = BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, fx, name);
                         if (isPrivateName)
-                            PrivateElementFor(property, name).Method = SharedMemberFunctionVar(fx, "#m");
+                            PrivateElementFor(element, name).Method = SharedMemberFunctionVar(fx, "#m");
                         else
                             prototypeElements.Add(JSObjectBuilder.AddValue(name, fx, JSPropertyAttributes.ConfigurableValue));
                     }
@@ -700,7 +636,7 @@ partial class FastCompiler
         // adopts the inferred name (NamedEvaluation) so static field initializers
         // observe `this.name`. The runtime placeholder-rename on the binding store is
         // then skipped because the constructor already carries a real name.
-        var className = id?.Name.Value ?? nameHint ?? string.Empty;
+        var className = @class.Name?.Name.Value ?? nameHint ?? string.Empty;
 
         // The function that installs the class's private methods and fields on its `this` (InitializeInstanceElements), in a
         // frame of its own as the initializers of a class without a written constructor run.
@@ -712,10 +648,9 @@ partial class FastCompiler
             var inits = new Sequence<BExpression>();
             inits.AddRange(s.InitList);
             var variables = new Sequence<BParameterExpression> { s.Context, s.StackItem };
-            var position = body.Start.Start;
             inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-            inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
-                body.Code.Offset, body.Code.Offset + body.Code.Length)));
+            inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, @class.Column,
+                @class.Code.Offset, @class.Code.Offset + @class.Code.Length)));
             var members = new Sequence<BExpression>();
             InitMembers(members, s);
             members.Add(BExpression.Empty);
@@ -731,7 +666,7 @@ partial class FastCompiler
             return BExpression.Convert(function, typeof(JSValue));
         }
 
-        if (constructor != null)
+        if (constructor is { Function: var constructorFunction })
         {
             // super.x in the constructor body / field initializers resolves against
             // the superclass prototype, while super(...) targets the superclass
@@ -744,13 +679,13 @@ partial class FastCompiler
             // that installs them on its `this`, made once per class evaluation, beside the methods.
             // Initializers that name a binding of the constructor, or hold a direct eval, run in that function too, called where
             // they are installed: compiled into the constructor they would see its parameters and variables.
-            var installFieldsByCall = InitializersNeedTheirOwnScope(constructor, memberInits);
+            var installFieldsByCall = InitializersNeedTheirOwnScope(constructorFunction, memberInits);
             BExpression fieldInitializer = null;
             if (installFieldsByCall
-                || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructor).DirectEvalOrWithWithin))
+                || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructorFunction).DirectEvalOrWithWithin))
                 fieldInitializer = SharedMemberFunctionVar(CreateFieldInitializer(), "#fields");
 
-            var fx = CreateFunction(constructor, InstanceSuper(), true, className, memberInits, true, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,
+            var fx = CreateFunction(constructorFunction, InstanceSuper(), true, className, memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,
                 thisIsUninitialized: hasSuperClass, superConstructor: hasSuperClass ? StaticSuper() : null, privateInstanceElements: privateInstanceElements,
                 autoAccessorBackingKeys: autoAccessorBackingKeys, fieldInitializer: fieldInitializer, installFieldsByCall: installFieldsByCall);
             staticElements.Add(JSClassBuilder.AddConstructor(fx));
@@ -787,10 +722,9 @@ partial class FastCompiler
                     // of names tells from it whose code is running.
                     variables.Add(s.Context);
                     variables.Add(s.StackItem);
-                    var position = body.Start.Start;
                     inits.Add(BExpression.Assign(s.Context, JSContextBuilder.Current));
-                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, position.Line, position.Column,
-                        body.Code.Offset, body.Code.Offset + body.Code.Length)));
+                    inits.Add(BExpression.Assign(s.StackItem, CallStackItemBuilder.NewFieldInitializers(s.Context, scriptInfo, @class.Line, @class.Column,
+                        @class.Code.Offset, @class.Code.Offset + @class.Code.Length)));
                     var members = new Sequence<BExpression>();
                     InitMembers(members, s);
                     members.Add(BExpression.Empty);
@@ -817,7 +751,7 @@ partial class FastCompiler
         // `(class {}).toString() === "class {}"`. AstNode.Code spans the `class`
         // keyword through the closing `}`, so parentheses around the expression are
         // already excluded.
-        var classSource = body.Code.Value ?? string.Empty;
+        var classSource = @class.Code.Value ?? string.Empty;
         var _new = JSClassBuilder.New(null, superVar, hasSuperClass, className, classSource);
 
         if (prototypeElements.Any())
@@ -850,7 +784,6 @@ partial class FastCompiler
         {
             if (staticBlock != null)
             {
-                var function = staticBlock.Init as AstFunctionExpression;
                 // A class static initialization block always runs with `this`
                 // bound to the (already-constructed) class constructor — it is
                 // passed as the receiver below. Unlike a derived constructor /
@@ -859,7 +792,7 @@ partial class FastCompiler
                 // even when the class has a superclass. `super.x` inside the
                 // block reads that `this`, so leaving it uninitialized here threw
                 // "Cannot access 'this' before initialization".
-                var fx = CreateFunction(function, StaticSuper(), forceStrictMode: true, createPrototype: false, directEvalPrivateNames: directEvalPrivateNames,
+                var fx = CreateFunction(staticBlock, StaticSuper(), createPrototype: false, directEvalPrivateNames: directEvalPrivateNames,
                     thisIsUninitialized: false);
                 stmts.Add(JSFunctionBuilder.InvokeFunction(fx, ArgumentsBuilder.NewEmpty(retValue)));
                 continue;
@@ -896,9 +829,9 @@ partial class FastCompiler
             // Only a ClassDeclaration binds its name in the enclosing scope. A
             // named ClassExpression keeps its name purely as the inner binding
             // above, so creating an outer binding here would leak it.
-            if (body.IsDeclaration)
+            if (@class.IsDeclaration)
             {
-                var outer = this.scope.Top.CreateVariable(id.Name);
+                var outer = this.scope.Top.CreateVariable(@class.Name.Value.Name);
                 stmts.Add(BExpression.Assign(outer.Expression, retValue));
             }
         }
@@ -929,34 +862,25 @@ partial class FastCompiler
     // A false positive only forgoes the per-evaluation-brand optimization for that
     // class (correctness is unaffected); a missed direct eval would, in contrast,
     // break private-name resolution inside the eval, so err toward detecting it.
-    private static bool ClassBodyMayDirectEval(IFastEnumerable<AstClassProperty> members)
+    private bool ClassBodyMayDirectEval(Sequence<ElementUse> elements)
     {
-        var en = members.GetFastEnumerator();
-        while (en.MoveNext(out var member))
+        foreach (var element in elements)
         {
-            var span = member.Start.Span;
-            var source = span.Source;
-            if (source == null)
-                continue;
-
-            var start = span.Offset;
-            var endSpan = member.End.Span;
-            var end = Math.Min(source.Length, endSpan.Offset + endSpan.Length);
-            if (end > start && source.IndexOf("eval", start, end - start, StringComparison.Ordinal) >= 0)
+            var end = Math.Min(sourceText.Length, element.End);
+            if (end > element.Start && sourceText.IndexOf("eval", element.Start, end - element.Start, StringComparison.Ordinal) >= 0)
                 return true;
         }
 
         return false;
     }
 
-    private static string[] CollectPrivateNames(IFastEnumerable<AstClassProperty> members)
+    private static string[] CollectPrivateNames(Sequence<ElementUse> elements)
     {
         var privateNames = new List<string>();
-        var enumerator = members.GetFastEnumerator();
-        while (enumerator.MoveNext(out var member))
+        foreach (var element in elements)
         {
-            if (member.IsPrivate && member.Key is AstIdentifier identifier)
-                privateNames.Add(identifier.Name.Value);
+            if (element.IsPrivate)
+                privateNames.Add(element.Key.Name.Value);
         }
 
         return privateNames.Count == 0 ? null : [.. privateNames];
