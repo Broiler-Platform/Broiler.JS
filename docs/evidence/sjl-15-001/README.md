@@ -2240,3 +2240,74 @@ compiler keeps its signature, and the types and members they add are private or 
 
 **Corrected in place by this commit.** The notes on commit 3f, on the close of the commit-3 series and on 4a to 4d name items
 as open that this commit took; each now says so.
+
+### SJL-15.5's commits 7a to 7c: their cut-over record (noted 2026-12-22)
+
+Commit 7, modules, `import()` and `import.meta`, was made as three commits, as the owner's answer 192a chose, after a fix of
+its own. This note is their cut-over record and the records commit after commit 7. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-7-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container, on one branch from the records commit after commit 6 as merged
+(`406089c1`):
+
+| Commit | What |
+|---|---|
+| `ac3c15e1` | A function's name written with an escape (answer 195a) |
+| `257aefab` | 7a: module items, the module prologue, `import()`, `import.meta`, the program's own lists |
+| `75c8190a` | 7b: the linker reads the model's module record (answer 194a) |
+| `51a9f249` | 7c: `import()` in eval code (answer 193a) |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives; the checks are made with a harness of the
+session's own, which is kept in no repository.
+
+**The checks.** (1) The lowered trees of 55,464 files, test262 at the pin without its fixture files and the parse conformance
+inputs, each as sloppy, strict and module code: 166,392 compiles. No join was dropped. The switch at `off` was not run over the
+corpus for 7b and 7c. A few nodes hold the path of the compiler's own source file, which differed between the builds; the
+compiles this moved were compared again without it. (2) 326 handmade modules, also with the switch unset. (3) 236 probes, small
+module graphs, each also run in node 22, with the switch unset, at `check` and at `off`. (4) test262, 3,157 tests, on the build
+before commit 7 and on 7c: module code, `import`, `export`, `import()`, `import.meta`, functions, identifiers, global code, and
+half of eval code, class decorators and `Function`. (5) The test projects, at 7c.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| The name | 19 compiles of 9 files at `check`, each with a function named with an escape | 9 | Not made |
+| 7a | None, at `check` and at `off` | None | 16 of 16 found by the trees |
+| 7b | None, compared with 7c | None | Not made. The old walk and the record gave the same lists for all 49,574 of the corpus and the handmade modules that compile |
+| 7c | None | 23 | Not made |
+
+test262: 2,736 pass and 421 fail on both builds, and no verdict differs. Most of the 421 are `import()` tests, which run in a
+script host that has no module loader, and tests of `import defer`, which the engine refuses. So test262 does not show 7c's move.
+
+The Integration, BuiltIns, Parser, Compiler, Architecture and Modules projects pass with 6,913, 3,769, 664, 1,586, 30 and 237
+tests; twelve of Integration's and 42 of Modules' are new.
+
+**The cost.** Over the 178 largest corpus files under 100 KB that compile as modules, compile time stayed within the variation
+between runs. The linker's analysis takes about 0.3 s more for the 178 (0.6 s before, 0.9 s after) and allocates 620 MB, not
+401 MB, since the model is built a second time for it: about 2% of the 14.7 s and the 9.4 GB their compiles take.
+
+**What they take.** 7a: the names an import declaration binds and the local names a module exports come from the model's module
+record; the program's lexical names, `*default*` among them, from its scope in the model; the functions it declares and
+whether it awaits at its top level from the library's tree (rows SC1, MR1 and MR2, answer 178a). The collector of the
+program's function names is deleted, since nothing read it. Module syntax outside a module, and an import name declared twice,
+are refused by the library at the parse, so the compiler's refusals of them are internal errors. 7b: `ModuleSourceAnalysis`
+copies its lists from the record, and the bridge's `ParseSharedTree`, which only its walk called, is deleted.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 195a: a function whose name holds an escape was named by the first characters of the script, as many as the name has.
+2. 193a: a module that eval code's `import()` was the first to load was compiled as eval code and refused. A module compile now
+   takes nothing of the running eval, which narrows answer 114a. `import.source()` and `import.defer()` in eval code load their
+   module now too, as they did elsewhere.
+
+**Recorded open.** Script and eval code find the module loader as a property `import` of the global object, which a program can
+see, replace or delete, and a `with` object's own `import` is called in its place (answer 196a: not this milestone's). The
+phase of `import.source()` and `import.defer()` is dropped, so both act as `import()`. A specifier in code made by `Function`
+or by an indirect eval resolves against the context's current path, not against the module that made the code.
+
+**What stays on the bridged tree, and where it goes.** Eval code's own paths, with the copy-out's scope walk there (commit 8).
+The numeric-local analyses, the loop planner, the tier-up test, deferred bodies, the free-name scan and the for-loop pass, with
+its walk of export declarations (commit 9). The function's identity in the compiler's scopes, the block the bridge makes for an
+`if` clause's function, the offset of a body's opening brace, and the bridged visitors with the join (commit 10).
+
+**The public surface.** The commits add, change or remove no public member of the packages.
