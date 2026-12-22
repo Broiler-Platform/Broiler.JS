@@ -274,6 +274,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         annexBEntryNames = MapAnnexBEntryNames(resolutions);
         annexBAliasKinds = resolutions.AnnexBAliasKinds;
         ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
+        // Rows MR1 and SC1 (commit 7a): what the module prologue makes and publishes, from the model's module record.
+        moduleNames = isModuleCompilation ? ModuleNamesOf(model, jScript) : null;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
@@ -294,7 +296,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // A module body is compiled as a resumable body (see the end of this constructor), so it
         // is suspendable exactly like a top-level-await program even when it has no `await`.
-        var isSuspendableProgram = jScript.IsAsync || isModuleCompilation;
+        var isSuspendableProgram = isModuleCompilation || HasTopLevelAwait(jScript);
 
         using var fx = scope.Push(new FastFunctionScope(pool, null, isAsync: isSuspendableProgram));
 
@@ -437,14 +439,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (argsList == null && !usesDirectEvalLocalVarEnvironment && !(isDirectEvalCompilation && isStrictProgram))
         {
             var seenGlobalFunctionNames = new HashSet<string>(StringComparer.Ordinal);
-            var topLevelStatements = jScript.Statements.GetFastEnumerator();
-            while (topLevelStatements.MoveNext(out var topLevelStatement))
+            foreach (var globalFunctionName in ProgramFunctionNames(jScript))
             {
-                if (topLevelStatement is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } globalFunctionId } }
-                    && seenGlobalFunctionNames.Add(globalFunctionId.Name.Value))
-                {
-                    sList.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(globalFunctionId.Name)));
-                }
+                if (seenGlobalFunctionNames.Add(globalFunctionName.Value))
+                    sList.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(globalFunctionName)));
             }
         }
 
@@ -513,7 +511,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             return;
         }
 
-        if (jScript.IsAsync)
+        if (isSuspendableProgram)
         {
             var g = GeneratorRewriter.Rewrite("vm", script, fx.ReturnLabel, fx.Generator, replaceArgs: fx.Arguments, replaceStackItem: fx.StackItem,
                 replaceContext: fx.Context, replaceScriptInfo: scriptInfo);
