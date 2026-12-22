@@ -1009,7 +1009,7 @@ partial class FastCompiler
                 inMemberInitializer = true;
                 try
                 {
-                    value = ApplyFieldFunctionName(element, name, Visit(element.Value));
+                    value = VisitFieldInitializer(element, name);
                 }
                 finally
                 {

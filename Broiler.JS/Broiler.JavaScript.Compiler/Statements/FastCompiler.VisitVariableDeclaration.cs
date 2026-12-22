@@ -83,11 +83,6 @@ partial class FastCompiler
                         // none (a named function or class, a comma, any other expression). It is the source binding's
                         // name, also where the for-loop pass put a temporary in the declarator's place.
                         var namedEvaluationName = NamedEvaluationNameOf(d.Init);
-                        // NamedEvaluation: an anonymous class adopts the binding name
-                        // during ClassDefinitionEvaluation (before static initializers
-                        // run), so thread the name in via the hint consumed by CreateClass.
-                        if (d.Init is AstClassExpression && namedEvaluationName != null)
-                            anonymousClassNameHint = namedEvaluationName;
                         // Item 3-1's raw arm, on the declarator that produces most of the
                         // population: `var t = a[0] * b + i` inside a loop. The initializer's
                         // value is never consumed here, so the tree can store directly.
@@ -116,7 +111,7 @@ partial class FastCompiler
                         // name is cleared as before; where it passes one, a function or arrow is named with it
                         // explicitly, so that the name no longer depends on the store below inferring it (an eval
                         // code's root variable, a plain local, a with object's property and a for-loop temporary do
-                        // not). A class is not: the hint above named it when it was created, before its static
+                        // not). A class is not: CreateClass named it when it was created, before its static
                         // elements, and the runtime's placeholder test would only read its name field again.
                         if (namedEvaluationName == null)
                             initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));

@@ -57,6 +57,49 @@ partial class FastCompiler
     // Row NE1 (commit 3f; answers 131a, 132a and 148a): whether a name is passed, and whether the key's run-time value
     // is it, are the model's answers for the initializer; a literal or private key's name string stays the compiler's
     // own.
+    private BExpression VisitFieldInitializer(in ElementUse element, BExpression nameExpr)
+    {
+        // Row NE1 (commit 6f): a class named by a computed key takes the name as it is created (CreateClass).
+        if (IsClassNamedByKey(element.Value))
+            anonymousClassNameKey = nameExpr;
+
+        return ApplyFieldFunctionName(element, nameExpr, Visit(element.Value));
+    }
+
+    // For an entry whose value is a class its computed key names: a temporary the class reads its name from, which the key is
+    // stored in when it is evaluated, before the value; null for any other entry and for a constant index, which is read as it is.
+    private FastFunctionScope.VariableScope TakeClassNameKey(in EntryUse entry)
+    {
+        if (entry.Kind != AstPropertyKind.Data || !entry.Computed || !IsClassNamedByKey(entry.Value))
+            return null;
+
+        if (entry.Key.IsUInt)
+        {
+            anonymousClassNameKey = BExpression.Constant(entry.Key.UInt);
+            return null;
+        }
+
+        var key = scope.Top.GetTempVariable(typeof(JSValue));
+        anonymousClassNameKey = key.Variable;
+        return key;
+    }
+
+    // Whether an expression is an anonymous class that a computed key's value names.
+    private bool IsClassNamedByKey(AstExpression expression)
+        => expression is AstClassExpression @class && ClassNamedEvaluationOf(@class).ByKey;
+
+    // Names a function or a class that has no name yet by a property key's value: an index, a run-time value or a constant key.
+    private static BExpression NameByKey(BExpression value, BExpression key)
+    {
+        if (key.Type == typeof(uint))
+            return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyUIntMethod, value, key);
+
+        if (key.Type.IsJSValueType())
+            return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, key);
+
+        return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyKeyStringMethod, value, key);
+    }
+
     private BExpression ApplyFieldFunctionName(in ElementUse element, BExpression nameExpr, BExpression value)
     {
         if (!IsNamedEvaluation(element.Value, out var byKey))
@@ -82,8 +125,16 @@ partial class FastCompiler
     // it, and hand back a side-effect-free read of that temp for the name. The temp is
     // assigned by the key argument (evaluated first by the Add* call) before the value
     // argument reads it.
-    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, in EntryUse entry)
+    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, in EntryUse entry, FastFunctionScope.VariableScope classKey)
     {
+        // Row NE1 (commit 6f): a class named by the key read the temp as it was compiled, before the key was.
+        if (classKey != null)
+        {
+            keyExp = BExpression.Block(BExpression.Assign(classKey.Variable, keyExp), classKey.Variable);
+            classKey.Dispose();
+            return classKey.Variable;
+        }
+
         // Row NE1 (commit 3f; answers 131a and 148a): for a data entry, whether the key's value names the entry's value
         // is the model's answer; a method, a constructor, a getter and a setter keep the shape test (DefineMethod names
         // them, which is no named evaluation).
@@ -140,17 +191,6 @@ partial class FastCompiler
     // NamedEvaluation gives, and the test for `super` in a method still read the bridged entry, with functions (commit 6).
     private BExpression ObjectLiteral(EntryUse[] entries, bool usesSuper)
     {
-        static BExpression PrepareAnonymousFunctionName(BExpression value, BExpression key)
-        {
-            if (key.Type == typeof(uint))
-                return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyUIntMethod, value, key);
-
-            if (key.Type.IsJSValueType())
-                return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyJSValueMethod, value, key);
-
-            return BExpression.Call(null, PrepareAnonymousFunctionNameForPropertyKeyStringMethod, value, key);
-        }
-
         // NamedEvaluation for a computed-key accessor: name the function "get "/"set "
         // followed by the property key (the function is created anonymous because the key
         // is not known at compile time).
@@ -207,6 +247,7 @@ partial class FastCompiler
                 BExpression key = null;
                 BExpression value = null;
 
+                var classKey = TakeClassNameKey(entry);
                 value = entry.Kind switch
                 {
                     AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
@@ -237,14 +278,14 @@ partial class FastCompiler
                     // generator, suspends a `yield` key twice so the property is never
                     // added. Spill it into a temp so the key is evaluated once (in the
                     // add) and the name reads the stored value.
-                    var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry);
+                    var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry, classKey);
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                     // constructor keep the shape test.
                     if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
                         || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                     {
-                        value = PrepareAnonymousFunctionName(value, keyForName);
+                        value = NameByKey(value, keyForName);
                     }
 
                     if (entry.Kind == AstPropertyKind.Get)
@@ -272,7 +313,7 @@ partial class FastCompiler
                     if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
                         || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                     {
-                        value = PrepareAnonymousFunctionName(value, key);
+                        value = NameByKey(value, key);
                     }
 
                     switch (entry.Kind)
@@ -337,6 +378,7 @@ partial class FastCompiler
             BExpression MethodSuper() => usesSuper ? JSValueBuilder.SuperPrototypeOf(homeObjectVar) : null;
 
             BExpression key = null;
+            var classKey = TakeClassNameKey(entry);
             BExpression value = entry.Kind switch
             {
                 AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
@@ -361,14 +403,14 @@ partial class FastCompiler
 
                 // See the fast path above: spill the computed PropertyName so it is
                 // evaluated exactly once when it is also used for NamedEvaluation.
-                var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry);
+                var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry, classKey);
 
                 // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                 // constructor keep the shape test.
                 if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
                     || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
                 {
-                    value = PrepareAnonymousFunctionName(value, keyForName);
+                    value = NameByKey(value, keyForName);
                 }
 
                 if (entry.Kind == AstPropertyKind.Get)
@@ -404,7 +446,7 @@ partial class FastCompiler
             if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
                 || (entry.Kind is AstPropertyKind.Method or AstPropertyKind.Constructor && IsAnonymousFunctionDefinition(entry.Value)))
             {
-                value = PrepareAnonymousFunctionName(value, key);
+                value = NameByKey(value, key);
             }
 
             switch (entry.Kind)

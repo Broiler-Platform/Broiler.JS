@@ -190,4 +190,11 @@ public class ExportClauseTests
         => Assert.Equal("1", await Run(
             "export * as base from './base.js';",
             "import { base } from './dep.js'; globalThis.r = base.one;"));
+
+    // Row NE1 (SJL-15.5 commit 6f): the class is named "default" before its static fields and blocks run.
+    [Theory]
+    [InlineData("export default class { static n = this.name }")]
+    [InlineData("export default (class { static { this.n = this.name } });")]
+    public async Task ADefaultClassHasItsNameInItsStaticElements(string dep)
+        => Assert.Equal("default,default", await Run(dep, "import C from './dep.js'; globalThis.r = C.n + ',' + C.name;"));
 }
