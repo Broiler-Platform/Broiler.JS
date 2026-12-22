@@ -49,11 +49,11 @@ namespace Broiler.JavaScript.Compiler;
 /// it.
 /// </para>
 /// </remarks>
-internal sealed class NumericLocalAnalysis
+internal sealed partial class NumericLocalAnalysis
 {
     private readonly HashSet<string> candidates = new(System.StringComparer.Ordinal);
     private readonly HashSet<string> rejected = new(System.StringComparer.Ordinal);
-    private readonly List<(string Name, AstExpression Value)> assignments = [];
+    private readonly List<(string Name, NumericUse Value)> assignments = [];
 
     /// <summary>
     /// Names this function declares with <c>const</c> at body top level. A write to one is a
@@ -70,7 +70,7 @@ internal sealed class NumericLocalAnalysis
     /// to 0 cannot represent. Names declared at function-body top level are absent here — the
     /// function body dominates everything, so they carry no containment condition.
     /// </summary>
-    private readonly Dictionary<string, AstBlock> confinedTo = new(System.StringComparer.Ordinal);
+    private readonly Dictionary<string, object> confinedTo = new(System.StringComparer.Ordinal);
 
     /// <summary>
     /// Names whose definite assignment rests on a declaration the function body dominates, and
@@ -85,18 +85,18 @@ internal sealed class NumericLocalAnalysis
     /// own; every offered declarator has a non-null one.
     /// </remarks>
     private readonly HashSet<string> dominatingNames = new(System.StringComparer.Ordinal);
-    private readonly HashSet<AstExpression> dominatingInits =
+    private readonly HashSet<object> dominatingInits =
         new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
     private bool HasDominatingDeclaration(string name) => dominatingNames.Contains(name);
 
-    private bool IsDominatingInit(AstExpression init) => init != null && dominatingInits.Contains(init);
+    private bool IsDominatingInit(in NumericUse init) => init.Identity != null && dominatingInits.Contains(init.Identity);
 
     /// <summary>
     /// The names of the function's <c>var</c> locals that can be held as a CLR
     /// <c>double</c>, or an empty set when none qualify.
     /// </summary>
-    public static IReadOnlySet<string> Analyze(AstFunctionExpression function)
+    public static IReadOnlySet<string> Analyze(in NumericSource function)
         => Analyze(function, out _);
 
     /// <param name="misses">
@@ -105,7 +105,7 @@ internal sealed class NumericLocalAnalysis
     /// costs it and the refusals can be ranked by execution weight instead of by declaration count.
     /// </param>
     public static IReadOnlySet<string> Analyze(
-        AstFunctionExpression function,
+        in NumericSource function,
         out IReadOnlyDictionary<string, NumericLocalMiss> misses)
     {
         var analysis = new NumericLocalAnalysis();
@@ -167,7 +167,7 @@ internal sealed class NumericLocalAnalysis
     /// </para>
     /// </remarks>
     public static IReadOnlySet<string> AnalyzeImportedOuter(
-        AstFunctionExpression function, System.Func<string, bool> outerNumeric)
+        in NumericSource function, System.Func<string, bool> outerNumeric)
     {
         if (outerNumeric == null)
             return System.Collections.Immutable.ImmutableHashSet<string>.Empty;
@@ -188,6 +188,45 @@ internal sealed class NumericLocalAnalysis
         return gained;
     }
 
+    /// <summary>
+    /// Whether two sources of one function get the same answers, name by name and for the same reasons, under every assumption
+    /// a pass can make. It counts nothing.
+    /// </summary>
+    internal static bool SameAnswers(in NumericSource one, in NumericSource other)
+    {
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var first = PassOver(one, pass);
+            var second = PassOver(other, pass);
+            if (!first.Survivors.SetEquals(second.Survivors) || first.Offered != second.Offered || first.Misses.Count != second.Misses.Count)
+                return false;
+
+            foreach (var (name, miss) in first.Misses)
+            {
+                if (!second.Misses.TryGetValue(name, out var otherMiss) || miss != otherMiss)
+                    return false;
+            }
+        }
+
+        return true;
+
+        static (IReadOnlySet<string> Survivors, int Offered, IReadOnlyDictionary<string, NumericLocalMiss> Misses) PassOver(in NumericSource source, int pass)
+        {
+            var analysis = new NumericLocalAnalysis
+            {
+                assumeOuterNamesAreNumeric = pass == 1,
+                assumeElementReadsAreNumeric = pass == 2,
+                assumeParametersAreNumeric = pass == 3,
+                assumePropertyReadsAreNumeric = pass == 4,
+                assumeCallResultsAreNumeric = pass == 5,
+            };
+            analysis.Collect(source);
+            var offered = analysis.candidates.Count;
+            var survivors = analysis.Resolve(count: false);
+            return (survivors, offered, analysis.Misses(survivors));
+        }
+    }
+
     /// <summary>Whether any of item 3-1's candidate populations is switched on.</summary>
     private static bool AnyPopulationEnabled
         => ElementReadNumericLocals.Enabled
@@ -195,7 +234,7 @@ internal sealed class NumericLocalAnalysis
             || PropertyReadNumericLocals.Enabled
             || CallResultNumericLocals.Enabled;
 
-    public static IReadOnlySet<string> AnalyzeSpeculative(AstFunctionExpression function)
+    public static IReadOnlySet<string> AnalyzeSpeculative(in NumericSource function)
     {
         var real = new NumericLocalAnalysis();
         real.Collect(function);
@@ -242,7 +281,7 @@ internal sealed class NumericLocalAnalysis
     /// Runs one optimistic pass and unions the names it keeps that the sound analysis does not.
     /// </summary>
     private static void AddPopulation(
-        AstFunctionExpression function,
+        in NumericSource function,
         IReadOnlySet<string> proven,
         HashSet<string> speculative,
         bool enabled,
@@ -349,8 +388,16 @@ internal sealed class NumericLocalAnalysis
     /// </remarks>
     private readonly Dictionary<string, NumericLocalMiss> misses = new(System.StringComparer.Ordinal);
 
-    private void Collect(AstFunctionExpression function)
+    private void Collect(in NumericSource source)
     {
+        if (source.Shared != null)
+        {
+            Collect(source.Shared, source.Plans);
+            return;
+        }
+
+        var function = source.Bridged;
+
         // A parameter shares its name with no eligible var: the value arrives as a JSValue
         // and nothing here proves it is a number.
         var parameters = function.Params.GetFastEnumerator();
@@ -466,38 +513,39 @@ internal sealed class NumericLocalAnalysis
         var declarators = declaration.Declarators.GetFastEnumerator();
         while (declarators.MoveNext(out var declarator))
         {
-            if (declarator.Identifier is not AstIdentifier identifier)
-            {
+            if (declarator.Identifier is AstIdentifier identifier)
+                OfferConfinedDeclaration(identifier.Name.Value, NumericUse.Of(declarator.Init), block);
+            else
                 RejectEveryNameIn(declarator.Identifier);
-                continue;
-            }
-
-            var name = identifier.Name.Value;
-            if (declarator.Init == null)
-            {
-                // `var x;` leaves x as undefined, which a double cannot represent.
-                rejected.Add(name);
-                continue;
-            }
-
-            // Already confined to some other block: two nested declarations, and neither
-            // block dominates the other. Give up rather than reason about which one wins.
-            if (confinedTo.ContainsKey(name))
-            {
-                rejected.Add(name);
-                continue;
-            }
-
-            // Already offered at function-body top level, which dominates this block. Leave it
-            // unconfined — Collector.VisitVariableDeclarator still records this declaration's
-            // value, so a non-numeric one here still drops the name.
-            if (candidates.Contains(name))
-                continue;
-
-            candidates.Add(name);
-            confinedTo[name] = block;
-            assignments.Add((name, declarator.Init));
         }
+    }
+
+    private void OfferConfinedDeclaration(string name, NumericUse init, object block)
+    {
+        if (init.Kind == NumericUseKind.None)
+        {
+            // `var x;` leaves x as undefined, which a double cannot represent.
+            rejected.Add(name);
+            return;
+        }
+
+        // Already confined to some other block: two nested declarations, and neither
+        // block dominates the other. Give up rather than reason about which one wins.
+        if (confinedTo.ContainsKey(name))
+        {
+            rejected.Add(name);
+            return;
+        }
+
+        // Already offered at function-body top level, which dominates this block. Leave it
+        // unconfined — Collector.VisitVariableDeclarator still records this declaration's
+        // value, so a non-numeric one here still drops the name.
+        if (candidates.Contains(name))
+            return;
+
+        candidates.Add(name);
+        confinedTo[name] = block;
+        assignments.Add((name, init));
     }
 
     private void NoteConstDeclaration(AstVariableDeclaration declaration)
@@ -528,35 +576,36 @@ internal sealed class NumericLocalAnalysis
         {
             // A destructuring pattern binds through the generic path; only a plain
             // identifier with an initializer is a candidate.
-            if (declarator.Identifier is not AstIdentifier identifier)
-            {
+            if (declarator.Identifier is AstIdentifier identifier)
+                OfferDeclaration(identifier.Name.Value, NumericUse.Of(declarator.Init));
+            else
                 RejectEveryNameIn(declarator.Identifier);
-                continue;
-            }
-
-            var name = identifier.Name.Value;
-            if (declarator.Init == null)
-            {
-                // `var x;` leaves x as undefined, which a double cannot represent.
-                rejected.Add(name);
-                continue;
-            }
-
-            // Declared twice at DOMINATING positions — `var s = 0; { var s = 5; }`, or two
-            // body-level declarations. That is not the hazard the old wording feared ("the
-            // second may sit somewhere the first does not dominate"): every declaration offered
-            // here dominates everything after itself, and `declared` opens at whichever comes
-            // first in source order, so a read before all of them is still rejected and a read
-            // after `declared` opens is after some initializer has run. The collector records
-            // each declaration's value, so a non-numeric one still drops the name. Rejecting
-            // here instead would undo the re-declaration case
-            // `NumericLocalWriteVisibilityTests.ANumericReDeclarationKeepsTheLocalSpecialized`
-            // pins — which is what caught it.
-            candidates.Add(name);
-            dominatingNames.Add(name);
-            dominatingInits.Add(declarator.Init);
-            assignments.Add((name, declarator.Init));
         }
+    }
+
+    private void OfferDeclaration(string name, NumericUse init)
+    {
+        if (init.Kind == NumericUseKind.None)
+        {
+            // `var x;` leaves x as undefined, which a double cannot represent.
+            rejected.Add(name);
+            return;
+        }
+
+        // Declared twice at DOMINATING positions — `var s = 0; { var s = 5; }`, or two
+        // body-level declarations. That is not the hazard the old wording feared ("the
+        // second may sit somewhere the first does not dominate"): every declaration offered
+        // here dominates everything after itself, and `declared` opens at whichever comes
+        // first in source order, so a read before all of them is still rejected and a read
+        // after `declared` opens is after some initializer has run. The collector records
+        // each declaration's value, so a non-numeric one still drops the name. Rejecting
+        // here instead would undo the re-declaration case
+        // `NumericLocalWriteVisibilityTests.ANumericReDeclarationKeepsTheLocalSpecialized`
+        // pins — which is what caught it.
+        candidates.Add(name);
+        dominatingNames.Add(name);
+        dominatingInits.Add(init.Identity);
+        assignments.Add((name, init));
     }
 
     private void RejectEveryNameIn(AstExpression expression)
@@ -591,65 +640,64 @@ internal sealed class NumericLocalAnalysis
     /// sub-expression is responsible. For a binary or a conditional the LEFT/consequent side is
     /// checked first, matching evaluation order, so `a.x + f()` is charged to the property read.
     /// </remarks>
-    private NumericDropCause Classify(AstExpression expression)
+    private NumericDropCause Classify(in NumericUse expression)
     {
-        switch (expression)
+        switch (expression.Kind)
         {
-            case null:
+            case NumericUseKind.None:
                 return NumericDropCause.Other;
 
-            case AstLiteral { TokenType: TokenTypes.Number }:
+            case NumericUseKind.Number:
                 return NumericDropCause.Other;
 
-            case AstLiteral:
+            case NumericUseKind.OtherLiteral:
                 return NumericDropCause.NonNumericLiteral;
 
-            case AstIdentifier identifier:
-                var name = identifier.Name.Value;
+            case NumericUseKind.Name:
+                var name = expression.Name;
                 return everOffered.Contains(name) ? NumericDropCause.DroppedCandidate
                     : parameterNames.Contains(name) ? NumericDropCause.Parameter
                     : NumericDropCause.OtherName;
 
-            case AstMemberExpression member:
-                return member.Computed ? NumericDropCause.ElementRead : NumericDropCause.PropertyRead;
+            case NumericUseKind.Element:
+                return NumericDropCause.ElementRead;
 
-            case AstCallExpression:
-            case AstNewExpression:
+            case NumericUseKind.Property:
+                return NumericDropCause.PropertyRead;
+
+            case NumericUseKind.Call:
                 return NumericDropCause.CallResult;
 
-            case AstObjectLiteral:
-            case AstArrayExpression:
-            case AstFunctionExpression:
-            case AstTemplateExpression:
+            case NumericUseKind.NonNumeric:
                 return NumericDropCause.NonNumericLiteral;
 
-            case AstSequenceExpression sequence:
-                return Classify(Last(sequence));
+            case NumericUseKind.Sequence:
+                return Classify(expression.Last);
 
             // The operators IsNumericUnary types from their operand. `!x` is not one of
             // them — it is a boolean — so it falls through to UnhandledOperator below.
-            case AstUnaryExpression unary
-                when unary.Operator is UnaryOperator.Minus or UnaryOperator.BitwiseNot
+            case NumericUseKind.Unary
+                when expression.UnaryOperator is UnaryOperator.Minus or UnaryOperator.BitwiseNot
                     or UnaryOperator.Increment or UnaryOperator.Decrement:
-                return Classify(unary.Argument);
+                return Classify(expression.Operand);
 
-            case AstUnaryExpression:
+            case NumericUseKind.Unary:
                 return NumericDropCause.UnhandledOperator;
 
-            case AstBinaryExpression binary:
-                return ClassifyBinary(binary);
+            case NumericUseKind.Binary:
+                return ClassifyBinary(expression);
 
-            case AstConditionalExpression conditional:
-                return !IsNumeric(conditional.True)
-                    ? Classify(conditional.True)
-                    : Classify(conditional.False);
+            case NumericUseKind.Conditional:
+                return !IsNumeric(expression.Consequent)
+                    ? Classify(expression.Consequent)
+                    : Classify(expression.Alternate);
 
             default:
                 return NumericDropCause.Other;
         }
     }
 
-    private NumericDropCause ClassifyBinary(AstBinaryExpression binary)
+    private NumericDropCause ClassifyBinary(in NumericUse binary)
     {
         switch (binary.Operator)
         {
@@ -798,11 +846,11 @@ internal sealed class NumericLocalAnalysis
     /// Whether <paramref name="expression"/> can only evaluate to a JavaScript number,
     /// assuming every name currently in <see cref="candidates"/> holds one.
     /// </summary>
-    private bool IsNumeric(AstExpression expression) => expression switch
+    private bool IsNumeric(NumericUse expression) => expression.Kind switch
     {
-        AstLiteral { TokenType: TokenTypes.Number } => true,
+        NumericUseKind.Number => true,
 
-        AstIdentifier identifier => candidates.Contains(identifier.Name.Value)
+        NumericUseKind.Name => candidates.Contains(expression.Name)
             // Item 3-8a's optimistic pass. A name this function neither declares nor takes as a
             // parameter comes from an enclosing scope or from the global object, and the whole
             // question the item asks is what happens if it holds a number. Parameters are
@@ -811,49 +859,47 @@ internal sealed class NumericLocalAnalysis
             // with a population this item does not serve.
             // Item 3-1's fourth population: the caller picks a parameter's type, so this is an
             // assumption tested at run time by the dual representation and never a proof.
-            || (assumeParametersAreNumeric && parameterNames.Contains(identifier.Name.Value))
+            || (assumeParametersAreNumeric && parameterNames.Contains(expression.Name))
             || (assumeOuterNamesAreNumeric
-                && !parameterNames.Contains(identifier.Name.Value)
-                && !declaredNames.Contains(identifier.Name.Value))
+                && !parameterNames.Contains(expression.Name)
+                && !declaredNames.Contains(expression.Name))
             // Item 3-9's static pass. Same exclusions for the same reason — a name this function
             // declares or takes as a parameter is a DIFFERENT binding that merely shares a
             // spelling, and typing it from the outer one would be a wrong answer rather than a
             // missed opportunity — but the outer name has to have been PROVED numeric rather than
             // assumed, so this needs no run-time test and produces an ordinary numeric local.
             || (outerNumericNames != null
-                && !parameterNames.Contains(identifier.Name.Value)
-                && !declaredNames.Contains(identifier.Name.Value)
-                && outerNumericNames(identifier.Name.Value)),
+                && !parameterNames.Contains(expression.Name)
+                && !declaredNames.Contains(expression.Name)
+                && outerNumericNames(expression.Name)),
 
         // Parenthesised / sequence: the value is the last element.
-        AstSequenceExpression sequence => IsNumeric(Last(sequence)),
+        NumericUseKind.Sequence => IsNumeric(expression.Last),
 
-        AstUnaryExpression unary => IsNumericUnary(unary),
+        NumericUseKind.Unary => IsNumericUnary(expression),
 
-        AstBinaryExpression binary => IsNumericBinary(binary),
+        NumericUseKind.Binary => IsNumericBinary(expression),
 
         // A conditional is numeric only if both arms are.
-        AstConditionalExpression conditional =>
-            IsNumeric(conditional.True) && IsNumeric(conditional.False),
+        NumericUseKind.Conditional =>
+            IsNumeric(expression.Consequent) && IsNumeric(expression.Alternate),
 
         // Item 3-1's widening. A computed element read is the refusal `0108` measured at a
         // cost/saving of 0.04 over 6 908 985 boxed writes — the largest independent cause in the
         // tier and the cheapest to serve. Assumed here, tested at run time by the dual
         // representation, and never admitted to the sound tier.
-        AstMemberExpression { Computed: true } when assumeElementReadsAreNumeric => true,
+        NumericUseKind.Element when assumeElementReadsAreNumeric => true,
 
         // The two causes `0108` refused on a bound `0110` voided. Assumptions, tested at run time
         // by the dual representation, never admitted to the sound tier.
-        AstMemberExpression { Computed: false } when assumePropertyReadsAreNumeric => true,
+        NumericUseKind.Property when assumePropertyReadsAreNumeric => true,
 
-        AstCallExpression when assumeCallResultsAreNumeric => true,
-
-        AstNewExpression when assumeCallResultsAreNumeric => true,
+        NumericUseKind.Call when assumeCallResultsAreNumeric => true,
 
         _ => false,
     };
 
-    private bool IsNumericUnary(AstUnaryExpression unary) => unary.Operator switch
+    private bool IsNumericUnary(in NumericUse unary) => unary.UnaryOperator switch
     {
         // `-x` and `~x` on a number are numbers. On a BigInt they are BigInts, which is
         // why the operand has to be provably numeric rather than merely "not a string".
@@ -862,15 +908,15 @@ internal sealed class NumericLocalAnalysis
         // the 0 that DoubleValue(false) produces, and every read then answered 0 rather
         // than false — which is what a minifier's `!0`/`!1` spelling of the booleans runs
         // into (test262 TypedArray prototype find/reduce predicate-not-called cases).
-        UnaryOperator.Minus or UnaryOperator.BitwiseNot => IsNumeric(unary.Argument),
+        UnaryOperator.Minus or UnaryOperator.BitwiseNot => IsNumeric(unary.Operand),
 
         // `++x` / `--x` yield ToNumeric(x); numeric in, numeric out.
-        UnaryOperator.Increment or UnaryOperator.Decrement => IsNumeric(unary.Argument),
+        UnaryOperator.Increment or UnaryOperator.Decrement => IsNumeric(unary.Operand),
 
         _ => false,
     };
 
-    private bool IsNumericBinary(AstBinaryExpression binary)
+    private bool IsNumericBinary(in NumericUse binary)
     {
         switch (binary.Operator)
         {
@@ -912,15 +958,6 @@ internal sealed class NumericLocalAnalysis
             default:
                 return false;
         }
-    }
-
-    private static AstExpression Last(AstSequenceExpression sequence)
-    {
-        AstExpression last = null;
-        var en = sequence.Expressions.GetFastEnumerator();
-        while (en.MoveNext(out var item))
-            last = item;
-        return last;
     }
 
     /// <summary>Every identifier name appearing anywhere under a node.</summary>
@@ -1111,7 +1148,7 @@ internal sealed class NumericLocalAnalysis
                 // A declarator with NO initializer is deliberately not recorded: a second
                 // `var s;` does not reset an initialized binding, so it stores nothing.
                 if (declarator.Init != null)
-                    owner.assignments.Add((identifier.Name.Value, declarator.Init));
+                    owner.assignments.Add((identifier.Name.Value, NumericUse.Of(declarator.Init)));
 
                 // A second declaration of a confined name from outside its block — one the
                 // offer path never saw, because it is not a direct statement of any block
@@ -1132,7 +1169,7 @@ internal sealed class NumericLocalAnalysis
                 owner.declaredNames.Add(identifier.Name.Value);
                 if (functionDepth == 0
                     && (!owner.HasDominatingDeclaration(identifier.Name.Value)
-                        || owner.IsDominatingInit(declarator.Init)))
+                        || owner.IsDominatingInit(NumericUse.Of(declarator.Init))))
                 {
                     declared.Add(identifier.Name.Value);
                 }
@@ -1156,7 +1193,7 @@ internal sealed class NumericLocalAnalysis
                     // deliberately NOT visited as a read: an assignment does not observe the
                     // old value except in a compound form, which reads it through the operator
                     // and is covered by IsNumericBinary.
-                    owner.assignments.Add((target.Name.Value, binary));
+                    owner.assignments.Add((target.Name.Value, NumericUse.Of(binary)));
                     owner.NoteWrite(target.Name.Value);
                     // The target identifier is deliberately not visited, so the containment
                     // check has to be made here rather than in VisitIdentifier.
@@ -1194,7 +1231,7 @@ internal sealed class NumericLocalAnalysis
                 && unary.Argument is AstIdentifier target)
             {
                 // `x++` stores ToNumeric(x), which is numeric exactly when x already is.
-                owner.assignments.Add((target.Name.Value, unary));
+                owner.assignments.Add((target.Name.Value, NumericUse.Of(unary)));
                 owner.NoteWrite(target.Name.Value);
                 NoteReference(target.Name.Value);
                 if (!declared.Contains(target.Name.Value))

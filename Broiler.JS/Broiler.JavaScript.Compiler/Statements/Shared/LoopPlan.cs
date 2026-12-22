@@ -121,32 +121,8 @@ partial class FastCompiler
         {
             var names = new List<string>();
             foreach (var declarator in declaration.Declarations)
-                AddNames(declarator.Target, names);
+                AddBoundNames(declarator.Target, names);
             return names.ToArray();
-        }
-
-        private static void AddNames(Lib.SyntaxNode pattern, List<string> names)
-        {
-            switch (pattern)
-            {
-                case Lib.BindingIdentifier identifier:
-                    names.Add(identifier.Name);
-                    break;
-                case Lib.AssignmentPattern assignment:
-                    AddNames(assignment.Target, names);
-                    break;
-                case Lib.RestElement rest:
-                    AddNames(rest.Argument, names);
-                    break;
-                case Lib.ArrayPattern array:
-                    foreach (var element in array.Elements)
-                        AddNames(element, names);
-                    break;
-                case Lib.ObjectPattern @object:
-                    foreach (var property in @object.Properties)
-                        AddNames(property is Lib.PatternProperty entry ? entry.Value : property, names);
-                    break;
-            }
         }
 
         // Whether a body that is a block declares, itself, a name of the head's or one its test or update reads. Where one of
@@ -164,7 +140,7 @@ partial class FastCompiler
                 {
                     case Lib.VariableDeclaration { DeclarationKind: not Lib.DeclarationKind.Var } lexical:
                         foreach (var declarator in lexical.Declarations)
-                            AddNames(declarator.Target, declared);
+                            AddBoundNames(declarator.Target, declared);
                         break;
                     case Lib.ClassDeclaration { Class.Name: { } name }:
                         declared.Add(name.Name);
@@ -182,6 +158,31 @@ partial class FastCompiler
             }
 
             return false;
+        }
+    }
+
+    /// <summary>The names a pattern binds, in source order.</summary>
+    internal static void AddBoundNames(Lib.SyntaxNode pattern, List<string> names)
+    {
+        switch (pattern)
+        {
+            case Lib.BindingIdentifier identifier:
+                names.Add(identifier.Name);
+                break;
+            case Lib.AssignmentPattern assignment:
+                AddBoundNames(assignment.Target, names);
+                break;
+            case Lib.RestElement rest:
+                AddBoundNames(rest.Argument, names);
+                break;
+            case Lib.ArrayPattern array:
+                foreach (var element in array.Elements)
+                    AddBoundNames(element, names);
+                break;
+            case Lib.ObjectPattern @object:
+                foreach (var property in @object.Properties)
+                    AddBoundNames(property is Lib.PatternProperty entry ? entry.Value : property, names);
+                break;
         }
     }
 
