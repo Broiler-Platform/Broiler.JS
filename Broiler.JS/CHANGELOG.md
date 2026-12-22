@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `arguments` in a direct eval among a function's parameters (2026-12-22)
+
+A direct eval in a parameter's default, or in a pattern among the parameters, now sees the function's `arguments` object (ECMA-262
+10.2.11). `(function (a, b = eval('arguments[0]')) { return b })(3)` threw a `ReferenceError` and gives `3`, and `typeof arguments`
+there was `undefined`. No test262 path covers it; `ParameterEvalArgumentsTests` does.
+
 ### The name a logical assignment gives a function (2026-12-22)
 
 `??=`, `||=` and `&&=` name the function they store only where the right side is an anonymous function definition and the target
