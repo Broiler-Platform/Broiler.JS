@@ -21,8 +21,7 @@ namespace Broiler.JavaScript.Compiler;
 /// <b>How it is made.</b> One walk takes both trees together, on the parse thread, after the bridge has built its tree and
 /// before anything changes it: at each library node it expects the node the bridge builds for it
 /// (<c>BridgeTreeBuilder</c>) and steps into both. A name and a literal are also compared by offset, and a name by its
-/// text. The join is by identity and holds nothing in either tree, so a node the for-loop pass makes or rebuilds later is
-/// in no pair.
+/// text. The join is by identity and holds nothing in either tree.
 /// </para>
 /// <para>
 /// <b>It never refuses a program.</b> At the first difference the whole join is dropped, and the compile keeps the bridged
@@ -30,11 +29,9 @@ namespace Broiler.JavaScript.Compiler;
 /// show that none happens.
 /// </para>
 /// <para>
-/// <b>What is left out.</b> Until commit 5c the expressions in a <c>for</c> head were compared but not kept, since the for-loop
-/// pass renames and rebuilds some of them. From 5c a head that declares no lexical bindings is kept, and from 5d a lexical
-/// head's expressions too, with everything in them: a node the pass rebuilds is a new one, in no pair. The patterns a
-/// lexical head declares, and their keys, are still not kept, since the pass renames their leaves in place. So are names and patterns that bind, and property names, which
-/// are no expressions.
+/// <b>What is left out.</b> Names and patterns that bind, and property names, are no expressions; a binding pattern and its keys are
+/// kept for the destructuring engine, a loop head's among them since the for-loop pass no longer runs over a tree the join
+/// holds (commit 9g).
 /// </para>
 /// <para>
 /// <b>Statements</b> (commit 5a). Each statement is kept with the bridged statement built from it, so that the statement
@@ -79,9 +76,7 @@ internal sealed class SharedJoin
     /// <summary>The bridged node built from <paramref name="node"/>, or null where the join holds none.</summary>
     internal AstNode BridgedOf(Lib.SyntaxNode node) => bridgedOf.GetValueOrDefault(node);
 
-    // A head that declares let, const, using or await using bindings, which the for-loop pass rewrites: the loop is lowered
-    // from the bridged tree until the pass is ported (commit 9, answer 180a), and the head's patterns are not kept. Any other
-    // head the pass leaves as the bridge built it.
+    // A head that declares let, const, using or await using bindings.
     internal static bool IsLexicalHead(Lib.SyntaxNode head)
         => head is Lib.VariableDeclaration { DeclarationKind: not Lib.DeclarationKind.Var };
 
@@ -107,12 +102,6 @@ internal sealed class SharedJoin
     private sealed class Walk(SharedJoin join)
     {
         private string difference;
-
-        // Set in the patterns a lexical `for` head declares, which are not kept, nor their keys: the for-loop pass renames their
-        // leaves in place. A C-style loop's `const` or `using` head is kept, since the pass leaves it as written. An expression
-        // in the head, or in such a pattern, is no part of them: the pass only rebuilds it, so Expression clears this, and the
-        // patterns inside a function, a class or an assignment there are kept as elsewhere.
-        private bool inLexicalHead;
 
         internal string Program(Lib.ProgramNode tree, AstProgram program)
         {
@@ -440,22 +429,17 @@ internal sealed class SharedJoin
                 return;
 
             Keep(node, statement);
-            var outerLexical = inLexicalHead;
-            inLexicalHead = outerLexical || node.Init is Lib.VariableDeclaration { DeclarationKind: Lib.DeclarationKind.Let };
             if (node.Init is Lib.VariableDeclaration declaration)
                 Declaration(declaration, statement.Init);
             else
                 Optional(node, (Lib.Expression)node.Init, statement.Init);
             Optional(node, node.Test, statement.Test);
             Optional(node, node.Update, statement.Update);
-            inLexicalHead = outerLexical;
             Statement(node.Body, statement.Body);
         }
 
         private void ForHead(Lib.SyntaxNode node, AstNode bridged)
         {
-            var outerLexical = inLexicalHead;
-            inLexicalHead = outerLexical || IsLexicalHead(node);
             switch (node)
             {
                 case Lib.VariableDeclaration declaration:
@@ -475,8 +459,6 @@ internal sealed class SharedJoin
                     Differ(node, bridged);
                     break;
             }
-
-            inLexicalHead = outerLexical;
         }
 
         private void Try(Lib.TryStatement node, AstNode bridged)
@@ -780,14 +762,6 @@ internal sealed class SharedJoin
 
         private void Expression(Lib.Expression node, AstNode bridged)
         {
-            var outerLexical = inLexicalHead;
-            inLexicalHead = false;
-            ExpressionCore(node, bridged);
-            inLexicalHead = outerLexical;
-        }
-
-        private void ExpressionCore(Lib.Expression node, AstNode bridged)
-        {
             switch (node)
             {
                 case Lib.ParenthesizedExpression parenthesized:
@@ -983,12 +957,8 @@ internal sealed class SharedJoin
             }
         }
 
-        // A pattern, or a key of one, outside a lexical `for` head, whose patterns the for-loop pass renames in place.
-        private void KeepPattern(Lib.SyntaxNode node, AstNode bridged)
-        {
-            if (!inLexicalHead)
-                Keep(node, bridged);
-        }
+        // A pattern, or a key of one.
+        private void KeepPattern(Lib.SyntaxNode node, AstNode bridged) => Keep(node, bridged);
 
         private void KeepIfSame(Lib.SyntaxNode node, AstNode bridged)
         {

@@ -218,11 +218,15 @@ partial class FastCompiler
     }
 
     // In the join's check mode: each loop's plan is what the for-loop pass did with the loop, and no loop has one alone.
-    private static void CheckLoopPlans(SharedJoin join, Dictionary<Lib.Statement, LoopPlan> plans, ForLoopPreparation.Record record)
+    private static void CheckLoopPlans(Dictionary<Lib.Statement, LoopPlan> plans, ForLoopPreparation.Record record)
     {
+        var byOffset = new Dictionary<int, LoopPlan>();
+        foreach (var (loop, plan) in plans)
+            byOffset.Add(loop.Span.Offset, plan);
+
         foreach (var (loop, prepared) in record.Loops)
         {
-            if (join.SharedOf(loop) is not Lib.Statement shared || !plans.TryGetValue(shared, out var plan) || !plan.Equals(prepared))
+            if (!byOffset.TryGetValue(loop.Start.Span.Offset, out var plan) || !plan.Equals(prepared))
                 throw new InvalidOperationException("The plan of the loop at " + loop.Start.Span.Offset + " differs from what the for-loop pass did.");
         }
 

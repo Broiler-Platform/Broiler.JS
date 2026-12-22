@@ -164,13 +164,6 @@ internal static class ForLoopPreparation
         internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
         /// <summary>
-        /// Each statement of a statement list the pass replaced in place, with what it put there (milestone SJL-15.5, commit
-        /// 5b; row SC1): the lowering reads a list from the library's tree and finds each item's bridged node through the
-        /// join, which holds the statement as the bridge built it.
-        /// </summary>
-        internal Dictionary<AstStatement, AstStatement> ReplacedStatements { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-
-        /// <summary>
         /// Each loop the pass rewrote, by the node the bridge built, with what it decided: what the plan made from the shared
         /// library's loop is compared with in the join's check mode (commit 9d).
         /// </summary>
@@ -275,10 +268,7 @@ internal static class ForLoopPreparation
                 var item = list[i];
                 var prepared = Statement(item);
                 if (!ReferenceEquals(prepared, item))
-                {
                     list[i] = prepared;
-                    passRecord?.ReplacedStatements.Add(item, prepared);
-                }
             }
         }
 

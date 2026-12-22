@@ -136,6 +136,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // The plan of each loop with fresh variables for each iteration, by the library's loop, where the join holds the program.
     private readonly System.Collections.Generic.Dictionary<Broiler.ECMAScript.Syntax.Statement, LoopPlan> loopPlans;
 
+    // In the join's check mode alone: each function, by its offset, of a tree the for-loop pass prepared.
+    private readonly System.Collections.Generic.Dictionary<int, AstFunctionExpression> preparedFunctions;
+
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
     private readonly IList<string> hostArgumentNames;
@@ -286,15 +289,27 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
         // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
         // by which the lowering reads their declarations from the model.
-        jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
-        // Rows DE1, DE2 and SC1 (commit 9d; answer 180a): the plan of each such loop, from the library's tree, which the numeric
-        // tier reads the loop through (commit 9e). The check mode compares it with what the pass did.
+        // Rows DE1, DE2 and SC1 (commits 9d and 9g; answer 180a): where the join holds the program, the loops are lowered from the
+        // library's tree and a plan of each, and the pass does not run. It serves the bridged lowering alone, until commit 10. In
+        // the check mode it runs over a tree of its own, with which the plans and the numeric tier's answers are compared.
         if (sharedJoin?.SharedOf(jScript) is Broiler.ECMAScript.Syntax.ProgramNode sharedProgram)
         {
             loopPlans = LoopPlanner.PlansOf(sharedProgram, directEvalDepth);
             if (SharedJoin.IsChecking)
-                CheckLoopPlans(sharedJoin, loopPlans, forLoopRecord);
+            {
+                var (prepared, _, _) = evalContext != null
+                    ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
+                    : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
+                var record = new ForLoopPreparation.Record();
+                preparedFunctions = PreparedFunctions.Of(ForLoopPreparation.PrepareRecording(prepared, directEvalDepth, record));
+                CheckLoopPlans(loopPlans, record);
+            }
         }
+        else
+        {
+            jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
+        }
+
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
         // commit 3a's route; read once, before the prologue's local is made.

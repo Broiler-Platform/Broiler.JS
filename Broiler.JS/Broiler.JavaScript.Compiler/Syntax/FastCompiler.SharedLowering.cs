@@ -68,12 +68,9 @@ partial class FastCompiler
     }
 
     // Whether a statement's kind has moved (commits 5a to 5c, 6a's and 6b's declarations, and 7a's module items). Like the expressions' test, it reads the library's node alone.
-    // A loop whose head declares lexical bindings stays with the for-loop pass until 5d.
     private static bool IsLoweredShared(Lib.Statement node) => node switch
     {
-        Lib.ForStatement loop => !SharedJoin.IsLexicalHead(loop.Init),
-        Lib.ForInStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
-        Lib.ForOfStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
+        Lib.ForStatement or Lib.ForInStatement or Lib.ForOfStatement => true,
         _ => node is Lib.ExpressionStatement or Lib.EmptyStatement
             or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
             or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement

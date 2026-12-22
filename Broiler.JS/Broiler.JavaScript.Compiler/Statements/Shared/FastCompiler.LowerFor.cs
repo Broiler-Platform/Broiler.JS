@@ -9,41 +9,43 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commit 5c; answers 132a, 164a and 171a): the `for`, `for`-`in` and `for`-`of` loops whose
-// head the for-loop pass leaves as the bridge built it, lowered from the shared library's tree: a head with no
-// declaration, a `var` declaration, an expression or an assignment target. Each reads its head's kind, its update's kind
-// and whether it awaits from the library's node, and enters each part through its bridged node. A head's declaration or
-// pattern is the destructuring engine's, which still reads the bridged one (answer 177a, until 5d). A loop whose head
-// declares lexical bindings is rewritten by the pass and lowered from the bridged tree until 5d ports the pass.
+// Row SC1 (milestone SJL-15.5, commit 5c; answers 132a, 164a and 171a): the `for`, `for`-`in` and `for`-`of` loops, lowered
+// from the shared library's tree. Each reads its head's kind, its update's kind and whether it awaits from the library's node,
+// and enters each part through its bridged node. A loop with fresh variables for each iteration goes on to its plan
+// (FastCompiler.LowerLexicalFor.cs, commit 9g).
 partial class FastCompiler
 {
     private BExpression LowerFor(Lib.ForStatement statement, AstForStatement bridged, string label)
     {
+        if (loopPlans.TryGetValue(statement, out var plan))
+            return LowerLetLoop(statement, bridged, plan, label);
+
+        if (TryLowerUsingLoop(statement, bridged, out var usingLoop))
+            return usingLoop;
+
         var init = HeadPartnerOf(statement.Init);
         var test = statement.Test == null ? null : PartnerOf(statement.Test);
         var update = statement.Update == null ? null : WithoutParentheses(statement.Update);
-        var updatePartner = update == null ? null : PartnerOf(update);
         var updateIsAssignment = update is Lib.AssignmentExpression;
-        var counter = update is Lib.UpdateExpression counterUpdate ? new CounterUpdate(null, counterUpdate) : null;
         var body = StatementPartnerOf(statement.Body);
         if (SharedJoin.IsChecking)
         {
             CheckSameChild(init, bridged.Init);
             CheckSameChild(test, bridged.Test);
-            CheckSameChild(updatePartner, bridged.Update);
+            CheckSameChild(update == null ? null : PartnerOf(update), bridged.Update);
             CheckSameChild(body, bridged.Body);
             var bridgedIsAssignment = bridged.Update is AstBinaryExpression assignment
                 && assignment.Operator > TokenTypes.BeginAssignTokens
                 && assignment.Operator < TokenTypes.EndAssignTokens;
             var bridgedIsCounter = bridged.Update is AstUnaryExpression { Operator: UnaryOperator.Increment or UnaryOperator.Decrement };
-            if (updateIsAssignment != bridgedIsAssignment || (counter != null) != bridgedIsCounter
-                || bridged.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const })
+            if (updateIsAssignment != bridgedIsAssignment || update is Lib.UpdateExpression != bridgedIsCounter
+                || SharedJoin.IsLexicalHead(statement.Init) != bridged.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const })
             {
                 throw Differs(statement);
             }
         }
 
-        return For(init, false, test, updatePartner, updateIsAssignment, counter, body, label);
+        return For(() => Visit(init), SharedJoin.IsLexicalHead(statement.Init), test, update == null ? null : () => UpdateOf(update), updateIsAssignment, () => VisitStatement(body), label);
     }
 
     private BExpression LowerForIn(Lib.ForInStatement statement, AstForInStatement bridged, string label)
@@ -54,7 +56,13 @@ partial class FastCompiler
         if (SharedJoin.IsChecking)
             CheckSameLoop(statement, head, target, body, bridged.Init, bridged.Target, bridged.Body, bridged.HeadTdzNames);
 
-        return ForIn(head, statement.Left is Lib.VariableDeclaration, target, body, null, label, HeadPatternOf(statement.Left, head));
+        if (loopPlans.TryGetValue(statement, out var plan))
+        {
+            var declaration = (AstVariableDeclaration)head;
+            return ForIn(CarrierHead(declaration, plan), true, target, () => LowerIterationOf(statement.Body, body, declaration, plan), DeadNamesOf(plan), label);
+        }
+
+        return ForIn(head, statement.Left is Lib.VariableDeclaration, target, () => VisitStatement(body), null, label, HeadPatternOf(statement.Left, head));
     }
 
     private BExpression LowerForOf(Lib.ForOfStatement statement, AstForOfStatement bridged, string label)
@@ -69,7 +77,22 @@ partial class FastCompiler
                 throw Differs(statement);
         }
 
-        return ForOf(head, statement.Left is Lib.VariableDeclaration, target, body, statement.IsAwait, null, label, HeadPatternOf(statement.Left, head));
+        if (loopPlans.TryGetValue(statement, out var plan))
+        {
+            var declaration = (AstVariableDeclaration)head;
+            return ForOf(CarrierHead(declaration, plan), true, target, () => LowerIterationOf(statement.Body, body, declaration, plan), statement.IsAwait, DeadNamesOf(plan), label);
+        }
+
+        return ForOf(head, statement.Left is Lib.VariableDeclaration, target, () => VisitStatement(body), statement.IsAwait, null, label, HeadPatternOf(statement.Left, head));
+    }
+
+    // The head's names, which the expression a for-in or for-of runs over cannot read.
+    private static Sequence<StringSpan> DeadNamesOf(LoopPlan plan)
+    {
+        var names = new Sequence<StringSpan>(plan.Names.Length);
+        foreach (var name in plan.Names)
+            names.Add(name);
+        return names;
     }
 
     // Row SC1 (commit 5d; answer 177a): the pattern a for-in or for-of head assigns each value to, of the library's tree: its
