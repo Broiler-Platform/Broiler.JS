@@ -118,11 +118,13 @@ partial class FastCompiler
                 // `function arguments(){}` is the opposite: it is lexically block-scoped
                 // and must NOT touch the arguments object (which survives the block per
                 // Annex B), so it is excluded here and given an ordinary block binding.
+                // An arrow has no arguments object: its body's `var arguments` is a variable like any other, a binding of its
+                // own apart from the enclosing function's (R-3e-9; commit 6e, answer 184a).
                 if (!isLexical
                     && v.Equals("arguments")
                     && !blockFunctionNames.Contains(v.Value)
-                    && scope.RootScope.Function is { } rootFunction
-                    && !IsArrowOf(rootFunction))
+                    && scope.Function is { } bodyFunction
+                    && !IsArrowOf(bodyFunction))
                 {
                     // With a non-simple parameter list the function has a separate parameter
                     // environment (FunctionDeclarationInstantiation §10.2.11): the parameter-env
@@ -137,7 +139,7 @@ partial class FastCompiler
                     // function's own arguments binding (S13_A15_T2).
                     // Row FF4 (commit 3c): the model's HasSeparateVariableEnvironment decides, in place of the non-simple-list
                     // proxy; the binding below keeps the lexical flag CreateVariable gives it.
-                    if (FunctionFactsOf(rootFunction).HasSeparateVariableEnvironment)
+                    if (FunctionFactsOf(bodyFunction).HasSeparateVariableEnvironment)
                     {
                         var parameterArguments = MaterializeArgumentsBinding();
                         scope.CreateVariable("arguments", parameterArguments.Expression, newScope: true);
