@@ -35,7 +35,7 @@ namespace Broiler.JavaScript.Compiler;
 /// </para>
 /// <para>
 /// <b>Statements</b> (commit 5a). Each statement is kept with the bridged statement built from it, so that the statement
-/// lowering, too, reads the library's node. A statement the for-loop pass rebuilds later, and one it adds, is in no pair.
+/// lowering, too, reads the library's node. A statement a loop's plan adds is in no pair.
 /// From commit 5b the program, its module items and every binding pattern outside a <c>for</c> head are kept too: the program
 /// and the statement lists are read from the library's tree, and a declaration or a <c>catch</c> hands the destructuring
 /// engine the pattern the bridge built.

@@ -204,7 +204,7 @@ partial class FastCompiler
         if (items.Count == 0)
             return BExpression.Empty;
 
-        // A block the join pairs is no function's body, no block the for-loop pass built and none it rebuilt, so its
+        // A block the join pairs is no function's body and no block a loop's plan makes, so its
         // declarations are its Block scope's.
         var offset = statement.Span.Offset;
         var lexicalBindings = NamesAt(scopeDeclarations?.BlockLexicalNames, offset);
