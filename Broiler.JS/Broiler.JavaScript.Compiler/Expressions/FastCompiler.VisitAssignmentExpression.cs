@@ -596,12 +596,8 @@ partial class FastCompiler
         }
 
         // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment's right side, named explicitly where the
-        // model passes a name, in each of the two paths below, and kept from a store's inference where it passes none.
+        // model passes a name, and kept from a store's inference where it passes none.
         var isLogical = assignmentOperator is TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce;
-        BExpression NamedRight() => namedEvaluationName == null
-            ? isLogical ? WithoutInferredName(Visit(right)) : Visit(right)
-            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
-                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
 
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
@@ -609,40 +605,48 @@ partial class FastCompiler
         // Taken before the right side is compiled, as it holds its value while that side runs.
         using var evalVariableTemp = MayNameDirectEvalVariable(identifier) ? scope.Top.GetTempVariable(typeof(JSVariable)) : null;
 
+        // The right side is compiled once, between a read and a store that each choose their route by whether a `with` object
+        // holds the name (commit 9c). A copy of it for each route doubled the code of every assignment nested in it.
+        var namedRight = namedEvaluationName == null
+            ? isLogical ? WithoutInferredName(Visit(right)) : Visit(right)
+            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
+        var variables = new Sequence<BParameterExpression> { withObjectTemp.Variable, valueTemp.Variable };
+        var body = new Sequence<BExpression> { BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)) };
+        BExpression HasWithObject() => BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
+
+        if (evalVariableTemp != null)
+        {
+            variables.Add(evalVariableTemp.Variable);
+            body.Add(BExpression.Assign(evalVariableTemp.Expression, BExpression.Condition(
+                HasWithObject(),
+                BExpression.Constant(null, typeof(JSVariable)),
+                JSContextBuilder.ResolveDirectEvalVariable(key),
+                typeof(JSVariable))));
+        }
+
         // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before the Get (step 4),
         // so the compound-assignment read observes its own `has` after HasBinding's
         // @@unscopables `get` (test262 with/set-mutable-binding-idref-compound-assign-with-proxy-env).
-        var retainedWithReference = JSContextBuilder.GetWithObjectBindingValue(withObjectTemp.Expression, key, IsStrictMode);
-        var retainedWithAssignment = BExpression.Block(
-            valueTemp.Variable.AsSequence(),
-            BExpression.Assign(valueTemp.Expression, retainedWithReference),
-            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-            JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode));
         // ResolveWithObject above already walked the with scopes; when it found no
         // binding, the read and the write resolve the remaining scopes directly. Re-running
         // the with-aware resolvers here would fire extra `has` traps on the binding object,
         // so a compound assignment observes a single HasBinding probe like the spec.
-        var dynamicAssignment = evalVariableTemp == null
-            ? BExpression.Block(
-                valueTemp.Variable.AsSequence(),
-                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-                JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode))
-            : BExpression.Block(
-                new Sequence<BParameterExpression> { valueTemp.Variable, evalVariableTemp.Variable },
-                BExpression.Assign(evalVariableTemp.Expression, JSContextBuilder.ResolveDirectEvalVariable(key)),
-                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-                JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode));
+        body.Add(BExpression.Assign(valueTemp.Expression, BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.GetWithObjectBindingValue(withObjectTemp.Expression, key, IsStrictMode),
+            JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
+            typeof(JSValue))));
+        body.Add(BinaryOperation.Assign(valueTemp.Expression, namedRight, assignmentOperator));
+        body.Add(BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode),
+            evalVariableTemp == null
+                ? JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode)
+                : JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode),
+            typeof(JSValue)));
 
-        return BExpression.Block(
-            withObjectTemp.Variable.AsSequence(),
-            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
-            BExpression.Condition(
-                BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject))),
-                retainedWithAssignment,
-                dynamicAssignment,
-                typeof(JSValue)));
+        return BExpression.Block(variables, body);
     }
 
     private BExpression AssignIdentifier(NameUse identifier, BExpression value)
