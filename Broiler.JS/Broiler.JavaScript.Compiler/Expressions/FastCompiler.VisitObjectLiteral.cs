@@ -81,17 +81,17 @@ partial class FastCompiler
     // it, and hand back a side-effect-free read of that temp for the name. The temp is
     // assigned by the key argument (evaluated first by the Add* call) before the value
     // argument reads it.
-    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, AstClassProperty p)
+    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, in EntryUse entry)
     {
         // Row NE1 (commit 3f; answers 131a and 148a): for a data entry, whether the key's value names the entry's value
         // is the model's answer; a method, a constructor, a getter and a setter keep the shape test (DefineMethod names
         // them, which is no named evaluation).
-        if (keyIsLiteral || !(p.Kind == AstPropertyKind.Data
-                ? IsNamedEvaluation(p.Init, out var byKey) && byKey
-                : IsAnonymousFunctionDefinition(p.Init)))
+        if (keyIsLiteral || !(entry.Kind == AstPropertyKind.Data
+                ? IsNamedEvaluation(entry.Value, out var byKey) && byKey
+                : IsAnonymousFunctionDefinition(entry.Value)))
             return keyExp;
 
-        if (p.Kind is not (AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
+        if (entry.Kind is not (AstPropertyKind.Data or AstPropertyKind.Method or AstPropertyKind.Constructor
             or AstPropertyKind.Get or AstPropertyKind.Set))
             return keyExp;
 
@@ -104,7 +104,7 @@ partial class FastCompiler
         // the two accessors' keys then interleave on one slot and the earlier accessor is
         // lost (test262 .../object/accessor-name-computed-yield-expr). A data key consumes
         // its temp inline in the Add call, so it can still be pooled.
-        if (p.Kind is not (AstPropertyKind.Get or AstPropertyKind.Set))
+        if (entry.Kind is not (AstPropertyKind.Get or AstPropertyKind.Set))
             keyTemp.Dispose();
         return keyForName;
     }
@@ -205,20 +205,18 @@ partial class FastCompiler
                         throw new FastParseException(pn.Start, $"Invalid token {pn.Start} in object literal");
                 }
 
-                AstClassProperty p = entry.Property;
-
                 BExpression key = null;
                 BExpression value = null;
 
                 value = entry.Kind switch
                 {
                     AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
-                        CreateFunction(function, inferredFunctionName: GetPropertyFunctionName(p, "get"), createPrototype: false),
+                        CreateFunction(function, inferredFunctionName: EntryFunctionName(entry, "get"), createPrototype: false),
                     AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
-                        CreateFunction(function, inferredFunctionName: GetPropertyFunctionName(p, "set"), createPrototype: false),
+                        CreateFunction(function, inferredFunctionName: EntryFunctionName(entry, "set"), createPrototype: false),
                     AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                         CreateFunction(function, createPrototype: false),
-                    _ => VisitExpression(entry.Value)
+                    _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
                 };
 
                 if (entry.Computed)
@@ -240,7 +238,7 @@ partial class FastCompiler
                     // generator, suspends a `yield` key twice so the property is never
                     // added. Spill it into a temp so the key is evaluated once (in the
                     // add) and the name reads the stored value.
-                    var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, p);
+                    var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry);
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                     // constructor keep the shape test.
@@ -336,8 +334,6 @@ partial class FastCompiler
                     throw new FastParseException(pn.Start, $"Invalid token {pn.Start} in object literal");
             }
 
-            AstClassProperty p = entry.Property;
-
             // Home object prototype for super.x inside this object's methods/accessors.
             BExpression MethodSuper() => usesSuper ? JSValueBuilder.SuperPrototypeOf(homeObjectVar) : null;
 
@@ -345,12 +341,12 @@ partial class FastCompiler
             BExpression value = entry.Kind switch
             {
                 AstPropertyKind.Get when entry.Value is AstFunctionExpression function =>
-                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: GetPropertyFunctionName(p, "get"), createPrototype: false),
+                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: EntryFunctionName(entry, "get"), createPrototype: false),
                 AstPropertyKind.Set when entry.Value is AstFunctionExpression function =>
-                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: GetPropertyFunctionName(p, "set"), createPrototype: false),
+                    CreateFunction(function, super: MethodSuper(), inferredFunctionName: EntryFunctionName(entry, "set"), createPrototype: false),
                 AstPropertyKind.Method or AstPropertyKind.Constructor when entry.Value is AstFunctionExpression function =>
                     CreateFunction(function, super: MethodSuper(), createPrototype: false),
-                _ => VisitExpression(entry.Value)
+                _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
             };
 
             if (entry.Computed)
@@ -366,7 +362,7 @@ partial class FastCompiler
 
                 // See the fast path above: spill the computed PropertyName so it is
                 // evaluated exactly once when it is also used for NamedEvaluation.
-                var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, p);
+                var keyForName = SpillComputedPropertyKey(ref keyExp, keyIsLiteral, entry);
 
                 // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method and a
                 // constructor keep the shape test.

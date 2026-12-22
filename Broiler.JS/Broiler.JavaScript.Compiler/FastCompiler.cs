@@ -711,19 +711,27 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var visited = StatementExpression(expressionStatement.Expression, assignmentInStatementPosition);
         var result = producesEmptyCompletion ? visited : TrackCompletion(visited);
 
+        return expressionStatement.Expression is AstFunctionExpression { IsStatement: true, Id: { } id } function
+            ? FunctionDeclarationStatement(function, id.Name, result)
+            : result;
+    }
+
+    // Row SC1 (commit 6a): the body of both paths, given the declared function, its name and its lowered declaration: the
+    // statement's Annex B copy-out, where it makes one.
+    private BExpression FunctionDeclarationStatement(AstFunctionExpression function, in StringSpan name, BExpression result)
+    {
         if (IsStrictMode
             || scope.Top == scope.Top.RootScope
             || IsTopLevelLocalVarEnvEvalScope(scope.Top)
-            || expressionStatement.Expression is not AstFunctionExpression { IsStatement: true, Id: { } id }
             // The eval code's name is the caller's catch parameter, whose value is not the function's (see CreateFunction).
-            || (scope.Top.IsProgramScope && IsDirectEvalCatchShadowedName(id.Name)))
+            || (scope.Top.IsProgramScope && IsDirectEvalCatchShadowedName(name)))
         {
             return result;
         }
 
-        var currentBinding = scope.Top.GetVariable(id.Name);
+        var currentBinding = scope.Top.GetVariable(name);
         if (isDirectEvalCompilation && !IsStrictMode && !usesDirectEvalLocalVarEnvironment)
-            currentBinding ??= GetOrCreateDirectEvalRootVariable(id.Name);
+            currentBinding ??= GetOrCreateDirectEvalRootVariable(name);
         if (currentBinding == null)
             return result;
 
@@ -749,8 +757,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // applies only to plain FunctionDeclarations; generator and async
         // declarations nested in a block stay purely block-scoped.
         // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
-        if (expressionStatement.Expression is AstFunctionExpression blockFunction && FunctionFactsOf(blockFunction) is { IsGenerator: false, IsAsync: false })
-            AppendAnnexBOuterBindingAssignments(statements, currentBinding, blockFunction, id.Name, temp.Variable);
+        if (FunctionFactsOf(function) is { IsGenerator: false, IsAsync: false })
+            AppendAnnexBOuterBindingAssignments(statements, currentBinding, function, name, temp.Variable);
         statements.Add(temp.Variable);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
@@ -767,7 +775,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     private BExpression VisitRuntimeFunctionDeclaration(AstFunctionExpression functionDeclaration, bool implicitBlockScoped = false)
     {
-        var functionName = functionDeclaration.Id!.Name;
+        var functionName = DeclaredNameOf(functionDeclaration);
 
         // Annex B.3.4: an `if`-clause FunctionDeclaration is wrapped in an implicit
         // block. Outside of direct eval (which manages its own var environment via
