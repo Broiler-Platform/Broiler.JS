@@ -1705,9 +1705,10 @@ new parameters.
 **Its moves: none.** Every step was equal to commit 3c's, row for row, and its step c passed its timing test at its
 first taking. The design's 31 draft snippets were run once on commit 3c's build and once on commit 3d's candidate and
 were equal row by row, as the owner's answer 138a chose ("Diag runs on both (Recommended)"). One of them, 3d-06, the
-order a Script creates its global var and function bindings in, prints `td06a,td06b,td06c` at commits 3c and 3d where
-the specification's answer is `td06b,td06a,td06c`; 3d moves nothing on it, and it is recorded here as a known answer
-that differs from the specification's, on no gated input.
+order a Script creates its global var and function bindings in, prints `td06a,td06b,td06c` at commits 3c and 3d, which
+is the specification's answer (GlobalDeclarationInstantiation makes the functions' bindings before the vars'); 3d moves
+nothing on it. `td06b,td06a,td06c`, which this note first called the specification's answer, is V8's (corrected in
+place by the records commit after commit 5, answer 182a).
 
 **What 3d leaves.** The arrow's body binding of commit 3c, which 3d keeps as the owner's answer 137a chose ("Keep;
 correct at 3e (Recommended)"); the compiler's own lexical-name collectors, the for-loop pass's lists and the scope
@@ -1898,8 +1899,9 @@ the eval-argument write scan's arrow tests.
 with its reach and a later code home: the arrow whose own body declares `var arguments` and shares the enclosing
 function's object, with the family of commit 3e's listed change (on no gated input), with the lowering commits 4 to 9;
 3a's chain at a `With` entry and at a holder whose parameters hold a direct eval, the run-time declaration of
-`arguments` under a with, and the holder-chain check's coverage limit (each on no gated input), with commit 10. The two
-known answers that differ from the specification's, 3d-06 and 3e-09, on no gated input, are recorded above, and the
+`arguments` under a with, and the holder-chain check's coverage limit (each on no gated input), with commit 10. The
+known answer that differs from the specification's, 3e-09, on no gated input, is recorded above (3d-06, first counted
+with it, gives the specification's answer: corrected in place after commit 5), and the
 class-kind parameters of the class-creation path (a constructor's `createClass` and `forceStrictMode`), which no commit
 of the series took, are recorded open; these, and every item the notes above record as open without a home, are placed
 by the re-plan of the later stages. The unused private-name helper goes to the later compiler cleanup, and the two "No
@@ -2003,7 +2005,8 @@ known difference, recorded here; a later design may propose its fix, asked then.
 stays keyed by its first piece's offset.
 
 **Where the open items go.** As the owner's answer 166a chose ("Place as drafted (Recommended)"): to commit 5, the
-for-loop pass's lists and scope pushes, the copy-out's blocking test and 3d-06; to commit 6, the class and function-name
+for-loop pass's lists and scope pushes, the copy-out's blocking test and 3d-06 (each placed again during commit 5:
+see the note on commits 5a to 5e); to commit 6, the class and function-name
 pushes, the arrow whose own body declares `var arguments` and its family (R-3e-9), and the class-kind parameters; to
 commit 8, the eval shadow's parenthesised logical target that adds no clear, and 3e-09; to commit 9, the instruments'
 cell lookup by name, the counting test's blindness to a tiering change, the capture prediction's remark "exactly the
@@ -2038,3 +2041,97 @@ pattern's property list.
 
 **The texts behind it.** The design of commit 4 (2026-12-17) and the owner's answers 164a to 170a stay on the backup
 branch; the pull requests above hold each commit's checks.
+
+### SJL-15.5's commits 5a to 5e: their cut-over record (noted 2026-12-22)
+
+Commit 5, the statements and `for`-loop lowering, was made as five commits, as the owner's answer 171a chose ("Split
+5a–5d (Recommended)", with 5e for the moves): 5a the simple statements and the jumps; 5b blocks, statement lists,
+`switch`, `try` and declarations; 5c the `for` loops the for-loop pass leaves alone; 5d the destructuring engine; 5e the
+`switch` that mixes number and string cases. This note is their cut-over record and the records commit after commit 5
+that answer 169a names. The designs are Broiler.VM's: commit 5's (`docs/javascript-shared-libraries/milestones/
+sjl-15-5-commit-5-design.md`) and 5d's own (`…/sjl-15-5-commit-5d-design.md`), which hold every answer below with its
+question.
+
+**How they were made.** In one session in a Linux container, each on a branch of its own stacked on the one before, from
+the records commit after 4d (`8a7be3a1`): 5a `d6f1e218` (`claude/sjl-15-5-5a`), 5b `297a3d72` (`claude/sjl-15-5-5b`), 5c
+`fdafd287` (`claude/sjl-15-5-5c`), 5d `3374fcb5` (`claude/sjl-15-5-5d`) and 5e `59a0d616` (`claude/sjl-15-5-5e`), with
+this commit on `claude/sjl-15-5-records-5`. None had a pull request when this note was written, and `main` did not move
+under them. None was gated by the seven steps, for the reason the note on 4a to 4d gives; the checks below are those of
+4a to 4d, made again with a harness of the session's own, which is kept in no repository.
+
+**The checks of each commit**, each against the commit before it. (1) The lowered tree of 55,464 files, test262 at the
+pin without its fixture files and the parse conformance inputs, each compiled as sloppy, strict and module code: 166,392
+compiles, each with a fresh context, the tree printed by a walk of every field (the expression printer fails on a null
+argument), with the join's switch at `check`, at `off` and unset. Every tree was identical to the commit before's in
+all three settings, and no join was dropped; no input holds either move below. A compile that throws part-way changes the
+process-wide counters of the compiles after it in the same process, so each difference was confirmed by compiling its
+file alone. The comparison compiles and does not run, so code a program hands to `eval` is not in it. (2) Handmade
+inputs, four at 5a and thirteen by 5d, for the forms the corpus lacks. (3) A copy with deliberate mistakes, each alone:
+twelve at 5a, thirteen at 5b, nine at 5c and eight at 5d. All were found but two, by the corpus or by a handmade input
+made for it; the two that changed no tree, keeping a lexical head in the join (5c) and keeping its patterns (5d), are
+no lowering errors and show those boundaries cost nothing. (4) Parts of test262 run as tests on both builds: 1,016 tests
+at 5a, 1,627 and test262's 816 eval-code tests at 5b, 2,492 at 5c, 3,001 at 5d and 277 at 5e, with no verdict changed.
+(5) The Integration, BuiltIns, Parser, Compiler and Architecture test projects, which passed at every commit with 6,768,
+3,769, 664, 1,574 and 30 tests. (6) Compile cost over the 178 largest corpus files under 100 KB that compile (the files
+of 4a to 4d's measurement are named nowhere): no time change beyond the variation between runs at 5a to 5d, and
+allocation 0.47% above 5a at 5b and 0.13% above 5c at 5d, 0.6% over 4d in all, within the 1 to 3% commit 5's design
+predicted. 5e was not measured: it sets one flag, and no corpus tree moved.
+
+**What they take.** Row SC1's and row RS1's statements share, as answer 164a and commit 5's design place it. The join
+keeps each statement, the program, its module items, every binding pattern, the keys of object patterns and every
+expression of a `for` head but a lexical head's patterns; each statement visitor of a moved kind asks the join first and
+keeps its own body for the nodes the for-loop pass makes or rebuilds, a function's body block and a compile whose join
+was dropped. Each visitor's body became one method given its parts in either tree. 5a: expression and empty statements,
+`if`, `while`, `do`-`while`, `return`, `throw`, `with`, labels, `break`, `continue`, `debugger`. 5b: blocks and the
+program's list, read by the bridge's own list rule, an item the pass replaced taken from the pass's record of it;
+`switch`; `try`; declarations; a block's and a `switch`'s names read from the model. 5c: `for`, `for`-`in` and
+`for`-`of` whose head declares no lexical bindings. 5d: the destructuring engine reads a pattern of either tree, and
+declarations, `catch`, those heads and destructuring assignments hand it the library's. 5e: the `switch` fix below. The
+two "No label found" fallbacks are internal errors (answer 174a). A statement's line and column come from the library's
+span, which counts lines as the bridge's tokens do.
+
+**Where they depart from the designs.** 5a needed no line table. 5b read a decorated class declaration's position from
+its bridged node, since the bridge starts it at the token after its last decorator (commit 6 moves it). 5d enters a
+pattern's keys through the join, not by commit 4d's key form. The owner placed again during the series: the copy-out's
+blocking test with commit 6 (answer 176a, "Move to commit 6 (Recommended)"), the destructuring engine with 5d (177a,
+"With 5d (Recommended)"), the program's own collectors, which read exports, with modules at commit 7 (178a, "With
+modules, 7 (Recommended)"), and the for-loop pass's port, with its lists, its scope pushes and the rest of rule H, as
+the last part of commit 9 (180a, "Last part of commit 9 (Recommended)", revising 172a, "Port at 5, as 5d
+(Recommended)"): four analyses read the pass's output, the numeric-local analyses and speculative trees (9), the
+captured-name scan (6), the free-name scan (9) and eval's arguments-write scan (8), so the pass goes once they read the
+library's tree. 5d was one commit (181a, "One commit (Recommended)").
+
+**The moves, each asked and taken.** (1) Answer 175a ("Take the fix in 5a (Recommended)"): the label visitor read a
+label's name from the source text and `break` and `continue` read it cooked, so `a\u0062: { break ab; }` was refused
+with "No label found for ab"; both read the cooked name from 5a, and the program compiles. (2) Answer 179a ("Fix in 5e
+(Recommended)"): a `switch` with a number case and a string case took the strings' dispatch, its number failed to
+convert, and the compile threw `NotSupportedException`, through the script host an unhandled exception; from 5e a number
+case closes the strings' dispatch and such a `switch` matches by `===`. No input of the corpus or of test262 holds
+either form.
+
+**3d-06, and what was found beside it.** Answer 173a ("Fix as 5e (Recommended)") placed item 3d-06's fix at 5e. Its
+snippet gives the specification's answer at commits 3c, 3d, 3g, 4d and 5d, so there was nothing to fix; the note on
+commit 3d is corrected in place above (answer 182a, "Record them, fix nothing (Recommended)"). Two differences from
+GlobalDeclarationInstantiation were found beside it, as V8 has them too, and are recorded open: a Script's functions are
+made in the order of each name's first declaration where the specification orders them by the last, and an Annex B block
+function's binding is made after the functions and vars where B.3.2.2 makes it before them. Only the order of the global
+object's keys shows either.
+
+**What stays on the bridged tree, and where it goes.** A lexical `for` head's loop, the pass's own nodes and its
+patterns (the last part of commit 9, answer 180a). A function's body block, function and class declarations, an `if`
+clause's function and its Annex B block, a decorated class's position, a parameter's pattern, and the Annex B copy-out
+with its blocking test (commit 6). The program's own collectors and the module items (commit 7). Eval code's own paths
+(commit 8). The numeric tier's reads through partners (commit 9). A declarator's initializer and the named evaluation it
+decides, and a `for`-`in` or `for`-`of` head's declarator count and kind, are read from the bridged node, compared in
+`check` mode (commits 6 and 10). The bridged visitors stay whole as the fallback until commit 10.
+
+**The public surface.** Commits 5a to 5e add, change or remove no public member: every protected override keeps its
+signature, and the members they add are private or internal.
+
+**Corrected in place by this commit.** The note on commit 3d said its snippet 3d-06 printed `td06a,td06b,td06c` "where
+the specification's answer is `td06b,td06a,td06c`"; the first is the specification's answer and the second V8's. The
+close of the commit-3 series counted 3d-06 among the known answers that differ from the specification's, and the note on
+4a to 4d placed it at commit 5; both now say so.
+
+**The texts behind it.** Commit 5's design and 5d's design, with the owner's answers 171a to 182a, are in Broiler.VM;
+the branches above hold the commits, and their messages each commit's checks.
