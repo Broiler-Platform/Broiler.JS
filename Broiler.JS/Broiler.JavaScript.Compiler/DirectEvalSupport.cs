@@ -1,7 +1,4 @@
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Patterns;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Engine.Core;
@@ -11,6 +8,7 @@ using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 
 using System;
 using System.Collections.Generic;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -136,7 +134,7 @@ public static class DirectEvalSupport
         return context.ResolveIdentifierWithoutWithScopes(key);
     }
 
-    // directEvalDepth is the direct-eval depth the eval code is validated at, and compiled at where the current
+    // directEvalDepth is the direct-eval depth the eval code is compiled at where the current
     // engine is a JSContext, the d of the for-loop pass's temporaries (Broiler.VM's JSD-0080, decision D22): one
     // more than the depth the code that calls eval was compiled at, which the compiler passes as a constant in the
     // call it emits, so it holds however late that code runs. 1, the default, is eval called from code compiled
@@ -227,7 +225,7 @@ public static class DirectEvalSupport
 
         var text = value.StringValue;
         string location = null;
-        AstProgram program;
+        Lib.ProgramNode program;
 
         while (true)
         {
@@ -241,12 +239,12 @@ public static class DirectEvalSupport
             // lexical names, none (its program is one expression statement), followed by the outer's records, so the list
             // behaves as the model's answer (an empty record for the outer eval program ahead of the outer's records; for
             // strict outer code an empty chain that does not inherit).
-            program = ParseEvalCode(text, directEvalDepth, inheritStrictMode, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
+            program = ParseEvalCode(text, inheritStrictMode, privateNamesInScope, allowSuperProperty, allowSuperCall && inDerivedConstructor, rejectArguments: inFieldInitializer, rejectNewTarget: rejectNewTarget, callerScopes: callerScopes, inheritedContext: inheritedContext);
 
             // Nothing to run: PerformEval owes an empty StatementList the undefined completion,
             // and a body with no statements declares nothing, so none of the scope, activation
             // and binding-snapshot scaffolding below can be observed either.
-            if (program.Statements.Count == 0)
+            if (!HasStatement(program))
                 return JSUndefined.Value;
 
             // Nothing to compile either. A body whose every statement is a literal expression —
@@ -355,28 +353,32 @@ public static class DirectEvalSupport
     /// not legal here at all — indirect eval, or a direct eval outside function code — the library's parse
     /// (ParseEvalCode) has already rejected the body, so reaching this point means it is.
     /// </param>
-    private static bool TryEvaluateInertProgram(AstProgram program, JSValue directEvalNewTarget, out JSValue value)
+    private static bool TryEvaluateInertProgram(Lib.ProgramNode program, JSValue directEvalNewTarget, out JSValue value)
     {
         value = JSUndefined.Value;
 
-        var statements = program.Statements.GetFastEnumerator();
         var any = false;
-        while (statements.MoveNext(out var statement))
+        foreach (var statement in program.Body)
         {
-            if (statement is not AstExpressionStatement expressionStatement)
+            // An empty statement, or a block of them, leaves the completion value as it is.
+            if (FastCompiler.IsElidable(statement))
+                continue;
+
+            if (statement is not Lib.ExpressionStatement { Expression: var parenthesized })
             {
                 value = JSUndefined.Value;
                 return false;
             }
 
-            if (expressionStatement.Expression is AstLiteral literal && TryCreateLiteralValue(literal, out var literalValue))
+            var expression = FastCompiler.WithoutParentheses(parenthesized);
+            if (TryCreateLiteralValue(expression, out var literalValue))
             {
                 value = literalValue;
                 any = true;
                 continue;
             }
 
-            if (IsNewTarget(expressionStatement.Expression))
+            if (expression is Lib.MetaProperty { Meta.Name: "new" })
             {
                 value = directEvalNewTarget ?? JSUndefined.Value;
                 any = true;
@@ -422,17 +424,15 @@ public static class DirectEvalSupport
     /// name (which the compiler would bind the reference to) rules it out here first.
     /// </para>
     /// </remarks>
-    private static bool TryGetNestedDirectEvalText(AstProgram program, string[] lexicalBindings, JSVariable[] capturedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] catchParameterNames, string[] evalVarEnvNames, out string text)
+    private static bool TryGetNestedDirectEvalText(Lib.ProgramNode program, string[] lexicalBindings, JSVariable[] capturedBindings, string[] capturedLexicalBindingNames, string[] parameterBindings, string[] catchParameterNames, string[] evalVarEnvNames, out string text)
     {
         text = null;
 
         if (!TryGetSingleStatement(program, out var statement)
-            || statement is not AstExpressionStatement { Expression: AstCallExpression call }
-            || call.InOptionalChain
-            || call.Callee is not AstIdentifier callee
-            || !callee.Name.Equals("eval")
-            || call.Arguments.Count != 1
-            || !TryGetConstantStringValue(call.Arguments.First(), out var argument))
+            || statement is not Lib.ExpressionStatement { Expression: var expression }
+            || FastCompiler.WithoutParentheses(expression) is not Lib.CallExpression { IsOptional: false, Arguments: [var onlyArgument] } call
+            || FastCompiler.WithoutParentheses(call.Callee) is not Lib.Identifier { Name: "eval" }
+            || !TryGetConstantStringValue(onlyArgument, out var argument))
         {
             return false;
         }
@@ -453,18 +453,34 @@ public static class DirectEvalSupport
         return true;
     }
 
-    /// <summary>
-    /// The program's only statement. (Until window W2 it skipped the <c>"use strict";</c> <c>Execute</c> prefixed
-    /// when the eval inherits strict mode, which W2 removes.)
-    /// </summary>
-    private static bool TryGetSingleStatement(AstProgram program, out AstStatement statement)
+    /// <summary>Whether the program holds a statement that is not empty.</summary>
+    private static bool HasStatement(Lib.ProgramNode program)
+    {
+        foreach (var statement in program.Body)
+        {
+            if (!FastCompiler.IsElidable(statement))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The program's only statement, empty ones left out.</summary>
+    private static bool TryGetSingleStatement(Lib.ProgramNode program, out Lib.Statement statement)
     {
         statement = null;
-        if (program.Statements.Count != 1)
-            return false;
+        foreach (var each in program.Body)
+        {
+            if (FastCompiler.IsElidable(each))
+                continue;
 
-        statement = program.Statements[0];
-        return true;
+            if (statement != null)
+                return false;
+
+            statement = each;
+        }
+
+        return statement != null;
     }
 
     /// <summary>
@@ -472,38 +488,49 @@ public static class DirectEvalSupport
     /// whose substitutions, if it has any, are literals whose text is known, so that nothing
     /// is evaluated.
     /// </summary>
-    private static bool TryGetConstantStringValue(AstExpression expression, out string value)
+    private static bool TryGetConstantStringValue(Lib.Expression expression, out string value)
     {
         value = null;
-
-        if (expression is AstLiteral { TokenType: TokenTypes.String } literal)
+        expression = FastCompiler.WithoutParentheses(expression);
+        if (expression is Lib.StringLiteral literal)
         {
-            value = literal.StringValue;
-            return value != null;
+            value = literal.Value;
+            return true;
         }
 
-        if (expression is not AstTemplateExpression template)
+        if (expression is not Lib.TemplateLiteral template)
             return false;
 
         var builder = new System.Text.StringBuilder();
-        var parts = template.Parts.GetFastEnumerator();
-        while (parts.MoveNext(out var part))
+        for (var i = 0; i < template.Quasis.Count; i++)
         {
-            // A substitution that has to be evaluated is not constant, and an invalid escape
-            // sequence is an early SyntaxError the ordinary compile still owes the caller.
-            if (part is not AstLiteral partLiteral || partLiteral.Start.CookedInvalid)
+            // An invalid escape sequence, whose text has no cooked value, is the library's early error.
+            if (template.Quasis[i].Cooked is not { } cooked)
                 return false;
 
-            var partText = FastCompiler.TemplateTextOf(partLiteral);
-            if (partText == null)
+            builder.Append(cooked);
+            if (i >= template.Expressions.Count)
+                break;
+
+            // A substitution that has to be evaluated is not constant.
+            if (TextOfConstant(FastCompiler.WithoutParentheses(template.Expressions[i])) is not { } text)
                 return false;
 
-            builder.Append(partText);
+            builder.Append(text);
         }
 
         value = builder.ToString();
         return true;
     }
+
+    // The text of a literal substitution that is known without evaluating it, or null: a number's is computed.
+    private static string TextOfConstant(Lib.Expression substitution) => substitution switch
+    {
+        Lib.StringLiteral @string => @string.Value,
+        Lib.NullLiteral => "null",
+        Lib.BooleanLiteral boolean => boolean.Value ? "true" : "false",
+        _ => null,
+    };
 
     private static bool BindsEvalName(string[] names)
         => names != null && Array.IndexOf(names, "eval") >= 0;
@@ -522,43 +549,33 @@ public static class DirectEvalSupport
         return false;
     }
 
-    private static bool IsNewTarget(AstExpression expression)
-        => expression is AstMeta meta
-            && meta.Identifier.Name.Equals("new")
-            && meta.Property.Name.Equals("target");
-
     /// <summary>
-    /// Builds the value of a literal the way <c>FastCompiler.VisitLiteral</c> would, without
+    /// Builds the value of a literal the way <c>FastCompiler.LowerLiteral</c> would, without
     /// generating code for it. BigInt and Decimal literals are deliberately not handled — they
     /// would need their own runtime factories and no measured workload evaluates them this way.
     /// </summary>
-    private static bool TryCreateLiteralValue(AstLiteral literal, out JSValue value)
+    private static bool TryCreateLiteralValue(Lib.Expression literal, out JSValue value)
     {
-        switch (literal.TokenType)
+        switch (literal)
         {
-            case TokenTypes.True:
-                value = JSValue.BooleanTrue;
+            case Lib.BooleanLiteral boolean:
+                value = boolean.Value ? JSValue.BooleanTrue : JSValue.BooleanFalse;
                 return true;
 
-            case TokenTypes.False:
-                value = JSValue.BooleanFalse;
-                return true;
-
-            case TokenTypes.Null:
+            case Lib.NullLiteral:
                 value = JSValue.NullValue;
                 return true;
 
-            case TokenTypes.Number when JSNumberBuilder.Create is { } number:
-                value = number(literal.NumericValue);
+            case Lib.NumericLiteral numeric when FastCompiler.IsNumber(numeric) && JSNumberBuilder.Create is { } number:
+                value = number(numeric.Value);
                 return true;
 
-            case TokenTypes.String when JSStringBuilder.Create is { } text:
-                value = text(literal.StringValue);
+            case Lib.StringLiteral @string when JSStringBuilder.Create is { } text:
+                value = text(@string.Value);
                 return true;
 
-            case TokenTypes.RegExLiteral when JSRegExpBuilder.Create is { } regexp:
-                var (pattern, flags) = literal.Regex;
-                value = regexp(pattern, flags);
+            case Lib.RegularExpressionLiteral regex when JSRegExpBuilder.Create is { } regexp:
+                value = regexp(regex.Pattern, regex.Flags);
                 return true;
         }
 
@@ -584,14 +601,13 @@ public static class DirectEvalSupport
     /// private name here (EA0009), the check the deleted SyntaxValidation made.
     /// </summary>
     public static bool ValidateIndirectEval(string text)
-        => ParseEvalCode(text, 0, false, Array.Empty<string>(), false, false, rejectNewTarget: true, callerScopes: Array.Empty<string>(), inheritedContext: EvalContextEncoding.TopLevel)
-            .Statements.Count > 0;
+        => HasStatement(ParseEvalCode(text, false, Array.Empty<string>(), false, false, rejectNewTarget: true, callerScopes: Array.Empty<string>(), inheritedContext: EvalContextEncoding.TopLevel));
 
     // Rows DE3, FF6, PN1, EE1 (commit 2): eval code's parse with the context it inherits, the model on; the library's
     // early errors over it are the checks, which this engine no longer makes (Validate and its checks are deleted). The
-    // program it returns, the for-loop pass taken, is the one Execute, ValidateIndirectEval, TryEvaluateInertProgram,
-    // TryGetNestedDirectEvalText read, as they read Validate's.
-    private static AstProgram ParseEvalCode(string text, int directEvalDepth, bool inheritStrictMode, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false, string[] callerScopes = null, int inheritedContext = 0)
+    // program it returns is the library's tree (row SC1; commit 8a), which Execute, ValidateIndirectEval,
+    // TryEvaluateInertProgram and TryGetNestedDirectEvalText read.
+    private static Lib.ProgramNode ParseEvalCode(string text, bool inheritStrictMode, string[] privateNamesInScope, bool allowSuperProperty, bool allowSuperCall, bool rejectArguments = false, bool rejectNewTarget = false, string[] callerScopes = null, int inheritedContext = 0)
     {
         try
         {
@@ -602,10 +618,7 @@ public static class DirectEvalSupport
             // described (inheritedContext), else the flags passed; the private names visible at the call, which the
             // caller's model gives; and the caller's records, from which the model refuses a var that one of them binds.
             var context = FastCompiler.EvalRequestFor(inheritedContext, inFunction: !rejectNewTarget, inMethod: allowSuperProperty, inDerivedConstructor: allowSuperCall, inClassFieldInitializer: rejectArguments, privateNamesInScope, callerScopes);
-            var parsed = FastCompiler.ParseProgram(text, Broiler.ECMAScript.Syntax.ParseGoal.Eval, inheritStrictMode, topLevelAwait: false, context).Program;
-
-            // The for-loop pass prepares the tree before anything reads it, as FastCompiler does.
-            return ForLoopPreparation.Prepare(parsed, directEvalDepth);
+            return FastCompiler.ParseEvalTree(text, inheritStrictMode, context);
         }
         catch (FastParseException ex)
         {

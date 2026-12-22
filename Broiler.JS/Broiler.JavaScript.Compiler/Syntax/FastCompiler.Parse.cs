@@ -55,10 +55,7 @@ partial class FastCompiler
         return SyntaxThread.OnParseThread(() =>
         {
             var tokens = new BridgeTokens(span);
-            var result = SyntaxParser.Parse(request);
-            if (result.Outcome != ParseOutcome.Accepted || result.Tree is null || result.Declarations is null || result.Model is null)
-                throw SyntaxThread.Refusal(result, span, goal == ParseGoal.Module, tokens.At, () => tokens.Eof);
-
+            var result = Accepted(request, span, tokens);
             var program = new BridgeTreeBuilder(span, tokens, result.Declarations, bridgeRequest).Build(result.Tree);
             tokens.Link();
             // Commit 3a (design-3a 3.2; amendment A-1, A-2): the walk of result.Tree, on this thread's stack, where the
@@ -70,6 +67,28 @@ partial class FastCompiler
                 resolutions.SharedJoin = SharedJoin.Of(result.Tree, program);
             return (program, result.Model, resolutions);
         });
+    }
+
+    // The library's parse of a request, or its refusal as this engine's exception; run on the parse's thread.
+    private static ParseResult Accepted(ParseRequest request, in StringSpan span, BridgeTokens tokens)
+    {
+        var result = SyntaxParser.Parse(request);
+        if (result.Outcome == ParseOutcome.Accepted && result.Tree is not null && result.Declarations is not null && result.Model is not null)
+            return result;
+
+        throw SyntaxThread.Refusal(result, span, request.Goal == ParseGoal.Module, tokens.At, () => tokens.Eof);
+    }
+
+    /// <summary>
+    /// Eval code's validating parse (commit 8a): <see cref="ParseProgram"/>'s, for the library's early errors and its tree
+    /// alone. The bridge builds nothing, since the compile parses the code again.
+    /// </summary>
+    /// <exception cref="FastParseException">The library refused the source.</exception>
+    internal static ProgramNode ParseEvalTree(string text, bool forcedStrict, InheritedContext context)
+    {
+        var span = new StringSpan(text);
+        var request = SyntaxRequests.For(span, ParseGoal.Eval, forcedStrict, false, context, buildSemanticModel: true);
+        return SyntaxThread.OnParseThread(() => Accepted(request, span, new BridgeTokens(span)).Tree);
     }
 
     /// <summary>

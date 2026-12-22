@@ -162,7 +162,7 @@ partial class FastCompiler
     }
 
     // A statement the bridge builds as nothing: an empty statement, or a block whose statements are all such.
-    private static bool IsElidable(Lib.Statement statement)
+    internal static bool IsElidable(Lib.Statement statement)
     {
         if (statement is Lib.EmptyStatement)
             return true;
@@ -285,7 +285,7 @@ partial class FastCompiler
     }
 
     // A numeric literal that is a Number, not a BigInt nor one with the decimal suffix.
-    private static bool IsNumber(Lib.NumericLiteral number)
+    internal static bool IsNumber(Lib.NumericLiteral number)
         => (number.Flags & (Lib.NumericLiteralFlags.BigInt | Lib.NumericLiteralFlags.DecimalSuffix)) == 0;
 
     // The names of the functions a list declares, labelled or not, in the order it declares them, as

@@ -245,6 +245,107 @@ partial class FastCompiler
     }
 
     /// <summary>
+    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (row RS2; commit
+    /// 8a): <see cref="EvalArgumentsWriteScan"/>'s rules over the shared tree, which that scan's remarks give.
+    /// </summary>
+    private sealed class ArgumentsWriteScan : SharedScan
+    {
+        private const string Arguments = "arguments";
+
+        public bool Found { get; private set; }
+
+        protected override void Enter(Lib.SyntaxNode node)
+        {
+            switch (node)
+            {
+                // A non-arrow function binds its own. A declaration's name is bound outside it, and an expression's inside.
+                case Lib.FunctionDeclaration declaration:
+                    Found |= declaration.Function.Name?.Name == Arguments;
+                    return;
+                case Lib.FunctionNode { IsArrow: false } or Lib.StaticBlock:
+                    return;
+                case Lib.BindingIdentifier { Name: Arguments }:
+                    Found = true;
+                    return;
+                case Lib.AssignmentExpression assignment:
+                    Found |= Names(assignment.Target);
+                    break;
+                case Lib.UpdateExpression update:
+                    Found |= Names(update.Operand);
+                    break;
+                case Lib.UnaryExpression { Operator: Lib.UnaryOperator.Delete } delete:
+                    Found |= Names(delete.Operand);
+                    break;
+                case Lib.ForInStatement { Left: not Lib.VariableDeclaration } loop:
+                    Found |= Names(loop.Left);
+                    break;
+                case Lib.ForOfStatement { Left: not Lib.VariableDeclaration } loop:
+                    Found |= Names(loop.Left);
+                    break;
+                case Lib.ObjectPattern pattern:
+                    Found |= Names(pattern);
+                    break;
+            }
+
+            if (!Found)
+                Children(node);
+        }
+
+        // Whether a target is the name or a pattern with a target that is, at any depth. A pattern's key of that name counts
+        // too, as the bridged scan counts it: it errs to the side of no plan. A member writes a property, not the binding.
+        private static bool Names(Lib.SyntaxNode target)
+        {
+            switch (target)
+            {
+                case Lib.Expression expression when WithoutParentheses(expression) is Lib.Identifier identifier:
+                    return identifier.Name == Arguments;
+                case Lib.BindingIdentifier identifier:
+                    return identifier.Name == Arguments;
+                case Lib.TargetPattern pattern:
+                    return Names(pattern.Target);
+                case Lib.AssignmentPattern assignment:
+                    return Names(assignment.Target);
+                case Lib.RestElement rest:
+                    return Names(rest.Argument);
+                case Lib.ArrayPattern array:
+                    foreach (var element in array.Elements)
+                    {
+                        if (element != null && Names(element))
+                            return true;
+                    }
+
+                    return false;
+                case Lib.ObjectPattern @object:
+                    foreach (var property in @object.Properties)
+                    {
+                        if (property is Lib.PatternProperty { Key: var key, Value: var value }
+                            ? key is Lib.IdentifierName { Name: Arguments } || Names(value)
+                            : Names(property))
+                            return true;
+                    }
+
+                    return false;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    private bool EvalCodeWritesArguments(Broiler.JavaScript.Ast.AstProgram program)
+    {
+        if (SharedProgramOf(program) is not { } shared)
+            return EvalArgumentsWriteScan.Finds(program, programDeclarations);
+
+        // Every declaration of the name is a node of the tree, so the program's list of declarations is not asked.
+        var scan = new ArgumentsWriteScan();
+        scan.Visit(shared);
+        if (SharedJoin.IsChecking && scan.Found != EvalArgumentsWriteScan.Finds(program, programDeclarations))
+            throw new InvalidOperationException("The scan of the shared tree for a write to eval code's `arguments` answers differently.");
+
+        return scan.Found;
+    }
+
+    /// <summary>
     /// Whether an object literal's method, getter or setter uses <c>super</c>, or a direct eval, which may: in its parameters
     /// and its body, through arrows, which take the home object of the method around them, and into no other function.
     /// </summary>

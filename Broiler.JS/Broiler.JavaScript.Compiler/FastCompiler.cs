@@ -286,8 +286,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
-        // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
-        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript, programDeclarations);
+        // commit 3a's route; read once, before the prologue's local is made.
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalCodeWritesArguments(jScript);
         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
@@ -966,14 +966,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // FunctionDeclaration with a VariableStatement would produce an
         // early error (e.g. name conflicts with a destructured CatchParameter
         // per B.3.5, or with an enclosing lexical binding).
-        // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. The top level of eval
-        // code asks the scopes too, which know the caller's bindings, and so does a function that is no block function, which
-        // the model gives no answer for.
+        // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. In eval code too (commit 8a):
+        // the model has the caller's records. A function that is no block function asks the scopes, since the model gives no
+        // answer for it.
         var isBlockFunction = annexBAliasKinds.TryGetValue(declaration.Start.Span.Offset, out var aliasKind);
         if (isBlockFunction && aliasKind == ArgumentsAliasKind.None)
             return;
 
-        if ((!isBlockFunction || (isDirectEvalCompilation && scope.Top.Function == null)) && IsAnnexBHoistingBlocked(name))
+        if (!isBlockFunction && IsAnnexBHoistingBlocked(name))
             return;
 
         // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
