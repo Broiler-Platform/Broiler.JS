@@ -26,7 +26,7 @@ partial class FastCompiler
         if (argument == null)
             return BExpression.Return(scope.Top.ReturnLabel, JSUndefinedBuilder.Value);
 
-        var value = VisitConsumedBy(argument, Runtime.NumberBoxingConversionSite.GuardedTreeRootIntoReturn);
+        var value = VisitConsumedBy(UseOf(argument), Runtime.NumberBoxingConversionSite.GuardedTreeRootIntoReturn);
         // Row SC1 (commit 3d): the function's kinds are the model's facts its scope holds.
         if (scope.Top is { IsAsyncFunction: true, IsGeneratorFunction: true })
             value = BExpression.Await(value);

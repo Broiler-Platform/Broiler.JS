@@ -51,7 +51,7 @@ partial class FastCompiler
             {
                 if (argument is not Lib.SpreadElement spread)
                 {
-                    args.Add(VisitConsumedBy(PartnerOf(argument), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
+                    args.Add(VisitConsumedBy(NumericUse.Of(argument), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
                     continue;
                 }
 
@@ -68,7 +68,7 @@ partial class FastCompiler
         {
             if (ae.Type != FastNodeType.SpreadElement)
             {
-                args.Add(VisitConsumedBy(ae, NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
+                args.Add(VisitConsumedBy(NumericUse.Of(ae), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
                 continue;
             }
 

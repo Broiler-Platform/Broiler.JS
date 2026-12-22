@@ -69,6 +69,17 @@ internal readonly struct NumericUse
 
     internal NumericUseKind Kind { get; }
 
+    /// <summary>The bridged node, where the expression is read from it.</summary>
+    internal AstExpression Bridged => bridged;
+
+    /// <summary>The library's node, where the expression is read from it.</summary>
+    internal Lib.Expression Shared => shared;
+
+    /// <summary>A string literal's value, or null.</summary>
+    internal string StringValue => shared != null
+        ? (shared as Lib.StringLiteral)?.Value
+        : bridged is AstLiteral { TokenType: TokenTypes.String } literal ? literal.StringValue : null;
+
     /// <summary>The node, by which an initializer is told from any other.</summary>
     internal object Identity => (object)shared ?? bridged;
 
