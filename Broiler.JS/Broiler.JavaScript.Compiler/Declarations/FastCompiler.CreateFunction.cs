@@ -314,7 +314,16 @@ partial class FastCompiler
             int nameOffset;
             int nameLength;
 
-            if (function.Name is { } id)
+            if (function.Name is { } escaped && !ReferenceEquals(escaped.Name.Source, sourceText))
+            {
+                // Answer 195a: a name written with an escape is a string of its own, not a place in the script's text.
+                fxName = StringSpanBuilder.New(escaped.Name);
+                localFxName = StringSpanBuilder.New(escaped.Name);
+
+                nameOffset = 0;
+                nameLength = 0;
+            }
+            else if (function.Name is { } id)
             {
 
                 fxName = StringSpanBuilder.New(ScriptInfoBuilder.Code(scriptInfo), id.Name.Offset, id.Name.Length);

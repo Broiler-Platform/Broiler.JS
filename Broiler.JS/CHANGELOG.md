@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The name of a function written with an escape (2026-12-22)
+
+A function whose name holds a Unicode escape now has that name (ECMA-262 15.2.4, 12.7.1.2). It had the first characters of the
+script, as many as the name has: `function \u0061b() {} ab.name` gave `fu` and gives `ab`. It was so for declarations and
+expressions, plain, generator and async, in scripts, modules and eval code. No test262 path covers it; `EscapedFunctionNameTests`
+does.
+
 ### The names in a field initializer beside a written constructor (2026-12-21)
 
 A field initializer of a class with a written constructor now resolves its names in the class's scope (ECMA-262 15.7.10), as
