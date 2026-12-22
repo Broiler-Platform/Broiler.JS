@@ -272,6 +272,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Row AB1 (commit 3e; answers 140a and 141a): each function's Annex B entry names and the if clauses' functions,
         // from the same walk.
         annexBEntryNames = MapAnnexBEntryNames(resolutions);
+        annexBAliasKinds = resolutions.AnnexBAliasKinds;
         ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
         // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
@@ -965,7 +966,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // FunctionDeclaration with a VariableStatement would produce an
         // early error (e.g. name conflicts with a destructured CatchParameter
         // per B.3.5, or with an enclosing lexical binding).
-        if (IsAnnexBHoistingBlocked(name))
+        // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. The top level of eval
+        // code asks the scopes too, which know the caller's bindings, and so does a function that is no block function, which
+        // the model gives no answer for.
+        var isBlockFunction = annexBAliasKinds.TryGetValue(declaration.Start.Span.Offset, out var aliasKind);
+        if (isBlockFunction && aliasKind == ArgumentsAliasKind.None)
+            return;
+
+        if ((!isBlockFunction || (isDirectEvalCompilation && scope.Top.Function == null)) && IsAnnexBHoistingBlocked(name))
             return;
 
         // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every

@@ -901,6 +901,9 @@ partial class FastCompiler
 
     private readonly HashSet<int> ifClauseFunctionOffsets;
 
+    // Row AB1 (commit 6c): every block function's Annex B alias kind, by the offset of its function's node, copied as they are.
+    private readonly Dictionary<int, ArgumentsAliasKind> annexBAliasKinds;
+
     // Row FF6 (commit 3e): whether a function is an arrow, read from its facts (FunctionFacts.Kind); false for none.
     private bool IsArrowOf(AstFunctionExpression function) => function != null && FunctionFactsOf(function).IsArrow;
 
