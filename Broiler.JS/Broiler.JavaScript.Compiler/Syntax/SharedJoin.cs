@@ -109,8 +109,9 @@ internal sealed class SharedJoin
         private string difference;
 
         // Set in the patterns a lexical `for` head declares, which are not kept, nor their keys: the for-loop pass renames their
-        // leaves in place. An expression in the head, or in such a pattern, is no part of them: the pass only rebuilds it, so
-        // Expression clears this, and the patterns inside a function, a class or an assignment there are kept as elsewhere.
+        // leaves in place. A C-style loop's `const` or `using` head is kept, since the pass leaves it as written. An expression
+        // in the head, or in such a pattern, is no part of them: the pass only rebuilds it, so Expression clears this, and the
+        // patterns inside a function, a class or an assignment there are kept as elsewhere.
         private bool inLexicalHead;
 
         internal string Program(Lib.ProgramNode tree, AstProgram program)
@@ -440,7 +441,7 @@ internal sealed class SharedJoin
 
             Keep(node, statement);
             var outerLexical = inLexicalHead;
-            inLexicalHead = outerLexical || IsLexicalHead(node.Init);
+            inLexicalHead = outerLexical || node.Init is Lib.VariableDeclaration { DeclarationKind: Lib.DeclarationKind.Let };
             if (node.Init is Lib.VariableDeclaration declaration)
                 Declaration(declaration, statement.Init);
             else
