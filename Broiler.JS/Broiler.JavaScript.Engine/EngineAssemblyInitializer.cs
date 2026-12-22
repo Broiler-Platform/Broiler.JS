@@ -49,6 +49,12 @@ internal static class EngineAssemblyInitializer
         // ── JSVariable delegate ─────────────────────────────────────
         JSVariable.GetCurrentContext = static () => JSEngine.Current;
         JSVariable.IsStrictMode = static () => JSEngine.IsStrictMode;
+        JSVariable.ResolveRemovedVariable = static (name, throwIfMissing) =>
+            throwIfMissing
+                ? ((JSContext)JSEngine.Current).ResolveIdentifier(KeyStrings.GetOrCreate(name))
+                : ((JSContext)JSEngine.Current).ResolveIdentifierOrUndefined(KeyStrings.GetOrCreate(name));
+        JSVariable.AssignRemovedVariable = static (name, value) =>
+            ((JSContext)JSEngine.Current).AssignIdentifier(KeyStrings.GetOrCreate(name), value);
         JSVariable.NewReferenceErrorFactory = static (msg, function, filePath, line) =>
             JSEngine.NewReferenceError(msg, function, filePath, line);
 

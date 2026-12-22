@@ -988,7 +988,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
             if (outerBinding != null && outerBinding != currentBinding)
-                statements.Add(BExpression.Assign(outerBinding.Expression, value));
+                statements.Add(BExpression.Assign(CellOf(outerBinding), value));
         }
 
         if (scope.Top.Function == null)
@@ -997,7 +997,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             {
                 var evalProgramBinding = GetOrCreateDirectEvalProgramBinding(name);
                 if (evalProgramBinding != null && evalProgramBinding != currentBinding)
-                    statements.Add(BExpression.Assign(evalProgramBinding.Expression, value));
+                    statements.Add(BExpression.Assign(CellOf(evalProgramBinding), value));
 
                 // The compile-time cell above is what reads inside this eval were compiled
                 // against; the store the spec asks for is varEnv.SetMutableBinding(F, funcObj,

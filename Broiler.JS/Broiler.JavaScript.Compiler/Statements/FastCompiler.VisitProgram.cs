@@ -196,6 +196,9 @@ partial class FastCompiler
                         // undefined (test262 sm/misc/line-paragraph-separator: `eval('var hidden …')`
                         // must leave `hidden` undefined even though an outer `var hidden = 17` exists).
                         localVariable.SetInit(JSContextBuilder.GetOrCreateDirectEvalLocalBinding(KeyOfName(v), JSUndefinedBuilder.Value));
+                        // Commit 8d (answer 200a): `delete` can remove it, and the eval code's references then mean the name
+                        // outside it.
+                        localVariable.Expression = JSVariable.RemovableValueExpression(localVariable.Variable);
                     }
                     continue;
                 }
@@ -502,6 +505,8 @@ partial class FastCompiler
         variable.SetInit(IsDirectEvalCatchShadowedName(name)
             ? JSContextBuilder.DeclareDirectEvalCatchShadowedVar(KeyOfName(name), localVarEnvironment: true)
             : JSContextBuilder.GetOrCreateDirectEvalLocalBinding(KeyOfName(name), JSUndefinedBuilder.Value));
+        if (!IsDirectEvalCatchShadowedName(name))
+            variable.Expression = JSVariable.RemovableValueExpression(variable.Variable);
         return variable;
     }
 

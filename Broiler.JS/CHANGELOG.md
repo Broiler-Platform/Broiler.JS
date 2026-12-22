@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A variable of eval code that `delete` removed (2026-12-22)
+
+A variable that sloppy eval code declares in a function can be deleted (ECMA-262 19.2.1.3), and the eval code's own references then
+mean the name outside it. They kept to the removed variable: `eval("var f = 1; delete f; typeof f")` threw a `ReferenceError` and
+gives `undefined`, a variable of an enclosing function was not found, and a store was lost. No test262 path covers it;
+`EvalVariableRemovedByDeleteTests` does.
+
 ### `arguments` in a direct eval among a function's parameters (2026-12-22)
 
 A direct eval in a parameter's default, or in a pattern among the parameters, now sees the function's `arguments` object (ECMA-262
