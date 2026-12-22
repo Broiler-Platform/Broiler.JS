@@ -89,8 +89,9 @@ partial class FastCompiler
         IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
         bool installFieldsByCall = false)
     {
-        var node = functionDeclaration;
-        var functionLength = GetExpectedArgumentCount(functionDeclaration.Params);
+        // Row SC1 (commit 6a): the function's name, text, position, parameters and body, from the library's node where the join
+        // pairs the function, from the bridged node otherwise.
+        var function = FunctionUseOf(functionDeclaration);
 
         // Rows FF1, FF2, FF4 and FF6 (commit 3c): the function's facts, read once from the per-function facts map; the
         // parameter names below are read from it, in place of a lookup of their own.
@@ -110,11 +111,11 @@ partial class FastCompiler
         // function's captured cell. Ordinary functions capture their own (below).
         var previousNewTarget = facts.IsArrow ? scope.Top.NewTargetExpression : null;
 
-        var functionName = functionDeclaration.Id?.Name.Value;
+        var functionName = function.Name?.Name.Value;
 
         // var parentScriptInfo = this.scope.Top.ScriptInfo;
 
-        var nodeCode = node.Code;
+        var nodeCode = function.Code;
 
         var code = StringSpanBuilder.New(ScriptInfoBuilder.Code(scriptInfo), nodeCode.Offset, nodeCode.Length);
         var sList = new Sequence<BExpression>();
@@ -125,7 +126,7 @@ partial class FastCompiler
         // A named function expression's name is bound in a scope of its own between the function and the code around it
         // (ECMA-262 15.2.5, funcEnv): a parameter or a var of that name is another binding, which the function's variable
         // environment makes beside it.
-        var functionNameScope = functionName != null && !functionDeclaration.IsStatement
+        var functionNameScope = functionName != null && !function.IsDeclaration
             ? scope.Push(new FastFunctionScope(previousScope) { IsFunctionNameScope = true })
             : null;
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
@@ -227,7 +228,7 @@ partial class FastCompiler
             // to bind the function. For function expressions, the name is local to
             // the function body and must not leak to the parent scope (ES3 §13).
             BParameterExpression fexprNameParam = null;
-            if (functionName != null && functionDeclaration.IsStatement && hoistStatementDeclaration)
+            if (functionName != null && function.IsDeclaration && hoistStatementDeclaration)
             {
                 jsFVarScope = previousScope.GetVariable(functionName);
                 if (isDirectEvalCompilation && !usesDirectEvalLocalVarEnvironment && jsFVarScope != null)
@@ -305,16 +306,15 @@ partial class FastCompiler
                     cs.CreateVariable(parameterName, null, true, initialize: false).IsParameter = true;
             }
 
-            var directEvalParameterBindings = CollectDirectEvalParameterBindings(functionDeclaration, parameterNames);
+            var directEvalParameterBindings = CollectDirectEvalParameterBindings(function, parameterNames);
 
             BExpression fxName;
             BExpression localFxName;
             int nameOffset;
             int nameLength;
 
-            if (functionName != null)
+            if (function.Name is { } id)
             {
-                var id = functionDeclaration.Id;
 
                 fxName = StringSpanBuilder.New(ScriptInfoBuilder.Code(scriptInfo), id.Name.Offset, id.Name.Length);
                 localFxName = StringSpanBuilder.New(ScriptInfoBuilder.Code(scriptInfo), id.Name.Offset, id.Name.Length);
@@ -339,8 +339,6 @@ partial class FastCompiler
                 nameLength = 0;
             }
 
-            var point = node.Start.Start;
-
             // A generator or async body is rewritten into a state machine whose frame is
             // pushed once, at priming, and then held across every suspension — so it keeps
             // its caller's frame pinned out of the recycling pool (see CallStackItem.PinSuspendable).
@@ -348,7 +346,7 @@ partial class FastCompiler
             // `code` above is built from). That is its lexical position, and a direct-eval
             // binding lookup uses it to tell the frames that enclose the running code from the
             // ones that merely called it — see CallFrameStack.IsLexicallyVisible.
-            sList.Add(BExpression.Assign(stackItem, CallStackItemBuilder.New(cs.Context, scriptInfo, nameOffset, nameLength, point.Line, point.Column,
+            sList.Add(BExpression.Assign(stackItem, CallStackItemBuilder.New(cs.Context, scriptInfo, nameOffset, nameLength, function.Line, function.Column,
                 nodeCode.Offset, nodeCode.Offset + nodeCode.Length,
                 // Row FF6 (commit 3c): this and the kind tests below read the model's FunctionFacts.IsGenerator and IsAsync.
                 suspendable: facts.IsGenerator || facts.IsAsync)));
@@ -376,18 +374,18 @@ partial class FastCompiler
                 cs.IsEvalShadowBoundary = true;
             }
 
-            var pe = functionDeclaration.Params.GetFastEnumerator();
-            while (pe.MoveNext(out var v, out var i))
+            for (var i = 0; i < function.Parameters.Count; i++)
             {
-                if (v.Identifier.IsSpreadElement(out var spe))
+                var parameter = function.Parameters[i];
+                if (parameter.Target.Kind == PatternKind.Rest)
                 {
-                    CreateAssignment(bodyInits, spe.Argument, ArgumentsBuilder.RestFrom(argumentElements, (uint)i), false, true,
+                    CreateAssignment(bodyInits, PatternTargetOf(parameter.Target), ArgumentsBuilder.RestFrom(argumentElements, (uint)i), false, true,
                         suppressAnonymousFunctionNameInference: true);
                     continue;
                 }
 
                 BExpression parameterInitializer = null;
-                if (v.Init != null)
+                if (parameter.Init != null)
                 {
                     var previousDirectEvalParameterBindings = cs.CurrentDirectEvalParameterBindings;
                     var previousInParameterInitializer = cs.InParameterInitializer;
@@ -396,7 +394,7 @@ partial class FastCompiler
                     parameterInitializerDepth++;
                     try
                     {
-                        parameterInitializer = VisitExpression(v.Init);
+                        parameterInitializer = VisitExpression(parameter.Init);
                     }
                     finally
                     {
@@ -411,11 +409,11 @@ partial class FastCompiler
                     // `(function(p = function(){}) { return p; })().name === "p"`. The default is
                     // evaluated lazily by FromArgumentOptional, so a supplied argument is never
                     // renamed; destructuring targets are named within their own pattern handling.
-                    if (v.Identifier is AstIdentifier)
-                        parameterInitializer = PrepareDestructuringInitializer(v.Identifier, v.Init, parameterInitializer);
+                    if (parameter.Target.Kind == PatternKind.Name)
+                        parameterInitializer = PrepareDestructuringInitializer(parameter.Target, parameter.Init, parameterInitializer);
                 }
 
-                CreateAssignment(bodyInits, v.Identifier, JSVariableBuilder.FromArgumentOptional(argumentElements, i, parameterInitializer), false, true,
+                CreateAssignment(bodyInits, parameter.Target, JSVariableBuilder.FromArgumentOptional(argumentElements, i, parameterInitializer), false, true,
                     suppressAnonymousFunctionNameInference: true);
             }
 
@@ -427,7 +425,7 @@ partial class FastCompiler
             // so parameter initializers cannot consume it first.
             // Row AB1 (commit 3e; answers 140a and 141a): the names are the model's (AnnexBEntryNamesOf), in place of the
             // parser bridge's list on the body.
-            pendingAnnexBFunctionNames = isStrictFunction || functionDeclaration.Body is not AstBlock
+            pendingAnnexBFunctionNames = isStrictFunction || !function.HasBlockBody
                 ? null
                 : AnnexBEntryNamesOf(functionDeclaration);
 
@@ -435,7 +433,7 @@ partial class FastCompiler
             // environment is separate, its body block makes a binding of its own for each body var or top-level function
             // declaration named like a parameter, a var's starting from the parameter's binding made above; handed over as
             // the Annex B names are, right before the body.
-            pendingSeparateVariables = functionDeclaration.Body is AstBlock && facts.SeparateVariableNames.Length > 0
+            pendingSeparateVariables = function.HasBlockBody && facts.SeparateVariableNames.Length > 0
                 ? SeparateVariablesOf(cs, facts.SeparateVariableNames)
                 : null;
 
@@ -457,7 +455,7 @@ partial class FastCompiler
 
             BExpression lambdaBody;
             using (completionScopes.Push(null))
-                lambdaBody = hasBodyEvalEnvironment ? VisitBodyInEvalEnvironment(functionDeclaration.Body) : VisitStatement(functionDeclaration.Body);
+                lambdaBody = hasBodyEvalEnvironment ? VisitBodyInEvalEnvironment(function) : VisitBody(function);
 
             pendingCreatedArgumentsHolder = null;
             pendingSeparateVariables = null;
@@ -553,7 +551,7 @@ partial class FastCompiler
 
             static BExpression ToDelegate(BLambdaExpression e1) => e1;
 
-            var scriptFunctionName = new FunctionName(functionName, location, point.Line, point.Column);
+            var scriptFunctionName = new FunctionName(functionName, location, function.Line, function.Column);
 
             BLambdaExpression lambda;
             BExpression jsf;
@@ -578,7 +576,7 @@ partial class FastCompiler
                 lambda = GeneratorRewriter.Rewrite(in scriptFunctionName, block, cs.ReturnLabel, cs.Generator, replaceArgs: cs.Arguments, replaceStackItem: cs.StackItem,
                     replaceContext: cs.Context, replaceScriptInfo: scriptInfo);
 
-                jsf = JSGeneratorFunctionBuilderV2.New(lambda, fxName, code, functionLength, facts.IsAsync, primeOnInvoke: true, coerceThis: !isStrictFunction);
+                jsf = JSGeneratorFunctionBuilderV2.New(lambda, fxName, code, function.Length, facts.IsAsync, primeOnInvoke: true, coerceThis: !isStrictFunction);
 
                 // A strict generator runs its body under the strict-mode runtime flag (a failed
                 // [[Set]] throws, `caller`/`arguments` are poisoned). The flag is carried into
@@ -608,7 +606,7 @@ partial class FastCompiler
                 // Next carries strict mode into the body, and whose coerceThis leaves a strict
                 // async function's `this` undefined rather than coercing it to the global object.
                 var innerGenerator = JSGeneratorFunctionBuilderV2.New(
-                    lambda, fxName, code, functionLength, coerceThis: !isStrictFunction);
+                    lambda, fxName, code, function.Length, coerceThis: !isStrictFunction);
                 if (isStrictFunction)
                     innerGenerator = JSFunctionBuilder.EnableStrictMode(innerGenerator);
 
@@ -636,7 +634,7 @@ partial class FastCompiler
                             lambda,
                             PredictCaptures(functionDeclaration, facts, previousScope, functionNameScope));
                 }
-                jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, functionLength, createPrototype: createPrototype && !facts.IsArrow);
+                jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, function.Length, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
                     jsf = JSFunctionBuilder.EnableNonStrictThis(jsf);
                 else
@@ -960,23 +958,6 @@ partial class FastCompiler
     private bool GlobalNameHasStorage(string name)
         => (hostArgumentNames != null && hostArgumentNames.Contains(name)) || IsScriptAnnexBAliasName(name);
 
-    private static int GetExpectedArgumentCount(IFastEnumerable<VariableDeclarator> parameters)
-    {
-        var count = 0;
-        var e = parameters.GetFastEnumerator();
-
-        while (e.MoveNext(out var parameter))
-        {
-            if (parameter.Identifier.IsSpreadElement(out _)
-                || parameter.Init != null)
-                break;
-
-            count++;
-        }
-
-        return count;
-    }
-
     // Installs the class's private methods and fields on the `this` of s, the scope the code is compiled in; fields is the
     // class constructor's scope that holds them (s itself where omitted), which a super() in an arrow names.
     private void InitMembers(Sequence<BExpression> sList, FastFunctionScope s, FastFunctionScope fields = null)
@@ -1083,14 +1064,14 @@ partial class FastCompiler
     // The body of a function where a direct eval declares into a variable environment the body has apart from the parameters'
     // (ECMA-262 10.2.11, step 28). Its scope holds the eval shadows of the names the body takes from outside it, the
     // parameters' included; they are registered on the frame as the body begins.
-    private BExpression VisitBodyInEvalEnvironment(AstStatement body)
+    private BExpression VisitBodyInEvalEnvironment(in FunctionUse function)
     {
         var environment = scope.Push(new FastFunctionScope(scope.Top) { IsEvalShadowBoundary = true, IsBodyEnvironment = true });
         evalShadowBoundary = environment;
-        var visited = VisitStatement(body);
+        var visited = VisitBody(function);
         var statements = new Sequence<BExpression>
         {
-            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, body.Start.Span.Offset)
+            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, function.Bridged.Body.Start.Span.Offset)
         };
         foreach (var evalShadow in environment.EvalShadows)
             statements.Add(EvalShadowBuilder.Register(environment.Context, environment.StackItem, evalShadow.Variable));
@@ -1101,17 +1082,17 @@ partial class FastCompiler
         return result;
     }
 
-    private string[] CollectDirectEvalParameterBindings(AstFunctionExpression functionDeclaration, List<StringSpan> parameterNames)
+    private string[] CollectDirectEvalParameterBindings(in FunctionUse function, List<StringSpan> parameterNames)
     {
         var bindings = new HashSet<string>(StringComparer.Ordinal);
         foreach (var parameterName in parameterNames)
             bindings.Add(parameterName.Value);
 
-        if (functionDeclaration.Body is not AstBlock body)
+        if (function.Bridged.Body is not AstBlock body)
             return [.. bindings];
 
         // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
-        if (!IsArrowOf(functionDeclaration) && DeclarationsOf(body, functionDeclaration) is { } hoisted)
+        if (!IsArrowOf(function.Bridged) && DeclarationsOf(body, function.Bridged) is { } hoisted)
         {
             var hoistedNames = hoisted.GetFastEnumerator();
             while (hoistedNames.MoveNext(out var hoistedName))
@@ -1121,7 +1102,9 @@ partial class FastCompiler
             }
         }
 
-        if (!IsArrowOf(functionDeclaration))
+        // Row SC1 (commit 6a): the declarations above hold the body's lexical names too, but for a function the for-loop pass
+        // rebuilt, which has none and is read from the bridged tree.
+        if (function.Shared == null && !IsArrowOf(function.Bridged))
         {
             foreach (var lexicalBinding in CollectTopLevelLexicalBindings(body.Statements))
             {

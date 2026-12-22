@@ -43,6 +43,10 @@ namespace Broiler.JavaScript.Compiler;
 /// and the statement lists are read from the library's tree, and a declaration or a <c>catch</c> hands the destructuring
 /// engine the pattern the bridge built.
 /// </para>
+/// <para>
+/// <b>Functions</b> (commit 6a). Every function is kept with its bridged function, a declaration's and a method's too, so that
+/// CreateFunction reads its parameters and its body from the library's node.
+/// </para>
 /// <para>It goes when the compiler no longer reads the bridged tree (commit 10).</para>
 /// </remarks>
 internal sealed class SharedJoin
@@ -539,10 +543,14 @@ internal sealed class SharedJoin
 
         // ---- functions, classes and patterns -----------------------------------------------------------
 
-        private void Function(Lib.FunctionNode node, AstNode bridged)
+        // From commit 6a every function is kept: an expression's by the expression, `owner`, and a declaration's, a method's and
+        // an accessor's by its own node.
+        private void Function(Lib.FunctionNode node, AstNode bridged, Lib.Expression owner = null)
         {
             if (!Is<AstFunctionExpression>(node, bridged, out var function))
                 return;
+
+            Keep(owner != null ? owner : node, function);
 
             if (node.Name is { } name)
                 Name(name, name.Name, function.Id);
@@ -857,12 +865,10 @@ internal sealed class SharedJoin
                     ObjectLiteral(@object, bridged);
                     return;
                 case Lib.FunctionExpression function:
-                    Function(function.Function, bridged);
-                    KeepIfSame(node, bridged);
+                    Function(function.Function, bridged, function);
                     return;
                 case Lib.ArrowFunctionExpression arrow:
-                    Function(arrow.Function, bridged);
-                    KeepIfSame(node, bridged);
+                    Function(arrow.Function, bridged, arrow);
                     return;
                 case Lib.ClassExpression @class:
                     Class(@class.Class, bridged);

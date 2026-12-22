@@ -535,34 +535,24 @@ partial class FastCompiler
         // Row FF3 (commit 3e; answer 141a): mapped where the model says the function's object is (ArgumentsMapped: needed,
         // and the function's own code sloppy with a simple parameter list), not by the strictness of the code where the
         // first reference is compiled.
+        // Row SC1 (commit 6a): such a list holds names alone, so the parameters are the model's parameter names.
         if (functionScope.Function != null
-            && FunctionFactsOf(functionScope.Function).ArgumentsMapped)
+            && FunctionFactsOf(functionScope.Function) is { ArgumentsMapped: true, ParameterNames: var parameterNames })
         {
-            var parameters = new List<VariableDeclarator>();
-            var parameterEnumerator = functionScope.Function.Params.GetFastEnumerator();
-            while (parameterEnumerator.MoveNext(out var parameter))
-                parameters.Add(parameter);
-
-            var parameterCount = parameters.Count;
+            var parameterCount = parameterNames.Length;
             var mappedParameters = new BExpression[parameterCount];
             var seenNames = new HashSet<string>();
 
             for (var i = parameterCount - 1; i >= 0; i--)
             {
-                if (parameters[i].Identifier is not AstIdentifier parameterIdentifier)
-                {
-                    mappedParameters[i] = BExpression.Constant(null, typeof(JSVariable));
-                    continue;
-                }
-
-                var parameterName = parameterIdentifier.Name.Value;
+                var parameterName = parameterNames[i];
                 if (!seenNames.Add(parameterName))
                 {
                     mappedParameters[i] = BExpression.Constant(null, typeof(JSVariable));
                     continue;
                 }
 
-                mappedParameters[i] = functionScope.GetVariable(parameterIdentifier.Name).Variable;
+                mappedParameters[i] = functionScope.GetVariable(parameterName).Variable;
             }
 
             argumentsObject = JSArgumentsBuilder.NewMapped(functionScope.ArgumentsExpression, BExpression.NewArrayInit(typeof(JSVariable), mappedParameters));

@@ -8,7 +8,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a to 4d and from 5a; answers 132a, 164a and 171a): the expressions and the statements
+// Row SC1 (milestone SJL-15.5, commits 4a to 4d, 5a to 5e and from 6a; answers 132a, 164a, 171a and 183a): the expressions and the statements
 // lowered from the shared library's tree. A visitor of the bridged tree asks here first; a node the join pairs, of a kind that
 // has moved, is lowered from the library's node, and any other by the visitor's own body, which stays for the families that
 // move later, for the `for` heads, for the nodes the for-loop pass makes or rebuilds and for a compile whose join was
@@ -68,7 +68,7 @@ partial class FastCompiler
         return false;
     }
 
-    // Whether a statement's kind has moved (commits 5a to 5c). Like the expressions' test, it reads the library's node alone.
+    // Whether a statement's kind has moved (commits 5a to 5c, and 6a's function declarations). Like the expressions' test, it reads the library's node alone.
     // A loop whose head declares lexical bindings stays with the for-loop pass until 5d.
     private static bool IsLoweredShared(Lib.Statement node) => node switch
     {
@@ -78,7 +78,7 @@ partial class FastCompiler
         _ => node is Lib.ExpressionStatement or Lib.EmptyStatement
             or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
             or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
-            or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration,
+            or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration or Lib.FunctionDeclaration,
     };
 
     // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
@@ -100,6 +100,7 @@ partial class FastCompiler
         Lib.SwitchStatement statement => LowerSwitch(statement, (AstSwitchStatement)bridged),
         Lib.TryStatement statement => LowerTry(statement),
         Lib.VariableDeclaration statement => LowerVariableDeclaration(statement),
+        Lib.FunctionDeclaration statement => LowerFunctionDeclaration(statement, bridged),
         Lib.ForStatement statement => LowerFor(statement, (AstForStatement)bridged, label),
         Lib.ForInStatement statement => LowerForIn(statement, (AstForInStatement)bridged, label),
         Lib.ForOfStatement statement => LowerForOf(statement, (AstForOfStatement)bridged, label),

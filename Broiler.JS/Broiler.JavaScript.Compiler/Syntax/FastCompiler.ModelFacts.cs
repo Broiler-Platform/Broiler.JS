@@ -630,6 +630,12 @@ partial class FastCompiler
         internal Dictionary<int, HashSet<string>> BlockFunctionNames { get; } = new();
 
         internal Dictionary<int, HashSet<string>> SwitchLexicalNames { get; } = new();
+
+        // Row SC1 (commit 6a): the same of each function's Function scope, by the function's offset: the names its body's let,
+        // const, using and class declarations bind, and the names of the functions its body declares at its top level.
+        internal Dictionary<int, HashSet<string>> BodyLexicalNames { get; } = new();
+
+        internal Dictionary<int, HashSet<string>> BodyFunctionNames { get; } = new();
     }
 
     /// <summary>
@@ -692,6 +698,8 @@ partial class FastCompiler
                     var bodyFacts = model.FactsOf(function);
                     AddDeclarations(declarations.Bodies, function.Span.Offset,
                         DeclaredNamesOf(scope, bodyFacts.HasSeparateVariableEnvironment ? null : bodyFacts.ParameterNames, source));
+                    declarations.BodyLexicalNames[function.Span.Offset] = NamesOf(scope, isFunction: false);
+                    declarations.BodyFunctionNames[function.Span.Offset] = NamesOf(scope, isFunction: true);
                     functionScopes[function.Span.Offset] = scope;
                     break;
 
@@ -781,7 +789,7 @@ partial class FastCompiler
         return names;
     }
 
-    // Row SC1 (commit 5b): a Block or Switch scope's names, by its node's offset; none where it declares no name.
+    // Row SC1 (commits 5b and 6a): a Block, Switch or Function scope's names, by its node's offset; none where it declares no name.
     private static HashSet<string> NamesAt(Dictionary<int, HashSet<string>> map, int offset)
         => map != null && map.TryGetValue(offset, out var names) ? names : EmptyNames;
 

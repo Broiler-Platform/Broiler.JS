@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using Broiler.ECMAScript;
+using Broiler.ECMAScript.Numbers;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
@@ -137,8 +139,11 @@ partial class FastCompiler
         internal readonly bool IsSpread;
         internal readonly AstPropertyKind Kind;
 
-        /// <summary>The bridged node of the spread's argument, the value, a shorthand's name or a method's function.</summary>
+        /// <summary>The bridged node of the spread's argument, the value or a method's function; null for a shorthand.</summary>
         internal readonly AstExpression Value;
+
+        /// <summary>A shorthand's name, which is its value too (commit 6a).</summary>
+        internal readonly NameUse? Shorthand;
 
         internal readonly bool Computed;
 
@@ -163,8 +168,6 @@ partial class FastCompiler
         internal readonly bool KeyIsUInt;
 
         internal readonly uint UInt;
-
-        internal AstClassProperty Property => (AstClassProperty)Bridged;
 
         internal EntryUse(AstNode entry)
         {
@@ -197,6 +200,12 @@ partial class FastCompiler
                 case AstIdentifier { Type: FastNodeType.Identifier } id:
                     KeyKind = EntryKeyKind.Name;
                     Name = id.Name;
+                    if (ReferenceEquals(property.Init, id))
+                    {
+                        Shorthand = id;
+                        Value = null;
+                    }
+
                     break;
                 case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.String } @string:
                     KeyKind = EntryKeyKind.String;
@@ -237,11 +246,14 @@ partial class FastCompiler
                 _ => AstPropertyKind.Method,
             };
 
-            // A data value is an expression of its own. A shorthand's value is its name, one bridged node for both, and a
-            // method's function is lowered by the functions' family; both are the bridged entry's.
-            Value = definition.PropertyKind == Lib.PropertyKind.Init
-                ? compiler.PartnerOf(definition.Value)
-                : ((AstClassProperty)bridged).Init;
+            // A value is an expression of its own, a shorthand's is its name, and a method's or an accessor's is its function,
+            // which the join keeps by the function's own node (commit 6a).
+            Value = definition.PropertyKind switch
+            {
+                Lib.PropertyKind.Init => compiler.PartnerOf(definition.Value),
+                Lib.PropertyKind.Shorthand => null,
+                _ => compiler.PartnerOf(((Lib.FunctionExpression)definition.Value).Function),
+            };
 
             IsProtoSetter = definition.PropertyKind == Lib.PropertyKind.Init
                 && definition.Key is Lib.IdentifierName { Name: "__proto__" } or Lib.StringLiteral { Value: "__proto__" };
@@ -260,6 +272,8 @@ partial class FastCompiler
                     // key is the same, and the constant the tree holds for it is the bridged tree's.
                     KeyKind = EntryKeyKind.Name;
                     Name = !name.IsEscaped && IsMarkedContextualKeyword(name.Name) ? compiler.Written(name) : name.Name;
+                    if (definition.PropertyKind == Lib.PropertyKind.Shorthand)
+                        Shorthand = new NameUse(name.Span.Offset, Name);
                     break;
                 case Lib.StringLiteral @string:
                     KeyKind = EntryKeyKind.String;
@@ -306,6 +320,22 @@ partial class FastCompiler
         }
 
         return false;
+    }
+
+    // The name a method's or an accessor's key gives its function, `get` or `set` before it where that is given; null for a key
+    // in brackets, whose value names it at run time (as GetPropertyFunctionName answers for a class's element).
+    private static string EntryFunctionName(in EntryUse entry, string prefix)
+    {
+        var name = entry.KeyKind switch
+        {
+            EntryKeyKind.Name => entry.Name.Value,
+            EntryKeyKind.String => entry.Text,
+            EntryKeyKind.Number => NumberText.ToString(entry.Number),
+            EntryKeyKind.BigInt => BigIntText.ToString(BigIntLiteralValue(entry.Text), 10, null),
+            _ => null,
+        };
+
+        return name == null ? null : prefix + " " + name;
     }
 
     // The key of an entry that is not in brackets, as GetLiteralPropertyKey makes a literal's.
@@ -355,6 +385,8 @@ partial class FastCompiler
     {
         if (shared.IsSpread != expected.IsSpread
             || !ReferenceEquals(shared.Value, expected.Value)
+            || shared.Shorthand.HasValue != expected.Shorthand.HasValue
+            || shared.Shorthand is { } shorthand && (shorthand.Offset != expected.Shorthand.Value.Offset || !SameName(shorthand.Name, expected.Shorthand.Value.Name))
             || shared.Kind != expected.Kind
             || shared.Computed != expected.Computed
             || shared.IsProtoSetter != expected.IsProtoSetter
