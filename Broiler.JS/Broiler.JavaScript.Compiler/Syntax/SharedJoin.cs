@@ -32,8 +32,8 @@ namespace Broiler.JavaScript.Compiler;
 /// <para>
 /// <b>What is left out.</b> Until commit 5c the expressions in a <c>for</c> head were compared but not kept, since the for-loop
 /// pass renames and rebuilds some of them. From 5c a head that declares no lexical bindings is kept, and from 5d a lexical
-/// head's expressions too: a node the pass rebuilds is a new one, in no pair. A lexical head's patterns and their keys are
-/// still not kept, since the pass renames their leaves in place. So are names and patterns that bind, and property names, which
+/// head's expressions too, with everything in them: a node the pass rebuilds is a new one, in no pair. The patterns a
+/// lexical head declares, and their keys, are still not kept, since the pass renames their leaves in place. So are names and patterns that bind, and property names, which
 /// are no expressions.
 /// </para>
 /// <para>
@@ -100,8 +100,9 @@ internal sealed class SharedJoin
     {
         private string difference;
 
-        // Set inside a `for` head that declares lexical bindings: from commit 5d its expressions are kept, but not its
-        // patterns and their keys, whose leaves the for-loop pass renames in place.
+        // Set in the patterns a lexical `for` head declares, which are not kept, nor their keys: the for-loop pass renames their
+        // leaves in place. An expression in the head, or in such a pattern, is no part of them: the pass only rebuilds it, so
+        // Expression clears this, and the patterns inside a function, a class or an assignment there are kept as elsewhere.
         private bool inLexicalHead;
 
         internal string Program(Lib.ProgramNode tree, AstProgram program)
@@ -754,6 +755,14 @@ internal sealed class SharedJoin
         }
 
         private void Expression(Lib.Expression node, AstNode bridged)
+        {
+            var outerLexical = inLexicalHead;
+            inLexicalHead = false;
+            ExpressionCore(node, bridged);
+            inLexicalHead = outerLexical;
+        }
+
+        private void ExpressionCore(Lib.Expression node, AstNode bridged)
         {
             switch (node)
             {

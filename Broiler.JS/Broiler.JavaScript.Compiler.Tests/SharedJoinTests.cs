@@ -38,6 +38,25 @@ public class SharedJoinTests
     [InlineData("export default (1, 2);")]
     public void A_Module_Is_Joined(string source) => AssertJoined(source, isModule: true);
 
+    // A lexical `for` head's expressions are lowered from the shared tree, with the patterns of the functions, the classes
+    // and the assignments in them; only the patterns the head itself declares are not kept. From commit 5d until this test
+    // each of these threw at compile time.
+    [Theory]
+    [InlineData("for (let f = function () { var { a } = { a: 1 }; return a; }; ; ) { r = f(); break; }", 1)]
+    [InlineData("for (let f = () => { let [a] = [2]; return a; }; ; ) { r = f(); break; }", 2)]
+    [InlineData("for (let f = function () { try { throw [3]; } catch ([a]) { return a; } }; ; ) { r = f(); break; }", 3)]
+    [InlineData("for (let f = function () { for (var { a } of [{ a: 4 }]) return a; }; ; ) { r = f(); break; }", 4)]
+    [InlineData("var a; for (let i = ({ a } = { a: 5 }).a; ; ) { r = i; break; }", 5)]
+    [InlineData("for (let i = 0; i < 7; i++, (({ x }) => { var { y } = { y: x }; r = y; })({ x: i - 1 })) ;", 6)]
+    [InlineData("for (let i = 0; (() => { var { y } = { y: i }; r = y; return i < 7; })(); i++) ;", 7)]
+    [InlineData("for (let f = class { static { var { a } = { a: 8 }; this.x = a; } }; ; ) { r = f.x; break; }", 8)]
+    [InlineData("for (let { a = (() => { var { b } = { b: 9 }; return b; })() } = {}; ; ) { r = a; break; }", 9)]
+    public void A_Pattern_Inside_A_Lexical_Heads_Expression_Is_Lowered(string source, int expected)
+    {
+        using var context = new JSContext();
+        Assert.Equal(expected, context.Eval("(function () { var r; " + source + " return r; })()").IntValue);
+    }
+
     private static void AssertJoined(string source, bool isModule)
     {
         using var context = new JSContext();
