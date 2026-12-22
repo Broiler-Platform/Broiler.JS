@@ -171,6 +171,10 @@ partial class FastCompiler
                 switch (c.Test.Kind)
                 {
                     case CaseTestKind.Number:
+                        // Answer 179a (commit 5e): a number case closes the strings' dispatch, as a string case closes the
+                        // numbers'. It did not, so a switch with a number case and a string case took the strings' and
+                        // its number failed to convert ("Specified method is not supported"): the switch did not compile.
+                        allStrings = false;
                         if ((c.Test.Literal % 1) != 0)
                             allIntegers = false;
 
