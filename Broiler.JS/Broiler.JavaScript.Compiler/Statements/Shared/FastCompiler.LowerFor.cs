@@ -54,7 +54,7 @@ partial class FastCompiler
         if (SharedJoin.IsChecking)
             CheckSameLoop(statement, head, target, body, bridged.Init, bridged.Target, bridged.Body, bridged.HeadTdzNames);
 
-        return ForIn(head, statement.Left is Lib.VariableDeclaration, target, body, null, label);
+        return ForIn(head, statement.Left is Lib.VariableDeclaration, target, body, null, label, HeadPatternOf(statement.Left, head));
     }
 
     private BExpression LowerForOf(Lib.ForOfStatement statement, AstForOfStatement bridged, string label)
@@ -69,7 +69,29 @@ partial class FastCompiler
                 throw Differs(statement);
         }
 
-        return ForOf(head, statement.Left is Lib.VariableDeclaration, target, body, statement.IsAwait, null, label);
+        return ForOf(head, statement.Left is Lib.VariableDeclaration, target, body, statement.IsAwait, null, label, HeadPatternOf(statement.Left, head));
+    }
+
+    // Row SC1 (commit 5d; answer 177a): the pattern a for-in or for-of head assigns each value to, of the library's tree: its
+    // one declarator's target, or the head itself; null where a declaration has more than one declarator, which the loop
+    // lowers otherwise.
+    private PatternUse? HeadPatternOf(Lib.SyntaxNode left, AstNode head)
+    {
+        if (left is Lib.VariableDeclaration declaration)
+        {
+            if (declaration.Declarations.Count != 1)
+                return null;
+
+            var target = PatternOf(declaration.Declarations[0].Target);
+            if (SharedJoin.IsChecking)
+                CheckSamePattern(target, PatternOf(((AstVariableDeclaration)head).Declarators[0].Identifier));
+            return target;
+        }
+
+        var pattern = PatternOf(left);
+        if (SharedJoin.IsChecking)
+            CheckSamePattern(pattern, PatternOf(head is AstExpression { Type: not FastNodeType.CallExpression } expression ? expression.ToPattern() : (AstExpression)head));
+        return pattern;
     }
 
     // The bridged node of a loop's head: a `var` declaration, an expression, or an assignment target, which is the

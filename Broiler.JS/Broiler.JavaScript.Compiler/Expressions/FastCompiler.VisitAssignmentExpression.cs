@@ -105,7 +105,9 @@ partial class FastCompiler
         switch (target.Kind)
         {
             case TargetKind.Pattern:
-                return CreateAssignment(left, Visit(right), suppressAnonymousFunctionNameInference: true);
+                // Row SC1 (commit 5d; answer 177a): a target of the library's tree is destructured from the library's pattern.
+                return CreateAssignment(target.SharedPattern != null ? SharedPatternOf(target.SharedPattern, left) : PatternOf(left), Visit(right),
+                    suppressAnonymousFunctionNameInference: true);
 
             case TargetKind.Name:
                 // `this` is a ThisExpression, not a binding: assigning to it (`this = x`,
@@ -734,6 +736,13 @@ partial class FastCompiler
     private BExpression CreateAssignment(AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
         bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
+        => CreateAssignment(PatternOf(pattern), init, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable,
+            readOnlyAfterAssign, forceDynamicAssignment, varWithObject);
+
+    // Row SC1 (commit 5d; answer 177a): the destructuring engine reads a pattern of either tree (PatternUse).
+    private BExpression CreateAssignment(PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
+        bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
+        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
     {
         using var temp = scope.Top.GetTempVariable(typeof(JSValue));
         var inits = new Sequence<BExpression>
@@ -749,18 +758,27 @@ partial class FastCompiler
     private void CreateAssignment(Sequence<BExpression> inits, AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
         bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
+        => CreateAssignment(inits, PatternOf(pattern), init, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable,
+            readOnlyAfterAssign, forceDynamicAssignment, varWithObject);
+
+    // Row SC1 (commit 5d; answer 177a): the engine's one body. It reads the pattern's kind and its parts from the view, so a
+    // pattern of the library's tree and a bridged one are destructured alike; every key, default and member target is
+    // entered through its bridged node.
+    private void CreateAssignment(Sequence<BExpression> inits, PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
+        bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
+        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
     {
         BExpression target;
 
-        switch (pattern.Type)
+        switch (pattern.Kind)
         {
-            case FastNodeType.Identifier:
+            case PatternKind.Name:
                 {
-                    var id = pattern as AstIdentifier;
+                    var id = pattern.Name;
                     if (createVariable)
                     {
                         if (!newScope)
-                            varWithObject ??= ResolveVarTarget(inits, id);
+                            varWithObject ??= ResolveVarTarget(inits, pattern);
 
                         var v = scope.Top.CreateVariable(id.Name.Value, null, newScope, initialize: initializeVariable);
                         target = v.Expression;
@@ -862,8 +880,8 @@ partial class FastCompiler
                 }
                 return;
 
-            case FastNodeType.MemberExpression:
-                var memberPattern = (AstMemberExpression)pattern;
+            case PatternKind.Member:
+                var memberPattern = pattern.Member;
                 inits.Add(TryCreateCachedMemberStore(memberPattern, () => init)
                     ?? BinaryOperation.Assign(
                         CreateMemberAssignmentTarget(memberPattern),
@@ -871,36 +889,26 @@ partial class FastCompiler
                         TokenTypes.Assign));
                 return;
 
-            case FastNodeType.ObjectPattern:
-                var objectPattern = pattern as AstObjectPattern;
+            case PatternKind.Object:
                 {
                     using var tempValue = scope.Top.GetTempVariable(typeof(JSValue));
                     inits.Add(BExpression.Assign(tempValue.Variable, BExpression.Call(null, RequireObjectCoercibleMethod, init)));
                     init = tempValue.Expression;
 
-                    var en = objectPattern.Properties.GetFastEnumerator();
                     var excludedKeys = new Sequence<BExpression>();
 
-                    while (en.MoveNext(out var property))
+                    foreach (var property in PropertiesOf(pattern))
                     {
                         BExpression start = null;
                         FastFunctionScope.VariableScope propertyWithObject = null;
-                        if (property.Spread || property.Key == null)
+                        // A rest: the bridged tree holds a binding pattern's as a spread in the entry's key and a cover's as
+                        // the entry's value; the view gives the target of both.
+                        if (property.IsRest)
                         {
                             if (createVariable && !newScope)
                                 propertyWithObject = ResolveVarTarget(inits, property.Value);
 
                             CreateAssignment(inits, property.Value, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
-                            continue;
-                        }
-
-                        if (property.Key.Type == FastNodeType.SpreadElement)
-                        {
-                            var spread = (AstSpreadElement)property.Key;
-                            if (createVariable && !newScope)
-                                propertyWithObject = ResolveVarTarget(inits, spread.Argument);
-
-                            CreateAssignment(inits, spread.Argument, CreateObjectRest(init, excludedKeys), createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
                             continue;
                         }
 
@@ -944,7 +952,8 @@ partial class FastCompiler
                         // observable order is target-base, target-key, GetV(source), default,
                         // ToPropertyKey, set — rather than reading the source first.
                         BExpression preEvaluatedTargetRef = null;
-                        if (property.Value is AstMemberExpression targetMember
+                        var targetMember = property.Value.Kind == PatternKind.Member ? property.Value.Member : null;
+                        if (targetMember != null
                             && targetMember.Object?.Type != FastNodeType.Super)
                         {
                             var objectTemp = scope.Top.GetTempVariable(typeof(JSValue));
@@ -961,9 +970,7 @@ partial class FastCompiler
                                 preEvaluatedTargetRef = CreateMemberExpression(objectTemp.Expression, targetMember.Property, false);
                             }
                         }
-                        else if (!newScope
-                            && (property.Value as AstIdentifier
-                                ?? ((property.Value as AstBinaryExpression) is { Operator: TokenTypes.Assign, Left: AstIdentifier l } ? l : null)) is { } identTarget)
+                        else if (!newScope && NameTargetOf(property.Value) is { } identTarget)
                         {
                             // §13.15.5.4 KeyedDestructuringAssignmentEvaluation / KeyedBindingInitialization:
                             // ResolveBinding(target) is evaluated BEFORE GetV reads the value from the
@@ -1002,9 +1009,9 @@ partial class FastCompiler
                            start = memberAccess;
                         }
 
-                        switch (property.Value.Type)
+                        switch (property.Value.Kind)
                         {
-                            case FastNodeType.MemberExpression when preEvaluatedTargetRef != null:
+                            case PatternKind.Member when preEvaluatedTargetRef != null:
                                 // GetV(source) (and any default, already folded into `start`) must
                                 // be observed before the target key's ToPropertyKey, which the final
                                 // PutValue performs. Spill the value first, then assign — yielding
@@ -1013,19 +1020,19 @@ partial class FastCompiler
                                 inits.Add(BExpression.Assign(valueTemp.Variable, start));
                                 inits.Add(BinaryOperation.Assign(preEvaluatedTargetRef, valueTemp.Expression, TokenTypes.Assign));
                                 break;
-                            case FastNodeType.Identifier:
-                            case FastNodeType.MemberExpression:
-                            case FastNodeType.ArrayPattern:
-                            case FastNodeType.ObjectPattern:
+                            case PatternKind.Name:
+                            case PatternKind.Member:
+                            case PatternKind.Array:
+                            case PatternKind.Object:
                                 CreateAssignment(inits, property.Value, start, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, propertyWithObject);
                                 break;
                             // TODO
-                            case FastNodeType.BinaryExpression:
-                                var ap = property.Value as AstBinaryExpression;
-                                var defaultValue = Visit(ap.Right);
+                            case PatternKind.Default:
+                                var ap = property.Value;
+                                var defaultValue = Visit(DefaultValueOf(ap));
                                 if (suppressAnonymousFunctionNameInference)
                                 {
-                                    defaultValue = PrepareDestructuringInitializer(ap.Left, ap.Right, defaultValue);
+                                    defaultValue = PrepareDestructuringInitializer(PatternTargetOf(ap), DefaultValueOf(ap), defaultValue);
                                 }
                                 // Spill the extracted value into a temp and apply the
                                 // default as a statement (see AssignDestructuringDefault)
@@ -1034,7 +1041,7 @@ partial class FastCompiler
                                 var apTemp = scope.Top.GetTempVariable(typeof(JSValue));
                                 inits.Add(BExpression.Assign(apTemp.Variable, start));
                                 inits.Add(AssignDestructuringDefault(apTemp.Expression, defaultValue));
-                                CreateAssignment(inits, ap.Left,
+                                CreateAssignment(inits, PatternTargetOf(ap),
                                     apTemp.Expression,
                                     suppressAnonymousFunctionNameInference: suppressAnonymousFunctionNameInference,
                                     initializeVariable: initializeVariable,
@@ -1048,8 +1055,7 @@ partial class FastCompiler
                 }
                 return;
 
-            case FastNodeType.ArrayPattern:
-                var arrayPattern = pattern as AstArrayPattern;
+            case PatternKind.Array:
                 using (var enVar = scope.Top.GetTempVariable(typeof(IElementEnumerator)))
                 using (var returnableVar = scope.Top.GetTempVariable(typeof(IReturnableEnumerator)))
                 using (var iterDoneTemp = scope.Top.GetTempVariable(typeof(bool)))
@@ -1059,16 +1065,15 @@ partial class FastCompiler
                     inits.Add(BExpression.Assign(destExp, IElementEnumeratorBuilder.Get(init)));
                     inits.Add(BExpression.Assign(returnableVar.Expression, BExpression.TypeAs(destExp, typeof(IReturnableEnumerator))));
                     inits.Add(BExpression.Assign(iterDoneVar, BExpression.Constant(false)));
-                    var en = arrayPattern.Elements.GetFastEnumerator();
                     var arrayInits = new Sequence<BExpression>();
 
-                    while (en.MoveNext(out var element))
+                    foreach (var element in ElementsOf(pattern))
                     {
                         // Resolved before the iterator is stepped for it.
                         var elementWithObject = createVariable && !newScope ? ResolveVarTarget(arrayInits, element) : null;
-                        switch (element.Type)
+                        switch (element.Kind)
                         {
-                            case FastNodeType.EmptyExpression:
+                            case PatternKind.Hole:
                                 // Elision: advance iterator without assigning, track done
                                 using (var skipTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 {
@@ -1081,7 +1086,7 @@ partial class FastCompiler
                                                 BExpression.Empty))));
                                 }
                                 break;
-                            case FastNodeType.Identifier:
+                            case PatternKind.Name:
                                 using (var moveTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 {
                                     arrayInits.Add(BExpression.IfThen(
@@ -1098,8 +1103,8 @@ partial class FastCompiler
                                             BExpression.Empty)));
                                 }
                                 break;
-                            case FastNodeType.MemberExpression:
-                                var member = (AstMemberExpression)element;
+                            case PatternKind.Member:
+                                var member = element.Member;
                                 using (var objectTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 using (var moveTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 {
@@ -1138,8 +1143,8 @@ partial class FastCompiler
                                     }
                                 }
                                 break;
-                            case FastNodeType.BinaryExpression:
-                                var be = element as AstBinaryExpression;
+                            case PatternKind.Default:
+                                var be = element;
                                 using (var moveTemp2 = scope.Top.GetTempVariable(typeof(JSValue)))
                                 {
                                     arrayInits.Add(BExpression.IfThen(
@@ -1149,20 +1154,20 @@ partial class FastCompiler
                                             BExpression.Assign(iterDoneVar, BExpression.Constant(true)),
                                             BExpression.Assign(moveTemp2.Expression, JSUndefinedBuilder.Value),
                                             BExpression.Empty)));
-                                    var identifierDefaultValue = Visit(be.Right);
+                                    var identifierDefaultValue = Visit(DefaultValueOf(be));
                                     if (suppressAnonymousFunctionNameInference)
                                     {
-                                        identifierDefaultValue = PrepareDestructuringInitializer(be.Left, be.Right, identifierDefaultValue);
+                                        identifierDefaultValue = PrepareDestructuringInitializer(PatternTargetOf(be), DefaultValueOf(be), identifierDefaultValue);
                                     }
 
                                     arrayInits.Add(AssignDestructuringDefault(moveTemp2.Expression, identifierDefaultValue));
-                                    arrayInits.Add(CreateAssignment(be.Left, moveTemp2.Expression, createVariable, newScope,
+                                    arrayInits.Add(CreateAssignment(PatternTargetOf(be), moveTemp2.Expression, createVariable, newScope,
                                         suppressAnonymousFunctionNameInference, initializeVariable, readOnlyAfterAssign, forceDynamicAssignment, elementWithObject));
                                 }
                                 break;
 
-                            case FastNodeType.SpreadElement:
-                                var spe = element as AstSpreadElement;
+                            case PatternKind.Rest:
+                                var spe = element;
                                 // Per IteratorBindingInitialization for BindingRestElement
                                 // (and the analogous AssignmentRestElement runtime semantics),
                                 // the rest array is only filled while iteratorRecord.[[Done]]
@@ -1170,7 +1175,7 @@ partial class FastCompiler
                                 // iterator, the rest is the empty array and next() must NOT
                                 // be called again (test262 destructuring-array-done covers
                                 // exactly that observable).
-                                CreateAssignment(arrayInits, spe.Argument,
+                                CreateAssignment(arrayInits, PatternTargetOf(spe),
                                     BExpression.Condition(
                                         iterDoneVar,
                                         JSArrayBuilder.New(),
@@ -1181,8 +1186,8 @@ partial class FastCompiler
                                 arrayInits.Add(BExpression.Assign(iterDoneVar, BExpression.Constant(true)));
                                 break;
 
-                            case FastNodeType.ObjectPattern:
-                            case FastNodeType.ArrayPattern:
+                            case PatternKind.Object:
+                            case PatternKind.Array:
                                 var ape = element;
                                 // nested array ...
                                 // nested object ...
@@ -1200,7 +1205,7 @@ partial class FastCompiler
                                 break;
 
                             default:
-                                throw new NotSupportedException($"{element.Type}");
+                                throw new NotSupportedException($"{TypeNameOf(element)}");
                         }
                     }
 
@@ -1313,15 +1318,36 @@ partial class FastCompiler
             BExpression.Block(BExpression.Assign(temp, defaultValue), BExpression.Empty));
 
     private static BExpression PrepareDestructuringInitializer(AstExpression target, AstExpression initializer, BExpression value)
+        => PrepareDestructuringInitializer(PatternOf(target), initializer, value);
+
+    // Row SC1 (commit 5d): the same for a target of either tree; the initializer is its bridged node.
+    private static BExpression PrepareDestructuringInitializer(in PatternUse target, AstExpression initializer, BExpression value)
     {
-        if (target is not AstIdentifier id)
+        if (target.Kind != PatternKind.Name)
             return value;
 
         return BExpression.Call(
             null,
             PrepareAnonymousFunctionNameForDestructuringMethod,
             value,
-            BExpression.Constant(id.InferenceName),
+            BExpression.Constant(target.InferenceName),
             BExpression.Constant(IsAnonymousFunctionDefinition(initializer)));
     }
+
+    // A name an object pattern's entry assigns to, with its default or without, whose binding is resolved before the value
+    // is read; null for any other target.
+    private NameUse? NameTargetOf(in PatternUse value)
+    {
+        if (value.Kind == PatternKind.Name)
+            return value.Name;
+
+        if (value.Kind == PatternKind.Default && value.IsAssignDefault && PatternTargetOf(value) is { Kind: PatternKind.Name } target)
+            return target.Name;
+
+        return null;
+    }
+
+    // The node type the engine names when it refuses an element.
+    private static string TypeNameOf(in PatternUse element)
+        => element.Bridged?.Type.ToString() ?? element.Shared?.Kind.ToString();
 }

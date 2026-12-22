@@ -337,16 +337,22 @@ partial class FastCompiler
     // 8.6.2, 8.6.3, 14.7.5.6). Adds that step and gives the temporary that keeps its `with` object, which the code of a default
     // must not reuse, so it is not released; gives null where no `with` object can have the name.
     private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, AstExpression target)
+        => ResolveVarTarget(steps, PatternOf(target));
+
+    // Row SC1 (commit 5d): the same for a target of either tree.
+    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, PatternUse target)
     {
-        if (target is AstBinaryExpression { Operator: TokenTypes.Assign } withDefault)
-            target = withDefault.Left;
+        if (target.Kind == PatternKind.Default && target.IsAssignDefault)
+            target = PatternTargetOf(target);
 
-        if (target is AstSpreadElement rest)
-            target = rest.Argument;
+        if (target.Kind == PatternKind.Rest)
+            target = PatternTargetOf(target);
 
-        if (target is not AstIdentifier id)
-            return null;
+        return target.Kind == PatternKind.Name ? ResolveVarTarget(steps, target.Name) : null;
+    }
 
+    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, NameUse id)
+    {
         // Outside a `with` only eval code's own var can name a property of one: that the code calling the eval stands in. In
         // one, a variable of a function inside the `with` is inner to its object.
         if (withBoundaries.Count == 0

@@ -66,8 +66,10 @@ partial class FastCompiler
 
     // Row SC1 (commit 5c): the body of both paths, given the loop's head, target and body as bridged nodes, whether the head
     // is a declaration, and the names the head's dead zone holds while the target is evaluated (only the for-loop pass's).
+    // From commit 5d a loop of the library's tree gives its head's target pattern too (a declarator's or the head's own),
+    // which the destructuring engine reads; null for a bridged loop, whose head node gives it.
     private BExpression ForIn(AstNode head, bool headIsDeclaration, AstExpression forInTarget, AstStatement forInBody,
-        IFastEnumerable<StringSpan>? headTdzNames, string? label)
+        IFastEnumerable<StringSpan>? headTdzNames, string? label, PatternUse? headPattern = null)
     {
         FastFunctionScope? tdzScope = null;
         if (headTdzNames != null)
@@ -108,11 +110,11 @@ partial class FastCompiler
         // Row SC1 (commit 5c): a head is a declaration or an assignment target, which the library's node says; a bare
         // identifier is assigned through the per-iteration path as any other target.
         BExpression? identifier = headIsDeclaration
-            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable)
+            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable, headPattern)
                 ? iterationValueVariable
                 : Visit(head)
             : head is AstExpression expression
-                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false)
+                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false, headPattern)
                 : throw new FastParseException(head.Start, $"Unexpcted");
 
         // AnnexB B.3.7: `for (var a = <init> in obj)` — a `var` binding carrying an
@@ -183,7 +185,7 @@ partial class FastCompiler
 
     // Row SC1 (commit 5c): the body of both paths, as ForIn's, and whether the loop is a `for await`.
     private BExpression ForOf(AstNode head, bool headIsDeclaration, AstExpression forOfTarget, AstStatement forOfBody, bool isAwait,
-        IFastEnumerable<StringSpan>? headTdzNames, string? label)
+        IFastEnumerable<StringSpan>? headTdzNames, string? label, PatternUse? headPattern = null)
     {
         FastFunctionScope? tdzScope = null;
         if (headTdzNames != null)
@@ -222,11 +224,11 @@ partial class FastCompiler
         // Row SC1 (commit 5c): a head is a declaration or an assignment target, which the library's node says; a bare
         // identifier is assigned through the per-iteration path as any other target.
         BExpression? identifier = headIsDeclaration
-            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable)
+            ? TryCreateForOfDestructuringAssignment((AstVariableDeclaration)head, perIterationInits, out iterationValueVariable, headPattern)
                 ? iterationValueVariable
                 : Visit(head)
             : head is AstExpression expression
-                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false)
+                ? CreateForOfDestructuringAssignment(expression, perIterationInits, out iterationValueVariable, forceDynamicAssignment: false, headPattern)
                 : throw new FastParseException(head.Start, $"Unexpcted");
 
         using var completion = completionScopes.Push(completionVar);
@@ -392,7 +394,8 @@ partial class FastCompiler
         AstExpression expression,
         Sequence<BExpression> perIterationInits,
         out BParameterExpression? iterationValueVariable,
-        bool forceDynamicAssignment)
+        bool forceDynamicAssignment,
+        PatternUse? pattern = null)
     {
         iterationValueVariable = BExpression.Variable(typeof(JSValue), "#forOfValue");
 
@@ -409,7 +412,7 @@ partial class FastCompiler
 
         CreateAssignment(
             perIterationInits,
-            expression.ToPattern(),
+            pattern ?? PatternOf(expression.ToPattern()),
             iterationValueVariable,
             createVariable: false,
             newScope: false,
@@ -421,7 +424,8 @@ partial class FastCompiler
     private bool TryCreateForOfDestructuringAssignment(
         AstVariableDeclaration declaration,
         Sequence<BExpression> perIterationInits,
-        out BParameterExpression? iterationValueVariable)
+        out BParameterExpression? iterationValueVariable,
+        PatternUse? pattern = null)
     {
         iterationValueVariable = null;
 
@@ -450,7 +454,7 @@ partial class FastCompiler
         var readOnlyAfterAssign = declaration.Kind == FastVariableKind.Const;
         CreateAssignment(
             perIterationInits,
-            declarator.Identifier,
+            pattern ?? PatternOf(declarator.Identifier),
             iterationValueVariable,
             createVariable: true,
             newScope: newScope,
