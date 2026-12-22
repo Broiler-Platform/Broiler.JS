@@ -13,19 +13,29 @@ partial class FastCompiler
 {
     protected override BExpression VisitIfStatement(AstIfStatement ifStatement)
     {
-        var test = JSValueBuilder.BooleanValue(VisitExpression(ifStatement.Test));
+        if (TryLowerShared(ifStatement, out var lowered))
+            return lowered;
+
+        return If(ifStatement.Test, ifStatement.True, ifStatement.False);
+    }
+
+    // Row SC1 (commit 5a): the body of both paths, given the statement's children as bridged nodes. A clause that is a
+    // function declaration is the bridged clause, which may be a block the bridge made for it (Annex B.3.4).
+    private BExpression If(AstExpression ifTest, AstStatement ifTrue, AstStatement ifFalse)
+    {
+        var test = JSValueBuilder.BooleanValue(VisitExpression(ifTest));
 
         // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
         if (scope.Top.IsGeneratorFunction)
         {
-            var generatorTrueCase = IsIfClauseFunctionDeclaration(ifStatement.True, out var generatorTrueFunctionDeclaration)
+            var generatorTrueCase = IsIfClauseFunctionDeclaration(ifTrue, out var generatorTrueFunctionDeclaration)
                 ? VisitRuntimeFunctionDeclaration(generatorTrueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                : VisitStatement(ifStatement.True).ToJSValue();
-            var generatorFalseCase = ifStatement.False == null
+                : VisitStatement(ifTrue).ToJSValue();
+            var generatorFalseCase = ifFalse == null
                 ? JSUndefinedBuilder.Value
-                : IsIfClauseFunctionDeclaration(ifStatement.False, out var generatorFalseFunctionDeclaration)
+                : IsIfClauseFunctionDeclaration(ifFalse, out var generatorFalseFunctionDeclaration)
                     ? VisitRuntimeFunctionDeclaration(generatorFalseFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                    : VisitStatement(ifStatement.False).ToJSValue();
+                    : VisitStatement(ifFalse).ToJSValue();
 
             return BExpression.Condition(test, generatorTrueCase, generatorFalseCase);
         }
@@ -38,16 +48,16 @@ partial class FastCompiler
         // a declaration, an Annex B FunctionDeclaration — leaves the if undefined. ToJSValue only
         // gives the Condition's arms one type; their compiled values are not completion values
         // (see TrackCompletion) and are discarded.
-        var trueCase = IsIfClauseFunctionDeclaration(ifStatement.True, out var trueFunctionDeclaration)
+        var trueCase = IsIfClauseFunctionDeclaration(ifTrue, out var trueFunctionDeclaration)
             ? VisitRuntimeFunctionDeclaration(trueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-            : VisitStatement(ifStatement.True).ToJSValue();
+            : VisitStatement(ifTrue).ToJSValue();
 
         BExpression result;
-        if (ifStatement.False != null)
+        if (ifFalse != null)
         {
-            var elseCase = IsIfClauseFunctionDeclaration(ifStatement.False, out var falseFunctionDeclaration)
+            var elseCase = IsIfClauseFunctionDeclaration(ifFalse, out var falseFunctionDeclaration)
                 ? VisitRuntimeFunctionDeclaration(falseFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                : VisitStatement(ifStatement.False).ToJSValue();
+                : VisitStatement(ifFalse).ToJSValue();
             result = BExpression.Condition(test, trueCase, elseCase);
         }
         else

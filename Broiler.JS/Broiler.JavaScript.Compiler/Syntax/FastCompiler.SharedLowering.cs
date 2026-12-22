@@ -1,16 +1,18 @@
 using System;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
+using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a to 4d; answers 132a and 164a): the expressions lowered from the shared library's tree.
-// A visitor of the bridged tree asks here first; an expression the join pairs, of a kind that has moved, is lowered from the
-// library's node, and any other by the visitor's own body, which stays for the families that move later, for the `for`
-// heads and for a compile whose join was dropped.
+// Row SC1 (milestone SJL-15.5, commits 4a to 4d and from 5a; answers 132a, 164a and 171a): the expressions and the statements
+// lowered from the shared library's tree. A visitor of the bridged tree asks here first; a node the join pairs, of a kind that
+// has moved, is lowered from the library's node, and any other by the visitor's own body, which stays for the families that
+// move later, for the `for` heads, for the nodes the for-loop pass makes or rebuilds and for a compile whose join was
+// dropped.
 partial class FastCompiler
 {
     /// <summary>The join of this compile's two trees, or null where it has none (<see cref="SharedJoin"/>).</summary>
@@ -50,6 +52,44 @@ partial class FastCompiler
 
     private static BExpression NotMoved(Lib.Expression node)
         => throw new InvalidOperationException("No lowering from the shared tree for a node of the kind " + node.Kind + ".");
+
+    private bool TryLowerShared(AstStatement node, out BExpression lowered, string label = null)
+    {
+        if (sharedJoin?.SharedOf(node) is Lib.Statement shared && IsLoweredShared(shared))
+        {
+            if (SharedJoin.IsChecking)
+                CheckSameStatement(shared, node);
+
+            lowered = LowerShared(shared, node, label);
+            return true;
+        }
+
+        lowered = null;
+        return false;
+    }
+
+    // Whether a statement's kind has moved (commit 5a). Like the expressions' test, it reads the library's node alone.
+    private static bool IsLoweredShared(Lib.Statement node) => node is Lib.ExpressionStatement or Lib.EmptyStatement
+        or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
+        or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement;
+
+    // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
+    private BExpression LowerShared(Lib.Statement node, AstStatement bridged, string label) => node switch
+    {
+        Lib.ExpressionStatement statement => LowerExpressionStatement(statement),
+        Lib.EmptyStatement => LowerEmptyStatement(),
+        Lib.IfStatement statement => LowerIf(statement, (AstIfStatement)bridged),
+        Lib.WhileStatement statement => While(PartnerOf(statement.Test), StatementPartnerOf(statement.Body), label),
+        Lib.DoWhileStatement statement => DoWhile(StatementPartnerOf(statement.Body), PartnerOf(statement.Test), label),
+        Lib.ReturnStatement statement => Return(statement.Argument == null ? null : PartnerOf(statement.Argument)),
+        Lib.ThrowStatement statement => Throw(PartnerOf(statement.Argument)),
+        Lib.WithStatement statement => With(PartnerOf(statement.Object), StatementPartnerOf(statement.Body)),
+        Lib.LabelledStatement statement => LowerLabelled(statement),
+        Lib.BreakStatement statement => Break(statement.Label?.Name),
+        Lib.ContinueStatement statement => Continue(statement.Label?.Name),
+        Lib.DebuggerStatement => JSDebuggerBuilder.RaiseBreak(),
+        _ => throw new InvalidOperationException("No lowering from the shared tree for a statement of the kind " + node.Kind + "."),
+    };
 
     private BExpression LowerShared(Lib.Expression node, AstExpression bridged) => node switch
     {
