@@ -64,9 +64,35 @@ internal static class SharedTreeWalk
     internal static void Visit(Lib.ProgramNode program, Action<Lib.Identifier> reference, Action<Lib.BindingIdentifier> binding, Action<Lib.FunctionDeclaration> declaration)
         => new Walker(reference, binding, declaration).Visit(program);
 
-    private sealed class Walker(Action<Lib.Identifier> reference, Action<Lib.BindingIdentifier> binding, Action<Lib.FunctionDeclaration> declaration)
+    private sealed class Walker(Action<Lib.Identifier> reference, Action<Lib.BindingIdentifier> binding, Action<Lib.FunctionDeclaration> declaration) : Visitor
     {
-        private void VisitAll<T>(IReadOnlyList<T> nodes) where T : Lib.SyntaxNode
+        internal override void Visit(Lib.SyntaxNode node)
+        {
+            switch (node)
+            {
+                case Lib.Identifier identifier:
+                    reference(identifier);
+                    return;
+                case Lib.BindingIdentifier bindingIdentifier:
+                    binding(bindingIdentifier);
+                    return;
+                case Lib.FunctionDeclaration functionDeclaration:
+                    declaration(functionDeclaration);
+                    break;
+            }
+
+            base.Visit(node);
+        }
+    }
+
+    /// <summary>
+    /// A walk over every node under one, in source order, whose <see cref="Visit"/> steps into a node's children: the base of
+    /// the walk above and, from commit 6d, of the lowering's scans over the shared tree, each of which overrides it for the
+    /// nodes it asks about.
+    /// </summary>
+    internal abstract class Visitor
+    {
+        protected void VisitAll<T>(IReadOnlyList<T> nodes) where T : Lib.SyntaxNode
         {
             if (nodes == null)
                 return;
@@ -75,7 +101,7 @@ internal static class SharedTreeWalk
                 Visit(nodes[i]);
         }
 
-        internal void Visit(Lib.SyntaxNode node)
+        internal virtual void Visit(Lib.SyntaxNode node)
         {
             switch (node)
             {
@@ -83,12 +109,8 @@ internal static class SharedTreeWalk
                     return;
 
                 // Names and leaves.
-                case Lib.Identifier identifier:
-                    reference(identifier);
-                    return;
-                case Lib.BindingIdentifier bindingIdentifier:
-                    binding(bindingIdentifier);
-                    return;
+                case Lib.Identifier _:
+                case Lib.BindingIdentifier _:
                 case Lib.IdentifierName _:
                 case Lib.PrivateIdentifier _:
                 case Lib.ThisExpression _:
@@ -337,7 +359,6 @@ internal static class SharedTreeWalk
                     Visit(@catch.Body);
                     return;
                 case Lib.FunctionDeclaration functionDeclaration:
-                    declaration(functionDeclaration);
                     Visit(functionDeclaration.Function);
                     return;
                 case Lib.ClassDeclaration classDeclaration:

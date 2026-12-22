@@ -5,6 +5,7 @@ using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -22,6 +23,35 @@ partial class FastCompiler
     /// every name it binds anywhere, the initializers' every name they mention, and a direct eval in an initializer can name
     /// anything.
     /// </remarks>
+    // Row SC1 (commit 6d): a constructor and fields the join pairs are scanned in the library's tree.
+    private bool InitializersNeedTheirOwnScope(in ElementUse constructor, IFastEnumerable<AstClassProperty> memberInits)
+    {
+        if (constructor.Shared is Lib.MethodDefinition { Function: var shared })
+        {
+            var initializers = new List<Lib.Expression>();
+            var paired = true;
+            var en = memberInits.GetFastEnumerator();
+            while (en.MoveNext(out var member))
+            {
+                if (ElementUseOf(member).Shared is not Lib.FieldDefinition field)
+                    paired = false;
+                else if (field.Value != null)
+                    initializers.Add(field.Value);
+            }
+
+            if (paired)
+            {
+                var needed = InitializersNeedTheirOwnScope(shared, initializers);
+                if (SharedJoin.IsChecking && !needed && InitializersNeedTheirOwnScope(constructor.Function, memberInits))
+                    throw new InvalidOperationException("The scan of the shared tree misses a name of the field initializers of the class whose constructor is at " + shared.Span.Offset + ".");
+
+                return needed;
+            }
+        }
+
+        return InitializersNeedTheirOwnScope(constructor.Function, memberInits);
+    }
+
     private static bool InitializersNeedTheirOwnScope(AstFunctionExpression constructor, IFastEnumerable<AstClassProperty> memberInits)
     {
         var mentioned = new HashSet<string>(StringComparer.Ordinal);
