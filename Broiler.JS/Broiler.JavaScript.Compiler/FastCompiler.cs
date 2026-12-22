@@ -197,7 +197,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (wasAnonymous && AnonymousProgramDump.Enabled)
             AnonymousProgramDump.Write(location, code.Value);
         this.location = location;
-        var context = JSEngine.Current as JSContext;
+        // Commit 7c (answer 193a): a module that eval code's import() loads is compiled while that code runs, but is no part of
+        // it: it takes the Module goal and nothing of the eval's context. Every other compile then still does (answer 114a).
+        var context = isModuleCompilation ? null : JSEngine.Current as JSContext;
         isDirectEvalCompilation = context?.IsCompilingDirectEval ?? false;
         directEvalDepth = context?.DirectEvalCodeDepth ?? 0;
         isEvalCodeInsideWith = IsEvalCode && context.IsEvalCodeInsideWith;
