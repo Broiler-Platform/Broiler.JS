@@ -4,6 +4,7 @@ using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Ast.Misc;
+using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
 
@@ -475,12 +476,47 @@ partial class FastCompiler
 
             var en = @params.GetFastEnumerator();
             while (en.MoveNext(out var param))
-            {
-                if (param.Identifier != null)
-                    Visit(param.Identifier);
-                if (param.Init != null)
-                    Visit(param.Init);
-            }
+                VisitVariableDeclarator(param);
+        }
+
+        // AstReduce leaves these containers to its rewriters and does not descend them, nor a catch parameter. A super found
+        // only in one of them would leave the method without a home object: super.x would read the object itself, and
+        // super.m() would compile to invalid code.
+        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
+        {
+            if (declarator.Identifier != null)
+                Visit(declarator.Identifier);
+            if (declarator.Init != null)
+                Visit(declarator.Init);
+            return declarator;
+        }
+
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            if (property.Key != null)
+                Visit(property.Key);
+            if (property.Value != null)
+                Visit(property.Value);
+            if (property.Init != null)
+                Visit(property.Init);
+            return property;
+        }
+
+        protected override Case VisitCase(Case @case)
+        {
+            if (@case.Test != null)
+                Visit(@case.Test);
+            var statements = @case.Statements.GetFastEnumerator();
+            while (statements.MoveNext(out var statement))
+                Visit(statement);
+            return @case;
+        }
+
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam != null)
+                Visit(tryStatement.CatchParam);
+            return base.VisitTryStatement(tryStatement);
         }
 
         protected override AstNode VisitCallExpression(AstCallExpression callExpression)
