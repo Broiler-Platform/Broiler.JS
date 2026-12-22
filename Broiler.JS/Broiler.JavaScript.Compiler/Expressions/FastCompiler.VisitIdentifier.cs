@@ -442,12 +442,13 @@ partial class FastCompiler
             // Inside a `with`, an unqualified `arguments` first resolves against the
             // with-object — whose own `arguments` property shadows the function's
             // arguments binding (`with ({ arguments: 42 }) { arguments }` is 42) — and
-            // only falls back to that binding when the with-object does not provide it.
+            // only falls back to that binding when the with-object does not provide it, or
+            // to a binding of the name in a block or in an arrow's body between the two.
             // This mirrors the `delete arguments` with-aware path.
             if (withBoundaries.Count > 0)
             {
                 var argumentsKey = KeyOfName(identifier.Name);
-                var argumentsBinding = MaterializeArgumentsBinding().Expression;
+                var argumentsBinding = VisibleArgumentsBinding().Expression;
                 using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
                 var hasWithObject = BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
                 return BExpression.Block(
@@ -496,6 +497,11 @@ partial class FastCompiler
                 : JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name)))
             : JSContextBuilder.ResolveIdentifierOrUndefined(KeyOfName(identifier.Name));
     }
+
+    // The binding `arguments` names here where no `with` object has the name: a block's or an arrow body's own, else the
+    // function's object (commit 6e).
+    private FastFunctionScope.VariableScope VisibleArgumentsBinding()
+        => TryGetBlockScopedArguments(out var own) ? own : MaterializeArgumentsBinding();
 
     // Finds a lexical `arguments` binding declared in an inner block scope (a
     // `let`/`const`/`class` or a block-level function declaration) that shadows the

@@ -74,7 +74,7 @@ partial class FastCompiler
         resolved = default;
         if (!TryGetArgumentsRoute(reference, out var facts, out var binding) || (facts.WithEntryCount == 0 && !orEvals))
         {
-            // An ordinary function's own, which only a `with` in the function lies before.
+            // An ordinary function's own, or a block's or an arrow body's, which only a `with` in the function lies before.
             if (withBoundaries.Count == 0
                 || scope.Top.RootScope.Function == null
                 || WithCountOf(reference) is not { } withCount
@@ -83,7 +83,7 @@ partial class FastCompiler
                 return false;
             }
 
-            resolved = new BeyondWiths(withCount, -1, MaterializeArgumentsBinding());
+            resolved = new BeyondWiths(withCount, -1, VisibleArgumentsBinding());
             return true;
         }
 
