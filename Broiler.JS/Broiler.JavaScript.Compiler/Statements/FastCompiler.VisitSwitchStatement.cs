@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System;
 using System.Globalization;
 using System.Linq;
+using Lib = Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
@@ -23,6 +24,80 @@ partial class FastCompiler
 
     protected override BExpression VisitSwitchStatement(AstSwitchStatement switchStatement)
     {
+        if (TryLowerShared(switchStatement, out var lowered))
+            return lowered;
+
+        var cases = new Sequence<CaseUse>(switchStatement.Cases.Count);
+        var casesEn = switchStatement.Cases.GetFastEnumerator();
+        while (casesEn.MoveNext(out var c))
+            cases.Add(new CaseUse(c.Test == null ? null : CaseTestOf(c.Test), ItemsOf(c.Statements), CollectBlockFunctionDeclarationNames(c.Statements), c.Statements, null));
+
+        // Rows DE1 and SC1 (commit 3d): the switch's declarations are the model's Switch scope's; a switch the for-loop pass
+        // rebuilt has none, as before.
+        return Switch(switchStatement.Target, cases, CollectSwitchLexicalBindings(switchStatement.Cases),
+            IsRebuiltByForLoopPass(switchStatement) ? Sequence<StringSpan>.Empty : SwitchDeclarationsAt(switchStatement.Start.Span.Offset),
+            switchStatement.Start.Start.Line);
+    }
+
+    // Row SC1 (commit 5b): one case of a switch, in either tree: its test, unvisited (null for `default`), its items, the
+    // names of the functions it declares, in the order its statements declare them, and its statements, from which
+    // DeclaresPlainFunction reads, as bridged nodes or as the library's nodes.
+    private sealed record CaseUse(CaseTest Test, ItemList Items, HashSet<string> FunctionNames,
+        IFastEnumerable<AstStatement> Statements, IReadOnlyList<Lib.Statement> SharedStatements);
+
+    // Row SC1 (commit 5b): what a case's test is, as the dispatch reads it: a number or a string written as a literal (a
+    // number with a sign too), `true`, `false`, or any other expression, lowered as one.
+    private enum CaseTestKind
+    {
+        Expression,
+        Number,
+        String,
+        True,
+        False,
+    }
+
+    // The number is the literal's own value, before a minus sign, which IsInteger reads, and Value after it.
+    private sealed record CaseTest(CaseTestKind Kind, AstExpression Expression, double Literal, double Value, string Text);
+
+    private static CaseTest CaseTestOf(AstExpression test)
+    {
+        switch (test.Type)
+        {
+            case FastNodeType.UnaryExpression:
+                var unary = test as AstUnaryExpression;
+                if (unary.Operator is UnaryOperator.Plus or UnaryOperator.Minus
+                    && unary.Argument.Type == FastNodeType.Literal
+                    && unary.Argument is AstLiteral { TokenType: TokenTypes.Number } l)
+                {
+                    var n = l.NumericValue;
+                    return new CaseTest(CaseTestKind.Number, test, n, unary.Operator == UnaryOperator.Minus ? -n : n, null);
+                }
+
+                return new CaseTest(CaseTestKind.Expression, test, 0, 0, null);
+
+            case FastNodeType.Literal:
+                var literal = test as AstLiteral;
+                return literal.TokenType switch
+                {
+                    TokenTypes.String => new CaseTest(CaseTestKind.String, test, 0, 0, literal.StringValue),
+                    TokenTypes.Number => new CaseTest(CaseTestKind.Number, test, literal.NumericValue, literal.NumericValue, null),
+                    TokenTypes.True => new CaseTest(CaseTestKind.True, test, 0, 0, null),
+                    TokenTypes.False => new CaseTest(CaseTestKind.False, test, 0, 0, null),
+                    // null / bigint / regexp / etc. literal case: evaluate it and compare via strict-equals like a general
+                    // expression case.
+                    _ => new CaseTest(CaseTestKind.Expression, test, 0, 0, null),
+                };
+
+            default:
+                return new CaseTest(CaseTestKind.Expression, test, 0, 0, null);
+        }
+    }
+
+    // Row SC1 (commit 5b): the body of both paths, given the discriminant as a bridged node, the cases, the names the
+    // switch's let, const, using and class declarations bind, its declarations and its line.
+    private BExpression Switch(AstExpression switchTarget, Sequence<CaseUse> switchCases, HashSet<string> lexicalBindings,
+        IFastEnumerable<StringSpan> hoistingScope, int line)
+    {
         bool allStrings = true;
         bool allNumbers = true;
         bool allIntegers = true;
@@ -33,14 +108,10 @@ partial class FastCompiler
         // now, while the switch's own block scope (with its `let`/`const`/class
         // bindings) is not yet on the stack, so e.g.
         // `switch (f = () => x, null) { case …: let x; }` captures the OUTER `x`.
-        var discriminant = VisitExpression(switchStatement.Target);
+        var discriminant = VisitExpression(switchTarget);
 
         var switchLexicalScope = scope.Push(new FastFunctionScope(scope.Top));
-        var lexicalBindings = CollectSwitchLexicalBindings(switchStatement.Cases);
-        // Rows DE1 and SC1 (commit 3d): the switch's declarations are the model's Switch scope's; a switch the for-loop pass
-        // rebuilt has none, as before.
-        var hoistingScope = IsRebuiltByForLoopPass(switchStatement) ? Sequence<StringSpan>.Empty : SwitchDeclarationsAt(switchStatement.Start.Span.Offset);
-        CreateSwitchFunctionBindings(switchStatement.Cases, switchLexicalScope);
+        CreateSwitchFunctionBindings(switchCases, switchLexicalScope);
         if (hoistingScope != null)
         {
             var hoisted = hoistingScope.GetFastEnumerator();
@@ -69,35 +140,22 @@ partial class FastCompiler
             var completionVar = BExpression.Variable(typeof(JSValue), "#cv");
             var outerCompletionVars = GetCompletionVariables();
             var ls = new LoopScope(@break, null, true) { CompletionVariable = completionVar };
-            var cases = new Sequence<SwitchInfo>(switchStatement.Cases.Count + 2);
+            var cases = new Sequence<SwitchInfo>(switchCases.Count + 2);
             using var completion = completionScopes.Push(completionVar);
             using var bt = scope.Top.Loop.Push(ls);
             SwitchInfo lastCase = new(switchPoolScope);
-            var casesEn = switchStatement.Cases.GetFastEnumerator();
-
-            while (casesEn.MoveNext(out var c))
+            foreach (var c in switchCases)
             {
-                var body = new Sequence<BExpression>(c.Statements.Count);
-                var en = c.Statements.GetFastEnumerator();
+                var body = new Sequence<BExpression>(c.Items.Count);
 
-                while (en.MoveNext(out var es))
-                {
-                    switch (es)
-                    {
-                        // A case's statements track their own values, as a block's do; the compiled
-                        // value of one is not its completion value (see TrackCompletion). A function
-                        // declaration, labelled or not, is compiled as a block's is: its function is
-                        // in the switch's binding from the switch's entry (#912), and the statement
-                        // copies that binding to the Annex B one where it stands (B.3.2.1), which an
-                        // entry at another case never does.
-                        case AstStatement stmt:
-                            body.Add(VisitStatement(stmt));
-                            break;
-
-                        default:
-                            throw new FastParseException(es.Start, $"Invalid statement {es.Type}");
-                    }
-                }
+                // A case's statements track their own values, as a block's do; the compiled
+                // value of one is not its completion value (see TrackCompletion). A function
+                // declaration, labelled or not, is compiled as a block's is: its function is
+                // in the switch's binding from the switch's entry (#912), and the statement
+                // copies that binding to the Annex B one where it stands (B.3.2.1), which an
+                // entry at another case never does.
+                foreach (var item in c.Items)
+                    body.Add(item.Node == null ? LowerHeld(item.Held) : VisitStatement(item.Node));
 
                 if (c.Test == null)
                 {
@@ -108,101 +166,35 @@ partial class FastCompiler
                     continue;
                 }
 
-                BExpression test = null;
-                switch (c.Test.Type)
+                // The dispatch reads the case's test as it was written (CaseTest), and lowers any other expression.
+                BExpression test;
+                switch (c.Test.Kind)
                 {
-                    case FastNodeType.UnaryExpression:
-                        var unary = c.Test as AstUnaryExpression;
-                        var isTestSet = false;
-
-                        switch (unary.Operator)
-                        {
-                            case UnaryOperator.Plus:
-                            case UnaryOperator.Minus:
-                                if (unary.Argument.Type == FastNodeType.Literal)
-                                {
-                                    var l = unary.Argument as AstLiteral;
-
-                                    if (l.TokenType == TokenTypes.Number)
-                                    {
-                                        var n = l.NumericValue;
-                                        if ((n % 1) != 0)
-                                            allIntegers = false;
-
-                                        var ln = l.NumericValue;
-                                        if (unary.Operator == UnaryOperator.Minus)
-                                            ln = -ln;
-
-                                        test = BExpression.Constant(ln);
-                                        isTestSet = true;
-                                        break;
-                                    }
-                                }
-
-                                break;
-                        }
-
-                        if (!isTestSet)
-                        {
-                            test = VisitExpression(c.Test);
-                            allNumbers = false;
-                            allStrings = false;
+                    case CaseTestKind.Number:
+                        if ((c.Test.Literal % 1) != 0)
                             allIntegers = false;
-                        }
 
+                        test = BExpression.Constant(c.Test.Value);
                         break;
 
-                    case FastNodeType.Literal:
-                        var literal = c.Test as AstLiteral;
-
-                        switch (literal.TokenType)
-                        {
-                            case TokenTypes.String:
-                                allNumbers = false;
-                                // allStrings = allStrings && true ;
-                                test = BExpression.Constant(literal.StringValue);
-                                break;
-
-                            case TokenTypes.Number:
-                                var n = literal.NumericValue;
-                                if ((n % 1) != 0)
-                                    allIntegers = false;
-
-                                test = BExpression.Constant(literal.NumericValue);
-                                break;
-
-                            case TokenTypes.True:
-                                allNumbers = false;
-                                allStrings = false;
-                                allIntegers = false;
-                                test = JSBooleanBuilder.True;
-                                break;
-
-                            case TokenTypes.False:
-                                allNumbers = false;
-                                allStrings = false;
-                                allIntegers = false;
-                                test = JSBooleanBuilder.False;
-                                break;
-
-                            default:
-                                // null / bigint / regexp / etc. literal case:
-                                // evaluate it and compare via strict-equals like a
-                                // general expression case.
-                                test = VisitExpression(c.Test);
-                                allNumbers = false;
-                                allStrings = false;
-                                allIntegers = false;
-                                break;
-                        }
-
+                    case CaseTestKind.String:
+                        allNumbers = false;
+                        test = BExpression.Constant(c.Test.Text);
                         break;
-                    default:
-                        test = VisitExpression(c.Test);
+
+                    case CaseTestKind.True:
+                    case CaseTestKind.False:
                         allNumbers = false;
                         allStrings = false;
                         allIntegers = false;
+                        test = c.Test.Kind == CaseTestKind.True ? JSBooleanBuilder.True : JSBooleanBuilder.False;
+                        break;
 
+                    default:
+                        test = VisitExpression(c.Test.Expression);
+                        allNumbers = false;
+                        allStrings = false;
+                        allIntegers = false;
                         break;
                 }
 
@@ -261,7 +253,7 @@ partial class FastCompiler
                 }
             }
 
-            var lastLine = switchStatement.Start.Start.Line;
+            var lastLine = line;
 
             // The switch is lowered into (1) a dispatch that jumps to the matching
             // clause's label and (2) the clause bodies emitted in TEXTUAL order as
@@ -384,18 +376,18 @@ partial class FastCompiler
     // the statements, not from the model's list, which a switch the for-loop pass rebuilt does not have. In eval code the
     // Annex B binding is made here too, as VisitBlock makes a block function's: EvalDeclarationInstantiation makes it at the
     // eval's entry, whether or not the switch comes to the declaration.
-    private void CreateSwitchFunctionBindings(IFastEnumerable<Case> cases, FastFunctionScope switchScope)
+    // From commit 5b each case gives its function names, from its statements in either tree.
+    private void CreateSwitchFunctionBindings(Sequence<CaseUse> cases, FastFunctionScope switchScope)
     {
-        var casesEn = cases.GetFastEnumerator();
-        while (casesEn.MoveNext(out var @case))
+        foreach (var @case in cases)
         {
-            foreach (var name in CollectBlockFunctionDeclarationNames(@case.Statements))
+            foreach (var name in @case.FunctionNames)
             {
                 if (isDirectEvalCompilation
                     && switchScope.Function == null
                     && !IsStrictMode
                     && !IsAnnexBHoistingBlocked(name)
-                    && DeclaresPlainFunction(@case.Statements, name))
+                    && (@case.SharedStatements != null ? DeclaresPlainFunction(@case.SharedStatements, name) : DeclaresPlainFunction(@case.Statements, name)))
                     GetOrCreateDirectEvalRootVariable(name);
 
                 var binding = switchScope.CreateVariable(name, null, newScope: true, initialize: true);

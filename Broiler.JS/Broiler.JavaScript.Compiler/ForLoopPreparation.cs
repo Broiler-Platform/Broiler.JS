@@ -162,6 +162,13 @@ internal static class ForLoopPreparation
         /// head's test or update): the rebuild copies no hoisting list, so the lowering gives them none.
         /// </summary>
         internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        /// <summary>
+        /// Each statement of a statement list the pass replaced in place, with what it put there (milestone SJL-15.5, commit
+        /// 5b; row SC1): the lowering reads a list from the library's tree and finds each item's bridged node through the
+        /// join, which holds the statement as the bridge built it.
+        /// </summary>
+        internal Dictionary<AstStatement, AstStatement> ReplacedStatements { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
     }
 
     /// <summary>
@@ -259,7 +266,10 @@ internal static class ForLoopPreparation
                 var item = list[i];
                 var prepared = Statement(item);
                 if (!ReferenceEquals(prepared, item))
+                {
                     list[i] = prepared;
+                    passRecord?.ReplacedStatements.Add(item, prepared);
+                }
             }
         }
 

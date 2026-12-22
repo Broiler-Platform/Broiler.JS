@@ -1,4 +1,5 @@
-﻿using Broiler.JavaScript.Ast.Misc;
+﻿using Broiler.JavaScript.Ast.Expressions;
+using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.Runtime;
@@ -17,6 +18,23 @@ partial class FastCompiler
         // value is irrelevant there, so use the plain form (no completion tracking) to avoid
         // disturbing that rewrite — mirroring VisitIfStatement.
         // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
+        if (TryLowerShared(tryStatement, out var lowered))
+            return lowered;
+
+        return Try(TryUseOf(tryStatement));
+    }
+
+    private static TryUse TryUseOf(AstTryStatement tryStatement)
+        => new(tryStatement.Block, tryStatement.Catch != null, tryStatement.CatchParam is AstIdentifier id ? (NameUse?)id : null,
+            tryStatement.CatchParam is AstArrayPattern or AstObjectPattern ? tryStatement.CatchParam : null, tryStatement.Catch, tryStatement.Finally);
+
+    // Row SC1 (commit 5b): a try statement's parts in either tree, each a bridged node: its block, whether it has a catch,
+    // the catch's simple parameter or its pattern (neither for `catch { }`), the catch's block and the finally block.
+    private readonly record struct TryUse(AstStatement Block, bool HasCatch, NameUse? CatchName, AstExpression CatchPattern, AstStatement Catch, AstStatement Finally);
+
+    // Row SC1 (commit 5b): the body of both paths.
+    private BExpression Try(TryUse tryStatement)
+    {
         if (scope.Top.IsGeneratorFunction)
             return BuildTryCore(tryStatement, null);
 
@@ -45,16 +63,16 @@ partial class FastCompiler
     // Builds the underlying try/catch/finally expression. The Block and Catch are visited under the
     // currently-active completion scope (so their values flow into the completion variable for a
     // script/eval), while the Finally block is visited with completion tracking suppressed.
-    private BExpression BuildTryCore(AstTryStatement tryStatement, BParameterExpression completionVar)
+    private BExpression BuildTryCore(TryUse tryStatement, BParameterExpression completionVar)
     {
         var block = VisitStatement(tryStatement.Block);
         var cb = tryStatement.Catch;
 
-        if (cb != null)
+        if (tryStatement.HasCatch)
         {
-            var catchParam = tryStatement.CatchParam;
+            var catchParam = tryStatement.CatchPattern;
 
-            if (catchParam is AstIdentifier id)
+            if (tryStatement.CatchName is { } id)
             {
                 var pe = this.scope.Top.CreateException(id.Name.Value);
                 BExpression catchBlock;
@@ -82,7 +100,7 @@ partial class FastCompiler
 
                 return BExpression.TryCatch(block.ToJSValue(), cbExp);
             }
-            else if (catchParam is AstArrayPattern or AstObjectPattern)
+            else if (catchParam != null)
             {
                 // Use a synthetic identifier for the exception, then destructure inside the catch block
                 var syntheticName = new StringSpan("__catchParam__");

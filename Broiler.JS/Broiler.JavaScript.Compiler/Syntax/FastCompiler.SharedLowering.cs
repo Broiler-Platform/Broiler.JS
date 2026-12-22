@@ -68,10 +68,11 @@ partial class FastCompiler
         return false;
     }
 
-    // Whether a statement's kind has moved (commit 5a). Like the expressions' test, it reads the library's node alone.
+    // Whether a statement's kind has moved (commits 5a and 5b). Like the expressions' test, it reads the library's node alone.
     private static bool IsLoweredShared(Lib.Statement node) => node is Lib.ExpressionStatement or Lib.EmptyStatement
         or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
-        or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement;
+        or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
+        or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration;
 
     // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
     private BExpression LowerShared(Lib.Statement node, AstStatement bridged, string label) => node switch
@@ -88,6 +89,10 @@ partial class FastCompiler
         Lib.BreakStatement statement => Break(statement.Label?.Name),
         Lib.ContinueStatement statement => Continue(statement.Label?.Name),
         Lib.DebuggerStatement => JSDebuggerBuilder.RaiseBreak(),
+        Lib.BlockStatement statement => LowerBlock(statement, (AstBlock)bridged),
+        Lib.SwitchStatement statement => LowerSwitch(statement, (AstSwitchStatement)bridged),
+        Lib.TryStatement statement => LowerTry(statement),
+        Lib.VariableDeclaration statement => LowerVariableDeclaration(statement),
         _ => throw new InvalidOperationException("No lowering from the shared tree for a statement of the kind " + node.Kind + "."),
     };
 

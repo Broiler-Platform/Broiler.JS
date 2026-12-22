@@ -621,6 +621,15 @@ partial class FastCompiler
 
         // The Switch scopes, by the switch statement's offset.
         internal Dictionary<int, IFastEnumerable<StringSpan>> Switches { get; } = new();
+
+        // Row SC1 (commit 5b): of each Block scope, the names its let, const, using and class declarations bind, and the names
+        // of the functions it declares; of each Switch scope, the former. They replace the lowering's walks of a block's and
+        // a switch's statements for a block or switch lowered from the library's tree.
+        internal Dictionary<int, HashSet<string>> BlockLexicalNames { get; } = new();
+
+        internal Dictionary<int, HashSet<string>> BlockFunctionNames { get; } = new();
+
+        internal Dictionary<int, HashSet<string>> SwitchLexicalNames { get; } = new();
     }
 
     /// <summary>
@@ -696,12 +705,21 @@ partial class FastCompiler
 
                 case Sem.ScopeKind.Block:
                     if (scope.Declarations.Count > 0)
+                    {
                         AddDeclarations(declarations.Blocks, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                        declarations.BlockLexicalNames[scope.Node.Span.Offset] = NamesOf(scope, isFunction: false);
+                        declarations.BlockFunctionNames[scope.Node.Span.Offset] = NamesOf(scope, isFunction: true);
+                    }
+
                     break;
 
                 case Sem.ScopeKind.Switch:
                     if (scope.Declarations.Count > 0)
+                    {
                         AddDeclarations(declarations.Switches, scope.Node.Span.Offset, DeclaredNamesOf(scope, null, source));
+                        declarations.SwitchLexicalNames[scope.Node.Span.Offset] = NamesOf(scope, isFunction: false);
+                    }
+
                     break;
             }
         }
@@ -745,6 +763,29 @@ partial class FastCompiler
 
         return list.Count == 0 ? Sequence<StringSpan>.Empty : list;
     }
+
+    // Row SC1 (commit 5b): the names a block's or switch's scope binds by a let, const, using or class declaration, or by a
+    // function declaration, as the lowering's walks of its statements collected them.
+    private static HashSet<string> NamesOf(Sem.Scope scope, bool isFunction)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var declaration in scope.Declarations)
+        {
+            var matches = isFunction
+                ? declaration.Kind == Sem.BindingKind.Function
+                : declaration.Kind is Sem.BindingKind.Let or Sem.BindingKind.Const or Sem.BindingKind.Using or Sem.BindingKind.AwaitUsing or Sem.BindingKind.Class;
+            if (matches)
+                names.Add(declaration.Name);
+        }
+
+        return names;
+    }
+
+    // Row SC1 (commit 5b): a Block or Switch scope's names, by its node's offset; none where it declares no name.
+    private static HashSet<string> NamesAt(Dictionary<int, HashSet<string>> map, int offset)
+        => map != null && map.TryGetValue(offset, out var names) ? names : EmptyNames;
+
+    private static readonly HashSet<string> EmptyNames = new(StringComparer.Ordinal);
 
     private static bool IsListedName(IReadOnlyList<string> names, string name)
     {
@@ -923,9 +964,11 @@ partial class FastCompiler
     }
 
     // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.
-    private FunctionParameterFacts FunctionFactsOf(AstFunctionExpression function)
+    private FunctionParameterFacts FunctionFactsOf(AstFunctionExpression function) => FunctionFactsAt(function.Start.Span.Offset);
+
+    // Row SC1 (commit 5b): the same, by the offset of the function's node, which a function of the library's tree gives.
+    private FunctionParameterFacts FunctionFactsAt(int key)
     {
-        var key = function.Start.Span.Offset;
         if (functionFactsByOffset != null && functionFactsByOffset.TryGetValue(key, out var facts))
             return facts;
 

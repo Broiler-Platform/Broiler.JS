@@ -37,6 +37,9 @@ namespace Broiler.JavaScript.Compiler;
 /// <para>
 /// <b>Statements</b> (commit 5a). Each statement is kept with the bridged statement built from it, so that the statement
 /// lowering, too, reads the library's node. A statement the for-loop pass rebuilds later, and one it adds, is in no pair.
+/// From commit 5b the program, its module items and every binding pattern outside a <c>for</c> head are kept too: the program
+/// and the statement lists are read from the library's tree, and a declaration or a <c>catch</c> hands the destructuring
+/// engine the pattern the bridge built.
 /// </para>
 /// <para>It goes when the compiler no longer reads the bridged tree (commit 10).</para>
 /// </remarks>
@@ -94,6 +97,7 @@ internal sealed class SharedJoin
 
         internal string Program(Lib.ProgramNode tree, AstProgram program)
         {
+            Keep(tree, program);
             Statements(tree.Body, program.Statements);
             return difference;
         }
@@ -217,7 +221,10 @@ internal sealed class SharedJoin
             {
                 case Lib.ImportDeclaration:
                 case Lib.ExportAllDeclaration:
-                    // No expression in either: module names are read as names.
+                    // No expression in either: module names are read as names. Each is kept as an item of the program's
+                    // list (commit 5b).
+                    if (Is<AstStatement>(node, bridged, out var moduleItem))
+                        Keep(node, moduleItem);
                     return;
                 case Lib.EmptyStatement:
                     // Outside a list, where it is dropped, the bridge builds an empty expression's statement for it.
@@ -365,12 +372,21 @@ internal sealed class SharedJoin
 
                     return;
                 case Lib.ExportNamedDeclaration export:
-                    if (export.Declaration != null && Is<AstExportStatement>(node, bridged, out var exportStatement))
-                        Exported(export.Declaration, exportStatement.Declaration);
+                    if (Is<AstStatement>(node, bridged, out var exportItem))
+                    {
+                        Keep(node, exportItem);
+                        if (export.Declaration != null && Is<AstExportStatement>(node, bridged, out var exportStatement))
+                            Exported(export.Declaration, exportStatement.Declaration);
+                    }
+
                     return;
                 case Lib.ExportDefaultDeclaration exportDefault:
                     if (Is<AstExportStatement>(node, bridged, out var exportDefaultStatement))
+                    {
+                        Keep(node, exportDefaultStatement);
                         Exported(exportDefault.Declaration, exportDefaultStatement.Declaration);
+                    }
+
                     return;
                 default:
                     Differ(node, bridged);
@@ -644,6 +660,11 @@ internal sealed class SharedJoin
                     if (!Is<AstArrayPattern>(node, bridged, out var arrayPattern) || !Same(node, array.Elements.Count, arrayPattern.Elements.Count))
                         return;
 
+                    // A binding pattern is kept, so that a declaration or a `catch` lowered from the library's node hands
+                    // the destructuring engine the pattern the bridge built (commit 5b).
+                    if (isBinding)
+                        Keep(node, arrayPattern);
+
                     var elements = arrayPattern.Elements.GetFastEnumerator();
                     foreach (var element in array.Elements)
                     {
@@ -666,6 +687,9 @@ internal sealed class SharedJoin
         {
             if (!Is<AstObjectPattern>(node, bridged, out var pattern) || !Same(node, node.Properties.Count, pattern.Properties.Count))
                 return;
+
+            if (isBinding)
+                Keep(node, pattern);
 
             var properties = pattern.Properties.GetFastEnumerator();
             foreach (var property in node.Properties)
