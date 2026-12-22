@@ -158,7 +158,7 @@ internal static class ForLoopPreparation
         internal Dictionary<AstBlock, PerIterationBlock> PerIterationBlocks { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
         /// <summary>
-        /// The blocks and <c>switch</c> statements a head's rename rebuilt (<see cref="AstIdentifierReplacer"/>, over a C-style
+        /// The blocks and <c>switch</c> statements a head's rename rebuilt (<see cref="HeadRenamer"/>, over a C-style
         /// head's test or update): the rebuild copies no hoisting list, so the lowering gives them none.
         /// </summary>
         internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
@@ -353,7 +353,11 @@ internal static class ForLoopPreparation
             var sourceBlock = forStatement.Body as AstBlock;
             var body = Statement(forStatement.Body);
 
-            if (forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration)
+            // A `const` head's bindings are never copied (ECMA-262 14.7.4.2: only a `let` head has per-iteration bindings), so the
+            // loop is kept as written: its one environment holds them for the head's own initializers, the test, the update and
+            // the body alike.
+            if (forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration
+                && (declaration.Kind == FastVariableKind.Let || declaration.Using))
             {
                 if (declaration.Using)
                 {
@@ -1238,22 +1242,22 @@ internal static class ForLoopPreparation
 
         private static bool ContainsClosure(AstNode node)
         {
-            var detector = new ClosureDetector();
+            var detector = new HeadClosureDetector();
             detector.Visit(node);
             return detector.Found;
         }
 
-        // A head's rename in a C-style loop's test or update (AstIdentifierReplacer), which rebuilds every block, switch and
+        // A head's rename in a C-style loop's update (HeadRenamer), which rebuilds every block, switch and
         // function on the path to a renamed identifier and copies no hoisting list. With a record (commit 3d), the blocks and
         // switch statements the result holds and the original did not are recorded, so that the lowering gives them none
         // either; the two walks only read.
         private AstExpression RenameInHead(AstExpression expression, IFastEnumerable<(string id, AstIdentifier temp)> changes)
         {
             if (passRecord == null)
-                return AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
+                return HeadRenamer.Rename(expression, changes);
 
             var original = ScopeNodeCollector.Collect(expression);
-            var renamed = AstIdentifierReplacer.Replace(expression, changes) as AstExpression;
+            var renamed = HeadRenamer.Rename(expression, changes);
             foreach (var node in ScopeNodeCollector.Collect(renamed))
             {
                 if (!original.Contains(node))
@@ -1261,6 +1265,93 @@ internal static class ForLoopPreparation
             }
 
             return renamed;
+        }
+    }
+
+    /// <summary>
+    /// Renames a head's bindings to their carriers in an update that holds no closure. A name is renamed where it is a
+    /// reference or a target: a property's name after a dot, and the key of an object literal's, a pattern's or a class's
+    /// entry that is not in brackets, are no references.
+    /// </summary>
+    private sealed class HeadRenamer(IFastEnumerable<(string id, AstIdentifier temp)> changes) : AstReduce
+    {
+        internal static AstExpression Rename(AstExpression expression, IFastEnumerable<(string id, AstIdentifier temp)> changes)
+            => (AstExpression)new HeadRenamer(changes).Visit(expression);
+
+        protected override AstNode VisitIdentifier(AstIdentifier identifier)
+        {
+            var en = changes.GetFastEnumerator();
+            while (en.MoveNext(out var change))
+            {
+                if (identifier.Name.Equals(change.id))
+                    return change.temp;
+            }
+
+            return identifier;
+        }
+
+        protected override AstNode VisitMemberExpression(AstMemberExpression member)
+        {
+            var target = (AstExpression)Visit(member.Object);
+            var property = member.Computed ? (AstExpression)Visit(member.Property) : member.Property;
+            return ReferenceEquals(target, member.Object) && ReferenceEquals(property, member.Property)
+                ? member
+                : Kept(new AstMemberExpression(target, property, member.Computed, member.Coalesce, member.InOptionalChain), member);
+        }
+
+        protected override AstNode VisitCallExpression(AstCallExpression call)
+        {
+            var visited = (AstCallExpression)base.VisitCallExpression(call);
+            return ReferenceEquals(visited, call)
+                ? call
+                : Kept(new AstCallExpression(visited.Callee, visited.Arguments, call.Coalesce, call.InOptionalChain), call);
+        }
+
+        // A shorthand entry's name is its key and its value, one node for both; only the value is renamed.
+        protected override AstNode VisitClassProperty(AstClassProperty property)
+        {
+            var key = property.Computed ? (AstExpression)Visit(property.Key) : property.Key;
+            var init = property.Init == null ? null : (AstExpression)Visit(property.Init);
+            return ReferenceEquals(key, property.Key) && ReferenceEquals(init, property.Init) ? property : property.Reduce(key, init);
+        }
+
+        // A binding pattern's rest is a spread in the entry's key, and an assignment pattern's its value.
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            var renamesKey = property.Computed || property.Spread || property.Key is AstSpreadElement;
+            var key = renamesKey && property.Key != null ? (AstExpression)Visit(property.Key) : property.Key;
+            var value = property.Value == null ? null : (AstExpression)Visit(property.Value);
+            var init = property.Init == null ? null : (AstExpression)Visit(property.Init);
+            return ReferenceEquals(key, property.Key) && ReferenceEquals(value, property.Value) && ReferenceEquals(init, property.Init)
+                ? property
+                : new ObjectProperty(key, value, init, property.Spread, property.Computed);
+        }
+
+        private static T Kept<T>(T rebuilt, AstNode original)
+            where T : AstNode
+        {
+            rebuilt.WasParenthesized = original.WasParenthesized;
+            return rebuilt;
+        }
+    }
+
+    /// <summary>Whether a subtree holds a function, in a pattern's defaults and computed keys too, which AstReduce leaves out.</summary>
+    private sealed class HeadClosureDetector : AstReduce
+    {
+        internal bool Found { get; private set; }
+
+        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
+        {
+            Found = true;
+            return functionExpression;
+        }
+
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            Visit(property.Key);
+            Visit(property.Value);
+            Visit(property.Init);
+            return property;
         }
     }
 

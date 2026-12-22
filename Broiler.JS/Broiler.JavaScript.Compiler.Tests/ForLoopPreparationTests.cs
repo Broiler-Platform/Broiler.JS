@@ -292,7 +292,8 @@ public sealed class ForLoopPreparationTests
     [InlineData("for (let i = 0; i < 3; i++) { if (i) continue; i; }", 4)]
     [InlineData("for (let i = 0; i < 3; i++, (() => i)) { i; }", 5)]
     [InlineData("for (let i = 0; ; ) { let i = 1; break; }", 2)]
-    [InlineData("for (const c = 0; c < 1; ) { c; break; }", 1)]
+    // A C-style loop with a `const` head is kept as written, so the pass adds nothing to it.
+    [InlineData("for (const c = 0; c < 1; ) { c; break; }", 0)]
     [InlineData("for (let x of [1]) x; for (const k in {}) {}", 2)]
     public void The_pass_marks_the_statements_it_adds_and_no_other(string source, int added)
     {
