@@ -189,6 +189,8 @@ public static class DirectEvalSupport
         return positions;
     }
 
+    // lexicalBindings and parameterBindings: null from commit 8e (answer 201a). They were read only to see whether the caller
+    // binds the name `eval`, which capturedBindings shows too, and a call compiled before still passes them.
     // capturedBindingPositions: where each captured binding lies among the with objects and the functions around the call
     // (JSContext.PushEvalCodeScopes), so that the eval code's names, looked up by name, find the innermost of them; null where
     // the call is written inside no with statement, not in eval code and in no function that holds a sloppy direct eval, and no
