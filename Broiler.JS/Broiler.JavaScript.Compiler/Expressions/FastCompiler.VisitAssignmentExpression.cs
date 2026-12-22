@@ -1317,11 +1317,13 @@ partial class FastCompiler
             // value on the stack would unbalance the then/else branches.
             BExpression.Block(BExpression.Assign(temp, defaultValue), BExpression.Empty));
 
-    private static BExpression PrepareDestructuringInitializer(AstExpression target, AstExpression initializer, BExpression value)
+    private BExpression PrepareDestructuringInitializer(AstExpression target, AstExpression initializer, BExpression value)
         => PrepareDestructuringInitializer(PatternOf(target), initializer, value);
 
     // Row SC1 (commit 5d): the same for a target of either tree; the initializer is its bridged node.
-    private static BExpression PrepareDestructuringInitializer(in PatternUse target, AstExpression initializer, BExpression value)
+    // Row NE1 (commit 6f; answer 185a): whether the target names the initializer is the model's answer, which a parenthesised
+    // target, `[(f) = function () { }]`, does not.
+    private BExpression PrepareDestructuringInitializer(in PatternUse target, AstExpression initializer, BExpression value)
     {
         if (target.Kind != PatternKind.Name)
             return value;
@@ -1331,7 +1333,7 @@ partial class FastCompiler
             PrepareAnonymousFunctionNameForDestructuringMethod,
             value,
             BExpression.Constant(target.InferenceName),
-            BExpression.Constant(IsAnonymousFunctionDefinition(initializer)));
+            BExpression.Constant(NamedEvaluationNameOf(initializer) != null));
     }
 
     // A name an object pattern's entry assigns to, with its default or without, whose binding is resolved before the value

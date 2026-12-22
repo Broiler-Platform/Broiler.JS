@@ -207,20 +207,23 @@ partial class FastCompiler
         };
     }
 
-    // NamedEvaluation hint for an anonymous class expression (e.g. `var C = class {}`).
-    // ClassDefinitionEvaluation must set the constructor's name BEFORE static field
-    // initializers run, so the inferred binding name is threaded in here rather than
-    // applied (too late) when the class object is stored into its binding.
-    private string anonymousClassNameHint;
+    // Row NE1 (commit 6f; answer 185a): the key whose value names the anonymous class about to be compiled, `{ [k]: class { } }`
+    // or `[k] = class { }`, by an expression that reads it without evaluating it again; set by the site for that class alone.
+    // A name the source fixes is the model's, and CreateClass reads it itself.
+    private BExpression anonymousClassNameKey;
 
     // Row SC1 (commit 6b): the class's name, superclass, elements, text and position are read from either tree (ClassUse).
     private BExpression CreateClass(AstClassExpression classExpression)
     {
         var @class = ClassUseOf(classExpression);
-        // Consume the inferred-name hint immediately so a nested class in the body,
-        // base clause or a member initializer does not inherit it.
-        var nameHint = anonymousClassNameHint;
-        anonymousClassNameHint = null;
+        // Row NE1 (commit 6f; answer 185a): the name an anonymous class's named evaluation passes it, at every site.
+        // ClassDefinitionEvaluation sets it BEFORE the static fields and blocks run, so it is given here and not where the
+        // class object is stored. The key is consumed at once, so that a class inside this one does not take it.
+        var (modelName, namedByKey) = ClassNamedEvaluationOf(classExpression);
+        var nameKey = anonymousClassNameKey;
+        anonymousClassNameKey = null;
+        if (SharedJoin.IsChecking && namedByKey != (nameKey != null))
+            throw new InvalidOperationException("A class the model names by its key's value is compiled without that key, or another class with one.");
 
         var scope = pool.NewScope();
         var tempVar = this.scope.Top.GetTempVariable(JSClassBuilder.Type);
@@ -541,7 +544,7 @@ partial class FastCompiler
                             inMemberInitializer = true;
                             try
                             {
-                                value = ApplyFieldFunctionName(element, name, Visit(element.Value));
+                                value = VisitFieldInitializer(element, name);
                             }
                             finally
                             {
@@ -659,11 +662,11 @@ partial class FastCompiler
             }
         }
 
-        // A named class uses its own name; an anonymous class assigned to a binding
-        // adopts the inferred name (NamedEvaluation) so static field initializers
+        // A named class uses its own name; an anonymous class adopts the name its
+        // site gives it (NamedEvaluation) so static field initializers
         // observe `this.name`. The runtime placeholder-rename on the binding store is
         // then skipped because the constructor already carries a real name.
-        var className = @class.Name?.Name.Value ?? nameHint ?? string.Empty;
+        var className = @class.Name?.Name.Value ?? modelName ?? string.Empty;
 
         // The function that installs the class's private methods and fields on its `this` (InitializeInstanceElements), in a
         // frame of its own as the initializers of a class without a written constructor run.
@@ -787,6 +790,11 @@ partial class FastCompiler
         BExpression retVal = staticElements.Any() ? BExpression.MemberInit(_new, staticElements) : _new;
 
         stmts.Add(BExpression.Assign(retValue, retVal));
+
+        // A key's value names the class here, before the static fields and blocks. A static method, getter or setter called
+        // `name` is in place by now, and keeps the property.
+        if (nameKey != null)
+            stmts.Add(NameByKey(retValue, nameKey));
 
         // Fill the home-object boxes now that the class object exists. Member function
         // objects created above captured these boxes; their super references read the
