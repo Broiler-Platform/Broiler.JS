@@ -358,7 +358,7 @@ partial class FastCompiler
             // `code` above is built from). That is its lexical position, and a direct-eval
             // binding lookup uses it to tell the frames that enclose the running code from the
             // ones that merely called it — see CallFrameStack.IsLexicallyVisible.
-            sList.Add(BExpression.Assign(stackItem, CallStackItemBuilder.New(cs.Context, scriptInfo, nameOffset, nameLength, function.Line, function.Column,
+            sList.Add(BExpression.Assign(stackItem, CallStackItemBuilder.New(cs.Context, scriptInfo, nameOffset, nameLength, function.Line, ColumnInSource(function.Line, function.Column),
                 nodeCode.Offset, nodeCode.Offset + nodeCode.Length,
                 // Row FF6 (commit 3c): this and the kind tests below read the model's FunctionFacts.IsGenerator and IsAsync.
                 suspendable: facts.IsGenerator || facts.IsAsync)));
@@ -560,7 +560,7 @@ partial class FastCompiler
 
             static BExpression ToDelegate(BLambdaExpression e1) => e1;
 
-            var scriptFunctionName = new FunctionName(functionName, location, function.Line, function.Column);
+            var scriptFunctionName = new FunctionName(functionName, location, function.Line, ColumnInSource(function.Line, function.Column));
 
             BLambdaExpression lambda;
             BExpression jsf;

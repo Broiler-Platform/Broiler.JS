@@ -88,6 +88,26 @@ assignment, a call, a getter or a `valueOf`. It is so for every numeric operator
 
 No test262 path covers these; `NumericOperandOrderTests` does.
 
+### The scope of a CommonJS module (2026-12-22)
+
+A CommonJS module is now compiled as the body of a function of `exports`, `require`, `module`, `__filename` and `__dirname`, as
+node compiles it, so what it declares at its top level is its own. It was compiled as a script: its `var`s and functions were
+properties of the global object and its `let`s, `const`s and classes global names, which every such module shared. With `c.cjs` and
+`e.cjs` each `var v = 5; exports.s = () => v;`, the second with `6`:
+
+| Source | Was | Is |
+|---|---|---|
+| `[c.s(), e.s(), typeof globalThis.v].join()` | `6,6,number` | `5,6,undefined` |
+| `eval('var q = 1')` in a module, then `typeof globalThis.q` | `number` | `undefined` |
+| `arguments.length` in a module | `6` | `5` |
+| `return;` at a module's top level | a `SyntaxError` | ends the module |
+| `new.target` at a module's top level | a `SyntaxError` | `undefined` |
+| `let require` in a module | declared it | a `SyntaxError` |
+
+A module that relied on another's `var` now has to `require` it, or read a property set on `globalThis`. A module that eval code's
+`require` is the first to load is no longer compiled as eval code. In a stack trace the frame of a module's top level is named
+`inline`, not `native`; its positions are the same. The specification has no CommonJS; `CommonJsScopeTests` covers these.
+
 ### The names in a field initializer beside a written constructor (2026-12-21)
 
 A field initializer of a class with a written constructor now resolves its names in the class's scope (ECMA-262 15.7.10), as

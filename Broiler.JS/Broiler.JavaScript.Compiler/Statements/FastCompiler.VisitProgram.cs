@@ -384,7 +384,7 @@ partial class FastCompiler
                     if (exp.NodeType == BExpressionType.Empty)
                         continue;
 
-                    blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, item.Line, item.Column));
+                    blockList.Add(CallStackItemBuilder.Step(scope.Context, scope.StackItem, item.Line, ColumnInSource(item.Line, item.Column)));
                     blockList.Add(exp);
                 }
             }

@@ -66,6 +66,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // in the realm's shared global lexical environment the way a script's top-level lexicals are.
     // VisitProgram uses this to skip the global-lexical publishing for a module.
     private readonly bool isModuleCompilation;
+
+    // JSCompilationOptions.FirstLinePrefixLength: what the engine wrote on the first line before the source it was given.
+    private readonly int firstLinePrefixLength;
     private readonly bool usesDirectEvalLocalVarEnvironment;
     private readonly string[] directEvalBindingNames;
     private readonly string[] directEvalLexicalBindingNames;
@@ -186,6 +189,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     {
         pool = new FastPool();
         isModuleCompilation = options.IsModule;
+        firstLinePrefixLength = options.FirstLinePrefixLength;
 
         // Code with no script of its own — eval, and the Function constructor's body — was named
         // "vm.js" without distinction, so every such program shared one name. A stack trace
@@ -559,6 +563,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         var lambda = BExpression.Lambda<JSFunctionDelegate>("body", script, fx.Arguments);
         Method = lambda;
     }
+
+    // The column a frame reports for a position of the text compiled: the one it has in the source the engine was given.
+    private int ColumnInSource(int line, int column)
+        => line == 1 && column > firstLinePrefixLength ? column - firstLinePrefixLength : column;
 
     private static BExpression WrapInStrictMode(BExpression body)
     {
