@@ -77,7 +77,7 @@ public partial class ILCodeGenerator
             else if (IsScopeContext(yParameterExpression))
             {
                 // A function scope's own JSContext parameter ("Context<sID>", created by
-                // FastFunctionScope) can reach here belonging to a scope that has no local
+                // the compiler's FunctionScope) can reach here belonging to a scope that has no local
                 // in the method being emitted: LambdaRewriter.CheckForClosure walks the
                 // lambda stack for the scope that declares a referenced parameter and, on
                 // reaching the outermost scope without finding it, returns the parameter
@@ -164,8 +164,8 @@ public partial class ILCodeGenerator
         return true;
     }
 
-    // Compiler-synthesized scratch temporaries are named "#Temp<Type><id>" by
-    // FastFunctionScope.GetTempVariable. The "#Temp" prefix is unreachable for a
+    // Compiler-synthesized scratch temporaries are named "#Temp<Type><id>" by the
+    // compiler's FunctionScope.GetTempVariable. The "#Temp" prefix is unreachable for a
     // real JS binding (a source identifier cannot start with '#', and private
     // names are "#name" without the "Temp" segment), so it precisely identifies a
     // pooled temp whose local may be declared on demand without shadowing a user
@@ -173,7 +173,7 @@ public partial class ILCodeGenerator
     private static bool IsCompilerTemp(string name)
         => name is not null && name.StartsWith("#Temp", StringComparison.Ordinal);
 
-    // The per-function-scope JSContext binding FastFunctionScope creates as
+    // The per-function-scope JSContext binding the compiler's FunctionScope creates as
     // "Context<sID>". Both halves of the test matter: a JS source identifier can be
     // spelled `Context60`, but a user binding is never a bare JSContext-typed
     // parameter (it is a JSVariable/JSValue), so requiring the type as well as the

@@ -117,8 +117,8 @@ partial class FastCompiler
 
         internal bool EvalLevelArgumentsAlias { get; set; }
 
-        // Commit 3b (A-1, A-2): every reference's answer, appended by the walk and sorted by offset after it.
-        // From commit 3g (row RS1; answer 132a) they are kept by offset in a dictionary after it, not sorted.
+        // Commits 3b and 3g (row RS1; answer 132a): every reference's answer, appended by the walk and kept by offset in a
+        // dictionary after it.
         internal List<NameReference> NameReferenceList { get; } = new();
 
         internal Dictionary<int, NameReference> NameReferences { get; set; } = new();
@@ -219,10 +219,8 @@ partial class FastCompiler
         _ => throw new InvalidOperationException("A resolution of a kind the compiler does not know: the model and the lowering must not disagree on a reference's answer."),
     };
 
-    // Commit 3b (A-1, A-3): the answers sorted by offset once; a second answer at one offset throws, as 3a's map does for
-    // its Dynamic answers (answer 74a).
-    // From commit 3g (row RS1; answer 132a) the answers are kept in a dictionary by offset in place of the sorted
-    // array, made once after the walk, with the same refusal and the same message.
+    // Commits 3b and 3g (row RS1; answers 74a and 132a): the answers in a dictionary by offset, made once after the walk; a second
+    // answer at one offset throws, as 3a's map does for its Dynamic answers.
     private static Dictionary<int, NameReference> MapNameReferences(List<NameReference> list)
     {
         var map = new Dictionary<int, NameReference>(list.Count);
@@ -327,7 +325,6 @@ partial class FastCompiler
     /// Script's) or a function's or an arrow's, but <c>arguments</c> in a function that is not an arrow, whose alias is its
     /// arguments binding or its own holder binding; <c>arguments</c> in an arrow's list also where its alias is an existing
     /// var or function of the arrow; and an if clause's function by its offset (<c>Declaration.IsIfClauseFunction</c>).
-    /// The bridge's own lists are not read (answer 53b).
     /// </summary>
     private static void MapAnnexBAlias(ParseResolutions resolutions, Sem.SemanticModel model, Lib.FunctionDeclaration statement)
     {
@@ -374,7 +371,7 @@ partial class FastCompiler
             if (kind == ArgumentsAliasKind.VarOrFunction)
             {
                 // Row AB1 (commit 3e; answer 140a): `arguments` whose alias is an existing var or function of an arrow is in
-                // the arrow's list, so that the arrow's body makes its own binding of the name, as the bridge's list did.
+                // the arrow's list, so that the arrow's body makes its own binding of the name.
                 if (varScopeKind == Sem.FunctionKind.Arrow)
                     AddAnnexBEntryName(resolutions, varScope.Node.Span.Offset, name.Name);
             }

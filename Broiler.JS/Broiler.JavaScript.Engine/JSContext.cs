@@ -736,8 +736,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private int directEvalCodeDepth;
 
     /// <summary>
-    /// The direct-eval nesting depth of the program being compiled now, the <c>d</c> by which the compiler's
-    /// for-loop pass names its temporaries (Broiler.VM's JSD-0080, decision D22): while
+    /// The direct-eval nesting depth of the program being compiled now, the <c>d</c> by which the compiler
+    /// names its loops' temporaries (Broiler.VM's JSD-0080, decision D22): while
     /// <c>DirectEvalSupport.Execute</c> compiles direct eval code, the depth it compiles that code at, which
     /// is one more than the depth the code that calls <c>eval</c> was compiled at; for every other
     /// compilation 0 - a script, a module, an indirect eval, a <c>Function</c> constructor's body, even one
@@ -752,7 +752,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     /// <summary>
     /// Whether the direct eval code being compiled now is strict from its start because its caller is strict: the
-    /// compiler passes it to the bridge as the library's forced strictness and compiles the code as strict code
+    /// compiler passes it to the shared library as its forced strictness and compiles the code as strict code
     /// (window W2 of milestone SJL-14; decision D44, as Broiler.VM's JSD-0083 revised it). False for every other
     /// compilation. Until W2, <c>DirectEvalSupport.Execute</c> put a <c>"use strict";</c> directive before the code
     /// instead.

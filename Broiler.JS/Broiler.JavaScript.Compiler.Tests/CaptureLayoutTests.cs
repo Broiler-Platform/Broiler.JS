@@ -191,7 +191,7 @@ public sealed class CaptureLayoutTests
     {
         // **The defect the corpus run found, as a fixture.** A function DECLARATION's name is
         // bound in the ENCLOSING scope, so a self-reference reads through that binding and a
-        // deferred body must be handed a box for it. FreeNameScan bound the name inside the
+        // deferred body must be handed a box for it. The free-name scan bound the name inside the
         // function as well — correct for a named function expression and wrong here — so every
         // self-referential declaration reported as capturing nothing. That was 138 sites across
         // five corpora and every remaining miss the checker had.
@@ -212,7 +212,7 @@ public sealed class CaptureLayoutTests
     {
         // **The one shape the corpus does not contain, and it took two attempts.** A named
         // function expression's own name is bound INSIDE the function by the specification, so
-        // FreeNameScan is right to leave it out of the free set — and this engine gives it a
+        // the free names are right to leave it out — and this engine gives it a
         // JSVariable parameter in the ENCLOSING scope which the body captures, so the layout has
         // to carry it anyway.
         //

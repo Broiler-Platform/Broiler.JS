@@ -284,7 +284,7 @@ partial class FastCompiler
         // Direct/strict eval program scopes handle their own var environment, so
         // skip them here.
         // Row AB1 (commit 3e; answer 141a): the names are the model's Script aliases (programAnnexBAliasNames, each
-        // BlockFunctionAlias of the Script in source order), in place of the parser bridge's list on the program.
+        // BlockFunctionAlias of the Script in source order).
         if (!IsStrictMode && !isDirectEvalCompilation && programAnnexBAliasNames != null)
         {
             var top = this.scope.Top;

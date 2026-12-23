@@ -30,7 +30,7 @@ namespace Broiler.JavaScript.Integration.Tests;
 //     * a class with more than one `constructor` element;
 //     * duplicate PrivateBoundIdentifiers — the same #name used by more than one
 //       element, except a single getter/setter pair of matching static placement.
-//   SyntaxValidation now reports both at parse time.
+//   Both are reported at parse time.
 //
 // Problem 8 (subset) — an object literal with more than one `__proto__: value`
 //   data property (the colon PropertyDefinition form) is an early SyntaxError per

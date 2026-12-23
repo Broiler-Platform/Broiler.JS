@@ -126,7 +126,7 @@ public static class CompilationStack
 
     /// <summary>
     /// The stack size of the compile worker the calling thread is, or 0 on any other thread: a thread this class
-    /// started, whose stack is known. The shared syntax library's bridge reads it to skip its hop to a thread of the
+    /// started, whose stack is known. The engine's parses (<c>SyntaxThread</c>) read it to skip their hop to a thread of the
     /// library's documented stack where the calling thread already has one (milestone SJL-14.2, decision D47).
     /// </summary>
     internal static int CurrentWorkerStackBytes => workerStackBytes;
@@ -177,7 +177,7 @@ public static class CompilationStack
     /// <summary>
     /// <see cref="RunOnFreshStack{T}(Func{T})"/> on a worker whose stack is at least <paramref name="minimumStackBytes"/>:
     /// the configured size where it is that large, and otherwise a worker of the minimum, made for the call and retired
-    /// after it. The shared syntax library's bridge parses on it so that its parse has the stack the library documents
+    /// after it. The engine's parses (<c>SyntaxThread</c>) run on it, so that they have the stack the shared syntax library documents
     /// however small the configured size is (milestone SJL-14.2, decision D47).
     /// </summary>
     internal static T RunOnFreshStack<T>(Func<T> work, int minimumStackBytes)

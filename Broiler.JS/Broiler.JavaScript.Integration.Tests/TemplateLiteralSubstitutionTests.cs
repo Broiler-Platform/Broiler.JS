@@ -17,7 +17,7 @@ public class TemplateLiteralSubstitutionTests
     [InlineData("`${null}${true}${false}${'\\x41'}${\"0x10\"}`", "nulltruefalseA0x10")]
     [InlineData("`${`${0x10}`}`", "16")]
     [InlineData("Object.keys({ [`${0x1F}`]: 1 })[0]", "31")]
-    // A `for` head is lowered from the bridged tree, and the rest from the shared one.
+    // In a `for` head, which the compiler moves into its iterations.
     [InlineData("(() => { for (let s = `${0x10}${5n}${/a/g}${'b'}`; ;) return s; })()", "165/a/gb")]
     [InlineData("eval('`${0x10}`')", "16")]
     [InlineData("new Function('return `${0x10}`')()", "16")]

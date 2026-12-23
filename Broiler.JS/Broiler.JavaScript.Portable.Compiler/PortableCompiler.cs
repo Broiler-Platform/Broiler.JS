@@ -14,8 +14,8 @@ namespace Broiler.JavaScript.Portable;
 /// <b>It reads the shared tree</b> (milestone SJL-14.3, window W2; Broiler.VM's JSD-0083, decision D41): the source is
 /// parsed by the shared syntax library, <c>Broiler.ECMAScript.Frontend</c>, as a script without top-level <c>await</c>,
 /// and the compiler walks the library's tree. Until W2 it parsed with <c>FastParser</c> and walked this engine's
-/// <c>AstNode</c> tree, and it ran none of the early errors the engine's compiler checks after the parse
-/// (<c>SyntaxValidation</c>); <b>it now reports every early error the library checks at the parse</b>, as a
+/// <c>AstNode</c> tree, and it ran none of the early errors the engine's compiler checked after the parse;
+/// <b>it now reports every early error the library checks at the parse</b>, as a
 /// <see cref="FormatException"/> naming the library's diagnostic and its position.
 /// </para>
 /// <para>
@@ -74,7 +74,7 @@ public sealed class PortableCompiler
 
     // A script without top-level await, over the engine's own Unicode tables, on the library's documented stack
     // (decision D47 (a)); the library's first diagnostic is the refusal. The proposals' forms and the lexer's extension
-    // are the engine's (the bridge's request, decision D17), so a source the engine parses is parsed here too and a form
+    // are the engine's (its parse request, decision D17), so a source the engine parses is parsed here too and a form
     // outside the subset is refused after the parse as unsupported, not as a SyntaxError (found in review of window W2).
     private const ProposalFlags EngineProposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
         | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;

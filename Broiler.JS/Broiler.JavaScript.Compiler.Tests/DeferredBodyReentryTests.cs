@@ -10,7 +10,7 @@ namespace Broiler.JavaScript.Compiler.Tests;
 // alone it never misses. What is left is the part the item does not name — a deferred body must be
 // compiled against twenty-eight pieces of enclosing compiler state, each a silent miscompile if
 // wrong, on the least-exercised path in the engine. The design is to keep the enclosing scope
-// rather than reproduce it, which FastFunctionScope makes cheap: it is not pooled, so a reference
+// rather than reproduce it, which FunctionScope makes cheap: it is not pooled, so a reference
 // retains the whole Parent chain, and LinkedStack.Switch already re-enters it.
 //
 // **These fixtures test the re-entry and nothing else.** Retention is on, the body is still
@@ -61,7 +61,7 @@ public sealed class DeferredBodyReentryTests
     public void ARetainedScopeIsStillValidAfterTheEnclosingCompilationFinished()
     {
         // The whole design in one fixture: `inner`'s body is compiled a second time, from a scope
-        // whose CreateFunction frame returned long ago. FastFunctionScope is not pooled, so the
+        // whose CreateFunction frame returned long ago. FunctionScope is not pooled, so the
         // object and its Parent chain are still there — this is what says so rather than assuming.
         AssertReproduced("""
             function outer() {

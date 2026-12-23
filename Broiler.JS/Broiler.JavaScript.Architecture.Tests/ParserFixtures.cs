@@ -29,7 +29,7 @@ internal static class ParserFixtures
     /// loop's bindings, a simple name and a pattern; the <c>started</c> flag of a <c>let</c> loop whose
     /// update holds a closure; the head temporary of <c>for-of</c> and <c>for-in</c>; and the renamed
     /// bindings of a <c>const</c> loop with a test. The parser now builds these loops as written, and
-    /// the compiler's for-loop pass names the temporaries; a parser that named any from a shared
+    /// the compiler names the temporaries; a parser that named any from a shared
     /// counter again would make the two dumps differ.
     /// </summary>
     internal const string RepeatedSource =

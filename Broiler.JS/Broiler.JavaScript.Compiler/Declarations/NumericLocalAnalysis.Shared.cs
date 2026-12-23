@@ -259,7 +259,7 @@ internal sealed partial class NumericLocalAnalysis
                 case Lib.AssignmentExpression assignment:
                     Assignment(assignment);
                     return;
-                // In a catch parameter's array pattern, as the bridged tree holds it there: an assignment of the default.
+                // An element of a catch parameter's array pattern with a default: an assignment of the default.
                 case Lib.AssignmentPattern assignment:
                     if (assignment.Target is Lib.BindingIdentifier target)
                         Store(target.Name, Use(assignment.Initializer));

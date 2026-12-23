@@ -56,8 +56,6 @@ public readonly struct JSCode(
     {
         get
         {
-            // Until window W2 (milestone SJL-14.3) the key named SJL-14.2's test-only bridge switch when it was on; W2
-            // removes the switch, and every key is the one the switch-off build wrote.
             if (Arguments != null)
                 return $"`OPTIONS:{Options};LOCATION:{Location};ARGS:{string.Join(",", Arguments)}\r\n{Code}";
 
