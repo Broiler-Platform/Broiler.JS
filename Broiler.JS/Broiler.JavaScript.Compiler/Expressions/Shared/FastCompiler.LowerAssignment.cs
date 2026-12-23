@@ -1,5 +1,4 @@
 using System;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Lib = Broiler.ECMAScript.Syntax;
@@ -7,7 +6,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 namespace Broiler.JavaScript.Compiler;
 
 // Row SC1 (milestone SJL-15.5, commits 4b and 4c; answers 132a and 164a): assignments lowered from the shared library's tree,
-// and the target an assignment or an update takes from either tree, a member's facts included (MemberUse, 4c).
+// and the target an assignment or an update takes, a member's facts included (MemberUse, 4c).
 partial class FastCompiler
 {
     private enum TargetKind
@@ -23,16 +22,14 @@ partial class FastCompiler
     }
 
     /// <summary>
-    /// The target of an assignment or an update. The lowering of both reads the target's kind, its name and its parentheses
-    /// from here, so it takes one from either tree and has one body.
+    /// The target of an assignment or an update, from which the lowering of both reads its kind, its name and its parentheses.
     /// </summary>
-    private readonly struct TargetUse(TargetKind kind, AstExpression node, NameUse name, bool isParenthesized, MemberUse member = default,
-        Lib.SyntaxNode sharedPattern = null)
+    private readonly struct TargetUse(TargetKind kind, Lib.SyntaxNode node, NameUse name, bool isParenthesized, MemberUse member = default)
     {
         internal readonly TargetKind Kind = kind;
 
-        /// <summary>The bridged node, by which the target is entered where it is evaluated.</summary>
-        internal readonly AstExpression Node = node;
+        /// <summary>The library's node; null for a name a loop's plan makes.</summary>
+        internal readonly Lib.SyntaxNode Node = node;
 
         /// <summary>The name, where the target is one.</summary>
         internal readonly NameUse Name = name;
@@ -41,21 +38,6 @@ partial class FastCompiler
 
         /// <summary>The member, where the target is one (<see cref="TargetKind.Member"/>).</summary>
         internal readonly MemberUse Member = member;
-
-        /// <summary>
-        /// The library's pattern, where the target is one of the library's tree (<see cref="TargetKind.Pattern"/>; commit 5d,
-        /// answer 177a), which the destructuring engine reads.
-        /// </summary>
-        internal readonly Lib.SyntaxNode SharedPattern = sharedPattern;
-
-        public static implicit operator TargetUse(AstExpression node) => node switch
-        {
-            AstIdentifier identifier => new(TargetKind.Name, node, identifier, node.WasParenthesized),
-            AstMemberExpression member => new(TargetKind.Member, node, default, node.WasParenthesized, member),
-            AstCallExpression => new(TargetKind.Call, node, default, node.WasParenthesized),
-            { Type: FastNodeType.ArrayPattern or FastNodeType.ObjectPattern } => new(TargetKind.Pattern, node, default, node.WasParenthesized),
-            _ => new(TargetKind.Other, node, default, node.WasParenthesized),
-        };
     }
 
     private TargetUse TargetOf(Lib.SyntaxNode target)
@@ -73,22 +55,11 @@ partial class FastCompiler
             _ => TargetKind.Other,
         };
         TryGetNameUse(target, out var name);
-        var node = PartnerOf(target);
-        if (kind == TargetKind.Pattern)
-            return new TargetUse(kind, node, name, isParenthesized, default, target);
-
-        if (target is not Lib.MemberExpression member)
-            return new TargetUse(kind, node, name, isParenthesized);
-
-        var memberUse = MemberOf(member);
-        if (SharedJoin.IsChecking)
-            CheckSame(memberUse, (AstMemberExpression)node);
-
-        return new TargetUse(kind, node, name, isParenthesized, memberUse);
+        return new TargetUse(kind, target, name, isParenthesized, target is Lib.MemberExpression member ? MemberOf(member) : default);
     }
 
     private BExpression LowerAssignment(Lib.AssignmentExpression assignment)
-        => VisitAssignmentExpression(TargetOf(assignment.Target), OperatorOf(assignment.Operator), PartnerOf(assignment.Value));
+        => VisitAssignmentExpression(TargetOf(assignment.Target), OperatorOf(assignment.Operator), NumericUse.Of(assignment.Value));
 
     internal static TokenTypes OperatorOf(Lib.AssignmentOperator @operator) => @operator switch
     {

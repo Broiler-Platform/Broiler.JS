@@ -1,7 +1,4 @@
 ﻿using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -93,7 +90,7 @@ partial class FastCompiler
                 //
                 // A sloppy direct eval running in a FUNCTION's variable environment also has
                 // Function == null on its program scope, but its top-level `var`s live in that
-                // function's activation as ordinary JSVariable storage (VisitProgram →
+                // function's activation as ordinary JSVariable storage (LowerProgram →
                 // JSContext.GetOrCreateDirectEvalLocalBinding), not on the global object.
                 // Forwarding those through GlobalValue read and wrote the global property instead
                 // of the caller's binding, and the getter's `_value = ctx[key]` write-back then
@@ -156,9 +153,6 @@ partial class FastCompiler
             shadow = boundary.CreateEvalShadow(name, outer.CaptureExpression, outerIsGlobal);
         return true;
     }
-
-    protected override BExpression VisitIdentifier(AstIdentifier identifier)
-        => TryLowerShared(identifier, out var lowered) ? lowered : VisitIdentifier(identifier, true);
 
     // Row RS2 (commit 3b): the plan's read, the run-time half in DirectEvalSupport.
     private static readonly System.Reflection.MethodInfo ResolveInheritedArgumentsMethod = typeof(DirectEvalSupport)
@@ -263,26 +257,6 @@ partial class FastCompiler
         }
 
         return false;
-    }
-
-    private BExpression VisitIdentifierReference(AstIdentifier identifier)
-    {
-        if (identifier.Name.Equals("arguments")
-            && IsArrowOf(scope.Top.Function))
-        {
-            if (parameterInitializerDepth > 0)
-                return JSContextBuilder.Index(KeyOfName(identifier.Name));
-
-            if (TryGetStaticIdentifierVariable(identifier, out var arrowVariable) && arrowVariable != null)
-                return arrowVariable.Expression;
-
-            return JSContextBuilder.Index(KeyOfName(identifier.Name));
-        }
-
-        if (TryGetStaticIdentifierVariable(identifier, out var variable) && variable != null)
-            return variable.Expression;
-
-        return JSContextBuilder.Index(KeyOfName(identifier.Name));
     }
 
     private BExpression VisitIdentifier(NameUse identifier, bool throwIfMissing)

@@ -3,10 +3,7 @@ using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using System.Collections.Generic;
 using System.Reflection;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions.GeneratorsV2;
 using Broiler.JavaScript.Runtime;
@@ -19,8 +16,8 @@ partial class FastCompiler
     private int parameterInitializerDepth;
 
     // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 item 1): the holder whose body block is compiled next, handed from
-    // CreateFunction to that VisitBlock as pendingAnnexBFunctionNames is, so that the holder's own `arguments` binding is a
-    // binding of its body's scope, made after its parameters are compiled; consumed and cleared by that VisitBlock.
+    // CreateFunction to that Block as pendingAnnexBFunctionNames is, so that the holder's own `arguments` binding is a
+    // binding of its body's scope, made after its parameters are compiled; consumed and cleared by that Block.
     private FastFunctionScope pendingCreatedArgumentsHolder;
 
     /// <summary>
@@ -33,7 +30,7 @@ partial class FastCompiler
     /// capture through all of them is how one gets missed. Off by default; with the switch off
     /// this is one boolean test per compiled function.
     /// </remarks>
-    private BExpression CreateFunction(AstFunctionExpression functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
+    private BExpression CreateFunction(Lib.SyntaxNode functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
         IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
@@ -82,20 +79,19 @@ partial class FastCompiler
         return eager;
     }
 
-    private BExpression CreateFunctionCore(AstFunctionExpression functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
+    private BExpression CreateFunctionCore(Lib.SyntaxNode functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
         IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
         bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
         IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
         bool installFieldsByCall = false)
     {
-        // Row SC1 (commit 6a): the function's name, text, position, parameters and body, from the library's node where the join
-        // pairs the function, from the bridged node otherwise.
+        // Row SC1 (commit 6a): the function's name, text, position, parameters and body.
         var function = FunctionUseOf(functionDeclaration);
 
         // Rows FF1, FF2, FF4 and FF6 (commit 3c): the function's facts, read once from the per-function facts map; the
         // parameter names below are read from it, in place of a lookup of their own.
-        var facts = FunctionFactsOf(functionDeclaration);
+        var facts = FunctionFactsAt(function.Node.Span.Offset);
 
         // get text...
 
@@ -132,7 +128,7 @@ partial class FastCompiler
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
         var cs = scope.Push(new FastFunctionScope(
             pool,
-            functionDeclaration,
+            ScopeFunctionOf(functionDeclaration),
             previousThis,
             super,
             memberInits: memberInits,
@@ -158,10 +154,7 @@ partial class FastCompiler
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
-            // Rows SC1 and RS1 (commit 9e): the numeric tier reads the library's function, where the join pairs it.
-            var numericSource = new NumericSource(functionDeclaration, function.Shared, loopPlans);
-            if (SharedJoin.IsChecking && numericSource.Shared != null)
-                CheckNumericSource(numericSource, facts);
+            var numericSource = new NumericSource(function.Node, loopPlans);
             // Only worth asking when the locals are scalar-replaceable at all: the analysis
             // assumes no closure can capture the binding and no eval/with can rename it.
             if (cs.CanScalarReplaceLocals)
@@ -299,7 +292,7 @@ partial class FastCompiler
             var parameterNames = new List<StringSpan>();
             foreach (var parameterName in facts.ParameterNames)
                 parameterNames.Add(new StringSpan(parameterName));
-            var scalarParameterNames = CollectScalarParameterNames(functionDeclaration, cs, parameterNames);
+            var scalarParameterNames = CollectScalarParameterNames(facts, cs, parameterNames);
             foreach (var parameterName in parameterNames)
             {
                 // A parameter that nothing can reach through a cell is a plain JSValue local,
@@ -436,7 +429,7 @@ partial class FastCompiler
             // parser bridge's list on the body.
             pendingAnnexBFunctionNames = isStrictFunction || !function.HasBlockBody
                 ? null
-                : AnnexBEntryNamesOf(functionDeclaration);
+                : AnnexBEntryNamesOf(function.Node.Span.Offset);
 
             // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): where the model says the function's variable
             // environment is separate, its body block makes a binding of its own for each body var or top-level function
@@ -490,7 +483,7 @@ partial class FastCompiler
             // are initialized before the parameter initializers (bodyInits) evaluate. A
             // parameter default such as `constructor(o = this.#x)` can therefore observe an
             // already-initialized field. (A derived class initializes its fields only after
-            // super(), by the call that binds `this` — see VisitCallExpression.)
+            // super(), by the call that binds `this` — see LowerCall.)
             if (s.MemberInits != null && !thisIsUninitialized)
             {
                 if (s.InstallsFieldsByCall)
@@ -511,7 +504,7 @@ partial class FastCompiler
             sList.Add(lambdaBody);
 
             // A derived class's private methods and fields are installed by the super() that binds `this` (see
-            // VisitCallExpression), in the constructor, in an arrow in it or in eval code, and not after the body.
+            // LowerCall), in the constructor, in an arrow in it or in eval code, and not after the body.
 
             // Collect the lambda's locals AFTER InitMembers: a member (field)
             // initializer can allocate fresh temporaries while it is compiled (e.g.
@@ -641,7 +634,7 @@ partial class FastCompiler
                     else
                         ExpressionCompiler.DeferredCaptureLayout.Predict(
                             lambda,
-                            PredictCaptures(functionDeclaration, facts, previousScope, functionNameScope));
+                            PredictCaptures(functionName, facts, previousScope, functionNameScope));
                 }
                 jsf = JSFunctionBuilder.New(ToDelegate(lambda), fxName, code, function.Length, createPrototype: createPrototype && !facts.IsArrow);
                 if (!isStrictFunction)
@@ -742,7 +735,7 @@ partial class FastCompiler
                 // runtime no-op and must NOT re-read the binding (jsFVarScope.Expression)
                 // — the binding is deletable, so a `delete f` executed before the textual
                 // site would make that read throw "f is not defined". The matching
-                // Annex B var copy-out in VisitExpressionStatement is likewise skipped.
+                // Annex B var copy-out in LowerExpressionStatement is likewise skipped.
                 // (test262 language/eval-code/direct/var-env-func-init-local-new-delete)
                 if (IsTopLevelLocalVarEnvEvalScope(previousScope))
                     return JSUndefinedBuilder.Value;
@@ -873,7 +866,7 @@ partial class FastCompiler
     /// </para>
     /// </remarks>
     private List<BParameterExpression> PredictCaptures(
-        AstFunctionExpression function,
+        string functionName,
         FunctionParameterFacts facts,
         FastFunctionScope enclosing,
         FastFunctionScope functionNameScope)
@@ -934,7 +927,7 @@ partial class FastCompiler
         // ask what the compiler BUILT, not what the analysis PROVED.
         if (functionNameScope != null
             && facts.FunctionNameReferenced
-            && functionNameScope.TryGetOwnVariable(function.Id.Name.Value, out var self)
+            && functionNameScope.TryGetOwnVariable(functionName, out var self)
             && (self.Variable ?? self.EvalCaptureExpression as BParameterExpression) is { } selfCell)
         {
             if (seen.Add(selfCell))
@@ -1002,7 +995,7 @@ partial class FastCompiler
 
         while (en.MoveNext(out var member))
         {
-            var element = ElementUseOf(member);
+            var element = ElementOf(member);
             var name = fields.ComputedMemberNames != null && fields.ComputedMemberNames.TryGetValue(member, out var computedName)
                 ? computedName
                 : GetClassElementName(element);
@@ -1081,7 +1074,7 @@ partial class FastCompiler
         var visited = VisitBody(function);
         var statements = new Sequence<BExpression>
         {
-            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, function.Bridged.Body.Start.Span.Offset)
+            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, environment.Function.Body.Start.Span.Offset)
         };
         foreach (var evalShadow in environment.EvalShadows)
             statements.Add(EvalShadowBuilder.Register(environment.Context, environment.StackItem, evalShadow.Variable));
@@ -1110,7 +1103,7 @@ partial class FastCompiler
         return separate;
     }
 
-    // Rows FF4, DE2 and FF2 (commit 3c): whether a body block's separate bindings hold a hoisted name (VisitBlock's skip).
+    // Rows FF4, DE2 and FF2 (commit 3c): whether a body block's separate bindings hold a hoisted name (Block's skip).
     private static bool IsSeparateVariableName((string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] separateVariables, in StringSpan name)
     {
         foreach (var separate in separateVariables)
@@ -1125,7 +1118,7 @@ partial class FastCompiler
     private static readonly IReadOnlySet<string> NoCapturedNames = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
-    /// The parameters of <paramref name="functionDeclaration"/> that can be held in a plain
+    /// The parameters of a function that can be held in a plain
     /// <c>JSValue</c> local instead of a per-call <see cref="JSVariable"/> cell
     /// (docs/performance-roadmap.md item 3-3).
     /// </summary>
@@ -1157,7 +1150,7 @@ partial class FastCompiler
     /// </para>
     /// </remarks>
     private IReadOnlySet<string> CollectScalarParameterNames(
-        AstFunctionExpression functionDeclaration,
+        FunctionParameterFacts facts,
         FastFunctionScope cs,
         List<StringSpan> parameterNames)
     {
@@ -1172,11 +1165,10 @@ partial class FastCompiler
         // Row FF3 (commit 3e; answer 141a): the model's facts, known before the parameters are created here, in place of
         // the hazard detector's mention of the name: a mapped object (ArgumentsMapped), or a `var arguments` that shares
         // the function's binding of the object (ArgumentsVarInCells), keeps the parameters' cells.
-        var facts = FunctionFactsOf(functionDeclaration);
         if (facts.ArgumentsMapped || facts.ArgumentsVarInCells)
             return NoCapturedNames;
 
-        if (!HasSimpleParameterList(functionDeclaration))
+        if (!facts.HasSimpleParameterList)
             return NoCapturedNames;
 
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -1185,7 +1177,7 @@ partial class FastCompiler
             var name = parameterName.Value;
 
             // Capturing a binding requires naming it, so a name any nested function mentions
-            // keeps its cell — the same rule, and the same set, that VisitBlock applies to vars.
+            // keeps its cell — the same rule, and the same set, that Block applies to vars.
             if (name is "arguments" or "eval" || cs.CapturedByNestedFunctions.Contains(name))
                 continue;
 
@@ -1234,255 +1226,6 @@ partial class FastCompiler
         if (isAsyncOrGenerator || directEvalOrWithWithin)
             return false;
 
-        // Row SC1 (commit 6d): a function of the library's tree is scanned there. The static block has no parameters and no
-        // name; it is scanned as its bridged function.
-        if (function.Shared is Lib.FunctionNode shared)
-        {
-            var planned = TryPlanScalarReplacement(shared, out capturedNames, out hoistedCapturedNames, out hasNestedFunction);
-            if (SharedJoin.IsChecking)
-            {
-                var bridgedPlanned = TryPlanScalarReplacement(function.Bridged.Body, out var bridgedCaptured, out var bridgedHoisted, out var bridgedHasNested);
-                CheckCapturedNames(shared, planned, capturedNames, hoistedCapturedNames, hasNestedFunction, bridgedPlanned, bridgedCaptured, bridgedHoisted, bridgedHasNested);
-            }
-
-            return planned;
-        }
-
-        return TryPlanScalarReplacement(function.Bridged.Body, out capturedNames, out hoistedCapturedNames, out hasNestedFunction);
-    }
-
-    private static bool TryPlanScalarReplacement(AstStatement body, out IReadOnlySet<string> capturedNames,
-        out IReadOnlySet<string> hoistedCapturedNames, out bool hasNestedFunction)
-    {
-        capturedNames = NoCapturedNames;
-        hoistedCapturedNames = NoCapturedNames;
-        var detector = new ScalarReplacementHazardDetector();
-        detector.Visit(body);
-        hasNestedFunction = detector.HasNestedFunction;
-        if (detector.Found)
-            return false;
-
-        capturedNames = detector.Captured;
-        hoistedCapturedNames = CollectHoistedFunctionCaptures(body);
-        return true;
-    }
-
-    /// <summary>
-    /// The names mentioned by a function declaration at <paramref name="body"/>'s own top level,
-    /// whose function object therefore exists from function entry
-    /// (docs/performance-roadmap.md item 3-7).
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Only the body's own statement list is examined, and that is the whole of the hazard rather
-    /// than a first approximation. A declaration one level down — in a block, an <c>if</c>, a
-    /// loop, a <c>try</c>, a <c>switch</c> — has its BINDING hoisted (Annex B B.3.3.1 in sloppy
-    /// mode) but not its VALUE: the function object is created when the block's declaration is
-    /// reached, so calling the name earlier is a TypeError on <c>undefined</c> and not a read of
-    /// the captured binding. A declaration at body top level is the only one
-    /// FunctionDeclarationInstantiation initializes before the body runs.
-    /// </para>
-    /// <para>
-    /// A declaration textually BEFORE the numeric declaration is already refused by the
-    /// analysis — its mention of the name precedes the name's own declaration, which
-    /// <c>NumericLocalAnalysis</c> rejects outright — so collecting both directions costs
-    /// nothing and needs no position comparison here.
-    /// </para>
-    /// <para>
-    /// Labels are unwrapped for the same reason
-    /// <see cref="CollectBlockFunctionDeclarationNames"/> unwraps them: <c>l: function g(){}</c>
-    /// is an Annex B labelled function declaration and hoists exactly like an unlabelled one.
-    /// </para>
-    /// </remarks>
-    private static IReadOnlySet<string> CollectHoistedFunctionCaptures(AstNode body)
-    {
-        if (body is not AstBlock block)
-            return NoCapturedNames;
-
-        HashSet<string> captured = null;
-        var statements = block.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
-        {
-            var current = statement;
-            while (current is AstLabeledStatement labeled)
-                current = labeled.Body;
-
-            if (current is not AstExpressionStatement
-                {
-                    Expression: AstFunctionExpression { IsStatement: true } declaration
-                })
-            {
-                continue;
-            }
-
-            captured ??= new HashSet<string>(StringComparer.Ordinal);
-            new NestedFunctionScanner(captured).Visit(declaration);
-        }
-
-        return (IReadOnlySet<string>)captured ?? NoCapturedNames;
-    }
-
-    // Hazards that poison the whole function: a with-environment, debugger visibility, or a
-    // nested function that can reach names it does not mention. Names a nested function merely
-    // mentions are collected instead, and excluded one at a time.
-    private sealed class ScalarReplacementHazardDetector : Broiler.JavaScript.Ast.AstReduce
-    {
-        public bool Found { get; private set; }
-
-        public bool HasNestedFunction { get; private set; }
-
-        public readonly HashSet<string> Captured = new(StringComparer.Ordinal);
-
-        // AstReduce deliberately treats these compact structs as leaves because most
-        // rewriting visitors handle them explicitly. Scalar eligibility must inspect
-        // their children, otherwise a closure hidden in a variable initializer,
-        // destructuring default, or switch clause can capture a raw local.
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-
-        // A catch parameter that is a pattern holds expressions, its defaults and computed keys (answer 189a); one that is a name
-        // is the clause's own binding.
-        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
-        {
-            if (tryStatement.CatchParam is not (null or AstIdentifier))
-                Visit(tryStatement.CatchParam);
-
-            return base.VisitTryStatement(tryStatement);
-        }
-
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            HasNestedFunction = true;
-
-            // Scanned, not refused. Everything it names is off limits; if it can reach a name
-            // it does not name, the enclosing function is disqualified outright.
-            var scanner = new NestedFunctionScanner(Captured);
-            scanner.Visit(functionExpression);
-            if (scanner.Dynamic)
-                Found = true;
-
-            return functionExpression;
-        }
-
-        protected override AstNode VisitWithStatement(AstWithStatement withStatement)
-        {
-            Found = true;
-            return withStatement;
-        }
-
-        protected override AstNode VisitDebuggerStatement(AstDebuggerStatement debuggerStatement)
-        {
-            Found = true;
-            return debuggerStatement;
-        }
-    }
-
-    /// <summary>
-    /// Collects every name mentioned inside a nested function — including inside functions
-    /// nested within it, whose captures reach through — and reports whether it can resolve a
-    /// name that does not appear in its text.
-    /// </summary>
-    private sealed class NestedFunctionScanner(HashSet<string> captured) : Broiler.JavaScript.Ast.AstReduce
-    {
-        /// <summary>
-        /// The nested function can reach a binding it never names: a direct eval resolves
-        /// arbitrary identifiers at run time, a <c>with</c> resolves them against an object, and
-        /// <c>debugger</c> exposes the whole scope chain.
-        /// </summary>
-        public bool Dynamic { get; private set; }
-
-        // Same containers AstReduce leaves to specialized rewriters. Missing one here is not a
-        // missed optimization but a miscompile: a capture hidden in a variable initializer, a
-        // destructuring default or a switch clause would leave the captured local scalarized.
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-
-        // A catch parameter that is a pattern holds expressions, its defaults and computed keys (answer 189a); one that is a name
-        // is the clause's own binding.
-        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
-        {
-            if (tryStatement.CatchParam is not (null or AstIdentifier))
-                Visit(tryStatement.CatchParam);
-
-            return base.VisitTryStatement(tryStatement);
-        }
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            captured.Add(identifier.Name.Value);
-            return identifier;
-        }
-
-        protected override AstNode VisitCallExpression(AstCallExpression callExpression)
-        {
-            if (callExpression.Callee is AstIdentifier callee && callee.Name.Equals("eval"))
-                Dynamic = true;
-
-            return base.VisitCallExpression(callExpression);
-        }
-
-        protected override AstNode VisitWithStatement(AstWithStatement withStatement)
-        {
-            Dynamic = true;
-            return base.VisitWithStatement(withStatement);
-        }
-
-        protected override AstNode VisitDebuggerStatement(AstDebuggerStatement debuggerStatement)
-        {
-            Dynamic = true;
-            return debuggerStatement;
-        }
+        return TryPlanScalarReplacement(function.Node, out capturedNames, out hoistedCapturedNames, out hasNestedFunction);
     }
 }

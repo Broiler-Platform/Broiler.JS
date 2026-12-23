@@ -1,23 +1,18 @@
 using System;
 using System.Collections.Generic;
 using Broiler.ECMAScript.Numbers;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
-using Broiler.JavaScript.Runtime;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commit 6b; answers 132a, 164a and 183a): a class and its elements in either tree, as CreateClass
-// and InitMembers read them. A class or an element the join pairs is read from the library's node, and each expression and
-// function in it is entered through its bridged node; one the for-loop pass rebuilt, and one of a compile whose join was
-// dropped, is read from the bridged node.
+// Row SC1 (milestone SJL-15.5, commit 6b; answers 132a, 164a and 183a): a class and its elements as CreateClass and InitMembers
+// read them.
 partial class FastCompiler
 {
-    /// <summary>The name of an object literal's entry or of a class's element, from either tree.</summary>
+    /// <summary>The name of an object literal's entry or of a class's element, as its lowering reads it.</summary>
     private readonly struct PropertyKeyUse
     {
         internal readonly EntryKeyKind Kind;
@@ -28,10 +23,10 @@ partial class FastCompiler
 
         internal readonly double Number;
 
-        /// <summary>The bridged node of a key in brackets, or the bridged literal of a number.</summary>
-        internal readonly AstExpression Node;
+        /// <summary>A key in brackets; null for any other.</summary>
+        internal readonly Lib.Expression Node;
 
-        /// <summary>The library's literal of a number, where the key is read from the library's tree.</summary>
+        /// <summary>The literal of a number.</summary>
         internal readonly Lib.NumericLiteral SharedNumber;
 
         /// <summary>Whether the key is a number that is an array index (<see cref="UInt"/>).</summary>
@@ -41,55 +36,18 @@ partial class FastCompiler
 
         internal bool Computed => Kind == EntryKeyKind.Computed;
 
-        internal PropertyKeyUse(AstExpression key, bool computed, bool isPrivate)
-        {
-            if (computed)
-            {
-                Kind = EntryKeyKind.Computed;
-                Node = key;
-                IsUInt = key.IsUIntLiteral(out UInt);
-                return;
-            }
-
-            switch (key)
-            {
-                case AstIdentifier { Type: FastNodeType.Identifier } id:
-                    Kind = isPrivate ? EntryKeyKind.Private : EntryKeyKind.Name;
-                    Name = id.Name;
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.String } @string:
-                    Kind = EntryKeyKind.String;
-                    Text = @string.StringValue;
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.Number } number:
-                    Kind = EntryKeyKind.Number;
-                    Number = number.NumericValue;
-                    Node = number;
-                    IsUInt = number.IsUIntLiteral(out UInt);
-                    break;
-                case AstLiteral { Type: FastNodeType.Literal, TokenType: TokenTypes.BigInt } bigInt:
-                    Kind = EntryKeyKind.BigInt;
-                    Text = bigInt.StringValue;
-                    break;
-                default:
-                    Kind = EntryKeyKind.Other;
-                    break;
-            }
-        }
-
         internal PropertyKeyUse(FastCompiler compiler, Lib.SyntaxNode key)
         {
             switch (key)
             {
                 case Lib.ComputedPropertyName computed:
                     Kind = EntryKeyKind.Computed;
-                    Node = compiler.PartnerOf(computed.Expression);
-                    IsUInt = IsUIntNumber(WithoutParentheses(computed.Expression), out UInt);
+                    Node = WithoutParentheses(computed.Expression);
+                    IsUInt = IsUIntNumber(Node, out UInt);
                     break;
                 case Lib.IdentifierName name:
-                    // The bridged key's name is the source's own text where the name is one of the seven contextual keywords
-                    // the old scanner marked, written without an escape, and the name's own string otherwise; the key is the
-                    // same, and the constant the tree holds for it is the bridged tree's.
+                    // One of the seven contextual keywords, written without an escape, is a span of the source's own text, and any
+                    // other name a string of its own. The key is the same; the constant the tree holds for it is not.
                     Kind = EntryKeyKind.Name;
                     Name = !name.IsEscaped && IsMarkedContextualKeyword(name.Name) ? compiler.Written(name) : name.Name;
                     break;
@@ -132,25 +90,16 @@ partial class FastCompiler
 
             return name == null || prefix == null ? name : prefix + " " + name;
         }
-
-        internal bool Equals(in PropertyKeyUse other)
-            => Kind == other.Kind
-                && (Kind != EntryKeyKind.Computed || ReferenceEquals(Node, other.Node))
-                && SameName(Name, other.Name)
-                && string.Equals(Text, other.Text, StringComparison.Ordinal)
-                && Number.Equals(other.Number)
-                && IsUInt == other.IsUInt
-                && UInt == other.UInt;
     }
 
     /// <summary>One element of a class: a method, an accessor, the constructor, a field or a static block.</summary>
-    private readonly struct ElementUse(AstClassProperty bridged, Lib.SyntaxNode shared, AstPropertyKind kind, bool isStatic, bool isAutoAccessor,
-        in PropertyKeyUse key, AstExpression value, int start, int end)
+    private readonly struct ElementUse(AstClassProperty scopeElement, Lib.SyntaxNode node, AstPropertyKind kind, bool isStatic, bool isAutoAccessor,
+        in PropertyKeyUse key, Lib.Expression value, Lib.SyntaxNode function, int start, int end)
     {
-        /// <summary>The bridged element, by which the class's scopes hold a field and its key (until commit 10).</summary>
-        internal readonly AstClassProperty Bridged = bridged;
+        /// <summary>The bridged element, by which the class's scopes hold a field and its key (until commit 10c); null for a static block.</summary>
+        internal readonly AstClassProperty ScopeElement = scopeElement;
 
-        internal readonly Lib.SyntaxNode Shared = shared;
+        internal readonly Lib.SyntaxNode Node = node;
 
         /// <summary><c>Init</c> for a static block, <c>Data</c> for a field.</summary>
         internal readonly AstPropertyKind Kind = kind;
@@ -161,32 +110,31 @@ partial class FastCompiler
 
         internal readonly PropertyKeyUse Key = key;
 
-        /// <summary>The bridged node of a field's initializer, or null; or of a method's or a static block's function.</summary>
-        internal readonly AstExpression Value = value;
+        /// <summary>A field's initializer, or null.</summary>
+        internal readonly Lib.Expression Value = value;
+
+        /// <summary>A method's function, or the static block; null for a field.</summary>
+        internal readonly Lib.SyntaxNode Function = function;
 
         /// <summary>The element's extent in the source, its decorators left out.</summary>
         internal readonly int Start = start;
 
         internal readonly int End = end;
 
-        internal AstFunctionExpression Function => (AstFunctionExpression)Value;
-
         internal bool Computed => Key.Computed;
 
         internal bool IsPrivate => Key.Kind == EntryKeyKind.Private;
     }
 
-    private readonly struct ClassUse(AstClassExpression bridged, bool isDeclaration, NameUse? name, AstExpression heritage, Sequence<ElementUse> elements,
+    private readonly struct ClassUse(bool isDeclaration, NameUse? name, Lib.Expression heritage, Sequence<ElementUse> elements,
         in StringSpan code, int line, int column)
     {
-        internal readonly AstClassExpression Bridged = bridged;
-
         internal readonly bool IsDeclaration = isDeclaration;
 
         internal readonly NameUse? Name = name;
 
-        /// <summary>The bridged node of the superclass, or null.</summary>
-        internal readonly AstExpression Heritage = heritage;
+        /// <summary>The superclass, or null.</summary>
+        internal readonly Lib.Expression Heritage = heritage;
 
         internal readonly Sequence<ElementUse> Elements = elements;
 
@@ -198,58 +146,30 @@ partial class FastCompiler
         internal readonly int Column = column;
     }
 
-    private ClassUse ClassUseOf(AstClassExpression @class)
+    private ClassUse ClassUseOf(Lib.ClassNode @class, bool isDeclaration)
     {
-        var owner = sharedJoin?.SharedOf(@class);
-        var shared = owner is Lib.ClassExpression expression ? expression.Class : owner as Lib.ClassNode;
+        var elements = new Sequence<ElementUse>(@class.Elements.Count);
+        foreach (var element in @class.Elements)
+            elements.Add(ElementUseOf(element));
 
-        // The elements are read from the bridged list: the for-loop pass may rebuild a class and leave most of them, and each
-        // the join pairs is read from the library's node.
-        var elements = new Sequence<ElementUse>(@class.Members.Count);
-        var members = @class.Members.GetFastEnumerator();
-        while (members.MoveNext(out var member))
-            elements.Add(ElementUseOf(member));
-
-        var position = @class.Start.Start;
-        var bridged = new ClassUse(@class, @class.IsDeclaration, @class.Identifier == null ? default(NameUse?) : @class.Identifier, @class.Base, elements, @class.Code,
-            position.Line, position.Column);
-        if (shared == null)
-            return bridged;
-
-        var (start, line, column) = StartOf(shared.Span, shared.Decorators);
-        var use = new ClassUse(@class, owner is Lib.ClassNode, shared.Name == null ? default(NameUse?) : BindingNameOf(shared.Name),
-            shared.Heritage == null ? null : PartnerOf(shared.Heritage), elements,
-            new StringSpan(sourceText, start, shared.Span.Offset + shared.Span.Length - start), line, column);
-        if (SharedJoin.IsChecking)
-            CheckSame(use, bridged, shared);
-
-        return use;
+        var (start, line, column) = StartOf(@class.Span, @class.Decorators);
+        return new ClassUse(isDeclaration, @class.Name == null ? null : BindingNameOf(@class.Name), @class.Heritage, elements,
+            new StringSpan(sourceText, start, EndOf(@class) - start), line, column);
     }
 
-    private ElementUse ElementUseOf(AstClassProperty element)
+    private ElementUse ElementUseOf(Lib.SyntaxNode element)
     {
-        if (sharedJoin?.SharedOf(element) is not { } shared)
-            return BridgedElementUseOf(element);
-
-        var use = shared switch
+        var scopeElement = sharedJoin.BridgedOf(element) as AstClassProperty;
+        return element switch
         {
-            Lib.MethodDefinition method => new ElementUse(element, method, KindOf(method), method.IsStatic, false, new PropertyKeyUse(this, method.Key),
-                PartnerOf(method.Function), StartOf(method.Span, method.Decorators).Offset, EndOf(method.Function)),
-            Lib.FieldDefinition field => new ElementUse(element, field, AstPropertyKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
-                field.Value == null ? null : PartnerOf(field.Value), StartOf(field.Span, field.Decorators).Offset, EndOf(field.Value ?? field.Key)),
-            _ => new ElementUse(element, shared, AstPropertyKind.Init, true, false, default, PartnerOf(shared), shared.Span.Offset, EndOf(shared)),
+            Lib.MethodDefinition method => new ElementUse(scopeElement, method, KindOf(method), method.IsStatic, false, new PropertyKeyUse(this, method.Key),
+                null, method.Function, StartOf(method.Span, method.Decorators).Offset, EndOf(method.Function)),
+            Lib.FieldDefinition field => new ElementUse(scopeElement, field, AstPropertyKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
+                field.Value, null, StartOf(field.Span, field.Decorators).Offset, EndOf(field.Value ?? field.Key)),
+            Lib.StaticBlock block => new ElementUse(scopeElement, block, AstPropertyKind.Init, true, false, default, null, block, block.Span.Offset, EndOf(block)),
+            _ => throw NotLowered(element, "Not an element of a class"),
         };
-
-        if (SharedJoin.IsChecking)
-            CheckSame(use, BridgedElementUseOf(element));
-
-        return use;
     }
-
-    private static ElementUse BridgedElementUseOf(AstClassProperty element)
-        => new(element, null, element.Kind, element.IsStatic, element.IsAutoAccessor,
-            element.Kind == AstPropertyKind.Init ? default : new PropertyKeyUse(element.Key, element.Computed, element.IsPrivate),
-            element.Init, element.Start.Span.Offset, element.End.Span.Offset + element.End.Span.Length);
 
     // A method's kind. The library names no constructor: it is the method that is not static whose name, a name or a string and
     // not in brackets, is `constructor`.
@@ -327,42 +247,6 @@ partial class FastCompiler
 
     private static bool IsLineTerminator(char c) => c is '\n' or '\r' or '\u2028' or '\u2029';
 
-    // In the join's check mode: every fact read of a library class or element is the bridged one's.
-    private static void CheckSame(in ClassUse shared, in ClassUse bridged, Lib.ClassNode node)
-    {
-        if (shared.IsDeclaration != bridged.IsDeclaration
-            || shared.Name.HasValue != bridged.Name.HasValue
-            || (shared.Name is { } name && (name.Offset != bridged.Name.Value.Offset || !SameName(name.Name, bridged.Name.Value.Name)))
-            || !ReferenceEquals(shared.Heritage, bridged.Heritage)
-            || !SameName(shared.Code, bridged.Code)
-            || shared.Line != bridged.Line
-            || shared.Column != bridged.Column)
-        {
-            throw new InvalidOperationException("The class at " + node.Span.Offset + " reads differently from the shared tree.");
-        }
-    }
-
-    private static void CheckSame(in ElementUse shared, in ElementUse bridged)
-    {
-        if (shared.Kind != bridged.Kind
-            || shared.IsStatic != bridged.IsStatic
-            || shared.IsAutoAccessor != bridged.IsAutoAccessor
-            || !shared.Key.Equals(bridged.Key)
-            || !ReferenceEquals(shared.Value, bridged.Value)
-            || shared.Start != bridged.Start
-            || shared.End != bridged.End)
-        {
-            throw new InvalidOperationException("The class element at " + shared.Shared.Span.Offset + " reads differently from the shared tree.");
-        }
-    }
-
     // A class declaration's statement, which completes empty and makes no copy-out.
-    private BExpression LowerClassDeclaration(Lib.ClassDeclaration statement, AstStatement bridged)
-    {
-        var @class = PartnerOf(statement.Class);
-        if (SharedJoin.IsChecking)
-            CheckSameChild(@class, ((AstExpressionStatement)bridged).Expression);
-
-        return StatementExpression(@class, false);
-    }
+    private BExpression LowerClassDeclaration(Lib.ClassDeclaration statement) => CreateClass(statement.Class, isDeclaration: true);
 }

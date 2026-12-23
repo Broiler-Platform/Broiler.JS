@@ -14,9 +14,7 @@ partial class FastCompiler
     /// The compiler's parse (milestone SJL-15.5, commit 1; decision PR-155-4; rows EE1, LB1, PN1, MR1 and EE2): the shared
     /// library's <c>SyntaxParser.Parse</c>, called here with the semantic model requested, on the library's documented
     /// stack; a refusal is the library's first diagnostic, in its order, thrown as <see cref="FastParseException"/> at the
-    /// token where its span begins with this engine's text; an accepted source gives the compiler's tree, built through
-    /// the bridge's tree builder until the lowering reads the library's tree (commits 4 to 9; from commit 4a the
-    /// expressions do, through <see cref="SharedJoin"/>), with the model.
+    /// token where its span begins with this engine's text; an accepted source gives the library's tree with the model.
     /// </summary>
     /// <remarks>
     /// Both of the compiler's parses run here: the compile's (the constructor) and eval code's validating parse
@@ -35,7 +33,7 @@ partial class FastCompiler
     /// after the bridge has built the program, and only its compact facts leave the parse; null when not asked for.
     /// </param>
     /// <exception cref="FastParseException">The library refused the source.</exception>
-    internal static (AstProgram Program, SemanticModel Model, ParseResolutions Resolutions) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context, bool mapResolutions = false)
+    internal static (ProgramNode Tree, SemanticModel Model, ParseResolutions Resolutions) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context, bool mapResolutions = false)
     {
         var span = code;
         var request = SyntaxRequests.For(span, goal, forcedStrict, topLevelAwait, goal == ParseGoal.Eval ? context : null, buildSemanticModel: true);
@@ -61,11 +59,10 @@ partial class FastCompiler
             // Commit 3a (design-3a 3.2; amendment A-1, A-2): the walk of result.Tree, on this thread's stack, where the
             // compiler holds the library's tree; a throw of the walk is a refusal of the compile, as the parse's are.
             var resolutions = mapResolutions ? MapResolutions(result.Tree, result.Model) : null;
-            // Row SC1 (commit 4a; answers 132a and 164a): both trees are at hand here alone, before the for-loop pass changes
-            // the bridged one, and on a stack deep enough for either.
+            // Row SC1 (commit 4a; answers 132a and 164a): both trees are at hand here alone, on a stack deep enough for either.
             if (resolutions != null)
                 resolutions.SharedJoin = SharedJoin.Of(result.Tree, program);
-            return (program, result.Model, resolutions);
+            return (result.Tree, result.Model, resolutions);
         });
     }
 

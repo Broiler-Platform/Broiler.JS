@@ -1,21 +1,11 @@
-﻿using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.Engine.Core;
-using Broiler.JavaScript.ExpressionCompiler.Expressions;
+﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitBreakStatement(AstBreakStatement breakStatement)
-    {
-        if (TryLowerShared(breakStatement, out var lowered))
-            return lowered;
-
-        return Break(breakStatement.Label?.Name.Value);
-    }
-
-    // Row SC1 (commit 5a): the body of both paths, given the label's name, or null.
+    // A `break`, given the label's name, or null.
     private BExpression Break(string name)
     {
         if (name != null)

@@ -1,48 +1,13 @@
-﻿using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.ExpressionCompiler.Expressions;
+﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitLabeledStatement(AstLabeledStatement labeledStatement)
-    {
-        if (TryLowerShared(labeledStatement, out var lowered))
-            return lowered;
-
-        var label = LabelName(labeledStatement);
-        switch (labeledStatement.Body.Type)
-        {
-            case FastNodeType.ForStatement:
-                return VisitForStatement(labeledStatement.Body as AstForStatement, label);
-
-            case FastNodeType.ForOfStatement:
-                return VisitForOfStatement(labeledStatement.Body as AstForOfStatement, label);
-
-            case FastNodeType.ForInStatement:
-                return VisitForInStatement(labeledStatement.Body as AstForInStatement, label);
-
-            case FastNodeType.WhileStatement:
-                return VisitWhileStatement(labeledStatement.Body as AstWhileStatement, label);
-
-            case FastNodeType.DoWhileStatement:
-                return VisitDoWhileStatement(labeledStatement.Body as AstDoWhileStatement, label);
-
-            default:
-                return Labeled(labeledStatement.Body, label, PrefixesLoop(labeledStatement));
-        }
-    }
-
-    // A label's name, with its escapes cooked, as a `break` or `continue` names it (answer 175a). The label's source text
-    // was read until commit 5a, so `a\u0062: { break ab; }` was refused with "No label found for ab".
-    private static string LabelName(AstLabeledStatement labeledStatement)
-        => labeledStatement.Label.CookedText ?? labeledStatement.Label.Span.Value;
-
-    // Row SC1 (commit 5a): the body of both paths for a label on any statement but a loop, given the body as a bridged
-    // node, the label's name and whether the label is an outer label of a loop's label set.
-    private BExpression Labeled(AstStatement labeledBody, string label, bool prefixesLoop)
+    // A label on any statement but a loop, given the body, the label's name and whether the label is an outer label of a loop's label set.
+    private BExpression Labeled(Lib.Statement labeledBody, string label, bool prefixesLoop)
     {
         var breakTarget = BExpression.Label();
 
@@ -73,18 +38,14 @@ partial class FastCompiler
     // its body is a chain of labels that ends at an IterationStatement. `continue L` then
     // continues that loop (LoopScope.GetContinue), while `break L` still leaves the whole
     // labelled statement through this label's own break target.
-    private static bool PrefixesLoop(AstLabeledStatement labeledStatement)
+    private static bool PrefixesLoop(Lib.LabelledStatement statement)
     {
-        if (labeledStatement.Body is not AstLabeledStatement nested)
+        if (statement.Body is not Lib.LabelledStatement nested)
             return false;
 
-        while (nested.Body is AstLabeledStatement inner)
+        while (nested.Body is Lib.LabelledStatement inner)
             nested = inner;
 
-        return nested.Body.Type is FastNodeType.ForStatement
-            or FastNodeType.ForOfStatement
-            or FastNodeType.ForInStatement
-            or FastNodeType.WhileStatement
-            or FastNodeType.DoWhileStatement;
+        return nested.Body is Lib.ForStatement or Lib.ForOfStatement or Lib.ForInStatement or Lib.WhileStatement or Lib.DoWhileStatement;
     }
 }

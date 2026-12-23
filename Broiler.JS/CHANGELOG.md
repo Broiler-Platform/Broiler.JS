@@ -10,6 +10,17 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `FastCompiler` is no visitor of the old syntax tree (2026-12-23)
+
+**Breaking.** `Broiler.JavaScript.Compiler.FastCompiler` no longer derives from `Broiler.JavaScript.Ast.AstMapVisitor<BExpression>`:
+the compiler lowers the shared library's tree, and never visits a node of `Broiler.JavaScript.Ast`. Its 46 protected `Visit*`
+overrides go, with `VisitArguments`, a protected `VisitCallExpression`, the inherited `Visit` and `Debug`, and the public
+`ToNativeExpression(AstExpression)`. A class derived from it to change how a construct is compiled no longer compiles; there is no
+replacement. The constructors, `Method`, `LoopScope`, `IsStrictMode` and the `KeyOfName` members stay. What code compiles to is
+unchanged.
+
+The environment variable `BROILER_JS_SHARED_JOIN`, which chose between the two trees for a diagnosis, means nothing any more.
+
 ### A `with` object is not seen by the functions called inside it (2026-12-23)
 
 A function's names are looked up where it is written, not where it is called (ECMA-262 9.1, 10.2). In a context without

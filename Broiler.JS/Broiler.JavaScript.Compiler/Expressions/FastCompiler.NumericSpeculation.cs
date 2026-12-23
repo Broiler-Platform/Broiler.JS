@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -131,9 +129,8 @@ partial class FastCompiler
     /// </remarks>
     private BExpression TryCreateSpeculativeTreeStore(
         FastFunctionScope.VariableScope variable,
-        AstExpression value)
+        NumericUse right)
     {
-        var right = UseOf(value);
         if (variable?.SpeculativeNumericFlag == null || right.Kind != NumericUseKind.Binary)
             return null;
 
@@ -143,7 +140,7 @@ partial class FastCompiler
         speculativeStoreEmitted = false;
         try
         {
-            var compiled = Visit(value);
+            var compiled = Visit(right);
             return speculativeStoreEmitted ? compiled : null;
         }
         finally
@@ -167,10 +164,10 @@ partial class FastCompiler
         // itself is also the assignment target and cannot carry a counter. Only a bare identifier
         // qualifies: anything else is an expression whose own root is counted at its own site.
         if (node.Kind == NumericUseKind.Name)
-            return CountConsumerRead(node, Visit(NodeOf(node)));
+            return CountConsumerRead(node, Visit(node));
 
         if (node.Kind != NumericUseKind.Binary)
-            return Visit(NodeOf(node));
+            return Visit(node);
 
         var previousConsumer = pendingTreeConsumer;
         var previousMiss = pendingLocalMiss;
@@ -178,7 +175,7 @@ partial class FastCompiler
         pendingLocalMiss = miss;
         try
         {
-            return Visit(NodeOf(node));
+            return Visit(node);
         }
         finally
         {
@@ -187,25 +184,26 @@ partial class FastCompiler
         }
     }
 
-    /// <summary>Why the numeric tier refused <paramref name="name"/>, if it did.</summary>
-    // Row SC1 (commit 9f): an expression as the numeric tier reads it, from the library's node where the join pairs one.
-    private NumericUse UseOf(AstExpression node)
-        => sharedJoin?.SharedOf(node) is Broiler.ECMAScript.Syntax.Expression shared ? NumericUse.Of(shared) : NumericUse.Of(node);
-
-    // The bridged node by which a leaf is entered, so that the walk's stack guard measures it.
-    private AstExpression NodeOf(NumericUse use) => use.Bridged ?? PartnerOf(use.Shared);
+    /// <summary>Lowers an expression that may be a name or a literal a loop's plan makes.</summary>
+    private BExpression Visit(NumericUse use) => use switch
+    {
+        { Node: { } node } => Visit(node),
+        { Kind: NumericUseKind.Name } => VisitIdentifier(NameUseOf(use), true),
+        _ => use.IsMadeTrue ? JSBooleanBuilder.True : JSBooleanBuilder.False,
+    };
 
     private NameUse NameUseOf(NumericUse use)
     {
-        if (use.Shared == null)
-            return (AstIdentifier)use.Bridged;
+        if (use.Node == null)
+            return new NameUse(use.Offset, use.Name);
 
-        TryGetNameUse(use.Shared, out var name);
+        TryGetNameUse(use.Node, out var name);
         return name;
     }
 
     private static bool IsArithmetic(NumericUse node) => node.Kind == NumericUseKind.Binary && IsNativeNumericOperator(node.Operator);
 
+    /// <summary>Why the numeric tier refused <paramref name="name"/>, if it did.</summary>
     private NumericLocalMiss MissFor(string name)
         => scope.Top?.NumericLocalMisses is { } m
             && m.TryGetValue(updateCarriers != null && updateCarriers.TryGetValue(name, out var carrier) ? carrier : name, out var miss)
@@ -288,7 +286,7 @@ partial class FastCompiler
             {
                 // Already a raw double, and pure — a literal or a proven-numeric local — so it can
                 // be read in both arms without a temporary, unless a later leaf can write the local.
-                compiled[leaf.Identity] = new SpeculativeLeaf(
+                compiled[leaf.Node] = new SpeculativeLeaf(
                     leaf.Kind == NumericUseKind.Name && AnyMayRunCode(leaves, index + 1)
                         ? SaveNumericLocal(expression, locals, body)
                         : expression,
@@ -302,7 +300,7 @@ partial class FastCompiler
             var local = BExpression.Parameter(typeof(JSValue), "#spec" + guarded);
             locals.Add(local);
             body.Add(BExpression.Assign(local, expression));
-            compiled[leaf.Identity] = new SpeculativeLeaf(null, local);
+            compiled[leaf.Node] = new SpeculativeLeaf(null, local);
             guarded++;
         }
 
@@ -321,7 +319,7 @@ partial class FastCompiler
         BExpression guard = null;
         foreach (var leaf in leaves)
         {
-            if (compiled[leaf.Identity].Local is not { } local)
+            if (compiled[leaf.Node].Local is not { } local)
                 continue;
 
             var test = JSValueBuilder.IsNumber(local);
@@ -946,7 +944,7 @@ partial class FastCompiler
             return TryCreateNativeNumericValue(node.Operator, left, right);
         }
 
-        var leaf = compiled[node.Identity];
+        var leaf = compiled[node.Node];
         return leaf.Local is { } local ? JSValueBuilder.DoubleValue(local) : leaf.Native;
     }
 
@@ -967,7 +965,7 @@ partial class FastCompiler
             return BinaryOperation.Operation(left, right, node.Operator);
         }
 
-        var leaf = compiled[node.Identity];
+        var leaf = compiled[node.Node];
         return leaf.Local is { } local ? local : JSNumberBuilder.New(leaf.Native, NumberBoxingConversionSite.GuardedTreeOperand);
     }
 }

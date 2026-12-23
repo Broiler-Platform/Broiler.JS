@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -47,7 +47,7 @@ partial class FastCompiler
     {
         private readonly FastCompiler compiler;
         private readonly FastFunctionScope enclosing;
-        private readonly AstFunctionExpression function;
+        private readonly Lib.SyntaxNode function;
 
         private readonly bool strictMode;
         private readonly BParameterExpression savedScriptInfo;
@@ -57,7 +57,7 @@ partial class FastCompiler
         internal DeferredBodyContext(
             FastCompiler compiler,
             FastFunctionScope enclosing,
-            AstFunctionExpression function)
+            Lib.SyntaxNode function)
         {
             this.compiler = compiler;
             this.enclosing = enclosing;
@@ -70,7 +70,7 @@ partial class FastCompiler
         }
 
         /// <summary>The function whose body this would build.</summary>
-        internal AstFunctionExpression Function => function;
+        internal Lib.SyntaxNode Function => function;
 
         /// <summary>
         /// Compiles the body now, against the retained enclosing scope, exactly as the eager path
@@ -116,7 +116,7 @@ partial class FastCompiler
     /// <see cref="DeferredTreeCompilation.Retaining"/> is on, so re-entry can be checked against
     /// the eager result before anything is built on it.
     /// </summary>
-    private void RetainDeferredBody(AstFunctionExpression function, FastFunctionScope enclosing, BExpression eager)
+    private void RetainDeferredBody(Lib.SyntaxNode function, FastFunctionScope enclosing, BExpression eager)
     {
         // A `with` boundary is refused rather than restored — see the type's remarks.
         if (withBoundaries.Count != 0)

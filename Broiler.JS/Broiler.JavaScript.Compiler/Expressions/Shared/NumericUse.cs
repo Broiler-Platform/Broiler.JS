@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Patterns;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
@@ -45,75 +43,54 @@ internal enum NumericUseKind
 }
 
 /// <summary>
-/// An expression of either tree, as the numeric tier reads it (milestone SJL-15.5, commit 9e; rows SC1 and RS1, answers 132a and
-/// 164a): its kind, and for each kind the parts the tier asks for. A name may also be one the lowering makes, a loop's temporary
-/// (<see cref="Named"/>).
+/// An expression as the numeric tier reads it (milestone SJL-15.5, commit 9e; rows SC1 and RS1, answers 132a and 164a): its kind,
+/// and for each kind the parts the tier asks for. It may also be a name or a literal that a loop's plan makes, which no node of the
+/// tree is (<see cref="Named"/>, <see cref="MadeBoolean"/>).
 /// </summary>
 internal readonly struct NumericUse
 {
-    private readonly AstExpression bridged;
-    private readonly Lib.Expression shared;
+    private readonly Lib.Expression node;
     private readonly string made;
 
-    // The names a loop's update is read under, where the for-loop pass renames them to their temporaries, or null.
+    // The names a loop's update is read under, where each stands for its temporary, or null.
     private readonly IReadOnlyDictionary<string, string> renames;
 
-    private NumericUse(NumericUseKind kind, AstExpression bridged, Lib.Expression shared, string made, IReadOnlyDictionary<string, string> renames)
+    private NumericUse(NumericUseKind kind, Lib.Expression node, string made = null, int offset = 0, IReadOnlyDictionary<string, string> renames = null)
     {
         Kind = kind;
-        this.bridged = bridged;
-        this.shared = shared;
+        this.node = node;
         this.made = made;
+        Offset = offset;
         this.renames = renames;
     }
 
     internal NumericUseKind Kind { get; }
 
-    /// <summary>The bridged node, where the expression is read from it.</summary>
-    internal AstExpression Bridged => bridged;
+    /// <summary>The expression, without the parentheses around it; null for none and for one a loop's plan makes.</summary>
+    internal Lib.Expression Node => node;
 
-    /// <summary>The library's node, where the expression is read from it.</summary>
-    internal Lib.Expression Shared => shared;
+    /// <summary>Where a name that a loop's plan makes stands.</summary>
+    internal int Offset { get; }
 
     /// <summary>A string literal's value, or null.</summary>
-    internal string StringValue => shared != null
-        ? (shared as Lib.StringLiteral)?.Value
-        : bridged is AstLiteral { TokenType: TokenTypes.String } literal ? literal.StringValue : null;
-
-    /// <summary>The node, by which an initializer is told from any other.</summary>
-    internal object Identity => (object)shared ?? bridged;
-
-    internal static NumericUse Of(AstExpression node) => new(KindOf(node), node, null, null, null);
+    internal string StringValue => (node as Lib.StringLiteral)?.Value;
 
     internal static NumericUse Of(Lib.Expression node, IReadOnlyDictionary<string, string> renames = null)
     {
         if (node != null)
             node = FastCompiler.WithoutParentheses(node);
 
-        return new(KindOf(node), null, node, null, renames);
+        return new(KindOf(node), node, renames: renames);
     }
 
-    /// <summary>A name the lowering makes a read of.</summary>
-    internal static NumericUse Named(string name) => new(NumericUseKind.Name, null, null, name, null);
+    /// <summary>A read of a name that a loop's plan makes.</summary>
+    internal static NumericUse Named(string name, int offset = 0) => new(NumericUseKind.Name, null, name, offset);
 
-    /// <summary>A literal the lowering makes that is no number.</summary>
-    internal static NumericUse MadeLiteral => new(NumericUseKind.OtherLiteral, null, null, null, null);
+    /// <summary><c>true</c> or <c>false</c>, made by a loop's plan.</summary>
+    internal static NumericUse MadeBoolean(bool value) => new(NumericUseKind.OtherLiteral, null, value ? "true" : "false");
 
-    private static NumericUseKind KindOf(AstExpression node) => node switch
-    {
-        null => NumericUseKind.None,
-        AstLiteral { TokenType: TokenTypes.Number } => NumericUseKind.Number,
-        AstLiteral => NumericUseKind.OtherLiteral,
-        AstIdentifier => NumericUseKind.Name,
-        AstMemberExpression member => member.Computed ? NumericUseKind.Element : NumericUseKind.Property,
-        AstCallExpression or AstNewExpression => NumericUseKind.Call,
-        AstObjectLiteral or AstArrayExpression or AstFunctionExpression or AstTemplateExpression => NumericUseKind.NonNumeric,
-        AstSequenceExpression => NumericUseKind.Sequence,
-        AstUnaryExpression => NumericUseKind.Unary,
-        AstBinaryExpression => NumericUseKind.Binary,
-        AstConditionalExpression => NumericUseKind.Conditional,
-        _ => NumericUseKind.Other,
-    };
+    /// <summary>The value of <see cref="MadeBoolean"/>.</summary>
+    internal bool IsMadeTrue => made == "true";
 
     private static NumericUseKind KindOf(Lib.Expression node) => node switch
     {
@@ -134,7 +111,7 @@ internal readonly struct NumericUse
     private NumericUse Child(Lib.Expression node) => Of(node, renames);
 
     /// <summary>A Number literal's value.</summary>
-    internal double Number => shared != null ? ((Lib.NumericLiteral)shared).Value : ((AstLiteral)bridged).NumericValue;
+    internal double Number => ((Lib.NumericLiteral)node).Value;
 
     internal string Name
     {
@@ -143,10 +120,7 @@ internal readonly struct NumericUse
             if (made != null)
                 return made;
 
-            if (shared == null)
-                return ((AstIdentifier)bridged).Name.Value;
-
-            var name = shared is Lib.Identifier identifier ? identifier.Name : "this";
+            var name = node is Lib.Identifier identifier ? identifier.Name : "this";
             return renames != null && renames.TryGetValue(name, out var renamed) ? renamed : name;
         }
     }
@@ -156,22 +130,15 @@ internal readonly struct NumericUse
     {
         get
         {
-            if (shared is Lib.SequenceExpression sequence)
-                return Child(sequence.Expressions[sequence.Expressions.Count - 1]);
-
-            AstExpression last = null;
-            var en = ((AstSequenceExpression)bridged).Expressions.GetFastEnumerator();
-            while (en.MoveNext(out var item))
-                last = item;
-            return Of(last);
+            var sequence = (Lib.SequenceExpression)node;
+            return Child(sequence.Expressions[^1]);
         }
     }
 
-    internal UnaryOperator UnaryOperator => shared switch
+    internal UnaryOperator UnaryOperator => node switch
     {
-        null => ((AstUnaryExpression)bridged).Operator,
         Lib.UpdateExpression update => update.Operator == Lib.UpdateOperator.Increment ? UnaryOperator.Increment : UnaryOperator.Decrement,
-        _ => ((Lib.UnaryExpression)shared).Operator switch
+        _ => ((Lib.UnaryExpression)node).Operator switch
         {
             Lib.UnaryOperator.Delete => UnaryOperator.delete,
             Lib.UnaryOperator.Void => UnaryOperator.@void,
@@ -184,16 +151,14 @@ internal readonly struct NumericUse
     };
 
     /// <summary>A unary operator's operand.</summary>
-    internal NumericUse Operand => shared switch
+    internal NumericUse Operand => node switch
     {
-        null => Of(((AstUnaryExpression)bridged).Argument),
         Lib.UpdateExpression update => Child(update.Operand),
-        _ => Child(((Lib.UnaryExpression)shared).Operand),
+        _ => Child(((Lib.UnaryExpression)node).Operand),
     };
 
-    internal TokenTypes Operator => shared switch
+    internal TokenTypes Operator => node switch
     {
-        null => ((AstBinaryExpression)bridged).Operator,
         Lib.BinaryExpression binary => FastCompiler.OperatorOf(binary.Operator),
         Lib.LogicalExpression logical => FastCompiler.OperatorOf(logical.Operator),
         Lib.AssignmentExpression assignment => FastCompiler.OperatorOf(assignment.Operator),
@@ -201,29 +166,23 @@ internal readonly struct NumericUse
     };
 
     /// <summary>The left operand, or an assignment's target, which is <see cref="NumericUseKind.Other"/> where it is a pattern.</summary>
-    internal NumericUse Left => shared switch
+    internal NumericUse Left => node switch
     {
-        null => Of(((AstBinaryExpression)bridged).Left),
         Lib.BinaryExpression binary => Child(binary.Left),
         Lib.LogicalExpression logical => Child(logical.Left),
         Lib.AssignmentExpression { Target: Lib.Expression target } => Child(target),
-        _ => new(NumericUseKind.Other, null, shared, null, renames),
+        _ => new(NumericUseKind.Other, node, renames: renames),
     };
 
-    internal NumericUse Right => shared switch
+    internal NumericUse Right => node switch
     {
-        null => Of(((AstBinaryExpression)bridged).Right),
         Lib.BinaryExpression binary => Child(binary.Right),
         Lib.LogicalExpression logical => Child(logical.Right),
         Lib.AssignmentExpression assignment => Child(assignment.Value),
-        _ => Child(((Lib.PrivateInExpression)shared).Right),
+        _ => Child(((Lib.PrivateInExpression)node).Right),
     };
 
-    internal NumericUse Consequent => shared != null
-        ? Child(((Lib.ConditionalExpression)shared).Consequent)
-        : Of(((AstConditionalExpression)bridged).True);
+    internal NumericUse Consequent => Child(((Lib.ConditionalExpression)node).Consequent);
 
-    internal NumericUse Alternate => shared != null
-        ? Child(((Lib.ConditionalExpression)shared).Alternate)
-        : Of(((AstConditionalExpression)bridged).False);
+    internal NumericUse Alternate => Child(((Lib.ConditionalExpression)node).Alternate);
 }

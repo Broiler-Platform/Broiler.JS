@@ -1,5 +1,3 @@
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.Engine;
@@ -21,70 +19,34 @@ partial class FastCompiler
         .GetMethod(nameof(DirectEvalSupport.Execute), [typeof(Arguments), typeof(JSValue), typeof(JSValue), typeof(FrameToken), typeof(bool), typeof(bool), typeof(string[]), typeof(JSVariable[]), typeof(JSVariable[]), typeof(string[]), typeof(string[]), typeof(string[]), typeof(bool), typeof(bool), typeof(bool), typeof(JSValue), typeof(bool), typeof(bool), typeof(JSValue), typeof(JSVariable), typeof(string[]), typeof(JSValue), typeof(string[]), typeof(int), typeof(bool), typeof(string[]), typeof(int), typeof(int[]), typeof(JSValue), typeof(bool)])
         ?? throw new InvalidOperationException("DirectEvalSupport.Execute(Arguments, JSValue, JSValue, FrameToken, bool, bool, string[], JSVariable[], JSVariable[], string[], string[], string[], bool, bool, bool, JSValue, bool, bool, JSValue, JSVariable, string[], JSValue, string[], int, bool, string[], int, int[], JSValue, bool) not found");
 
-    protected override BExpression VisitCallExpression(AstCallExpression callExpression)
-    {
-        if (TryLowerShared(callExpression, out var lowered))
-            return lowered;
-
-        var ce = VisitCallExpression(callExpression.Callee, callExpression.Arguments, callExpression.Coalesce, callExpression.InOptionalChain);
-        return ce;
-    }
-
-    protected (IFastEnumerable<BExpression> args, bool hasSpread) VisitArguments(IFastEnumerable<AstExpression> arguments)
-        => ArgumentValues(new ArgumentsUse(arguments));
-
-    // Row SC1 (commit 4c): the arguments of a call from either tree (ArgumentsUse), each value and spread lowered.
-    private (IFastEnumerable<BExpression> args, bool hasSpread) ArgumentValues(in ArgumentsUse arguments)
+    // The arguments of a call, each value and spread lowered.
+    private (IFastEnumerable<BExpression> args, bool hasSpread) ArgumentValues(IReadOnlyList<Lib.Expression> arguments)
     {
         var args = ArgumentExpressions(arguments, out var hasSpread);
         var result = args.Any() ? (args, hasSpread) : (Sequence<BExpression>.Empty, false);
         return result;
     }
 
-    private Sequence<BExpression> ArgumentExpressions(in ArgumentsUse arguments, out bool hasSpread)
+    private Sequence<BExpression> ArgumentExpressions(IReadOnlyList<Lib.Expression> arguments, out bool hasSpread)
     {
         var args = new Sequence<BExpression>(arguments.Count);
         hasSpread = false;
-        if (arguments.Shared is { } shared)
+        foreach (var argument in arguments)
         {
-            foreach (var argument in shared)
+            if (argument is not Lib.SpreadElement spread)
             {
-                if (argument is not Lib.SpreadElement spread)
-                {
-                    args.Add(VisitConsumedBy(NumericUse.Of(argument), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
-                    continue;
-                }
-
-                args.Add(JSSpreadValueBuilder.New(VisitBridgedOf(spread.Argument)));
-                hasSpread = true;
-            }
-
-            return args;
-        }
-
-        var e = arguments.Bridged.GetFastEnumerator();
-
-        while (e.MoveNext(out var ae))
-        {
-            if (ae.Type != FastNodeType.SpreadElement)
-            {
-                args.Add(VisitConsumedBy(NumericUse.Of(ae), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
+                args.Add(VisitConsumedBy(NumericUse.Of(argument), NumberBoxingConversionSite.GuardedTreeRootIntoArgument));
                 continue;
             }
 
-            // spread....
-            var sae = (ae as AstSpreadElement)!.Argument;
-            args.Add(JSSpreadValueBuilder.New(Visit(sae)));
+            args.Add(JSSpreadValueBuilder.New(Visit(spread.Argument)));
             hasSpread = true;
         }
 
         return args;
     }
 
-    protected BExpression VisitArguments(BExpression? thisArg, IFastEnumerable<AstExpression> arguments, BExpression? newTarget = null)
-        => ArgumentList(thisArg, new ArgumentsUse(arguments));
-
-    private BExpression ArgumentList(BExpression? thisArg, in ArgumentsUse arguments)
+    private BExpression ArgumentList(BExpression? thisArg, IReadOnlyList<Lib.Expression> arguments)
     {
         var args = ArgumentExpressions(arguments, out var hasSpread);
 
@@ -107,57 +69,8 @@ partial class FastCompiler
         return result;
     }
 
-    protected BExpression VisitCallExpression(AstExpression callee, IFastEnumerable<AstExpression> arguments, bool coalesce = false, bool inChain = false)
-    {
-        if (!coalesce
-            && callee is AstIdentifier identifier
-            && identifier.Name.Equals("eval"))
-        {
-            return DirectEvalCall(identifier, new ArgumentsUse(arguments));
-        }
-
-        // A parenthesized optional chain closes the chain at the parens (per spec ECMAScript
-        // §13.3.5 Optional Chains), but the inner MemberExpression still carries a Reference
-        // whose base is the `this` value for the surrounding call: `(a?.b)()` must invoke
-        // `a.b` with `this = a`, just as `(a.b)()` does. Unwrap the AstOptionalChain wrapper
-        // here so the member-call path threads the correct receiver; InvokeChainBoundaryCall
-        // lowers the call, including where the chain short-circuits. Without this, the
-        // outer call falls into the no-this branch below and the function runs with the
-        // surrounding `this` (test262 optional-chaining/optional-call-preserves-this).
-        var chainBoundary = false;
-        if (callee is AstOptionalChain wrapped && wrapped.Expression is AstMemberExpression)
-        {
-            callee = wrapped.Expression;
-            chainBoundary = true;
-        }
-
-        if (callee.Type == FastNodeType.MemberExpression && callee is AstMemberExpression me)
-            return CallMember(me, chainBoundary, new ArgumentsUse(arguments), coalesce, inChain);
-        else
-        {
-            bool isSuper = callee.Type == FastNodeType.Super;
-            var @this = scope.Top.ThisExpression;
-
-            if (isSuper)
-                return SuperCall(@this, new ArgumentsUse(arguments));
-
-            // Calling a name resolved through a `with` object binds that object as
-            // the call's `this` (the reference's WithBaseObject). Only applies to a
-            // name that is not a binding declared inside the with body — those are
-            // ordinary locals with an undefined `this`.
-            if (callee.Type == FastNodeType.Identifier
-                && callee is AstIdentifier withCallee
-                && CallsThroughWith(withCallee))
-            {
-                return CallThroughWith(withCallee, new ArgumentsUse(arguments), coalesce);
-            }
-
-            return CallValue(callee, new ArgumentsUse(arguments), coalesce, inChain);
-        }
-    }
-
-    // Row SC1 (commit 8a): a call of the name `eval`, given the name and the arguments from either tree.
-    private BExpression DirectEvalCall(NameUse identifier, in ArgumentsUse arguments)
+    // A call of the name `eval`.
+    private BExpression DirectEvalCall(NameUse identifier, IReadOnlyList<Lib.Expression> arguments)
     {
         // `eval(...)` is a *direct* eval candidate whenever the callee is the
         // IdentifierReference "eval" — regardless of whether that name resolves to a
@@ -431,8 +344,8 @@ partial class FastCompiler
         return BExpression.Block(spillLocals, spillBody);
     }
 
-    // Row SC1 (commit 6b): `super(...)`, given its arguments from either tree and the `this` binding, which is read before them.
-    private BExpression SuperCall(BExpression @this, in ArgumentsUse arguments)
+    // Row SC1 (commit 6b): `super(...)`, given its arguments and the `this` binding, which is read before them.
+    private BExpression SuperCall(BExpression @this, IReadOnlyList<Lib.Expression> arguments)
     {
         // check if there are pending member inits...
         var paramArray1 = ArgumentList(ArgumentsBuilder.This(scope.Top.ArgumentsExpression), arguments);
@@ -500,8 +413,8 @@ partial class FastCompiler
         return BindSuperResult();
     }
 
-    // Row SC1 (commit 4c): a call of a member, read from either tree (MemberUse). The key is read before the object.
-    private BExpression CallMember(MemberUse me, bool chainBoundary, in ArgumentsUse arguments, bool coalesce, bool inChain)
+    // Row SC1 (commit 4c): a call of a member. The key is read before the object.
+    private BExpression CallMember(MemberUse me, bool chainBoundary, IReadOnlyList<Lib.Expression> arguments, bool coalesce, bool inChain)
     {
         var name = MethodKey(me, out var isPrivateMethodKey);
 
@@ -631,14 +544,14 @@ partial class FastCompiler
         return invocation;
     }
 
-    // Row SC1 (commit 4c): whether a call of a name, read from either tree, may take a `with` object as its `this`.
+    // Row SC1 (commit 4c): whether a call of a name may take a `with` object as its `this`.
     private bool CallsThroughWith(NameUse name)
         => (withBoundaries.Count != 0 || isEvalCodeInsideWith)
             && !name.Name.Equals("eval")
             && !(TryGetStaticIdentifierVariable(name, out var withStatic) && withStatic != null)
             && !TryResolveEvalShadow(name, out _);
 
-    private BExpression CallThroughWith(NameUse name, in ArgumentsUse arguments, bool coalesce)
+    private BExpression CallThroughWith(NameUse name, IReadOnlyList<Lib.Expression> arguments, bool coalesce)
     {
         var key = KeyOfName(name.Name);
         using var beyondWiths = TryResolveBeyondWiths(name, out var resolved) ? new WithReference(this, name, resolved) : null;
@@ -678,7 +591,7 @@ partial class FastCompiler
             JSFunctionBuilder.InvokeFunction(withTargetTemp.Expression, withArgs, coalesce));
     }
 
-    private BExpression CallValue(AstExpression callee, in ArgumentsUse arguments, bool coalesce, bool inChain)
+    private BExpression CallValue(Lib.Expression callee, IReadOnlyList<Lib.Expression> arguments, bool coalesce, bool inChain)
     {
         var paramArray = ArgumentList(null, arguments);
         var target = VisitExpression(callee);
@@ -844,11 +757,10 @@ partial class FastCompiler
                 && (!own.IsEvalShadow || ReferenceEquals(own, s.CreatedArguments)))
                 return 0;
 
-            // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's (DeclarationsOf, for that arrow).
+            // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's.
             if (s.IsFunctionScope
                 && IsArrowOf(s.Function)
-                && s.Function.Body is Broiler.JavaScript.Ast.AstBlock arrowBody
-                && DeclarationsOf(arrowBody, s.Function) is { } hoisted)
+                && BodyDeclarationsOf(s.Function.Start.Span.Offset) is { } hoisted)
             {
                 var names = hoisted.GetFastEnumerator();
                 while (names.MoveNext(out var hoistedName))
@@ -1022,7 +934,7 @@ partial class FastCompiler
     // only creates the binding in the variable environment: every reference in the eval
     // body — including the `var`'s own initializer — resolves through the running
     // LexicalEnvironment and reaches the catch parameter instead. Names in this list are
-    // therefore left unbound at compile time in the eval body (see VisitProgram).
+    // therefore left unbound at compile time in the eval body (see LowerProgram).
     private BExpression CaptureDirectEvalCatchParameterNames()
     {
         var names = new Sequence<BExpression>();

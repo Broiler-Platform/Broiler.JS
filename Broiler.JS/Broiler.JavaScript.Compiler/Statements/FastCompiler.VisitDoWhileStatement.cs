@@ -1,25 +1,15 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.ExpressionCompiler.Core;
+﻿using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    // In doWhile continue should preced the test
-    protected override BExpression VisitDoWhileStatement(AstDoWhileStatement doWhileStatement, string label = null)
-    {
-        if (TryLowerShared(doWhileStatement, out var lowered, label))
-            return lowered;
-
-        return DoWhile(doWhileStatement.Body, doWhileStatement.Test, label);
-    }
-
-    // Row SC1 (commit 5a): the body of both paths, given the loop's children as bridged nodes.
-    private BExpression DoWhile(AstStatement doWhileBody, AstExpression doWhileTest, string label)
+    // In doWhile continue should precede the test.
+    private BExpression DoWhile(Lib.Statement doWhileBody, Lib.Expression doWhileTest, string label)
     {
         var breakTarget = BExpression.Label();
         var continueTarget = BExpression.Label();

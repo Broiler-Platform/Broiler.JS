@@ -1,7 +1,5 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
+﻿using System;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Patterns;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -12,27 +10,14 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitTryStatement(AstTryStatement tryStatement)
-    {
-        // Inside a generator the body is rewritten into a state machine; the script/eval completion
-        // value is irrelevant there, so use the plain form (no completion tracking) to avoid
-        // disturbing that rewrite — mirroring VisitIfStatement.
-        // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
-        if (TryLowerShared(tryStatement, out var lowered))
-            return lowered;
+    // A try statement's parts: what lowers its block, the catch's simple parameter or its pattern (neither for `catch { }`), and
+    // what lowers the catch's and the finally block, null for none.
+    private readonly record struct TryUse(Func<BExpression> Block, NameUse? CatchName, PatternUse? CatchPattern, Func<BExpression> Catch, Func<BExpression> Finally);
 
-        return Try(TryUseOf(tryStatement));
-    }
-
-    private static TryUse TryUseOf(AstTryStatement tryStatement)
-        => new(tryStatement.Block, tryStatement.Catch != null, tryStatement.CatchParam is AstIdentifier id ? (NameUse?)id : null,
-            tryStatement.CatchParam is AstArrayPattern or AstObjectPattern ? PatternOf(tryStatement.CatchParam) : null, tryStatement.Catch, tryStatement.Finally);
-
-    // Row SC1 (commit 5b): a try statement's parts in either tree, each a bridged node: its block, whether it has a catch,
-    // the catch's simple parameter or its pattern (neither for `catch { }`), the catch's block and the finally block.
-    private readonly record struct TryUse(AstStatement Block, bool HasCatch, NameUse? CatchName, PatternUse? CatchPattern, AstStatement Catch, AstStatement Finally);
-
-    // Row SC1 (commit 5b): the body of both paths.
+    // Inside a generator the body is rewritten into a state machine; the script/eval completion
+    // value is irrelevant there, so use the plain form (no completion tracking) to avoid
+    // disturbing that rewrite, as If does.
+    // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
     private BExpression Try(TryUse tryStatement)
     {
         if (scope.Top.IsGeneratorFunction)
@@ -65,10 +50,10 @@ partial class FastCompiler
     // script/eval), while the Finally block is visited with completion tracking suppressed.
     private BExpression BuildTryCore(TryUse tryStatement, BParameterExpression completionVar)
     {
-        var block = VisitStatement(tryStatement.Block);
+        var block = tryStatement.Block();
         var cb = tryStatement.Catch;
 
-        if (tryStatement.HasCatch)
+        if (cb != null)
         {
             var catchParam = tryStatement.CatchPattern;
 
@@ -90,7 +75,7 @@ partial class FastCompiler
                 {
                     var v = catchScope.CreateVariable(id.Name, newScope: true);
                     v.IsSimpleCatchBinding = true;
-                    catchBlock = BExpression.Block(v.Variable.AsSequence(), ResetCompletion(completionVar), BExpression.Assign(v.Variable, JSVariableBuilder.NewFromException(pe.Variable, id.Name.Value)), VisitStatement(cb));
+                    catchBlock = BExpression.Block(v.Variable.AsSequence(), ResetCompletion(completionVar), BExpression.Assign(v.Variable, JSVariableBuilder.NewFromException(pe.Variable, id.Name.Value)), cb());
                 }
 
                 var cbExp = BExpression.Catch(pe.Variable, catchBlock.ToJSValue());
@@ -133,7 +118,7 @@ partial class FastCompiler
                     list.Add(BExpression.Assign(v.Variable, JSVariableBuilder.NewFromException(pe.Variable, syntheticName.Value)));
                     foreach (var d in destrList)
                         list.Add(d);
-                    list.Add(VisitStatement(cb));
+                    list.Add(cb());
                     catchBlock = BExpression.Block(vars, list);
                 }
 
@@ -148,7 +133,7 @@ partial class FastCompiler
             {
                 // Optional catch binding: catch { ... }
                 var pe = scope.Top.CreateException("__catchParam__");
-                var catchBlock = BExpression.Block(ResetCompletion(completionVar), VisitStatement(cb));
+                var catchBlock = BExpression.Block(ResetCompletion(completionVar), cb());
                 var cbExp = BExpression.Catch(pe.Variable, catchBlock.ToJSValue());
 
                 if (tryStatement.Finally != null)
@@ -182,21 +167,21 @@ partial class FastCompiler
     // while a normal finally reaches the restore and brings back the Block/Catch value. The
     // finally is pushed above a null boundary so it tracks ONLY `#cv`, never the enclosing
     // completion variables (those are reconciled afterwards by PropagateCompletion).
-    private BExpression VisitFinallyBlock(AstStatement finallyStatement, BParameterExpression completionVar)
+    private BExpression VisitFinallyBlock(Func<BExpression> finallyBlock, BParameterExpression completionVar)
     {
         if (completionVar == null)
         {
             // Generator state-machine rewrite: completion values are irrelevant, so keep the
             // finally a completion no-op (a null boundary suppresses all TrackCompletion).
             using (completionScopes.Push(null))
-                return VisitStatement(finallyStatement).ToJSValue();
+                return finallyBlock().ToJSValue();
         }
 
         using var saved = scope.Top.GetTempVariable(typeof(JSValue));
         using (completionScopes.Push(null))
         using (completionScopes.Push(completionVar))
         {
-            var finallyBody = VisitStatement(finallyStatement).ToJSValue();
+            var finallyBody = finallyBlock().ToJSValue();
             return BExpression.Block(
                 new Sequence<BParameterExpression> { saved.Variable },
                 BExpression.Assign(saved.Variable, completionVar),

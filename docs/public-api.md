@@ -99,6 +99,13 @@ row's second cell read "`0.1.0-preview.1`, the first version the stream will pub
 row's second cell began "`0.1.0-preview.1` published; `0.1.0-preview.2`, with the numerics area, the
 next", and its third cell ended at "`BigIntText` and `BigIntPolicy`".*
 
+## Public API changes, 2026-12-23 (the bridge leaves the compiler, milestone SJL-15.5, commit 10)
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `FastCompiler`'s base class `AstMapVisitor<BExpression>`, with the members it gave: `Visit(AstNode)`, `Debug`, and the protected `Visit*` overrides | `Compiler` | removed | Commit 10b (the owner's answer 213a): the compiler lowers the shared library's tree and visits no `AstNode`, so an override could change nothing. A class that derives from `FastCompiler` for one no longer compiles, by design: kept, the overrides would be called for nothing. `IsStrictMode` stays, now `FastCompiler`'s own |
+| `FastCompiler.ToNativeExpression(AstExpression)`; the protected `VisitArguments` (both) and `VisitCallExpression(AstExpression, ...)` | `Compiler` | removed | With the base class: they took nodes of the old tree. Nothing outside the compiler called them |
+
 ## Public API changes, 2026-12-20 (the places of a direct eval's captured bindings, on branch `claude/eval-with-names`, not merged)
 
 | Member | Assembly | Disposition | What it does now |

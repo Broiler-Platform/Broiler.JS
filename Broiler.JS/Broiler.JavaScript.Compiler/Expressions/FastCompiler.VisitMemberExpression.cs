@@ -1,5 +1,4 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
+﻿using Broiler.JavaScript.Ast.Misc;
 using System;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -9,15 +8,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitMemberExpression(AstMemberExpression memberExpression)
-    {
-        if (TryLowerShared(memberExpression, out var lowered))
-            return lowered;
-
-        return Member(memberExpression);
-    }
-
-    // Row SC1 (commit 4c): one body for a member read from either tree (MemberUse).
+    // A member read.
     private BExpression Member(MemberUse memberExpression)
     {
         var isSuper = memberExpression.IsSuper;
@@ -175,8 +166,7 @@ partial class FastCompiler
                 // Computed identifier key (`a?.[b]` where b parsed as an Identifier reference).
                 // Reading `b` can have side effects (a TDZ ReferenceError, a get-trap on the
                 // global, …) and per spec must not fire when the optional chain short-circuits.
-                var id = (AstIdentifier)key.Node;
-                return GatedComputedAccess(() => VisitIdentifier(id));
+                return GatedComputedAccess(() => Visit(key.Node));
 
             case KeyKind.True:
             case KeyKind.False:
@@ -194,13 +184,13 @@ partial class FastCompiler
                 if (number >= 0 && number < uint.MaxValue && (number % 1) == 0)
                     return Access(BExpression.Constant((uint)number));
 
-                return Access(VisitLiteral((AstLiteral)key.Node));
+                return Access(LowerLiteral(key.Node));
 
             case KeyKind.BigInt:
             case KeyKind.OtherLiteral:
                 // null / bigint / regexp / template literal key: evaluate
                 // the literal and coerce it to a property key at runtime.
-                return Access(VisitLiteral((AstLiteral)key.Node));
+                return Access(LowerLiteral(key.Node));
         }
 
         if (memberExpression.Computed)

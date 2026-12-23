@@ -23,19 +23,6 @@ partial class FastCompiler
         _ => throw new NotImplementedException(),
     };
 
-    // Whether every piece of text has a cooked value. The library refuses an untagged template where one has none, so a
-    // template without is left to the bridged visitor, which throws for it.
-    private static bool IsCooked(Lib.TemplateLiteral template)
-    {
-        foreach (var piece in template.Quasis)
-        {
-            if (piece.Cooked == null)
-                return false;
-        }
-
-        return true;
-    }
-
     private BExpression LowerTemplate(Lib.TemplateLiteral template)
     {
         var items = new Sequence<BExpression>(template.Quasis.Count + template.Expressions.Count);
@@ -50,7 +37,7 @@ partial class FastCompiler
             if (TextOfLiteralSubstitution(substitution) is { } text)
                 AddText(text);
             else
-                items.Add(TemplateSubstitution(VisitBridgedOf(substitution)));
+                items.Add(TemplateSubstitution(Visit(substitution)));
         }
 
         return JSTemplateStringBuilder.New(items, size);
@@ -62,7 +49,7 @@ partial class FastCompiler
         }
     }
 
-    // The text of a substituted literal that is known without evaluating it, or null (TemplateTextOf's rule).
+    // The text of a substituted literal that is known without evaluating it, or null.
     private string TextOfLiteralSubstitution(Lib.Expression substitution) => substitution switch
     {
         Lib.StringLiteral @string => @string.Value,

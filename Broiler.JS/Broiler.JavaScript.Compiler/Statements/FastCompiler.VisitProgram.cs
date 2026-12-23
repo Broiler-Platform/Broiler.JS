@@ -2,12 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Lib = Broiler.ECMAScript.Syntax;
-using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.LinqExpressions.LambdaGen;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
@@ -99,13 +96,15 @@ partial class FastCompiler
     }
 
 
-    protected override BExpression VisitProgram(AstProgram program)
+    private BExpression LowerProgram(Lib.ProgramNode program)
     {
-        var blockList = new Sequence<BExpression>(program.Statements.Count);
+        var blockList = new Sequence<BExpression>(program.Body.Count);
         // Rows DE1 and DE2 (commit 3d): the program's declarations are the model's, read once by the constructor.
         var hoistingScope = programDeclarations;
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
-        var lexicalBindings = ProgramLexicalNames(program);
+        // The names the program's let, const, using and class declarations bind, a module's exported ones and its `*default*` among
+        // them, in source order: the order their bindings are made in (answer 178a).
+        var lexicalBindings = scopeDeclarations.ProgramLexicalNames;
         // A top-level *script* publishes its let/const/class bindings into the global lexical
         // environment so later code that runs in the global environment (notably an indirect eval)
         // can resolve them; an eval program keeps its lexical bindings scoped to the eval.
@@ -130,7 +129,7 @@ partial class FastCompiler
 
             // `*default*` is the binding of `export default <expression>` and of an anonymous
             // default class. It carries no name of its own: the value is named "default" where
-            // the grammar says so (see VisitExportStatement), and a JSVariable with a name would
+            // the grammar says so (see LowerExportDefault), and a JSVariable with a name would
             // otherwise name any anonymous function assigned to it after the binding.
             // A module body is a resumable (generator) body, whose rewrite keeps a binding alive
             // across the instantiation suspension only when the function scope declares it: a
@@ -338,19 +337,13 @@ partial class FastCompiler
                 blockList.Add(JSContextBuilder.DeclareGlobalLexical(lexicalScope.Variable));
         }
 
-        // Row SC1 (commit 5b): the program's statements are read from the library's tree, each item's bridged node as the
-        // for-loop pass left it (ItemsOf).
-        var items = SharedProgramOf(program) is { } sharedProgram
-            ? ItemsOf(sharedProgram.Body, program.Statements)
-            : ItemsOf(program.Statements);
         using (completionScopes.Push(completionVar))
         {
             try
             {
-                foreach (var item in items)
+                foreach (var item in ItemsOf(program.Body))
                 {
-                    var stmt = item.Node;
-                    var exp = stmt == null ? LowerHeld(item.Held) : Visit(stmt);
+                    var exp = VisitItem(item);
                     if (exp == null)
                         continue;
 
@@ -374,7 +367,7 @@ partial class FastCompiler
                     // staging/sm/regress/regress-610026.js).
                     //
                     // Dropping the Step alone was not enough. `{;}` is a block that CONTAINS an
-                    // empty statement, so VisitBlock takes its non-empty path and Scoped hands back
+                    // empty statement, so Block takes its non-empty path and Scoped hands back
                     // a BBlockExpression wrapping one Empty — not Empty itself, so the Step came
                     // back and with it the whole blow-up, one token away from the file above.
                     // Removing the statement instead lets a block of nothing but such statements
@@ -401,49 +394,6 @@ partial class FastCompiler
 
         scope.Dispose();
         return r;
-    }
-
-    // Names of FunctionDeclarations declared directly in this block's StatementList,
-    // including through one or more LabelledStatement wrappers (`l: function f(){}`).
-    // These are lexically block-scoped and (in sloppy mode) Annex B var-hoisted; the
-    // block-scoped binding holds the function value hoisted to the block top, so a
-    // reference before the textual declaration resolves to the function.
-    private static HashSet<string> CollectBlockFunctionDeclarationNames(IFastEnumerable<AstStatement> statements)
-    {
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        var enumerator = statements.GetFastEnumerator();
-
-        while (enumerator.MoveNext(out var statement))
-        {
-            // Unwrap nested labels: `l0: l: function f(){}`.
-            var current = statement;
-            while (current is AstLabeledStatement labeled)
-                current = labeled.Body;
-
-            if (current is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } id } })
-                names.Add(id.Name.Value);
-        }
-
-        return names;
-    }
-
-    // Whether one of a block's own declarations, labelled or not, is a plain function named `name`: the only kind Annex B
-    // gives a binding outside the block.
-    private bool DeclaresPlainFunction(IFastEnumerable<AstStatement> statements, in StringSpan name)
-    {
-        var enumerator = statements.GetFastEnumerator();
-        while (enumerator.MoveNext(out var current))
-        {
-            while (current is AstLabeledStatement labeled)
-                current = labeled.Body;
-
-            if (current is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } id } function }
-                && id.Name.Equals(name)
-                && FunctionFactsOf(function) is { IsGenerator: false, IsAsync: false })
-                return true;
-        }
-
-        return false;
     }
 
     private FastFunctionScope.VariableScope GetOrCreateDirectEvalRootVariable(in StringSpan name, bool functionBinding = false)
@@ -491,7 +441,7 @@ partial class FastCompiler
     }
 
     // The same in a function's variable environment: an Annex B block function's binding, which EvalDeclarationInstantiation
-    // makes at the eval's entry (B.3.2.3), as VisitProgram makes a `var`'s. The cell is the environment's own, so neither the
+    // makes at the eval's entry (B.3.2.3), as LowerProgram makes a `var`'s. The cell is the environment's own, so neither the
     // name's value around the function nor a registration of this compilation's variable comes into it.
     private FastFunctionScope.VariableScope GetOrCreateDirectEvalLocalRootVariable(FastFunctionScope root, in StringSpan name)
     {
@@ -508,105 +458,5 @@ partial class FastCompiler
         if (!IsDirectEvalCatchShadowedName(name))
             variable.Expression = JSVariable.RemovableValueExpression(variable.Variable);
         return variable;
-    }
-
-    private static HashSet<string> CollectTopLevelLexicalBindings(IFastEnumerable<AstStatement> statements)
-    {
-        var lexicalBindings = new HashSet<string>(StringComparer.Ordinal);
-        var enumerator = statements.GetFastEnumerator();
-
-        while (enumerator.MoveNext(out var statement))
-        {
-            switch (statement)
-            {
-                case AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration:
-                    var declarators = declaration.Declarators.GetFastEnumerator();
-                    while (declarators.MoveNext(out var declarator))
-                        CollectBindingNames(declarator.Identifier, lexicalBindings);
-                    break;
-
-                // Only a ClassDeclaration introduces a top-level lexical binding;
-                // a (parenthesized) named ClassExpression statement does not.
-                case AstExpressionStatement { Expression: AstClassExpression { Identifier: { } identifier, IsDeclaration: true } }:
-                    lexicalBindings.Add(identifier.Name.Value);
-                    break;
-
-                // `export const x` / `export let x` / `export class C` bind the same module-scoped
-                // lexical name the bare declaration would (ES2024 16.2.3.7 — an ExportDeclaration's
-                // LexicallyScopedDeclarations are the wrapped declaration's). Collect it here so it
-                // is created as a top-level lexical binding of this program scope like any other; a
-                // module then keeps it local (see the globalLexicalScopes note above) instead of
-                // letting it fall through to a global-lexical slot that leaks across modules.
-                case AstExportStatement { Members: null, ExportAll: false, Declaration: { } exported } export:
-                    CollectExportedLexicalBindingNames(exported, lexicalBindings);
-
-                    // `export default <expression>` and `export default class {}` bind the
-                    // lexical `*default*` (ES2024 16.2.3.2 BoundNames), in its TDZ until the
-                    // statement runs. A default function declaration without a name is hoisted
-                    // instead (see DeclareModuleDefaultFunction).
-                    if (export.IsDefault && IsDefaultExportBindingDefault(exported)
-                        && exported is not AstFunctionExpression { IsStatement: true })
-                        lexicalBindings.Add(ModuleDefaultBindingName);
-                    break;
-            }
-        }
-
-        return lexicalBindings;
-    }
-
-    // The lexical names an `export <declaration>` introduces. Only a `let`/`const` declaration or a
-    // named class declaration binds a lexical name; `export default <expr>`, `export function`, and
-    // an anonymous `export default class` introduce none that a same-named nested declaration could
-    // collide with (a `var`/function is var-scoped, and `*default*` is not a source name), so this
-    // matches exactly the two declaration shapes the bare-statement cases above do.
-    private static void CollectExportedLexicalBindingNames(AstNode exported, HashSet<string> lexicalBindings)
-    {
-        switch (exported)
-        {
-            case AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration:
-                var declarators = declaration.Declarators.GetFastEnumerator();
-                while (declarators.MoveNext(out var declarator))
-                    CollectBindingNames(declarator.Identifier, lexicalBindings);
-                break;
-
-            // Only a class DECLARATION binds its name here; `export default (class C {})` is an
-            // expression whose name is visible only inside the class.
-            case AstClassExpression { Identifier: { } identifier, IsDeclaration: true }:
-                lexicalBindings.Add(identifier.Name.Value);
-                break;
-        }
-    }
-
-    private static void CollectBindingNames(AstExpression expression, HashSet<string> names)
-    {
-        switch (expression)
-        {
-            case AstIdentifier identifier:
-                names.Add(identifier.Name.Value);
-                break;
-
-            case AstBinaryExpression assignment:
-                CollectBindingNames(assignment.Left, names);
-                break;
-
-            case AstSpreadElement spread:
-                CollectBindingNames(spread.Argument, names);
-                break;
-
-            case AstArrayPattern array:
-                var elements = array.Elements.GetFastEnumerator();
-                while (elements.MoveNext(out var element))
-                {
-                    if (element != null)
-                        CollectBindingNames(element, names);
-                }
-                 break;
-
-            case AstObjectPattern @object:
-                var properties = @object.Properties.GetFastEnumerator();
-                while (properties.MoveNext(out var property))
-                    CollectBindingNames(property.Value, names);
-                break;
-        }
     }
 }

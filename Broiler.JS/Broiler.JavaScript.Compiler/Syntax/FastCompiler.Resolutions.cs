@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
@@ -148,8 +147,7 @@ partial class FastCompiler
         // name's kind is the model's answer, never a reading of the goal.
         internal HashSet<string> InheritedNames { get; } = new(StringComparer.Ordinal);
 
-        // Row SC1 (commit 4a; answers 132a and 164a): the join of the library's tree and the program the bridge built from it;
-        // null where the two differ.
+        // Row SC1 (commit 4a; answers 132a and 164a): the join of the library's tree and the program the bridge built from it.
         internal SharedJoin SharedJoin { get; set; }
     }
 

@@ -4,9 +4,6 @@ using Broiler.ECMAScript;
 using Broiler.ECMAScript.Numbers;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using System.Globalization;
@@ -25,7 +22,7 @@ partial class FastCompiler
         var en = fields.GetFastEnumerator();
         while (en.MoveNext(out var field))
         {
-            var element = ElementUseOf(field);
+            var element = ElementOf(field);
             if (element.Value != null && !IsPrimitiveLiteral(element))
                 return false;
         }
@@ -34,16 +31,12 @@ partial class FastCompiler
     }
 
     private static bool IsPrimitiveLiteral(in ElementUse field)
-    {
-        if (field.Shared is Lib.FieldDefinition { Value: { } value })
+        => WithoutParentheses(field.Value) switch
         {
-            return WithoutParentheses(value) is Lib.StringLiteral or Lib.BooleanLiteral or Lib.NullLiteral
-                || (WithoutParentheses(value) is Lib.NumericLiteral number && (number.Flags & Lib.NumericLiteralFlags.DecimalSuffix) == 0);
-        }
-
-        return field.Value is AstLiteral { TokenType: TokenTypes.Number or TokenTypes.String or TokenTypes.BigInt
-            or TokenTypes.True or TokenTypes.False or TokenTypes.Null };
-    }
+            Lib.StringLiteral or Lib.BooleanLiteral or Lib.NullLiteral => true,
+            Lib.NumericLiteral number => (number.Flags & Lib.NumericLiteralFlags.DecimalSuffix) == 0,
+            _ => false,
+        };
 
     // Builds the property-key expression for a BigInt literal property name. The key
     // is the value's canonical decimal string, BigInt::toString (the shared library's
@@ -100,69 +93,15 @@ partial class FastCompiler
     // position (a call argument, a for-init), because the evaluation stack is non-empty
     // on entry to the try region (#912). Descends into nested functions/classes so an
     // IIFE store in the key (also sloppy-compiled, also runtime-gated) keeps the scope.
-    // Row SC1 (commit 6d): both facts of a key of the library's tree are read there, `await` and `yield` in a class's
-    // superclass and own computed keys among them.
+    // Whether the key suspends the function around it is asked beside it, `await` and `yield` in a class's superclass and own
+    // computed keys in the key among them.
     private static (bool MaySuspend, bool Stores) ScanComputedKey(in ElementUse element)
     {
-        var key = element.Shared switch
-        {
-            Lib.MethodDefinition method => method.Key,
-            Lib.FieldDefinition field => field.Key,
-            _ => null,
-        };
-
-        if (key == null)
-            return (AwaitYieldParameterDetector.Contains(element.Key.Node), ComputedKeyContainsStore(element.Key.Node));
-
         var suspension = new SuspensionScan();
-        suspension.Visit(key);
+        suspension.Visit(element.Key.Node);
         var store = new StoreScan();
-        store.Visit(key);
-        if (SharedJoin.IsChecking
-            && ((!suspension.Found && AwaitYieldParameterDetector.Contains(element.Key.Node)) || (!store.Found && ComputedKeyContainsStore(element.Key.Node))))
-        {
-            throw new InvalidOperationException("The scan of the shared tree misses a store or a suspension of the computed key at " + key.Span.Offset + ".");
-        }
-
+        store.Visit(element.Key.Node);
         return (suspension.Found, store.Found);
-    }
-
-    private static bool ComputedKeyContainsStore(AstNode key)
-    {
-        if (key == null)
-            return false;
-
-        var detector = new ComputedKeyStoreDetector();
-        detector.Visit(key);
-        return detector.Found;
-    }
-
-    private sealed class ComputedKeyStoreDetector : Broiler.JavaScript.Ast.AstReduce
-    {
-        public bool Found { get; private set; }
-
-        protected override AstNode VisitBinaryExpression(AstBinaryExpression binaryExpression)
-        {
-            if (binaryExpression.Operator.IsAssignmentOperator())
-            {
-                Found = true;
-                return binaryExpression;
-            }
-
-            return base.VisitBinaryExpression(binaryExpression);
-        }
-
-        protected override AstNode VisitUnaryExpression(AstUnaryExpression unaryExpression)
-        {
-            if (unaryExpression.Operator is UnaryOperator.Increment
-                or UnaryOperator.Decrement or UnaryOperator.@delete)
-            {
-                Found = true;
-                return unaryExpression;
-            }
-
-            return base.VisitUnaryExpression(unaryExpression);
-        }
     }
 
     private BExpression GetClassElementName(in ElementUse element)
@@ -212,17 +151,16 @@ partial class FastCompiler
     // A name the source fixes is the model's, and CreateClass reads it itself.
     private BExpression anonymousClassNameKey;
 
-    // Row SC1 (commit 6b): the class's name, superclass, elements, text and position are read from either tree (ClassUse).
-    private BExpression CreateClass(AstClassExpression classExpression)
+    private BExpression CreateClass(Lib.ClassNode node, bool isDeclaration = false)
     {
-        var @class = ClassUseOf(classExpression);
+        var @class = ClassUseOf(node, isDeclaration);
         // Row NE1 (commit 6f; answer 185a): the name an anonymous class's named evaluation passes it, at every site.
         // ClassDefinitionEvaluation sets it BEFORE the static fields and blocks run, so it is given here and not where the
         // class object is stored. The key is consumed at once, so that a class inside this one does not take it.
-        var (modelName, namedByKey) = ClassNamedEvaluationOf(classExpression);
+        var (modelName, namedByKey) = ClassNamedEvaluationOf(node);
         var nameKey = anonymousClassNameKey;
         anonymousClassNameKey = null;
-        if (SharedJoin.IsChecking && namedByKey != (nameKey != null))
+        if (namedByKey != (nameKey != null))
             throw new InvalidOperationException("A class the model names by its key's value is compiled without that key, or another class with one.");
 
         var scope = pool.NewScope();
@@ -342,7 +280,7 @@ partial class FastCompiler
         // block sees the first field's value and the second field sees the block's effect).
         // The deferred initializers therefore share ONE source-ordered list, with each entry
         // tagged as either a field (StaticBlock == null) or a block (Name/Value unused).
-        var staticInits = new List<(BExpression Name, BExpression Value, bool IsPrivate, AstFunctionExpression StaticBlock)>();
+        var staticInits = new List<(BExpression Name, BExpression Value, bool IsPrivate, Lib.StaticBlock StaticBlock)>();
 
         PrivateInstanceElement PrivateElementFor(in ElementUse element, BExpression keyName)
         {
@@ -453,7 +391,7 @@ partial class FastCompiler
                 // scope, and its try/finally would be invalid IL in value position (#912).
                 var needsRuntimeStrictScope = !mayContainSuspension && containsStore;
                 stmts.Add(needsRuntimeStrictScope ? WrapStatementInStrictMode(keyAssign) : keyAssign);
-                computedMemberNames[element.Bridged] = computedNameVar;
+                computedMemberNames[element.ScopeElement] = computedNameVar;
             }
 
             BExpression name;
@@ -461,7 +399,7 @@ partial class FastCompiler
             switch (element.Kind)
             {
                 case AstPropertyKind.Init:
-                    staticInits.Add((null, null, false, element.Function));
+                    staticInits.Add((null, null, false, (Lib.StaticBlock)element.Function));
                     break;
 
                 case AstPropertyKind.Data:
@@ -482,7 +420,7 @@ partial class FastCompiler
                         stmts.Add(BExpression.Assign(autoAccessorBackingKey, JSObjectBuilder.MintPrivateName(backingLabel)));
 
                         var accessorName = element.Computed
-                            ? computedMemberNames[element.Bridged]
+                            ? computedMemberNames[element.ScopeElement]
                             : ValidateStaticPropertyName(element, GetClassElementName(element));
                         var nameLabel = AutoAccessorNameLabel(element);
                         var getterFx = JSObjectBuilder.CreateAutoAccessorGetter(autoAccessorBackingKey, nameLabel);
@@ -504,7 +442,7 @@ partial class FastCompiler
                     if (element.IsStatic)
                     {
                         name = element.Computed
-                            ? computedMemberNames[element.Bridged]
+                            ? computedMemberNames[element.ScopeElement]
                             : ValidateStaticPropertyName(element, GetClassElementName(element));
                         BExpression value;
                         if (element.Value == null)
@@ -569,14 +507,14 @@ partial class FastCompiler
                     // auto-accessor records its backing key so InitMembers installs the
                     // private backing field (not a public data property).
                     if (autoAccessorBackingKey != null)
-                        autoAccessorBackingKeys[element.Bridged] = autoAccessorBackingKey;
-                    memberInits.Add(element.Bridged);
+                        autoAccessorBackingKeys[element.ScopeElement] = autoAccessorBackingKey;
+                    memberInits.Add(element.ScopeElement);
                     break;
                 }
 
                 case AstPropertyKind.Get:
                     name = element.Computed
-                        ? computedMemberNames[element.Bridged]
+                        ? computedMemberNames[element.ScopeElement]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -602,7 +540,7 @@ partial class FastCompiler
 
                 case AstPropertyKind.Set:
                     name = element.Computed
-                        ? computedMemberNames[element.Bridged]
+                        ? computedMemberNames[element.ScopeElement]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -631,7 +569,7 @@ partial class FastCompiler
 
                 case AstPropertyKind.Method:
                     name = element.Computed
-                        ? computedMemberNames[element.Bridged]
+                        ? computedMemberNames[element.ScopeElement]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -703,7 +641,7 @@ partial class FastCompiler
             // constructor. Pass both so each resolves correctly. Only a DERIVED class
             // constructor gets a super-constructor binding: a base class constructor must
             // reject super() (it is the signal that distinguishes the two — see the super
-            // call check in VisitCallExpression).
+            // call check in LowerCall).
             // A super() in direct eval code binds `this` where the constructor's compiled code cannot install the private
             // methods and fields right after it, so a derived constructor that holds a direct eval hands the eval a function
             // that installs them on its `this`, made once per class evaluation, beside the methods.
@@ -712,7 +650,7 @@ partial class FastCompiler
             var installFieldsByCall = InitializersNeedTheirOwnScope(constructor.Value, memberInits);
             BExpression fieldInitializer = null;
             if (installFieldsByCall
-                || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsOf(constructorFunction).DirectEvalOrWithWithin))
+                || (hasSuperClass && (memberInits.Any() || privateInstanceElements.Count > 0) && FunctionFactsAt(constructorFunction.Span.Offset).DirectEvalOrWithWithin))
                 fieldInitializer = SharedMemberFunctionVar(CreateFieldInitializer(), "#fields");
 
             var fx = CreateFunction(constructorFunction, InstanceSuper(), true, className, memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames,
@@ -778,7 +716,7 @@ partial class FastCompiler
         // Function.prototype.toString must report the class's original source text
         // (NativeFunction is reserved for builtins). Without this the JSFunction base
         // falls back to "function native() { [native code] }" — failing tests such as
-        // `(class {}).toString() === "class {}"`. AstNode.Code spans the `class`
+        // `(class {}).toString() === "class {}"`. ClassUse.Code spans the `class`
         // keyword through the closing `}`, so parentheses around the expression are
         // already excluded.
         var classSource = @class.Code.Value ?? string.Empty;
