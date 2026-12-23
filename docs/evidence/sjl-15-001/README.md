@@ -2396,19 +2396,19 @@ commits 7 and 8 (answers 204a and 205a); 9c stands on 8e with both merged in, an
 None was gated by the seven steps, for the reason the note on 4a to 4d gives.
 
 **The checks.** (1) The lowered trees of the 55,464 files commit 7 names, as sloppy and module code and as eval code in a function:
-166,392 compiles with the switch at `check`, and the first and last at `off` and unset. The comparison renumbers the two kinds of
-variable a process-wide counter names. (2) 1,832 probes and 1,200 random programs over numeric locals, each also run in node 22;
-those of 9c's kind are compared with 8e instead, since node departs from the specification there. (3) test262, 1,458 tests, on
+166,392 compiles with the switch at `check`. 9c and 9g were compared at `off` too, and 9g unset with `off`, without the module code. The comparison renumbers the two kinds of
+variable a process-wide counter names. (2) 1,913 probes and 1,200 random programs over numeric locals, each also run in node 22
+but for 354: 9c's 340, compared with 8e since node departs from the specification there, and 14 made for the deliberate mistakes. (3) test262, 1,458 tests, on
 `main`, 9b, 8e and 9g: a part of the loops, `let`, `const`, `using`, assignment, arithmetic, generators, `with` and eval code.
 (4) The six test projects, at 9b and at 9g's tests (`fbf3067f`). `47b0cd7b` was compared by the trees of the 3,478 files with such a
 loop alone.
 
 | Commit | Trees moved | Probes moved | Deliberate mistakes |
 |---|---|---|---|
-| 9a | 8 files | 105, and 20 of the random programs | One of the two made by its own tests alone |
-| 9b | None: no file has an eval in a `let` loop's update | 53, and 63 of the 75 added for it | Not made |
+| 9a | 8 files | 105, and 20 of the random programs | 3 of 3, one by its own tests alone |
+| 9b | None: no file has an eval in a `let` loop's update | 53, and 69 of the 75 added for it | Not made |
 | 9c | Not compared over the files | None of 340 | Not made |
-| 9d to 9g | None, at `check` and at `off`; unset and `off` alike | None | 9d 20 of 20; 9e 23 of 29; 9f and 9g 22 of 24. Of the eight others, six can change no answer and two change a counter alone |
+| 9d to 9g | None, at `check` and at `off`; unset and `off` alike | None | 9d 20 of 20; 9e 23 of 29; 9f and 9g 19 of 21. Of the eight others, six can change no answer and two change a counter alone |
 
 test262: all pass on the four builds. The six projects pass at 9g's tests with 7,152 (Integration), 3,769 (BuiltIns), 664 (Parser), 1,619
 (Compiler), 30 (Architecture) and 237 (Modules).
@@ -2417,7 +2417,7 @@ test262: all pass on the four builds. The six projects pass at 9g's tests with 7
 corpus; a probe found it. `LexicalLoopTests` holds 81 loops of every form since.
 
 **The cost.** 9a: loops whose code it changes are no slower (10 runs of each build in turn). Compile time over 100 large files, 9g
-against 8e, is 2 to 3% more at the median, within the 6 to 13% between runs of one build, and allocation is unchanged. Seventeen nested
+against 8e, is 1% more at the median, within the 6 to 13% between runs of one build, and allocation is unchanged. Seventeen nested
 assignments to names found at run time took 8.4 s to compile, and thirty now compile at once.
 
 **What they take.** A loop is lowered from the library's loop and a plan that holds what the for-loop pass decided: the temporaries'
