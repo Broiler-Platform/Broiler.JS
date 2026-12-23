@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The name of a function written with an escape (2026-12-22)
+
+A function whose name holds a Unicode escape now has that name (ECMA-262 15.2.4, 12.7.1.2). It had the first characters of the
+script, as many as the name has: `function \u0061b() {} ab.name` gave `fu` and gives `ab`. It was so for declarations and
+expressions, plain, generator and async, in scripts, modules and eval code. No test262 path covers it; `EscapedFunctionNameTests`
+does.
 ### A direct eval in a loop's test or update sees the running iteration (2026-12-22)
 
 In a `for` loop whose head declares `let` variables, a direct eval in the update now reads and writes the variables of the
