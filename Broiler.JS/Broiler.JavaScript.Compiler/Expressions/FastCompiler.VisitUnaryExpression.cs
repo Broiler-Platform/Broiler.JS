@@ -1,6 +1,4 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
-using System;
+﻿using System;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
@@ -11,90 +9,7 @@ partial class FastCompiler
 {
     private static BExpression DoubleValue(BExpression exp) => JSValueBuilder.DoubleValue(exp);
 
-    private BExpression DoubleValue(AstExpression exp) => JSValueBuilder.DoubleValue(VisitExpression(exp));
-
-    private BExpression BooleanValue(AstExpression exp) => JSValueBuilder.BooleanValue(VisitExpression(exp));
-
-    protected override BExpression VisitUnaryExpression(AstUnaryExpression unaryExpression)
-    {
-        if (TryLowerShared(unaryExpression, out var lowered))
-            return lowered;
-
-        var target = unaryExpression.Argument;
-
-        switch (unaryExpression.Operator)
-        {
-            case UnaryOperator.Plus:
-                return JSNumberBuilder.New(BExpression.UnaryPlus(DoubleValue(target)), NumberBoxingConversionSite.UnaryOperator);
-
-            case UnaryOperator.Minus:
-                if (target.Type == FastNodeType.Literal)
-                {
-                    AstLiteral l = unaryExpression.Argument as AstLiteral;
-
-                    if (l.TokenType == TokenTypes.Number)
-                        return JSNumberBuilder.New(BExpression.Constant(-l.NumericValue), NumberBoxingConversionSite.UnaryOperator);
-
-                    if (l.TokenType == TokenTypes.BigInt)
-                        return JSBigIntBuilder.New("-" + l.StringValue);
-
-                    if (l.TokenType == TokenTypes.String)
-                        return JSNumberBuilder.New(BExpression.Negate(DoubleValue(target)), NumberBoxingConversionSite.UnaryOperator);
-                }
-
-                return JSValueBuilder.Negate(Visit(target));
-
-            case UnaryOperator.BitwiseNot:
-                return JSValueBuilder.BitwiseNot(Visit(target));
-
-            case UnaryOperator.Negate:
-                return BExpression.Condition(BooleanValue(target), JSBooleanBuilder.False, JSBooleanBuilder.True);
-
-            case UnaryOperator.delete:
-                // delete expression...
-                // `delete a?.b` is a DeleteExpression over an optional chain: unwrap the
-                // chain marker and let the member path apply the delete with short-circuit.
-                if (target is AstOptionalChain deleteChain)
-                    target = deleteChain.Expression;
-
-                switch (target.Type)
-                {
-                    case FastNodeType.Literal:
-                        return JSBooleanBuilder.True;
-
-                    case FastNodeType.Identifier:
-                        return DeleteName(target as AstIdentifier);
-
-                    case FastNodeType.MemberExpression:
-                        return DeleteMember((AstMemberExpression)target);
-
-                    default:
-                        return BExpression.Block(Visit(target), JSBooleanBuilder.True);
-                }
-
-            case UnaryOperator.@void:
-                if (target != null && target.Type != FastNodeType.Literal)
-                    return BExpression.Condition(BExpression.Equal(BExpression.Null, Visit(target)), JSUndefinedBuilder.Value, JSUndefinedBuilder.Value);
-
-                return JSUndefinedBuilder.Value;
-
-            case UnaryOperator.@typeof:
-                if (target is AstIdentifier identifier)
-                    return JSValueBuilder.TypeOf(VisitIdentifier(identifier, false));
-
-                return JSValueBuilder.TypeOf(VisitExpression(target));
-
-            case UnaryOperator.Increment:
-                return InternalVisitUpdateExpression(unaryExpression);
-
-            case UnaryOperator.Decrement:
-                return InternalVisitUpdateExpression(unaryExpression);
-        }
-
-        throw new InvalidOperationException();
-    }
-
-    // `delete name`, the name read from either tree.
+    // `delete name`.
     private BExpression DeleteName(NameUse id)
     {
         if (id.Name == "this")
@@ -170,7 +85,6 @@ partial class FastCompiler
     }
 
     // `delete object.name` and `delete object[key]`.
-    // Row SC1 (commit 4c): the member from either tree (MemberUse).
     private BExpression DeleteMember(MemberUse me)
     {
         // delete of a SuperProperty reference is always a ReferenceError

@@ -173,6 +173,19 @@ public sealed class CaptureLayoutTests
         Assert.Equal(0, l.Over);
     }
 
+    [Theory]
+    // A closure in the test or the update of a loop's head captures the loop's variable by its own name (since commit 9g; answer 157a).
+    [InlineData("function outer() { for (const c = 0, o = { n: 0 }; (() => o.n + c)() < 2; (() => o.n++)()) { } } outer();")]
+    [InlineData("function outer() { for (let i = 0; (() => i)() < 2; (() => i++)()) { } } outer();")]
+    [InlineData("function outer() { var n = 0; for (using u = null; (() => (u, n))() < 2; (() => (u, n++))()) { } } outer();")]
+    public void AClosureInALoopsHeadIsPredicted(string source)
+    {
+        var l = Check(source);
+
+        Assert.True(l.ActualNames >= 1, "the rewrite should have handed a name in");
+        Assert.True(l.Missed == 0, "missed: " + string.Join(", ", DeferredCaptureLayout.MissedNameSamples));
+    }
+
     [Fact]
     public void ASelfReferentialFUNCTIONDECLARATIONCapturesItsOwnName()
     {

@@ -1,5 +1,4 @@
 using System;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -18,7 +17,7 @@ partial class FastCompiler
         switch (unary.Operator)
         {
             case Lib.UnaryOperator.Plus:
-                return JSNumberBuilder.New(BExpression.UnaryPlus(DoubleValue(VisitBridgedOf(operand))), NumberBoxingConversionSite.UnaryOperator);
+                return JSNumberBuilder.New(BExpression.UnaryPlus(DoubleValue(Visit(operand))), NumberBoxingConversionSite.UnaryOperator);
 
             case Lib.UnaryOperator.Minus:
                 return operand switch
@@ -28,15 +27,15 @@ partial class FastCompiler
                     Lib.NumericLiteral { Flags: var flags } number when (flags & Lib.NumericLiteralFlags.DecimalSuffix) == 0
                         => JSNumberBuilder.New(BExpression.Constant(-number.Value), NumberBoxingConversionSite.UnaryOperator),
                     Lib.StringLiteral
-                        => JSNumberBuilder.New(BExpression.Negate(DoubleValue(VisitBridgedOf(operand))), NumberBoxingConversionSite.UnaryOperator),
-                    _ => JSValueBuilder.Negate(VisitBridgedOf(operand)),
+                        => JSNumberBuilder.New(BExpression.Negate(DoubleValue(Visit(operand))), NumberBoxingConversionSite.UnaryOperator),
+                    _ => JSValueBuilder.Negate(Visit(operand)),
                 };
 
             case Lib.UnaryOperator.BitwiseNot:
-                return JSValueBuilder.BitwiseNot(VisitBridgedOf(operand));
+                return JSValueBuilder.BitwiseNot(Visit(operand));
 
             case Lib.UnaryOperator.LogicalNot:
-                return BExpression.Condition(JSValueBuilder.BooleanValue(VisitBridgedOf(operand)), JSBooleanBuilder.False, JSBooleanBuilder.True);
+                return BExpression.Condition(JSValueBuilder.BooleanValue(Visit(operand)), JSBooleanBuilder.False, JSBooleanBuilder.True);
 
             case Lib.UnaryOperator.Delete:
                 return LowerDelete(operand);
@@ -44,7 +43,7 @@ partial class FastCompiler
             case Lib.UnaryOperator.Void:
                 return IsLiteral(operand)
                     ? JSUndefinedBuilder.Value
-                    : BExpression.Condition(BExpression.Equal(BExpression.Null, VisitBridgedOf(operand)), JSUndefinedBuilder.Value, JSUndefinedBuilder.Value);
+                    : BExpression.Condition(BExpression.Equal(BExpression.Null, Visit(operand)), JSUndefinedBuilder.Value, JSUndefinedBuilder.Value);
 
             case Lib.UnaryOperator.Typeof:
                 return JSValueBuilder.TypeOf(LowerTypeofOperand(operand));
@@ -70,38 +69,34 @@ partial class FastCompiler
             return DeleteName(name);
 
         if (operand is not Lib.MemberExpression member)
-            return BExpression.Block(VisitBridgedOf(operand), JSBooleanBuilder.True);
+            return BExpression.Block(Visit(operand), JSBooleanBuilder.True);
 
-        var memberUse = MemberOf(member);
-        if (SharedJoin.IsChecking)
-            CheckSame(memberUse, (AstMemberExpression)PartnerOf(member));
-
-        return DeleteMember(memberUse);
+        return DeleteMember(MemberOf(member));
     }
 
     // `typeof` reads a name that is not declared without throwing.
     private BExpression LowerTypeofOperand(Lib.Expression operand)
-        => TryGetNameUse(WithoutParentheses(operand), out var name) ? VisitIdentifier(name, false) : VisitBridgedOf(operand);
+        => TryGetNameUse(WithoutParentheses(operand), out var name) ? VisitIdentifier(name, false) : Visit(operand);
 
     private BExpression LowerUpdate(Lib.UpdateExpression update)
         => Update(TargetOf(update.Operand), update.Operator == Lib.UpdateOperator.Increment, update.IsPrefix);
 
     // `#name in object` tests for the private name and reads no variable.
     private BExpression LowerPrivateIn(Lib.PrivateInExpression privateIn)
-        => JSObjectBuilder.PrivateNameIn(KeyOfPrivateName(privateIn.Name.Name), ToJSValueExpression(VisitBridgedOf(privateIn.Right)));
+        => JSObjectBuilder.PrivateNameIn(KeyOfPrivateName(privateIn.Name.Name), ToJSValueExpression(Visit(privateIn.Right)));
 
     private BExpression LowerConditional(Lib.ConditionalExpression conditional)
     {
         var test = LowerTest(WithoutParentheses(conditional.Test));
-        var consequent = VisitBridgedOf(conditional.Consequent);
-        var alternate = VisitBridgedOf(conditional.Alternate);
+        var consequent = Visit(conditional.Consequent);
+        var alternate = Visit(conditional.Alternate);
         return BExpression.Condition(test, consequent, alternate, typeof(JSValue));
     }
 
     private BExpression LowerTest(Lib.Expression test)
     {
         if (test is Lib.UnaryExpression { Operator: Lib.UnaryOperator.LogicalNot } not)
-            return BExpression.Not(JSValueBuilder.BooleanValue(VisitBridgedOf(not.Operand)));
+            return BExpression.Not(JSValueBuilder.BooleanValue(Visit(not.Operand)));
 
         if (test is Lib.BinaryExpression comparison
             && WithoutParentheses(comparison.Left) is Lib.UnaryExpression { Operator: Lib.UnaryOperator.Typeof } @typeof
@@ -111,20 +106,20 @@ partial class FastCompiler
             return typeofTest(LowerTypeofOperand(@typeof.Operand));
         }
 
-        return JSValueBuilder.BooleanValue(VisitBridgedOf(test));
+        return JSValueBuilder.BooleanValue(Visit(test));
     }
 
     private BExpression LowerSequence(Lib.SequenceExpression sequence)
     {
         var list = new Sequence<BExpression>();
         foreach (var expression in sequence.Expressions)
-            list.Add(VisitBridgedOf(expression));
+            list.Add(Visit(expression));
 
         return BExpression.Block(list);
     }
 
     private BExpression LowerYield(Lib.YieldExpression @yield)
-        => BExpression.Yield(@yield.Argument == null ? JSUndefinedBuilder.Value : VisitBridgedOf(@yield.Argument), @yield.IsDelegate);
+        => BExpression.Yield(@yield.Argument == null ? JSUndefinedBuilder.Value : Visit(@yield.Argument), @yield.IsDelegate);
 
     internal static TokenTypes OperatorOf(Lib.LogicalOperator @operator) => @operator switch
     {

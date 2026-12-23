@@ -1,9 +1,5 @@
 using System;
 using System.Text;
-using Broiler.ECMAScript.Numbers;
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -34,18 +30,17 @@ partial class FastCompiler
 
             if (item is Lib.SpreadElement spread)
             {
-                list.Add(BExpression.ElementInit(JSArrayBuilder._AddRange, [VisitBridgedOf(spread.Argument)]));
+                list.Add(BExpression.ElementInit(JSArrayBuilder._AddRange, [Visit(spread.Argument)]));
                 continue;
             }
 
-            list.Add(BExpression.ElementInit(JSArrayBuilder._Add, [VisitBridgedOf(item)]));
+            list.Add(BExpression.ElementInit(JSArrayBuilder._Add, [Visit(item)]));
         }
 
         return NewArray(list);
     }
 
-    // The constant array's template from the library's tree, as TryEncodeConstantArrayLiteral makes it from the bridged
-    // tree: an element in parentheses is the element, which the bridged tree marks and does not wrap.
+    // The constant array's template: an element in parentheses is the element.
     private static bool TryEncodeConstantArrayLiteral(Lib.ArrayLiteral array, out string encoded)
     {
         encoded = null;
@@ -129,20 +124,17 @@ partial class FastCompiler
         Other,
     }
 
-    /// <summary>
-    /// An object literal's entry, a property or a spread, as its lowering reads it from either tree. The entry's bridged node
-    /// is kept for what the functions' family still reads of it: a method's function and the names NamedEvaluation gives.
-    /// </summary>
+    /// <summary>An object literal's entry, a property or a spread, as its lowering reads it.</summary>
     private readonly struct EntryUse
     {
-        /// <summary>The bridged entry: an <see cref="AstClassProperty"/> or an <see cref="AstSpreadElement"/>.</summary>
-        internal readonly AstNode Bridged;
-
         internal readonly bool IsSpread;
-        internal readonly AstPropertyKind Kind;
+        internal readonly MemberKind Kind;
 
-        /// <summary>The bridged node of the spread's argument, the value or a method's function; null for a shorthand.</summary>
-        internal readonly AstExpression Value;
+        /// <summary>The spread's argument or the value; null for a shorthand, a method and an accessor.</summary>
+        internal readonly Lib.Expression Value;
+
+        /// <summary>A method's or an accessor's function, or null.</summary>
+        internal readonly Lib.FunctionNode Function;
 
         /// <summary>A shorthand's name, which is its value too (commit 6a).</summary>
         internal readonly NameUse? Shorthand;
@@ -154,57 +146,28 @@ partial class FastCompiler
 
         internal bool Computed => Key.Computed;
 
-        internal EntryUse(AstNode entry)
+        internal EntryUse(FastCompiler compiler, Lib.SyntaxNode entry)
         {
-            Bridged = entry;
-            if (entry is AstSpreadElement spread)
+            if (entry is Lib.SpreadElement spread)
             {
                 IsSpread = true;
                 Value = spread.Argument;
                 return;
             }
 
-            if (entry is not AstClassProperty property)
-                return;
-
-            Kind = property.Kind;
-            Value = property.Init;
-            IsProtoSetter = IsObjectLiteralProtoSetter(property);
-            Key = new PropertyKeyUse(property.Key, property.Computed, property.IsPrivate);
-            if (Key.Kind == EntryKeyKind.Name && ReferenceEquals(property.Init, property.Key))
-            {
-                Shorthand = (AstIdentifier)property.Key;
-                Value = null;
-            }
-        }
-
-        internal EntryUse(FastCompiler compiler, Lib.SyntaxNode entry, AstNode bridged)
-        {
-            Bridged = bridged;
-            if (entry is Lib.SpreadElement spread)
-            {
-                IsSpread = true;
-                Value = compiler.PartnerOf(spread.Argument);
-                return;
-            }
-
             var definition = (Lib.PropertyDefinition)entry;
             Kind = definition.PropertyKind switch
             {
-                Lib.PropertyKind.Init or Lib.PropertyKind.Shorthand => AstPropertyKind.Data,
-                Lib.PropertyKind.Get => AstPropertyKind.Get,
-                Lib.PropertyKind.Set => AstPropertyKind.Set,
-                _ => AstPropertyKind.Method,
+                Lib.PropertyKind.Init or Lib.PropertyKind.Shorthand => MemberKind.Data,
+                Lib.PropertyKind.Get => MemberKind.Get,
+                Lib.PropertyKind.Set => MemberKind.Set,
+                _ => MemberKind.Method,
             };
 
-            // A value is an expression of its own, a shorthand's is its name, and a method's or an accessor's is its function,
-            // which the join keeps by the function's own node (commit 6a).
-            Value = definition.PropertyKind switch
-            {
-                Lib.PropertyKind.Init => compiler.PartnerOf(definition.Value),
-                Lib.PropertyKind.Shorthand => null,
-                _ => compiler.PartnerOf(((Lib.FunctionExpression)definition.Value).Function),
-            };
+            if (definition.PropertyKind == Lib.PropertyKind.Init)
+                Value = definition.Value;
+            else if (definition.PropertyKind != Lib.PropertyKind.Shorthand)
+                Function = ((Lib.FunctionExpression)definition.Value).Function;
 
             IsProtoSetter = definition.PropertyKind == Lib.PropertyKind.Init
                 && definition.Key is Lib.IdentifierName { Name: "__proto__" } or Lib.StringLiteral { Value: "__proto__" };
@@ -218,7 +181,7 @@ partial class FastCompiler
     private static bool IsMarkedContextualKeyword(string name)
         => name is "get" or "set" or "of" or "constructor" or "from" or "as" or "accessor";
 
-    // Whether a key is a number that is an array index, 0 to 2**32-2, as IsUIntLiteral answers for the bridged tree.
+    // Whether a key is a number that is an array index, 0 to 2**32-2.
     private static bool IsUIntNumber(Lib.Expression node, out uint value)
     {
         value = 0;
@@ -260,8 +223,7 @@ partial class FastCompiler
                 if (key.IsUInt)
                     return BExpression.Constant(key.UInt);
 
-                // A name is no expression of the join, so a number's literal is lowered from the library's node itself.
-                return key.SharedNumber != null ? LowerLiteral(key.SharedNumber) : VisitLiteral((AstLiteral)key.Node);
+                return LowerLiteral(key.SharedNumber);
             case EntryKeyKind.BigInt:
                 return BigIntPropertyKey(key.Text);
             default:
@@ -269,39 +231,12 @@ partial class FastCompiler
         }
     }
 
-    private BExpression LowerObject(Lib.ObjectLiteral @object, AstExpression bridged)
+    private BExpression LowerObject(Lib.ObjectLiteral @object)
     {
-        var literal = (AstObjectLiteral)bridged;
         var entries = new EntryUse[@object.Properties.Count];
-        var items = literal.Properties.GetFastEnumerator();
         for (var i = 0; i < entries.Length; i++)
-        {
-            items.MoveNext(out var item);
-            entries[i] = new EntryUse(this, @object.Properties[i], item);
-            if (SharedJoin.IsChecking)
-                CheckSame(entries[i], new EntryUse(item), @object.Properties[i]);
-        }
+            entries[i] = new EntryUse(this, @object.Properties[i]);
 
-        var usesSuper = SuperScan.Finds(@object);
-        if (SharedJoin.IsChecking && usesSuper != ObjectLiteralUsesSuper(literal))
-            throw new InvalidOperationException("The object literal at " + @object.Span.Offset + " uses super differently in the shared tree.");
-
-        return ObjectLiteral(entries, usesSuper);
-    }
-
-    // In the join's check mode, every fact the lowering reads of a library entry is compared with the bridged entry's.
-    private static void CheckSame(in EntryUse shared, in EntryUse expected, Lib.SyntaxNode node)
-    {
-        if (shared.IsSpread != expected.IsSpread
-            || !ReferenceEquals(shared.Value, expected.Value)
-            || shared.Shorthand.HasValue != expected.Shorthand.HasValue
-            || shared.Shorthand is { } shorthand && (shorthand.Offset != expected.Shorthand.Value.Offset || !SameName(shorthand.Name, expected.Shorthand.Value.Name))
-            || shared.Kind != expected.Kind
-            || shared.IsProtoSetter != expected.IsProtoSetter
-            || !shared.Key.Equals(expected.Key))
-        {
-            throw new InvalidOperationException(
-                "The object literal's entry at " + node.Span.Offset + " reads differently from the shared tree.");
-        }
+        return ObjectLiteral(entries, SuperScan.Finds(@object));
     }
 }

@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.Runtime;
 using Lib = Broiler.ECMAScript.Syntax;
 
@@ -44,13 +41,7 @@ internal static class NumericLoopPlanner
         if (isGenerator || isAsync)
             return null;
 
-        // Row SC1 (commit 9e): the function's shape, read from either tree.
-        var shape = source.Shared switch
-        {
-            null => ShapeOf(source.Bridged),
-            Lib.FunctionNode function => ShapeOf(function),
-            _ => null,
-        };
+        var shape = source.Node is Lib.FunctionNode function ? ShapeOf(function) : null;
         if (shape == null)
             return null;
 
@@ -86,51 +77,10 @@ internal static class NumericLoopPlanner
             offset);
     }
 
-    /// <summary>Whether two plans are one; the check mode's question.</summary>
-    internal static bool Same(NumericLoopPlan one, NumericLoopPlan other)
-        => one == null || other == null
-            ? one == other
-            : one.LimitArgumentIndex == other.LimitArgumentIndex
-                && one.AccumulatorInitialValue.Equals(other.AccumulatorInitialValue)
-                && one.InductionInitialValue.Equals(other.InductionInitialValue)
-                && one.InductionStep.Equals(other.InductionStep)
-                && one.Comparison == other.Comparison
-                && one.TermScale.Equals(other.TermScale)
-                && one.TermOffset.Equals(other.TermOffset);
-
     // What the planner asks of a function: parameters that are plain names, then `var a = <number>; for (var i = <number>; test;
     // update) reduction; return x;`. Null for any other function.
     private sealed record Shape(Dictionary<string, int> Parameters, (string Name, double Value) Accumulator, (string Name, double Value) Induction,
         NumericUse Test, NumericUse Update, NumericUse Reduction, NumericUse Returned);
-
-    private static Shape ShapeOf(AstFunctionExpression function)
-    {
-        if (function.Body is not AstBlock body || GetSimpleParameters(function) is not { } parameters)
-            return null;
-
-        var statements = ToList(body.Statements);
-        if (statements.Count != 3
-            || !TryGetSingleNumericDeclaration(statements[0], out var accumulator)
-            || statements[1] is not AstForStatement loop
-            || !TryGetSingleNumericDeclaration(loop.Init, out var induction)
-            || statements[2] is not AstReturnStatement { Argument: { } returned })
-        {
-            return null;
-        }
-
-        var inner = loop.Body;
-        if (inner is AstBlock block)
-        {
-            var only = ToList(block.Statements);
-            if (only.Count != 1)
-                return null;
-            inner = only[0];
-        }
-
-        return inner is AstExpressionStatement { Expression: var reduction }
-            ? new Shape(parameters, accumulator, induction, NumericUse.Of(loop.Test), NumericUse.Of(loop.Update), NumericUse.Of(reduction), NumericUse.Of(returned))
-            : null;
-    }
 
     private static Shape ShapeOf(Lib.FunctionNode function)
     {
@@ -197,57 +147,6 @@ internal static class NumericLoopPlanner
     }
 
     private static bool IsName(NumericUse use, string name) => use.Kind == NumericUseKind.Name && use.Name == name;
-
-    private static Dictionary<string, int> GetSimpleParameters(AstFunctionExpression function)
-    {
-        var parameters = new Dictionary<string, int>(StringComparer.Ordinal);
-        var enumerator = function.Params.GetFastEnumerator();
-        var index = 0;
-        while (enumerator.MoveNext(out var parameter))
-        {
-            if (parameter.Init != null
-                || parameter.Identifier is not AstIdentifier identifier
-                || !parameters.TryAdd(identifier.Name.Value, index++))
-            {
-                return null;
-            }
-        }
-        return parameters;
-    }
-
-    private static List<AstStatement> ToList(
-        Broiler.JavaScript.ExpressionCompiler.Core.IFastEnumerable<AstStatement> values)
-    {
-        var result = new List<AstStatement>(values.Count);
-        var enumerator = values.GetFastEnumerator();
-        while (enumerator.MoveNext(out var value))
-            result.Add(value);
-        return result;
-    }
-
-    private static bool TryGetSingleNumericDeclaration(
-        AstNode node,
-        out (string Name, double Value) declared)
-    {
-        declared = default;
-        if (node is not AstVariableDeclaration declaration
-            || declaration.Kind == FastVariableKind.Const
-            || declaration.Using
-            || declaration.AwaitUsing
-            || declaration.Declarators.Count != 1)
-            return false;
-
-        var enumerator = declaration.Declarators.GetFastEnumerator();
-        if (!enumerator.MoveNext(out var declarator)
-            || declarator.Identifier is not AstIdentifier identifier
-            || !TryGetNumber(NumericUse.Of(declarator.Init), out var value))
-        {
-            return false;
-        }
-
-        declared = (identifier.Name.Value, value);
-        return true;
-    }
 
     private static bool TryGetComparison(TokenTypes token, out NumericLoopComparison comparison)
     {

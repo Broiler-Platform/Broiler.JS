@@ -1,5 +1,4 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
+﻿using Broiler.JavaScript.Ast.Misc;
 using System;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -11,34 +10,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitBinaryExpression(AstBinaryExpression binaryExpression)
-    {
-        if (TryLowerShared(binaryExpression, out var lowered))
-            return lowered;
-
-        var @operator = binaryExpression.Operator;
-
-        if (@operator > TokenTypes.BeginAssignTokens && @operator < TokenTypes.EndAssignTokens)
-            return VisitAssignmentExpression(binaryExpression.Left, @operator, binaryExpression.Right);
-
-        // Ergonomic brand check: `#name in rval`. A leading PrivateIdentifier is only
-        // valid as the left operand of `in`; resolve it to its private-name key and
-        // emit a brand-presence test rather than a normal `in` (which would try to
-        // resolve `#name` as a variable).
-        if (@operator == TokenTypes.In
-            && binaryExpression.Left is AstIdentifier privateLeft
-            && privateLeft.Name.Length > 0
-            && privateLeft.Name.Value[0] == '#')
-        {
-            return JSObjectBuilder.PrivateNameIn(
-                KeyOfPrivateName(privateLeft.Name),
-                ToJSValueExpression(Visit(binaryExpression.Right)));
-        }
-
-        return Operation(NumericUse.Of(binaryExpression));
-    }
-
-    // A binary or a logical operation, its operator and operands read from either tree.
+    // A binary or a logical operation.
     private BExpression Operation(NumericUse operation)
     {
         var @operator = operation.Operator;
@@ -170,7 +142,7 @@ partial class FastCompiler
         }
         
         var be = BinaryOperation.Operation(ToJSValueExpression(left), ToJSValueExpression(right), @operator);
-        return be ?? throw new FastParseException(NodeOf(operation).Start, $"Undefined binary operation {@operator}");
+        return be ?? throw NotLowered(operation.Node, $"Undefined binary operation {@operator}");
     }
 
     public static BExpression ToJSValueExpression(BExpression exp)
@@ -346,8 +318,6 @@ partial class FastCompiler
     private static BOperator ToBinaryOperator(TokenTypes @operator)
         => @operator == TokenTypes.Less ? BOperator.Less : BOperator.Greater;
 
-    public (bool isString, bool isNumber, BExpression exp) ToNativeExpression(AstExpression ast) => ToNativeExpression(UseOf(ast));
-
     private (bool isString, bool isNumber, BExpression exp) ToNativeExpression(NumericUse ast)
     {
         if (ast.Kind == NumericUseKind.Number)
@@ -375,7 +345,7 @@ partial class FastCompiler
             return (false, true, TryCreateNativeNumericValue(ast.Operator, nestedLeft, nestedRight));
         }
 
-        return (false, false, Visit(NodeOf(ast)));
+        return (false, false, Visit(ast));
     }
 
     /// <summary>
@@ -425,7 +395,7 @@ partial class FastCompiler
     /// An assignment into <paramref name="variable"/>, unboxing the value when the binding is
     /// a numeric local. Writing through <c>Expression</c> there would target a boxing read.
     /// </summary>
-    private static BExpression AssignToVariable(FastFunctionScope.VariableScope variable, BExpression value)
+    private static BExpression AssignToVariable(FunctionScope.VariableScope variable, BExpression value)
         => variable.NumericStorage != null
             ? BExpression.Assign(variable.NumericStorage, ToDoubleExpression(value))
             : variable.SpeculativeNumericFlag != null
@@ -442,11 +412,11 @@ partial class FastCompiler
     /// binding in place (a compound assignment, a `with` fallback, a lexical initializer) needs the
     /// slot to be the value again first. It costs one box, on paths that were paying one anyway.
     /// </remarks>
-    private static BExpression MaterializeSpeculativeSlot(FastFunctionScope.VariableScope variable)
+    private static BExpression MaterializeSpeculativeSlot(FunctionScope.VariableScope variable)
         => BExpression.Assign(variable.SpeculativeSlot, variable.Expression);
 
     /// <summary>Re-derives the flag and the raw half from the slot after it has been written.</summary>
-    private static BExpression ResyncSpeculative(FastFunctionScope.VariableScope variable)
+    private static BExpression ResyncSpeculative(FunctionScope.VariableScope variable)
         => BExpression.Block(
             BExpression.Assign(variable.SpeculativeNumericFlag, JSValueBuilder.IsNumber(variable.SpeculativeSlot)),
             BExpression.Assign(
@@ -463,7 +433,7 @@ partial class FastCompiler
     /// binding as an ordinary assignable <c>JSValue</c>.
     /// </summary>
     private static BExpression ThroughSpeculativeSlot(
-        FastFunctionScope.VariableScope variable, System.Func<BExpression, BExpression> inPlace)
+        FunctionScope.VariableScope variable, System.Func<BExpression, BExpression> inPlace)
         => BExpression.Block(
             MaterializeSpeculativeSlot(variable),
             inPlace(variable.SpeculativeSlot),
@@ -490,7 +460,7 @@ partial class FastCompiler
     /// </para>
     /// </remarks>
     private static BExpression AssignToSpeculativeVariable(
-        FastFunctionScope.VariableScope variable, BExpression value)
+        FunctionScope.VariableScope variable, BExpression value)
     {
         var slot = variable.SpeculativeSlot;
         return BExpression.Block(

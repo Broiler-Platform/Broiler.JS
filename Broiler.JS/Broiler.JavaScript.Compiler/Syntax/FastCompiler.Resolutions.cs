@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
@@ -103,7 +102,7 @@ partial class FastCompiler
     /// commit 3a; ParseProgram's third element): the reference and binding maps of the Dynamic answers, the holders (each
     /// function or arrow whose own <c>arguments</c> binding a block function's evaluation creates) by the offset of their
     /// node, each block function named <c>arguments</c>'s alias kind and holder by the offset of its node, and whether eval
-    /// code's own top level has such an alias. But for the join (<see cref="SharedJoin"/>), nothing here keeps a node, a scope
+    /// code's own top level has such an alias. Nothing here keeps a node, a scope
     /// or a declaration of the library.
     /// </summary>
     internal sealed class ParseResolutions
@@ -147,10 +146,6 @@ partial class FastCompiler
         // Inherited, directly or as a Dynamic answer's fallback (eval code's names its caller binds), so that a free
         // name's kind is the model's answer, never a reading of the goal.
         internal HashSet<string> InheritedNames { get; } = new(StringComparer.Ordinal);
-
-        // Row SC1 (commit 4a; answers 132a and 164a): the join of the library's tree and the program the bridge built from it;
-        // null where the two differ.
-        internal SharedJoin SharedJoin { get; set; }
     }
 
     /// <summary>
@@ -492,7 +487,7 @@ partial class FastCompiler
     // a reference whose first lowered entry is the holder's BlockFunction entry, so a holder with no such reference has its
     // chain uncompared); where the walk reached the binding itself rather than a shadow or a holder's binding already
     // made, they must be exactly those entries.
-    private static void CheckCrossedBoundaries(ReferenceFacts facts, List<FastFunctionScope> crossed, bool complete)
+    private static void CheckCrossedBoundaries(ReferenceFacts facts, List<FunctionScope> crossed, bool complete)
     {
         var expected = new HashSet<int>();
         foreach (var entry in facts.Entries)
@@ -506,7 +501,7 @@ partial class FastCompiler
             // The eval of the function whose parameter the name is may hide it only where the body has an environment of its
             // own, and is then crossed as that environment.
             if (!facts.IsBindingFunctionsOwn(entry)
-                || crossed.Exists(boundary => boundary.IsBodyEnvironment && boundary.Function.Start.Span.Offset == entry.FunctionOffset))
+                || crossed.Exists(boundary => boundary.IsBodyEnvironment && boundary.Function.Span.Offset == entry.FunctionOffset))
             {
                 expected.Add(entry.FunctionOffset);
             }
@@ -515,7 +510,7 @@ partial class FastCompiler
         var seen = new HashSet<int>();
         foreach (var boundary in crossed)
         {
-            var offset = boundary.Function.Start.Span.Offset;
+            var offset = boundary.Function.Span.Offset;
             if (!expected.Contains(offset))
                 throw new InvalidOperationException("A reference to '" + facts.Name + "' crosses an eval-shadow boundary the semantic model does not name: the model and the lowering must not disagree on where a direct eval's var may land.");
 
@@ -531,7 +526,7 @@ partial class FastCompiler
     // entry the eval shadow at that boundary, chained outward; with no such entry, the binding function's own binding where
     // that function is a holder. False where the answer is not Dynamic, has neither, or the chain has no outer binding to
     // forward to: the base's lowering then stays.
-    private bool TryGetArgumentsRoute(NameUse identifier, out ReferenceFacts facts, out FastFunctionScope.VariableScope binding)
+    private bool TryGetArgumentsRoute(NameUse identifier, out ReferenceFacts facts, out FunctionScope.VariableScope binding)
     {
         binding = null;
         if (!TryGetReferenceFacts(identifier, out facts))
@@ -558,11 +553,11 @@ partial class FastCompiler
 
     // The holder's own `arguments` binding (design-3a 3.5 item 1) for a reference inside the holder whose node is at
     // <paramref name="holderOffset"/>: the binding its body scope made, and that body scope.
-    private bool TryGetCreatedArguments(int holderOffset, out FastFunctionScope.VariableScope binding, out FastFunctionScope holderBody)
+    private bool TryGetCreatedArguments(int holderOffset, out FunctionScope.VariableScope binding, out FunctionScope holderBody)
     {
         for (var current = scope.Top; current != null; current = current.Parent)
         {
-            if (current.CreatedArguments != null && current.Function != null && current.Function.Start.Span.Offset == holderOffset)
+            if (current.CreatedArguments != null && current.Function != null && current.Function.Span.Offset == holderOffset)
             {
                 binding = current.CreatedArguments;
                 holderBody = current;
@@ -582,9 +577,9 @@ partial class FastCompiler
     // own BlockFunction-first references, if it has any), With entries skipped and the binding function's own left out;
     // where the chain reached a binding rather than a shadow or a holder's binding already made, they must be exactly those
     // entries. A chain that found no outer binding is not compared, as ArgumentsChain does not compare M2's walk there.
-    private static void CheckHolderChain(ReferenceFacts facts, FastFunctionScope holderBody)
+    private static void CheckHolderChain(ReferenceFacts facts, FunctionScope holderBody)
     {
-        if (holderBody.CreatedArgumentsChainEnd == FastFunctionScope.ArgumentsChainEnd.None)
+        if (holderBody.CreatedArgumentsChainEnd == FunctionScope.ArgumentsChainEnd.None)
             return;
 
         var expected = new HashSet<int>();
@@ -613,17 +608,17 @@ partial class FastCompiler
             seen.Add(offset);
         }
 
-        if (holderBody.CreatedArgumentsChainEnd == FastFunctionScope.ArgumentsChainEnd.Complete && seen.Count != expected.Count)
+        if (holderBody.CreatedArgumentsChainEnd == FunctionScope.ArgumentsChainEnd.Complete && seen.Count != expected.Count)
             throw new InvalidOperationException("A reference to '" + facts.Name + "' in a holder reads a binding whose chain does not cross every eval-shadow boundary the semantic model names: the model and the lowering must not disagree on where a direct eval's var may land.");
     }
 
     // At a block function named `arguments` whose alias makes the function being compiled a holder (amendment A-14): that
     // holder's own binding. The holder is scope.Top's function, whose node must be at the offset the facts give; a mismatch
     // throws, as a miss of the per-function map does.
-    private FastFunctionScope.VariableScope CreatedArgumentsOf(int holderOffset)
+    private FunctionScope.VariableScope CreatedArgumentsOf(int holderOffset)
     {
         var holder = scope.Top.Function;
-        if (holder != null && holder.Start.Span.Offset == holderOffset)
+        if (holder != null && holder.Span.Offset == holderOffset)
         {
             for (var current = scope.Top; current != null && current.Function == holder; current = current.Parent)
             {
@@ -647,20 +642,20 @@ partial class FastCompiler
     /// <c>arguments</c>, chained outermost first. Where nothing lies outward, null; nothing here calls
     /// <c>MaterializeArgumentsBinding</c> where the root scope has no function.
     /// </summary>
-    private FastFunctionScope.VariableScope ArgumentsChain(FastFunctionScope start, ReferenceFacts facts, out bool isGlobal)
+    private FunctionScope.VariableScope ArgumentsChain(FunctionScope start, ReferenceFacts facts, out bool isGlobal)
         => ArgumentsChain(start, facts, out isGlobal, out _, out _);
 
     // ArgumentsChain, also handing back the arrow eval-shadow boundaries the walk crossed, in walk order, and how it ended:
     // at no outer binding (None), at an eval shadow or a holder's binding already made (Partial), or at any other binding
     // (Complete). CreateHolderArguments records both for the holder chain's consistency check (CheckHolderChain).
-    private FastFunctionScope.VariableScope ArgumentsChain(FastFunctionScope start, ReferenceFacts facts, out bool isGlobal,
-        out List<FastFunctionScope> crossedBoundaries, out FastFunctionScope.ArgumentsChainEnd chainEnd)
+    private FunctionScope.VariableScope ArgumentsChain(FunctionScope start, ReferenceFacts facts, out bool isGlobal,
+        out List<FunctionScope> crossedBoundaries, out FunctionScope.ArgumentsChainEnd chainEnd)
     {
         isGlobal = false;
-        var crossed = new List<FastFunctionScope>();
+        var crossed = new List<FunctionScope>();
         crossedBoundaries = crossed;
-        chainEnd = FastFunctionScope.ArgumentsChainEnd.None;
-        FastFunctionScope.VariableScope outer = null;
+        chainEnd = FunctionScope.ArgumentsChainEnd.None;
+        FunctionScope.VariableScope outer = null;
         var outerIsGlobal = false;
         for (var current = start; current != null; current = current.Parent)
         {
@@ -703,7 +698,7 @@ partial class FastCompiler
         if (outer == null)
             return null;
 
-        chainEnd = outer.IsEvalShadow ? FastFunctionScope.ArgumentsChainEnd.Partial : FastFunctionScope.ArgumentsChainEnd.Complete;
+        chainEnd = outer.IsEvalShadow ? FunctionScope.ArgumentsChainEnd.Partial : FunctionScope.ArgumentsChainEnd.Complete;
         if (facts != null)
             CheckCrossedBoundaries(facts, crossed, complete: !outer.IsEvalShadow);
 
@@ -728,14 +723,14 @@ partial class FastCompiler
     /// one binding; a non-arrow holder's outer is its own parameters' materialised binding. The boundaries the chain crossed
     /// and how it ended are recorded on the body scope for the holder chain's consistency check (design-3a 3.5 item 2).
     /// </summary>
-    private FastFunctionScope.VariableScope CreateHolderArguments(FastFunctionScope bodyScope, FastFunctionScope holderScope)
+    private FunctionScope.VariableScope CreateHolderArguments(FunctionScope bodyScope, FunctionScope holderScope)
     {
         var holder = holderScope.Function;
         var start = IsArrowOf(holder) && !FunctionFactsOf(holder).DirectEvalInParameters ? holderScope.Parent : holderScope;
         var outer = ArgumentsChain(start, null, out var outerIsGlobal, out var crossed, out var chainEnd);
         var crossedOffsets = new int[crossed.Count];
         for (var i = 0; i < crossedOffsets.Length; i++)
-            crossedOffsets[i] = crossed[i].Function.Start.Span.Offset;
+            crossedOffsets[i] = crossed[i].Function.Span.Offset;
 
         bodyScope.CreatedArgumentsCrossed = crossedOffsets;
         bodyScope.CreatedArgumentsChainEnd = chainEnd;

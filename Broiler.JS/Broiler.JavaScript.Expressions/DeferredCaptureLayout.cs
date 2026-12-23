@@ -37,7 +37,7 @@ namespace Broiler.JavaScript.ExpressionCompiler;
 /// <see cref="ClosureRepository"/> at relay, once the rewrite that populates it has run.
 /// </para>
 /// <para>
-/// Off by default. It costs a <c>FreeNameScan</c> and a scope resolution per compiled function,
+/// Off by default. It costs a scope resolution of the free names per compiled function,
 /// which is compile time nothing that ships needs to pay.
 /// </para>
 /// </remarks>
@@ -92,7 +92,7 @@ public static class DeferredCaptureLayout
     /// </summary>
     /// <remarks>
     /// <b>Recording these as an empty prediction was a defect in this checker, and a costly one to
-    /// read.</b> A <see cref="FreeNameScan.Dynamic"/> body can reach bindings its text never names,
+    /// read.</b> A body with a direct <c>eval</c> or a <c>with</c> can reach bindings its text never names,
     /// so there is no set to be right about — but an empty prediction compared against a real
     /// capture set reports every one of those captures as a <em>miss</em>, which is the strongest
     /// signal this instrument has. Mandreel, PdfJS and Typescript each contributed misses reading
@@ -247,7 +247,7 @@ public static class DeferredCaptureLayout
     /// It had not.</b> The item states its obstacle as *"a captured name's INDEX in the enclosing
     /// lambda's <c>Box[]</c>"*, and that index is <c>Inputs.Count</c> at the moment
     /// <c>ClosureRepository.Setup</c> first sees the binding — the order the descending walk meets
-    /// it in the body. The prediction was a <c>HashSet</c> built from <c>FreeNameScan.Free</c>,
+    /// it in the body. The prediction was a <c>HashSet</c> built from the free names,
     /// itself a <c>HashSet</c>: it has no order, so it could not have answered the question even
     /// in principle. Zero missed names means the deferred body would be handed the right bindings;
     /// it says nothing about whether it would find each one in the slot the creation site put it.

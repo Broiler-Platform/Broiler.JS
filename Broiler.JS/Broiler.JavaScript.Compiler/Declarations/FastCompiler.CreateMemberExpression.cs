@@ -1,9 +1,8 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
-using System;
+﻿using System;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -14,12 +13,12 @@ partial class FastCompiler
     /// the key is anything else (roadmap item 3-0).
     /// </summary>
     /// <remarks>
-    /// A numeric local's readable expression boxes its storage — <c>FastFunctionScope</c> says so
-    /// where it builds it — so <c>a[i]</c> allocated a <see cref="JSNumber"/> purely to name a
+    /// A numeric local's readable expression boxes its storage — <c>FunctionScope</c> says so
+    /// where it builds it — so <c>a[i]</c> allocated a <c>JSNumber</c> purely to name a
     /// slot. Measured at ~32 B per indexed read, which is the whole cost of one.
     /// <para>
     /// Offered only to the two lowerings that emit a CALL — the plain read in
-    /// <c>VisitMemberExpression</c> and <see cref="TryCreateNumericIndexStore"/> — and the
+    /// <c>Member</c> and <see cref="TryCreateNumericIndexStore"/> — and the
     /// restriction is load-bearing rather than cautious, because a guarded access cannot be an
     /// index NODE and three places need one. <see cref="CreateMemberAssignmentTarget"/> is
     /// assigned through; <c>InternalUpdateExpression</c> switches on <c>right.NodeType</c> and
@@ -29,12 +28,12 @@ partial class FastCompiler
     /// <c>property.Computed</c> straight through and would.
     /// </para>
     /// </remarks>
-    private BExpression TryGetNumericKeyStorage(AstExpression property, bool computed)
+    private BExpression TryGetNumericKeyStorage(Lib.Expression property, bool computed)
     {
-        if (!computed || property.Type != FastNodeType.Identifier)
+        if (!computed || !TryGetNameUse(property, out var name))
             return null;
 
-        return TryGetStaticIdentifierVariable((AstIdentifier)property, out var variable)
+        return TryGetStaticIdentifierVariable(name, out var variable)
             ? variable?.NumericStorage
             : null;
     }
@@ -51,12 +50,12 @@ partial class FastCompiler
     /// was not live.
     /// </remarks>
     private (BExpression Raw, BExpression Flag, BExpression Slot)? TryGetSpeculativeKeyStorage(
-        AstExpression property)
+        Lib.Expression property)
     {
-        if (property.Type != FastNodeType.Identifier)
+        if (!TryGetNameUse(property, out var name))
             return null;
 
-        if (!TryGetStaticIdentifierVariable((AstIdentifier)property, out var variable)
+        if (!TryGetStaticIdentifierVariable(name, out var variable)
             || variable?.SpeculativeNumericFlag == null)
         {
             return null;
@@ -70,7 +69,7 @@ partial class FastCompiler
     /// member is not a plain numeric-local element write (roadmap item 3-0, write half).
     /// </summary>
     /// <remarks>
-    /// The mirror of the read fast path in <c>VisitMemberExpression</c> and eligible on the same
+    /// The mirror of the read fast path in <c>Member</c> and eligible on the same
     /// terms — a computed key that resolves to a numeric local, an ordinary base, no `super`, no
     /// optional chain. Emitted as a call rather than an assignment onto an index node, which is
     /// why it is a separate lowering here instead of a change to
@@ -135,67 +134,37 @@ partial class FastCompiler
                 typeof(JSValue)));
     }
 
-    private BExpression CreatePropertyKeyExpression(AstExpression property, bool computed)
+    // The key of an object pattern's entry that is a name or a literal, in brackets or not. A name in a binding pattern is a span of
+    // the source's own text, where it has no escape, and in an assignment's pattern as in an object literal.
+    private BExpression PatternKey(in PropertyUse property, bool isBinding)
     {
-        switch (property.Type)
+        switch (property.Key)
         {
-            case FastNodeType.Identifier:
-                var id = (AstIdentifier)property;
-                if (computed)
-                    return VisitIdentifier(id);
-                // `.#x` is a private member reference; key it in the private namespace.
-                return id.Name.Length > 0 && id.Name.Value[0] == '#'
-                    ? KeyOfPrivateName(id.Name)
-                    : KeyOfName(id.Name);
+            case Lib.IdentifierName name:
+                return KeyOfName(isBinding && !name.IsEscaped ? Written(name) : new PropertyKeyUse(this, name).Name);
 
-            case FastNodeType.Literal:
-                var l = (AstLiteral)property;
-                switch (l.TokenType)
-                {
-                    case TokenTypes.True:
-                        return computed ? VisitLiteral(l) : KeyOfName(l.StringValue);
+            // In brackets a literal is evaluated, as any other expression there.
+            case Lib.StringLiteral @string when !property.Computed:
+                return KeyOfName(@string.Value);
 
-                    case TokenTypes.False:
-                        return computed ? VisitLiteral(l) : KeyOfName(l.StringValue);
+            // A BigInt destructuring key (`let { 1n: a } = o`) keys by the canonical value of its numeric part.
+            case Lib.NumericLiteral bigInt when (bigInt.Flags & Lib.NumericLiteralFlags.BigInt) != 0:
+                return BigIntPropertyKey(Written(bigInt).Value);
 
-                    case TokenTypes.String:
-                        return computed ? VisitLiteral(l) : KeyOfName(l.Start.CookedText);
+            case Lib.NumericLiteral number when IsNumber(number):
+                return number.Value >= 0 && number.Value < uint.MaxValue && number.Value % 1 == 0
+                    ? BExpression.Constant((uint)number.Value)
+                    : LowerLiteral(number);
 
-                    case TokenTypes.Number:
-                        if (l.NumericValue >= 0
-                            && l.NumericValue < uint.MaxValue
-                            && (l.NumericValue % 1 == 0))
-                            return BExpression.Constant((uint)l.NumericValue);
+            case Lib.Expression literal when property.Computed:
+                return LowerLiteral(literal);
 
-                        return VisitLiteral(l);
-
-                    case TokenTypes.BigInt:
-                        // A BigInt destructuring key (`let { 1n: a } = o`) keys by the
-                        // canonical value of its numeric part.
-                        return BigIntPropertyKey(l.StringValue);
-
-                    default:
-                        if (computed)
-                            return VisitLiteral(l);
-                        throw new NotImplementedException();
-                }
-
-            case FastNodeType.MemberExpression:
-                var se = (AstMemberExpression)property;
-                // A computed key such as obj[Symbol.iterator] evaluates the complete
-                // member expression. Visiting only `.Property` incorrectly resolves
-                // `iterator` as a standalone identifier.
-                return Visit(se);
+            default:
+                throw NotLowered(property.Key, "Not a key of a pattern");
         }
-
-        if (computed)
-            return Visit(property);
-
-        throw new NotImplementedException();
     }
 
-    // Row SC1 (commit 4c): a member's key from either tree (KeyUse), as CreatePropertyKeyExpression makes it for a member's
-    // property. A key in brackets is evaluated; a name and an array index are constants.
+    // A member's key. A key in brackets is evaluated; a name and an array index are constants.
     private BExpression PropertyKey(in KeyUse key)
     {
         switch (key.Kind)
@@ -205,26 +174,23 @@ partial class FastCompiler
             case KeyKind.PrivateName:
                 return KeyOfPrivateName(key.Name);
             case KeyKind.ComputedName:
-                return VisitIdentifier((AstIdentifier)key.Node);
+                return Visit(key.Node);
             case KeyKind.Number:
                 if (key.Number >= 0
                     && key.Number < uint.MaxValue
                     && (key.Number % 1 == 0))
                     return BExpression.Constant((uint)key.Number);
 
-                return VisitLiteral((AstLiteral)key.Node);
+                return LowerLiteral(key.Node);
             case KeyKind.BigInt:
                 // A BigInt key (`o[1n] = v`) keys by the canonical value of its numeric part.
                 return BigIntPropertyKey(key.Text);
             case KeyKind.True or KeyKind.False or KeyKind.String or KeyKind.OtherLiteral:
-                return VisitLiteral((AstLiteral)key.Node);
+                return LowerLiteral(key.Node);
             default:
                 return Visit(key.Node);
         }
     }
-
-    private BExpression CreateMemberExpression(BExpression target, AstExpression property, bool computed)
-        => MemberIndex(target, CreatePropertyKeyExpression(property, computed));
 
     private BExpression CreateMemberExpression(BExpression target, in KeyUse key)
         => MemberIndex(target, PropertyKey(key));
@@ -256,7 +222,7 @@ partial class FastCompiler
     /// </summary>
     /// <remarks>
     /// The mirror image of the read cache in
-    /// <see cref="VisitMemberExpression"/>, and eligible on the same terms: a constant
+    /// <see cref="Member"/>, and eligible on the same terms: a constant
     /// <see cref="KeyString"/> key, an ordinary base, and no super or optional-chain
     /// involvement. A private name is excluded because `obj.#x = v` is a brand check rather
     /// than an ordinary [[Set]], and a computed key is excluded because it would drive one

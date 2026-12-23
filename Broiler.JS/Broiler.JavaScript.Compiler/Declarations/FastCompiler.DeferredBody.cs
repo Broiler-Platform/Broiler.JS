@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -17,14 +17,14 @@ partial class FastCompiler
     /// <b>The enclosing scope is kept alive rather than snapshotted, and that is the whole design.</b>
     /// A deferred body must be compiled against the scope it was written in, and reproducing that
     /// scope means reproducing <em>twenty-eight</em> separate pieces of compiler state — fourteen
-    /// <c>CreateFunction</c> parameters, nine reads of the enclosing <see cref="FastFunctionScope"/>
+    /// <c>CreateFunction</c> parameters, nine reads of the enclosing <see cref="FunctionScope"/>
     /// and five <see cref="FastCompiler"/> fields. A snapshot has to enumerate all of them and stays
     /// correct only until someone adds a twenty-ninth; every omission is a silent miscompile on the
     /// least-exercised path in the engine.
     /// </para>
     /// <para>
     /// <b>Keeping it alive costs nothing, which is what makes the choice easy.</b>
-    /// <see cref="FastFunctionScope"/> is not pooled — <c>Dispose</c> is
+    /// <see cref="FunctionScope"/> is not pooled — <c>Dispose</c> is
     /// <see cref="ExpressionCompiler.Core.LinkedStackItem{T}"/>'s, which only pops the stack — so a
     /// scope object outlives its frame already and holding a reference to it retains the entire
     /// <c>Parent</c> chain, valid and unrecycled. Re-entry is then
@@ -40,14 +40,14 @@ partial class FastCompiler
     /// A <c>with</c> boundary is refused rather than restored. <c>withBoundaries</c> is a mutable
     /// stack whose contents at the deferred body's own position cannot be recovered from its depth,
     /// and a body inside one resolves names dynamically anyway — the same reason
-    /// <see cref="FreeNameScan"/> reports such a body undeferrable.
+    /// <see cref="FunctionParameterFacts.DirectEvalOrWithWithin"/> makes such a body undeferrable.
     /// </para>
     /// </remarks>
     internal sealed class DeferredBodyContext
     {
         private readonly FastCompiler compiler;
-        private readonly FastFunctionScope enclosing;
-        private readonly AstFunctionExpression function;
+        private readonly FunctionScope enclosing;
+        private readonly Lib.SyntaxNode function;
 
         private readonly bool strictMode;
         private readonly BParameterExpression savedScriptInfo;
@@ -56,8 +56,8 @@ partial class FastCompiler
 
         internal DeferredBodyContext(
             FastCompiler compiler,
-            FastFunctionScope enclosing,
-            AstFunctionExpression function)
+            FunctionScope enclosing,
+            Lib.SyntaxNode function)
         {
             this.compiler = compiler;
             this.enclosing = enclosing;
@@ -70,7 +70,7 @@ partial class FastCompiler
         }
 
         /// <summary>The function whose body this would build.</summary>
-        internal AstFunctionExpression Function => function;
+        internal Lib.SyntaxNode Function => function;
 
         /// <summary>
         /// Compiles the body now, against the retained enclosing scope, exactly as the eager path
@@ -116,7 +116,7 @@ partial class FastCompiler
     /// <see cref="DeferredTreeCompilation.Retaining"/> is on, so re-entry can be checked against
     /// the eager result before anything is built on it.
     /// </summary>
-    private void RetainDeferredBody(AstFunctionExpression function, FastFunctionScope enclosing, BExpression eager)
+    private void RetainDeferredBody(Lib.SyntaxNode function, FunctionScope enclosing, BExpression eager)
     {
         // A `with` boundary is refused rather than restored — see the type's remarks.
         if (withBoundaries.Count != 0)

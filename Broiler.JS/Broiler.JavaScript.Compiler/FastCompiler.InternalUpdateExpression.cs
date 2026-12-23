@@ -2,11 +2,11 @@
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
 using System;
 using System.Reflection;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -23,11 +23,6 @@ partial class FastCompiler
     private static JSValue ThrowInvalidUpdateReference() =>
         throw JSEngine.NewReferenceError("Invalid left-hand side expression for update");
 
-    /// <param name="discardResult">
-    /// True when the caller is a statement position that throws the value away — a `for`
-    /// update clause. It lets a numeric local's `i++` compile to a bare double add with no
-    /// boxing at all, which is the whole point of holding the counter unboxed.
-    /// </param>
     /// <summary>
     /// The constant <see cref="KeyString"/> for an <c>obj.name++</c> whose read and write-back
     /// may go through the property inline caches, or <c>null</c> when they may not.
@@ -63,14 +58,11 @@ partial class FastCompiler
         return key.Type == typeof(KeyString) ? key : null;
     }
 
-    private BExpression InternalVisitUpdateExpression(AstUnaryExpression updateExpression, bool discardResult = false)
-        => Update(updateExpression.Argument, updateExpression.Operator == UnaryOperator.Increment, updateExpression.Prefix, discardResult);
-
     // An update whose target is an EvalShadowVariable: the counterpart of ShadowAssign, reading and writing through the
     // binding's GetValue and SetValue because it may forward to its outer binding. The binding the read observes is
     // captured first, so the write goes to the same one whatever the operand's coercion runs. Nothing runs between the
     // capture and the read, so the read is the throwing one a plain reference takes.
-    private BExpression ShadowUpdate(FastFunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
+    private BExpression ShadowUpdate(FunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
     {
         using var reference = scope.Top.GetTempVariable(typeof(bool));
         using var current = scope.Top.GetTempVariable(typeof(JSValue));
@@ -100,16 +92,17 @@ partial class FastCompiler
         return BExpression.Block(variables, statements);
     }
 
-    // An update of a target read from either tree.
+    /// <param name="discardResult">
+    /// True when the caller is a statement position that throws the value away — a `for`
+    /// update clause. It lets a numeric local's `i++` compile to a bare double add with no
+    /// boxing at all, which is the whole point of holding the counter unboxed.
+    /// </param>
     private BExpression Update(TargetUse operand, bool isIncrement, bool isPrefix, bool discardResult = false)
     {
-        // added support for a++, a--
-        operand.Node.VerifyIdentifierForUpdate(IsStrictMode);
-
         if (operand.Kind == TargetKind.Call)
         {
             return BExpression.Block(
-                VisitExpression(operand.Node),
+                Visit((Lib.Expression)operand.Node),
                 BExpression.Call(null, ThrowInvalidUpdateReferenceMethod));
         }
 
@@ -348,10 +341,10 @@ partial class FastCompiler
 
         var list = new Sequence<BExpression>();
 
-        FastFunctionScope.VariableScope target = null;
-        FastFunctionScope.VariableScope key = null;
-        FastFunctionScope.VariableScope superBase = null;
-        FastFunctionScope.VariableScope @return = null;
+        FunctionScope.VariableScope target = null;
+        FunctionScope.VariableScope key = null;
+        FunctionScope.VariableScope superBase = null;
+        FunctionScope.VariableScope @return = null;
 
         // Set for `obj.name++` and `obj.name--` on a constant key, where the read and the
         // write-back can each go through their inline cache instead of an assignable index
@@ -379,7 +372,7 @@ partial class FastCompiler
             ? ArithmeticOperandDiagnostics.UpdateTarget.LocalSlot
             : ArithmeticOperandDiagnostics.UpdateTarget.Other;
 
-        var right = VisitExpression(operand.Node);
+        var right = Visit((Lib.Expression)operand.Node);
 
         if (operand.Kind == TargetKind.Member)
         {

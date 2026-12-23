@@ -220,6 +220,12 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // Whether the invocation of the function running in that frame re-established this scope.
         public bool IsCapturedBy(int function) => IsCaptured && FrameDepth == function;
 
+        // Whether the scope is around the code running in that frame. Another is a caller's, which stays on the chain in a
+        // context that is not a script host's, and so do those further out: a function's names are looked up where it is
+        // written, not where it is called. Code of no function sees the whole chain.
+        public bool IsAround(int function, CallStackItem functionFrame)
+            => function < 0 || IsPushedBy(function, functionFrame) || IsCapturedBy(function);
+
         // True for a `with`-object re-established at function invocation because the
         // function was *defined* inside a `with` (a closure-captured with). Such a scope
         // is lexically OUTER to the invoked function's own bindings, whereas a `with`
@@ -1233,8 +1239,9 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (withScope == null)
             return [];
 
+        var function = Frames.InnermostFunction(out var suspendable);
         var scopes = new List<JSObject>();
-        for (var current = withScope; current != null; current = current.Previous)
+        for (var current = withScope; current != null && current.IsAround(function, suspendable); current = current.Previous)
         {
             if (current.Object != null)
                 scopes.Add(current.Object);
@@ -1255,16 +1262,12 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// <summary>
     /// Snapshots the scopes a function being created closes over where it stands inside a <c>with</c>, or holds one, and
     /// inside a function that holds a sloppy direct eval: the <c>with</c> objects, outermost first, and between them the
-    /// environments such evals add variables to.
+    /// environments such evals add variables to. Only what encloses the function creating it is captured, since a context
+    /// that is not a script host's leaves a caller's <c>with</c> objects on the chain.
     /// </summary>
-    /// <param name="insideWith">
-    /// Whether the function is written inside a <c>with</c>, which then captures the whole running chain, as
-    /// <see cref="CaptureWithScopes()"/> does; otherwise only what encloses the function creating it is captured, since a
-    /// context that is not a script host's leaves a caller's <c>with</c> objects on the chain.
-    /// </param>
-    internal (JSObject[] WithObjects, CapturedEvalEnvironment[] EvalEnvironments) CaptureWithAndEvalScopes(bool insideWith)
+    internal (JSObject[] WithObjects, CapturedEvalEnvironment[] EvalEnvironments) CaptureWithAndEvalScopes()
     {
-        var (withObjects, environments) = CollectWithAndEvalScopes(Frames.InnermostFunction(out var suspendable), suspendable, insideWith);
+        var (withObjects, environments) = CollectWithAndEvalScopes(Frames.InnermostFunction(out var suspendable), suspendable);
         withObjects.Reverse();
         environments.Reverse();
         for (var i = 0; i < environments.Count; i++)
@@ -1275,7 +1278,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
 
     // The scopes around code running in that function, innermost first, each environment at the number of `with` objects
     // inside it.
-    private (List<JSObject> WithObjects, List<CapturedEvalEnvironment> Environments) CollectWithAndEvalScopes(int function, CallStackItem suspendable, bool insideWith)
+    private (List<JSObject> WithObjects, List<CapturedEvalEnvironment> Environments) CollectWithAndEvalScopes(int function, CallStackItem suspendable)
     {
         var withObjects = new List<JSObject>();
         var environments = new List<CapturedEvalEnvironment>();
@@ -1296,7 +1299,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                 if (isLexical)
                     environments.Add(new CapturedEvalEnvironment(withObjects.Count, current.Code, current.FunctionStart, current.EvalBindings));
             }
-            else if (insideWith || isLexical)
+            else if (isLexical)
             {
                 withObjects.Add(current.Object);
             }
@@ -1328,7 +1331,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             return null;
 
         var function = Frames.InnermostFunction(out var suspendable);
-        var (withObjects, environments) = CollectWithAndEvalScopes(function, suspendable, insideWith: positions is [1, ..]);
+        var (withObjects, environments) = CollectWithAndEvalScopes(function, suspendable);
         if (positions != null)
         {
             anyEvalCodeScopes = true;
@@ -1468,12 +1471,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // inside, so a name a direct eval introduced there hides a property of the latter; and so does one introduced in an
         // enclosing function, for the `with` objects outside that function. Eval code and the functions it creates also look
         // up the variables around the eval by name, and find those among the scopes too (PushEvalCodeScopes).
-        CallStackItem suspendable = null;
-        var function = Frames.AnyDirectEvalBindings || anyEvalCodeScopes ? Frames.InnermostFunction(out suspendable) : -1;
-        var ownVariablesPassed = function < 0;
+        var function = Frames.InnermostFunction(out var suspendable);
+        var ownVariablesPassed = function < 0 || !(Frames.AnyDirectEvalBindings || anyEvalCodeScopes);
         var propertyKey = name.ToJSValue();
         for (var current = withScope; current != null && withCount > 0; current = current.Previous)
         {
+            if (!current.IsAround(function, suspendable))
+                return false;
+
             if (!ownVariablesPassed && !current.IsPushedBy(function, suspendable))
             {
                 ownVariablesPassed = true;
@@ -1804,10 +1809,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             if (IntrinsicEval.IsUndefined)
                 return false;
 
-            for (var current = withScope; current != null; current = current.Previous)
+            if (withScope != null)
             {
-                if (current.Object != null)
-                    return false;
+                var function = Frames.InnermostFunction(out var suspendable);
+                for (var current = withScope; current != null && current.IsAround(function, suspendable); current = current.Previous)
+                {
+                    if (current.Object != null)
+                        return false;
+                }
             }
 
             if (TryResolveIdentifierVariable(KeyStrings.eval, out _))

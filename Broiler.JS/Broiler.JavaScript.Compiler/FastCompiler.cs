@@ -5,8 +5,6 @@ using System.Reflection;
 using System.Globalization;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions.GeneratorsV2;
@@ -14,10 +12,11 @@ using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.LinqExpressions.Utils;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Engine.Core;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-public partial class FastCompiler : AstMapVisitor<BExpression>
+public partial class FastCompiler
 {
     private static readonly MethodInfo EnterStrictModeDisposableMethod = typeof(JSEngine)
         .InternalMethod("EnterStrictModeDisposable", typeof(bool))
@@ -27,9 +26,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         ?? throw new InvalidOperationException("IDisposable.Dispose() not found");
     private readonly FastPool pool;
 
-    readonly LinkedStack<FastFunctionScope> scope = new();
+    readonly LinkedStack<FunctionScope> scope = new();
     readonly ScopedStack<BParameterExpression> completionScopes = new();
-    private readonly Stack<FastFunctionScope> withBoundaries = new();
+    private readonly Stack<FunctionScope> withBoundaries = new();
 
     // The scope of the nearest enclosing sloppy function whose parameter list
     // contains a direct eval. While set, identifier references that resolve OUTSIDE
@@ -37,7 +36,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // so an eval-introduced parameter `var` can shadow the outer binding for the
     // function body and the closures it creates (FunctionDeclarationInstantiation
     // step 20). Null when not inside such a function. Inherited by nested functions.
-    private FastFunctionScope evalShadowBoundary;
+    private FunctionScope evalShadowBoundary;
     private readonly string location;
     // A process-unique id for this compilation. A tagged template's object identity is
     // per parse node (ES §13.2.8.4 GetTemplateObject), so two distinct compilations of the
@@ -64,7 +63,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // which the parser is given as its goal for the same reason). A module has its own module
     // environment, so its top-level let/const/class bindings are module-scoped locals, NOT entries
     // in the realm's shared global lexical environment the way a script's top-level lexicals are.
-    // VisitProgram uses this to skip the global-lexical publishing for a module.
+    // LowerProgram uses this to skip the global-lexical publishing for a module.
     private readonly bool isModuleCompilation;
 
     // JSCompilationOptions.FirstLinePrefixLength: what the engine wrote on the first line before the source it was given.
@@ -79,17 +78,17 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // so those names get no compile-time binding here and resolve dynamically instead.
     private readonly string[] directEvalCatchParameterNames;
 
-    // Annex B 3.3: names handed from CreateFunction to the next VisitBlock (the
+    // Annex B 3.3: names handed from CreateFunction to the next Block (the
     // function body) to create function-scope var bindings for block-nested
-    // function declarations. Consumed and cleared by the first VisitBlock so
+    // function declarations. Consumed and cleared by the first Block so
     // inner blocks do not pick them up. From commit 3e (row AB1) the names are the model's.
     private IFastEnumerable<StringSpan> pendingAnnexBFunctionNames;
 
     // Rows FF4, DE2 and FF2 (milestone SJL-15.5, commit 3c; reading (t), answer 134a): the separate bindings handed from
-    // CreateFunction to the next VisitBlock (the function body), as the Annex B names above are: each body var or top-level
+    // CreateFunction to the next Block (the function body), as the Annex B names above are: each body var or top-level
     // function declaration named like a parameter, where the model says the function's variable environment is separate,
-    // with the parameter's binding a var starts from. Consumed and cleared by that VisitBlock.
-    private (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
+    // with the parameter's binding a var starts from. Consumed and cleared by that Block.
+    private (string Name, bool IsFunction, FunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
 
     // The genuine top-level lexical (let/const/class) binding names of the direct
     // eval body currently being compiled. Used to recognise when a B.3.4 `if`-clause
@@ -110,7 +109,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // The per-function facts map (milestone SJL-15.5, commit 2; row FF2): each function's parameter facts by the offset of
     // its node, copied once from its FunctionFacts in the same semantic model and kept with the direct-eval map, so that
     // the lowering reads a function's parameter list (whether it is simple, and its names) from the model, not from a walk
-    // of its own. From commit 4a the library's expressions stay reachable through the join (sharedJoin); the model does not.
+    // of its own. From commit 4a the library's expressions stay reachable with this compiler; the model does not.
     // From commit 3a (rows RS2 and FF5) it also
     // holds each function's eval facts (EnvironmentFacts), whether it is a holder, and a block function `arguments`'s
     // Annex B alias facts. From commit 3g (rows RS1 and FC1; answers 131a and 132a) it also holds each function's free
@@ -132,15 +131,8 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     private readonly IFastEnumerable<StringSpan> programDeclarations;
 
-    // Commit 3d (design-3d 3.1.5 and 3.1.6): the for-loop pass's record of this compile's tree, its per-iteration blocks and
-    // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
-    private readonly ForLoopPreparation.Record forLoopRecord = new();
-
-    // The plan of each loop with fresh variables for each iteration, by the library's loop, where the join holds the program.
+    // The plan of each loop with fresh variables for each iteration.
     private readonly System.Collections.Generic.Dictionary<Broiler.ECMAScript.Syntax.Statement, LoopPlan> loopPlans;
-
-    // In the join's check mode alone: each function, by its offset, of a tree the for-loop pass prepared.
-    private readonly System.Collections.Generic.Dictionary<int, AstFunctionExpression> preparedFunctions;
 
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
@@ -153,7 +145,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // Row RS2 (commit 3b; correction-1 1.2 item 6, the dated remake text of 2026-12-15 item 3): the eval program's own root
     // scope, the only root at which a direct eval passes the program's plan on; null for every compile not under the eval
     // flag.
-    private readonly FastFunctionScope evalArgumentsPlanScope;
+    private readonly FunctionScope evalArgumentsPlanScope;
 
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
@@ -250,7 +242,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             : null;
         // Rows RS2 and FF5 (commit 3a; answer 74a): the parse also walks the library's tree, on its own thread, and returns
         // the compact facts of the model's answers the lowering reads (ParseProgram's third element).
-        var (jScript, model, resolutions) = evalContext != null
+        var (tree, model, resolutions) = evalContext != null
             ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext, mapResolutions: true)
             : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null, mapResolutions: true);
         directEvalCalls = MapDirectEvalCalls(model, evalContext);
@@ -267,9 +259,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
-        // Row SC1 (commit 4a; answers 132a and 164a): the expressions are lowered from the library's nodes, which the join
-        // keeps reachable with this compiler, since a deferred body is lowered after the constructor returns.
-        sharedJoin = resolutions.SharedJoin;
         sourceText = code.Source;
         // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
         // Annex B alias names, from the same walk; and the host's argument names.
@@ -287,37 +276,15 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         annexBAliasKinds = resolutions.AnnexBAliasKinds;
         ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
         // Rows MR1 and SC1 (commit 7a): what the module prologue makes and publishes, from the model's module record.
-        moduleNames = isModuleCompilation ? ModuleNamesOf(model, jScript) : null;
-        // The parser builds every loop as written; for the bridged lowering the for-loop pass rewrites the let/const/using
-        // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
-        // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
-        // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
-        // by which the lowering reads their declarations from the model.
-        // Rows DE1, DE2 and SC1 (commits 9d and 9g; answer 180a): where the join holds the program, the loops are lowered from the
-        // library's tree and a plan of each, and the pass does not run. It serves the bridged lowering alone, until commit 10. In
-        // the check mode it runs over a tree of its own, with which the plans and the numeric tier's answers are compared.
-        if (sharedJoin?.SharedOf(jScript) is Broiler.ECMAScript.Syntax.ProgramNode sharedProgram)
-        {
-            loopPlans = LoopPlanner.PlansOf(sharedProgram, directEvalDepth);
-            if (SharedJoin.IsChecking)
-            {
-                var (prepared, _, _) = evalContext != null
-                    ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
-                    : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
-                var record = new ForLoopPreparation.Record();
-                preparedFunctions = PreparedFunctions.Of(ForLoopPreparation.PrepareRecording(prepared, directEvalDepth, record));
-                CheckLoopPlans(loopPlans, record);
-            }
-        }
-        else
-        {
-            jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
-        }
+        moduleNames = isModuleCompilation ? ModuleNamesOf(model, tree) : null;
+        // Rows DE1, DE2 and SC1 (commits 9d and 9g; answer 180a): the loops with fresh variables for each iteration are lowered by a
+        // plan of each, whose temporaries are named by the direct-eval depth this compilation is at (decision D22).
+        loopPlans = LoopPlanner.PlansOf(tree, directEvalDepth);
 
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
         // commit 3a's route; read once, before the prologue's local is made.
-        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalCodeWritesArguments(jScript);
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalCodeWritesArguments(tree);
         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
@@ -328,9 +295,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // A module body is compiled as a resumable body (see the end of this constructor), so it
         // is suspendable exactly like a top-level-await program even when it has no `await`.
-        var isSuspendableProgram = isModuleCompilation || HasTopLevelAwait(jScript);
+        var isSuspendableProgram = isModuleCompilation || tree.HasTopLevelAwait;
 
-        using var fx = scope.Push(new FastFunctionScope(pool, null, isAsync: isSuspendableProgram));
+        using var fx = scope.Push(new FunctionScope(null, isAsync: isSuspendableProgram));
 
         // Direct eval inside a method/initializer that has a [[HomeObject]] super:
         // expose that super to the eval body so super.x resolves. Capture the
@@ -441,7 +408,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // eval's top level forwards to it whatever the order of compilation (case (iii)), as the model binds the name.
         if (isDirectEvalCompilation && !isStrictProgram && resolutions.EvalLevelArgumentsAlias)
             GetOrCreateDirectEvalRootVariable("arguments");
-        var script = Visit(jScript);
+        var script = LowerProgram(tree);
         IsStrictMode = previousStrictMode;
         if (isStrictProgram)
             script = WrapInStrictMode(script);
@@ -471,7 +438,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (argsList == null && !usesDirectEvalLocalVarEnvironment && !(isDirectEvalCompilation && isStrictProgram))
         {
             var seenGlobalFunctionNames = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var globalFunctionName in ProgramFunctionNames(jScript))
+            foreach (var globalFunctionName in ProgramFunctionNames(tree))
             {
                 if (seenGlobalFunctionNames.Add(globalFunctionName.Value))
                     sList.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(globalFunctionName)));
@@ -482,7 +449,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // register globals.. A module registers nothing: its top-level declarations live in its
         // own module environment, never on the global object (ES2024 16.2.1.6.4).
-        foreach (var v in isModuleCompilation ? System.Linq.Enumerable.Empty<FastFunctionScope.VariableScope>() : fx.Variables)
+        foreach (var v in isModuleCompilation ? System.Linq.Enumerable.Empty<FunctionScope.VariableScope>() : fx.Variables)
         {
             if (v.Variable != null && v.Variable.Type == typeof(JSVariable))
             {
@@ -492,7 +459,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
                 if (argsList?.Contains(v.Name) ?? false)
                     continue;
 
-                if (v.Name == "this" || v.Name == FastFunctionScope.NewTargetBindingName)
+                if (v.Name == "this" || v.Name == FunctionScope.NewTargetBindingName)
                     continue;
 
                 if (isDirectEvalCompilation && isStrictProgram)
@@ -509,7 +476,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // whole body has been visited AND the trailing register/return statements above have
         // been built (script.ToJSValue() and JSContext.Register can still mint pooled #Temp
         // scratch locals via GetTempVariable). Capturing at the former position — right after
-        // Visit(jScript) — left any temp minted afterwards in the function scope but in NO
+        // LowerProgram — left any temp minted afterwards in the function scope but in NO
         // block's variable list, so no local was declared for it up front: the
         // "#TempJSValue… was not present in the dictionary" compile crash (#1419) and, once
         // patches/0013+0014 declare it on demand mid-method instead, the desynchronised
@@ -579,12 +546,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
     // Records a value-bearing statement's value in every completion variable up to the nearest
     // null boundary (a function body, a finally block). Only a statement that produces a value
-    // itself calls it — an expression statement (VisitExpressionStatement). A compound statement
+    // itself calls it — an expression statement (LowerExpressionStatement). A compound statement
     // (if, a loop, switch, try, with) owns a `#cv` that its body's statements write through this,
     // and propagates it outwards; it must never track its body's COMPILED value as well. A block
     // compiles to its last expression's value, and a trailing declaration compiles to a value too,
     // so `do { 1; var x = 2; } while (false)` would complete with 2 where the spec gives the last
-    // value-bearing statement's 1. VisitProgram and VisitBlock rely on the same contract.
+    // value-bearing statement's 1. LowerProgram and Block rely on the same contract.
     private BExpression TrackCompletion(BExpression result)
     {
         if (result == null || !typeof(JSValue).IsAssignableFrom(result.Type))
@@ -620,33 +587,6 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return [.. items];
     }
 
-    // A statement the for-loop pass added to a loop it rewrites (AstStatement.IsLoopBookkeeping) takes no
-    // part in the completion value. Where one is tracked it is compiled above a null boundary, so that
-    // TrackCompletion and PropagateCompletion reach no completion variable from inside it, and typed void,
-    // so that it yields no value either (no statement tracks its body's compiled value; see TrackCompletion).
-    // The try that runs the copy back on a `continue` holds the body itself: it is built without a completion
-    // variable of its own, which would turn a body that completed empty into undefined, and the body's
-    // statements set the value as they would without it. In a function's body nothing is tracked, and the
-    // statement compiles as any other.
-    private BExpression VisitLoopBookkeeping(AstStatement statement)
-    {
-        if (completionScopes.Top?.Item == null)
-            return Visit(statement);
-
-        BExpression visited;
-        if (statement is AstTryStatement tryStatement)
-        {
-            visited = BuildTryCore(TryUseOf(tryStatement), null);
-        }
-        else
-        {
-            using (completionScopes.Push(null))
-                visited = Visit(statement);
-        }
-
-        return visited == null || visited.Type == typeof(void) ? visited : BExpression.Block(visited, BExpression.Empty);
-    }
-
     private static BExpression PropagateCompletion(BParameterExpression completionVar, BParameterExpression[] outerCompletionVars)
     {
         if (outerCompletionVars == null || outerCompletionVars.Length == 0)
@@ -658,21 +598,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return BExpression.Block(statements);
     }
 
-    private BExpression VisitExpression(AstExpression exp) => Visit(exp);
-
-    private BExpression VisitStatement(AstStatement exp) => Visit(exp);
-
-    protected override BExpression VisitClassStatement(AstClassExpression classStatement) => CreateClass(classStatement);
-
-    protected override BExpression VisitContinueStatement(AstContinueStatement continueStatement)
-    {
-        if (TryLowerShared(continueStatement, out var lowered))
-            return lowered;
-
-        return Continue(continueStatement.Label?.Name.Value);
-    }
-
-    // Row SC1 (commit 5a): the body of both paths, given the label's name, or null.
+    // A `continue`, given the label's name, or null.
     private BExpression Continue(string name)
     {
         if (name != null)
@@ -690,70 +616,27 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return BExpression.Continue(LoopScope.GetUnlabeledContinue().Continue);
     }
 
-    protected override BExpression VisitDebuggerStatement(AstDebuggerStatement debuggerStatement)
-        => TryLowerShared(debuggerStatement, out var lowered) ? lowered : JSDebuggerBuilder.RaiseBreak();
-
     // Answer 174a: a `break` or `continue` whose label no enclosing loop scope holds. The library reports an undefined
     // label as an early error, so the program has none, and this is a label the compiler's loop scopes missed.
     private static InvalidOperationException NoLabelFound(string name)
         => new("No label found for " + name + ", which the library resolved at the parse: the compiler's loop scopes miss it.");
-
-    protected override BExpression VisitEmptyExpression(AstEmptyExpression emptyExpression) => BExpression.Empty;
 
     // True when <paramref name="top"/> is the program scope of a sloppy function-local
     // direct eval (its own variable environment) sitting directly below the eval root —
     // i.e. the scope a top-level FunctionDeclaration of the eval body is compiled in.
     // Such a declaration is fully instantiated at eval entry (program hoisting seed +
     // PostInit), so its textual statement is a runtime no-op: no binding re-read in
-    // CreateFunction and no Annex B var copy-out in VisitExpressionStatement.
-    private bool IsTopLevelLocalVarEnvEvalScope(FastFunctionScope top)
+    // CreateFunction and no Annex B var copy-out in LowerExpressionStatement.
+    private bool IsTopLevelLocalVarEnvEvalScope(FunctionScope top)
         => isDirectEvalCompilation
            && usesDirectEvalLocalVarEnvironment
            && !IsStrictMode
            && top.Function == null
            && top.Parent == top.RootScope;
 
-    protected override BExpression VisitExpressionStatement(AstExpressionStatement expressionStatement)
-    {
-        if (TryLowerShared(expressionStatement, out var lowered))
-            return lowered;
-
-        // A FunctionDeclaration and a ClassDeclaration complete with an empty value
-        // (per spec), so they must NOT update the script/eval completion value —
-        // e.g. `eval('1; function f(){}')` is 1, not the function. Visit them
-        // without TrackCompletion. (Empty statements already compile to a void
-        // expression that TrackCompletion ignores.)
-        var producesEmptyCompletion = expressionStatement.Expression
-            is AstFunctionExpression { IsStatement: true }
-            or AstClassExpression { IsDeclaration: true };
-
-        // A block-scoped FunctionDeclaration in direct eval is handled by the normal
-        // path below: VisitBlock gives it a block-scoped binding (CollectBlockFunction-
-        // DeclarationNames) whose value is hoisted to the block top via PostInit, and the
-        // Annex B var copy-out to the eval's var environment is emitted here at the
-        // declaration site (AppendAnnexBOuterBindingAssignments, gated to skip generator/
-        // async so they stay purely block-scoped and do not leak — `eval("{ function* g(){} }");
-        // typeof g` is "undefined"). The block binding is mutable and distinct from the var
-        // binding, so a self-reassignment (`function f(){ f = 1; }`) stays block-local. This
-        // also hoists the value so a call BEFORE the textual declaration resolves (#912).
-        // `n = 5;` as a statement throws its value away, so a numeric local's store stays an
-        // unboxed double (see NumericStoreResult). The hint is set only when the statement's
-        // expression IS the assignment — never for one nested inside a call or operand, where
-        // the value really is consumed — and VisitAssignmentExpression clears it on entry.
-        var assignmentInStatementPosition = expressionStatement.Expression is AstBinaryExpression assignment
-            && assignment.Operator > TokenTypes.BeginAssignTokens
-            && assignment.Operator < TokenTypes.EndAssignTokens;
-        var visited = StatementExpression(expressionStatement.Expression, assignmentInStatementPosition);
-        var result = producesEmptyCompletion ? visited : TrackCompletion(visited);
-
-        return expressionStatement.Expression is AstFunctionExpression { IsStatement: true, Id: { } id } function
-            ? FunctionDeclarationStatement(function, id.Name, result)
-            : result;
-    }
-
-    // Row SC1 (commit 6a): the body of both paths, given the declared function, its name and its lowered declaration: the
+    // A function declaration's statement, given the function, its name and its lowered declaration: the
     // statement's Annex B copy-out, where it makes one.
-    private BExpression FunctionDeclarationStatement(AstFunctionExpression function, in StringSpan name, BExpression result)
+    private BExpression FunctionDeclarationStatement(Lib.FunctionNode function, in StringSpan name, BExpression result)
     {
         if (IsStrictMode
             || scope.Top == scope.Top.RootScope
@@ -792,15 +675,19 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // applies only to plain FunctionDeclarations; generator and async
         // declarations nested in a block stay purely block-scoped.
         // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
-        if (FunctionFactsOf(function) is { IsGenerator: false, IsAsync: false })
+        if (FunctionFactsAt(function.Span.Offset) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, currentBinding, function, name, temp.Variable);
         statements.Add(temp.Variable);
 
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, statements);
     }
 
-    // Row SC1 (commit 5a): the expression of an expression statement, in both paths, given as a bridged node.
-    private BExpression StatementExpression(AstExpression expression, bool assignmentInStatementPosition)
+    // The expression of an expression statement.
+    // `n = 5;` as a statement throws its value away, so a numeric local's store stays an
+    // unboxed double (see NumericStoreResult). The hint is set only when the statement's
+    // expression IS the assignment — never for one nested inside a call or operand, where
+    // the value really is consumed — and VisitAssignmentExpression clears it on entry.
+    private BExpression StatementExpression(Lib.Expression expression, bool assignmentInStatementPosition)
     {
         discardAssignmentResult = assignmentInStatementPosition;
         var visited = Visit(expression);
@@ -808,9 +695,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return visited;
     }
 
-    private BExpression VisitRuntimeFunctionDeclaration(AstFunctionExpression functionDeclaration, bool implicitBlockScoped = false)
+    private BExpression VisitRuntimeFunctionDeclaration(Lib.FunctionNode functionDeclaration, bool implicitBlockScoped = false)
     {
-        var functionName = DeclaredNameOf(functionDeclaration);
+        var functionName = BindingNameOf(functionDeclaration.Name).Name;
 
         // Annex B.3.4: an `if`-clause FunctionDeclaration is wrapped in an implicit
         // block. Outside of direct eval (which manages its own var environment via
@@ -842,7 +729,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         }
 
         var rootFunction = scope.Top.RootScope.Function;
-        FastFunctionScope.VariableScope currentBinding;
+        FunctionScope.VariableScope currentBinding;
         if (IsArrowOf(rootFunction)
             && !HasSimpleParameterList(rootFunction)
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
@@ -881,7 +768,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // applies only to plain FunctionDeclarations; generator and async
         // declarations stay purely block-scoped.
         // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
-        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
+        if (FunctionFactsAt(functionDeclaration.Span.Offset) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, currentBinding, functionDeclaration, functionName, temp.Variable);
 
         statements.Add(temp.Variable);
@@ -892,9 +779,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // a fresh block-scoped binding (distinct from any outer var/global binding) is
     // created, the function body resolves its own name to it, and the function
     // value is then copied out to the Annex B var-scoped binding (unless blocked).
-    private BExpression VisitImplicitBlockFunctionDeclaration(AstFunctionExpression functionDeclaration, in StringSpan functionName)
+    private BExpression VisitImplicitBlockFunctionDeclaration(Lib.FunctionNode functionDeclaration, in StringSpan functionName)
     {
-        var blockScope = scope.Push(new FastFunctionScope(scope.Top));
+        var blockScope = scope.Push(new FunctionScope(scope.Top));
 
         // newScope:true forces a binding local to this implicit block even when an
         // outer binding of the same name exists. IsLexical is cleared so the
@@ -914,7 +801,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // Annex B 3.3 var copy-out is for plain FunctionDeclarations only.
         // Row FF6 (commit 3c): the kind is the model's (FunctionFacts.IsGenerator and IsAsync).
-        if (FunctionFactsOf(functionDeclaration) is { IsGenerator: false, IsAsync: false })
+        if (FunctionFactsAt(functionDeclaration.Span.Offset) is { IsGenerator: false, IsAsync: false })
             AppendAnnexBOuterBindingAssignments(statements, blockBinding, functionDeclaration, functionName, temp.Variable);
         statements.Add(temp.Variable);
 
@@ -924,7 +811,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return scoped;
     }
 
-    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, AstFunctionExpression declaration, in StringSpan name, BExpression value)
+    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FunctionScope.VariableScope currentBinding, Lib.FunctionNode declaration, in StringSpan name, BExpression value)
     {
         if (IsStrictMode)
             return;
@@ -941,7 +828,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // function's (which reaches here only from a switch case) the parameter-name test with it.
         if (name.Equals("arguments") && currentFunction != null)
         {
-            var declarationFacts = FunctionFactsOf(declaration);
+            var declarationFacts = FunctionFactsAt(declaration.Span.Offset);
             if (declarationFacts.ArgumentsAlias == ArgumentsAliasKind.BlockFunctionAlias && declarationFacts.ArgumentsAliasHolder >= 0)
             {
                 statements.Add(BExpression.Assign(JSVariable.ValueExpression(CreatedArgumentsOf(declarationFacts.ArgumentsAliasHolder).Variable), value));
@@ -1003,7 +890,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. In eval code too (commit 8a):
         // the model has the caller's records. A function that is no block function asks the scopes, since the model gives no
         // answer for it.
-        var isBlockFunction = annexBAliasKinds.TryGetValue(declaration.Start.Span.Offset, out var aliasKind);
+        var isBlockFunction = annexBAliasKinds.TryGetValue(declaration.Span.Offset, out var aliasKind);
         if (isBlockFunction && aliasKind == ArgumentsAliasKind.None)
             return;
 
@@ -1080,7 +967,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return false;
     }
 
-    private FastFunctionScope.VariableScope GetAnnexBOuterBinding(in StringSpan name, FastFunctionScope.VariableScope currentBinding)
+    private FunctionScope.VariableScope GetAnnexBOuterBinding(in StringSpan name, FunctionScope.VariableScope currentBinding)
     {
         var parent = scope.Top.Parent;
         while (parent != null && parent.Function == scope.Top.Function)
@@ -1114,7 +1001,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         return scope.Top.RootScope.CreateVariable(name, null, true);
     }
 
-    private FastFunctionScope.VariableScope GetOrCreateDirectEvalProgramBinding(in StringSpan name)
+    private FunctionScope.VariableScope GetOrCreateDirectEvalProgramBinding(in StringSpan name)
     {
         var current = scope.Top;
         while (current.Parent != null && current.Parent != current.RootScope)
@@ -1132,230 +1019,5 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         .GetMethod(nameof(DirectEvalSupport.ClearProgramArgumentsPlan))
         ?? throw new InvalidOperationException("DirectEvalSupport.ClearProgramArgumentsPlan not found");
 
-    /// <summary>
-    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (milestone
-    /// SJL-15.5, commit 3b; row RS2; correction-2 2.3 with correction-3 1 and 2 and correction-4 1), read over the eval
-    /// program's prepared tree: such a program takes no inherited-arguments plan.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Rule (i): the program's own var scope holds <c>arguments</c>, or a function declaration statement named
-    /// <c>arguments</c> stands outside a non-arrow function. Rule (ii): outside a non-arrow function (the top level, its
-    /// blocks, arrows at any depth and their parameters), an assignment whose target names <c>arguments</c>, an increment,
-    /// a decrement or a <c>delete</c> of it, a for-in or for-of head that names it, or a binding of it: a declarator, a catch
-    /// parameter or a class named <c>arguments</c>.
-    /// </para>
-    /// <para>
-    /// The scan descends what <see cref="AstReduce"/> leaves undescended (a variable declarator, a switch case, an object
-    /// pattern's property, a try statement's catch parameter); an arrow's parameters reach the declarator hook through the
-    /// base's visit; a non-arrow function is not entered, since it binds its own <c>arguments</c>. Every override returns
-    /// its input, never null. Targets are read by <see cref="NamesArguments"/>, recursively; a for-in or for-of head is its
-    /// <c>Init</c>, never its <c>Target</c>.
-    /// </para>
-    /// </remarks>
-    private sealed class EvalArgumentsWriteScan : AstReduce
-    {
-        private bool found;
-
-        internal static bool Finds(AstProgram program, IFastEnumerable<StringSpan> programDeclarations)
-        {
-            // Rule (i)'s var scope is the program's declarations, the model's from commit 3d (rows DE1 and DE2).
-            if (programDeclarations is { } hoisted)
-            {
-                var names = hoisted.GetFastEnumerator();
-                while (names.MoveNext(out var name))
-                {
-                    if (name.Equals("arguments"))
-                        return true;
-                }
-            }
-
-            var scan = new EvalArgumentsWriteScan();
-            scan.Visit(program);
-            return scan.found;
-        }
-
-        // The target-name test: an identifier named `arguments`, or a pattern whose target, at any depth, is one. An object
-        // pattern's non-computed identifier key named `arguments` counts too (conservative); a null key, or a key that is no
-        // identifier (a rest's), is no key. A member target writes a property, not the binding.
-        private static bool NamesArguments(AstNode target)
-        {
-            switch (target)
-            {
-                case AstIdentifier identifier:
-                    return identifier.Name.Equals("arguments");
-
-                case Broiler.JavaScript.Ast.Patterns.AstArrayPattern arrayPattern:
-                {
-                    var elements = arrayPattern.Elements.GetFastEnumerator();
-                    while (elements.MoveNext(out var element))
-                    {
-                        if (element != null && NamesArguments(element))
-                            return true;
-                    }
-
-                    return false;
-                }
-
-                case Broiler.JavaScript.Ast.Patterns.AstObjectPattern objectPattern:
-                {
-                    var properties = objectPattern.Properties.GetFastEnumerator();
-                    while (properties.MoveNext(out var property))
-                    {
-                        if (property.Value != null && NamesArguments(property.Value))
-                            return true;
-
-                        if (!property.Computed && property.Key is AstIdentifier key && key.Name.Equals("arguments"))
-                            return true;
-                    }
-
-                    return false;
-                }
-
-                case AstSpreadElement spread:
-                    return spread.Argument != null && NamesArguments(spread.Argument);
-
-                case AstBinaryExpression { Operator: TokenTypes.Assign } assignment:
-                    return NamesArguments(assignment.Left);
-
-                default:
-                    return false;
-            }
-        }
-
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            if (functionExpression.IsStatement && functionExpression.Id is { } id && id.Name.Equals("arguments"))
-                found = true;
-
-            return functionExpression.IsArrowFunction ? base.VisitFunctionExpression(functionExpression) : functionExpression;
-        }
-
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            if (declarator.Identifier != null)
-            {
-                if (NamesArguments(declarator.Identifier))
-                    found = true;
-
-                Visit(declarator.Identifier);
-            }
-
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-
-            return declarator;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-            {
-                if (statement != null)
-                    Visit(statement);
-            }
-
-            return @case;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
-        {
-            if (tryStatement.CatchParam != null)
-            {
-                if (NamesArguments(tryStatement.CatchParam))
-                    found = true;
-
-                Visit(tryStatement.CatchParam);
-            }
-
-            return base.VisitTryStatement(tryStatement);
-        }
-
-        protected override AstNode VisitClassStatement(AstClassExpression classStatement)
-        {
-            if (classStatement.Identifier is { } id && id.Name.Equals("arguments"))
-                found = true;
-
-            return base.VisitClassStatement(classStatement);
-        }
-
-        protected override AstNode VisitBinaryExpression(AstBinaryExpression binaryExpression)
-        {
-            if (binaryExpression.Operator.IsAssignmentOperator() && NamesArguments(binaryExpression.Left))
-                found = true;
-
-            return base.VisitBinaryExpression(binaryExpression);
-        }
-
-        protected override AstNode VisitUnaryExpression(AstUnaryExpression unaryExpression)
-        {
-            if (unaryExpression.Operator is UnaryOperator.Increment or UnaryOperator.Decrement or UnaryOperator.@delete
-                && unaryExpression.Argument != null
-                && NamesArguments(unaryExpression.Argument))
-                found = true;
-
-            return base.VisitUnaryExpression(unaryExpression);
-        }
-
-        protected override AstNode VisitForInStatement(AstForInStatement forInStatement, string label = null)
-        {
-            if (forInStatement.Init != null && NamesArguments(forInStatement.Init))
-                found = true;
-
-            return base.VisitForInStatement(forInStatement, label);
-        }
-
-        protected override AstNode VisitForOfStatement(AstForOfStatement forOfStatement, string label = null)
-        {
-            if (forOfStatement.Init != null && NamesArguments(forOfStatement.Init))
-                found = true;
-
-            return base.VisitForOfStatement(forOfStatement, label);
-        }
-    }
-
-    protected override BExpression VisitFunctionExpression(AstFunctionExpression functionExpression)
-        // Arrow functions have no super binding of their own; they inherit the
-        // lexical [[HomeObject]] super of the enclosing method/initializer.
-        => CreateFunction(functionExpression, IsArrowOf(functionExpression) ? scope.Top.Super : null);
-
-    protected override BExpression VisitSuper(AstSuper super)
-    {
-        if (TryLowerShared(super, out var lowered))
-            return lowered;
-
-        return scope.Top.ThisExpression;
-    }
-
-    protected override BExpression VisitSpreadElement(AstSpreadElement spreadElement) => throw new NotImplementedException();
-
-    protected override BExpression VisitThrowStatement(AstThrowStatement throwStatement)
-        => TryLowerShared(throwStatement, out var lowered) ? lowered : Throw(throwStatement.Argument);
-
-    // Row SC1 (commit 5a): the body of both paths, given the argument as a bridged node.
-    private BExpression Throw(AstExpression argument) => JSExceptionBuilder.Throw(VisitExpression(argument));
-
-    protected override BExpression VisitYieldExpression(AstYieldExpression yieldExpression)
-    {
-        if (TryLowerShared(yieldExpression, out var lowered))
-            return lowered;
-
-        var target = yieldExpression.Argument == null ? JSUndefinedBuilder.Value : VisitExpression(yieldExpression.Argument);
-        return BExpression.Yield(target, yieldExpression.Delegate);
-    }
+    private BExpression Throw(Lib.Expression argument) => JSExceptionBuilder.Throw(VisitExpression(argument));
 }

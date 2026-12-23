@@ -1,6 +1,5 @@
-﻿
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Statements;
+﻿using System;
+
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -11,31 +10,16 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitIfStatement(AstIfStatement ifStatement)
+    // An if statement, given its test, compiled, and what lowers each clause; ifFalse is null for none.
+    private BExpression If(BExpression ifTest, Func<BExpression> ifTrue, Func<BExpression> ifFalse)
     {
-        if (TryLowerShared(ifStatement, out var lowered))
-            return lowered;
-
-        return If(ifStatement.Test, ifStatement.True, ifStatement.False);
-    }
-
-    // Row SC1 (commit 5a): the body of both paths, given the statement's children as bridged nodes. A clause that is a
-    // function declaration is the bridged clause, which may be a block the bridge made for it (Annex B.3.4).
-    private BExpression If(AstExpression ifTest, AstStatement ifTrue, AstStatement ifFalse)
-    {
-        var test = JSValueBuilder.BooleanValue(VisitExpression(ifTest));
+        var test = JSValueBuilder.BooleanValue(ifTest);
 
         // Row SC1 (commit 3d): the function's generator kind is the model's fact its scope holds.
         if (scope.Top.IsGeneratorFunction)
         {
-            var generatorTrueCase = IsIfClauseFunctionDeclaration(ifTrue, out var generatorTrueFunctionDeclaration)
-                ? VisitRuntimeFunctionDeclaration(generatorTrueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                : VisitStatement(ifTrue).ToJSValue();
-            var generatorFalseCase = ifFalse == null
-                ? JSUndefinedBuilder.Value
-                : IsIfClauseFunctionDeclaration(ifFalse, out var generatorFalseFunctionDeclaration)
-                    ? VisitRuntimeFunctionDeclaration(generatorFalseFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                    : VisitStatement(ifFalse).ToJSValue();
+            var generatorTrueCase = ifTrue().ToJSValue();
+            var generatorFalseCase = ifFalse == null ? JSUndefinedBuilder.Value : ifFalse().ToJSValue();
 
             return BExpression.Condition(test, generatorTrueCase, generatorFalseCase);
         }
@@ -48,17 +32,12 @@ partial class FastCompiler
         // a declaration, an Annex B FunctionDeclaration — leaves the if undefined. ToJSValue only
         // gives the Condition's arms one type; their compiled values are not completion values
         // (see TrackCompletion) and are discarded.
-        var trueCase = IsIfClauseFunctionDeclaration(ifTrue, out var trueFunctionDeclaration)
-            ? VisitRuntimeFunctionDeclaration(trueFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-            : VisitStatement(ifTrue).ToJSValue();
+        var trueCase = ifTrue().ToJSValue();
 
         BExpression result;
         if (ifFalse != null)
         {
-            var elseCase = IsIfClauseFunctionDeclaration(ifFalse, out var falseFunctionDeclaration)
-                ? VisitRuntimeFunctionDeclaration(falseFunctionDeclaration, implicitBlockScoped: true).ToJSValue()
-                : VisitStatement(ifFalse).ToJSValue();
-            result = BExpression.Condition(test, trueCase, elseCase);
+            result = BExpression.Condition(test, trueCase, ifFalse().ToJSValue());
         }
         else
         {
@@ -70,29 +49,5 @@ partial class FastCompiler
             BExpression.Assign(completionVar, JSUndefinedBuilder.Value),
             BExpression.TailCallTransparentTryFinally(result, PropagateCompletion(completionVar, outerCompletionVars)),
             completionVar);
-    }
-
-    // Row AB1 (commit 3e; answer 141a): whether an if clause is a function declaration is the model's answer
-    // (Declaration.IsIfClauseFunction, kept for each clause's function by the offset of its node), so a parenthesised
-    // function expression as a clause is an expression statement. The tree's own flag, which the parser bridge sets for a
-    // FunctionDeclaration clause alone, is cross-checked: a clause the tree holds as a declaration that the model's set
-    // does not hold throws, as a miss of the per-function facts map does.
-    private bool IsIfClauseFunctionDeclaration(AstStatement clause, out AstFunctionExpression function)
-    {
-        if (clause is AstExpressionStatement { Expression: AstFunctionExpression candidate })
-        {
-            var isIfClauseFunction = ifClauseFunctionOffsets != null && ifClauseFunctionOffsets.Contains(candidate.Start.Span.Offset);
-            if (candidate.IsStatement && !isIfClauseFunction)
-                throw new System.InvalidOperationException("An if clause the tree holds as a function declaration is not one the semantic model calls an if clause's function: the if clauses' functions are keyed by the offset of the function's node.");
-
-            if (isIfClauseFunction)
-            {
-                function = candidate;
-                return true;
-            }
-        }
-
-        function = null;
-        return false;
     }
 }

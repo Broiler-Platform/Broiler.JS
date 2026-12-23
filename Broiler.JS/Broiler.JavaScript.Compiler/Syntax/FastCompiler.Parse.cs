@@ -3,7 +3,6 @@ using Broiler.ECMAScript.Semantics;
 using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Engine;
-using Broiler.JavaScript.Parser.Bridge;
 using Broiler.JavaScript.Parser.SharedSyntax;
 
 namespace Broiler.JavaScript.Compiler;
@@ -14,9 +13,7 @@ partial class FastCompiler
     /// The compiler's parse (milestone SJL-15.5, commit 1; decision PR-155-4; rows EE1, LB1, PN1, MR1 and EE2): the shared
     /// library's <c>SyntaxParser.Parse</c>, called here with the semantic model requested, on the library's documented
     /// stack; a refusal is the library's first diagnostic, in its order, thrown as <see cref="FastParseException"/> at the
-    /// token where its span begins with this engine's text; an accepted source gives the compiler's tree, built through
-    /// the bridge's tree builder until the lowering reads the library's tree (commits 4 to 9; from commit 4a the
-    /// expressions do, through <see cref="SharedJoin"/>), with the model.
+    /// token where its span begins with this engine's text; an accepted source gives the library's tree with the model.
     /// </summary>
     /// <remarks>
     /// Both of the compiler's parses run here: the compile's (the constructor) and eval code's validating parse
@@ -32,51 +29,57 @@ partial class FastCompiler
     /// <param name="mapResolutions">
     /// Whether the parse also reads the model's answers the lowering keeps (milestone SJL-15.5, commit 3a; rows RS2 and FF5,
     /// answer 74a): the typed walk over the library's tree (<see cref="MapResolutions"/>) runs here, on the parse's thread,
-    /// after the bridge has built the program, and only its compact facts leave the parse; null when not asked for.
+    /// and its compact facts leave the parse beside the tree and the model; null when not asked for.
     /// </param>
     /// <exception cref="FastParseException">The library refused the source.</exception>
-    internal static (AstProgram Program, SemanticModel Model, ParseResolutions Resolutions) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context, bool mapResolutions = false)
+    internal static (ProgramNode Tree, SemanticModel Model, ParseResolutions Resolutions) ParseProgram(in StringSpan code, ParseGoal goal, bool forcedStrict, bool topLevelAwait, InheritedContext context, bool mapResolutions = false)
     {
         var span = code;
         var request = SyntaxRequests.For(span, goal, forcedStrict, topLevelAwait, goal == ParseGoal.Eval ? context : null, buildSemanticModel: true);
-        var bridgeRequest = new BridgeRequest
-        {
-            Goal = goal switch
-            {
-                ParseGoal.Module => BridgeGoal.Module,
-                ParseGoal.Eval => BridgeGoal.Eval,
-                _ => BridgeGoal.Script,
-            },
-            AllowTopLevelAwait = topLevelAwait,
-            ForcedStrict = forcedStrict,
-            BuildSemanticModel = true,
-        };
 
         return SyntaxThread.OnParseThread(() =>
         {
-            var tokens = new BridgeTokens(span);
-            var result = Accepted(request, span, tokens);
-            var program = new BridgeTreeBuilder(span, tokens, result.Declarations, bridgeRequest).Build(result.Tree);
-            tokens.Link();
-            // Commit 3a (design-3a 3.2; amendment A-1, A-2): the walk of result.Tree, on this thread's stack, where the
-            // compiler holds the library's tree; a throw of the walk is a refusal of the compile, as the parse's are.
-            var resolutions = mapResolutions ? MapResolutions(result.Tree, result.Model) : null;
-            // Row SC1 (commit 4a; answers 132a and 164a): both trees are at hand here alone, before the for-loop pass changes
-            // the bridged one, and on a stack deep enough for either.
-            if (resolutions != null)
-                resolutions.SharedJoin = SharedJoin.Of(result.Tree, program);
-            return (program, result.Model, resolutions);
+            var result = Accepted(request, span);
+            if (goal == ParseGoal.Module)
+                RefuseUnknownAttributes(result.Tree, span);
+            // Commit 3a (design-3a 3.2; amendment A-1, A-2): the walk of result.Tree, on this thread's stack; a throw of the walk
+            // is a refusal of the compile, as the parse's are.
+            return (result.Tree, result.Model, mapResolutions ? MapResolutions(result.Tree, result.Model) : null);
         });
     }
 
+    // `type` is the only import attribute this engine knows: a declaration with another is refused, the first one in the source.
+    private static void RefuseUnknownAttributes(ProgramNode program, in StringSpan span)
+    {
+        foreach (var statement in program.Body)
+        {
+            var attributes = statement switch
+            {
+                ImportDeclaration import => import.Attributes,
+                ExportNamedDeclaration export => export.Attributes,
+                ExportAllDeclaration export => export.Attributes,
+                _ => null,
+            };
+            if (attributes == null)
+                continue;
+
+            foreach (var attribute in attributes)
+            {
+                var key = attribute.Key is StringLiteral text ? text.Value : ((IdentifierName)attribute.Key).Name;
+                if (key != "type")
+                    throw new FastParseException(new SourceTokens(span).At(attribute.Key.Span.Offset), $"Invalid attribute key \"{key}\".");
+            }
+        }
+    }
+
     // The library's parse of a request, or its refusal as this engine's exception; run on the parse's thread.
-    private static ParseResult Accepted(ParseRequest request, in StringSpan span, BridgeTokens tokens)
+    private static ParseResult Accepted(ParseRequest request, in StringSpan span)
     {
         var result = SyntaxParser.Parse(request);
         if (result.Outcome == ParseOutcome.Accepted && result.Tree is not null && result.Declarations is not null && result.Model is not null)
             return result;
 
-        throw SyntaxThread.Refusal(result, span, request.Goal == ParseGoal.Module, tokens.At, () => tokens.Eof);
+        throw SyntaxThread.Refusal(result, span, request.Goal == ParseGoal.Module);
     }
 
     /// <summary>
@@ -88,7 +91,7 @@ partial class FastCompiler
     {
         var span = new StringSpan(text);
         var request = SyntaxRequests.For(span, ParseGoal.Eval, forcedStrict, false, context, buildSemanticModel: true);
-        return SyntaxThread.OnParseThread(() => Accepted(request, span, new BridgeTokens(span)).Tree);
+        return SyntaxThread.OnParseThread(() => Accepted(request, span).Tree);
     }
 
     /// <summary>

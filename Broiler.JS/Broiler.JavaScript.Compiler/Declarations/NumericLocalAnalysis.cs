@@ -1,9 +1,5 @@
 ﻿using System.Collections.Generic;
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Runtime;
 
 namespace Broiler.JavaScript.Compiler;
@@ -90,7 +86,7 @@ internal sealed partial class NumericLocalAnalysis
 
     private bool HasDominatingDeclaration(string name) => dominatingNames.Contains(name);
 
-    private bool IsDominatingInit(in NumericUse init) => init.Identity != null && dominatingInits.Contains(init.Identity);
+    private bool IsDominatingInit(in NumericUse init) => init.Node != null && dominatingInits.Contains(init.Node);
 
     /// <summary>
     /// The names of the function's <c>var</c> locals that can be held as a CLR
@@ -186,45 +182,6 @@ internal sealed partial class NumericLocalAnalysis
         var gained = new HashSet<string>(withOuter, System.StringComparer.Ordinal);
         gained.ExceptWith(proven);
         return gained;
-    }
-
-    /// <summary>
-    /// Whether two sources of one function get the same answers, name by name and for the same reasons, under every assumption
-    /// a pass can make. It counts nothing.
-    /// </summary>
-    internal static bool SameAnswers(in NumericSource one, in NumericSource other)
-    {
-        for (var pass = 0; pass < 6; pass++)
-        {
-            var first = PassOver(one, pass);
-            var second = PassOver(other, pass);
-            if (!first.Survivors.SetEquals(second.Survivors) || first.Offered != second.Offered || first.Misses.Count != second.Misses.Count)
-                return false;
-
-            foreach (var (name, miss) in first.Misses)
-            {
-                if (!second.Misses.TryGetValue(name, out var otherMiss) || miss != otherMiss)
-                    return false;
-            }
-        }
-
-        return true;
-
-        static (IReadOnlySet<string> Survivors, int Offered, IReadOnlyDictionary<string, NumericLocalMiss> Misses) PassOver(in NumericSource source, int pass)
-        {
-            var analysis = new NumericLocalAnalysis
-            {
-                assumeOuterNamesAreNumeric = pass == 1,
-                assumeElementReadsAreNumeric = pass == 2,
-                assumeParametersAreNumeric = pass == 3,
-                assumePropertyReadsAreNumeric = pass == 4,
-                assumeCallResultsAreNumeric = pass == 5,
-            };
-            analysis.Collect(source);
-            var offered = analysis.candidates.Count;
-            var survivors = analysis.Resolve(count: false);
-            return (survivors, offered, analysis.Misses(survivors));
-        }
     }
 
     /// <summary>Whether any of item 3-1's candidate populations is switched on.</summary>
@@ -388,137 +345,7 @@ internal sealed partial class NumericLocalAnalysis
     /// </remarks>
     private readonly Dictionary<string, NumericLocalMiss> misses = new(System.StringComparer.Ordinal);
 
-    private void Collect(in NumericSource source)
-    {
-        if (source.Shared != null)
-        {
-            Collect(source.Shared, source.Plans);
-            return;
-        }
-
-        var function = source.Bridged;
-
-        // A parameter shares its name with no eligible var: the value arrives as a JSValue
-        // and nothing here proves it is a number.
-        var parameters = function.Params.GetFastEnumerator();
-        while (parameters.MoveNext(out var parameter))
-        {
-            CollectParameterNames(parameter.Identifier);
-            RejectEveryNameIn(parameter.Identifier);
-            RejectEveryNameIn(parameter.Init);
-        }
-
-        if (function.Body is not AstBlock body)
-            return;
-
-        var collector = new Collector(this, body);
-        OfferDominatedDeclarations(body, isFunctionBody: true);
-        collector.Visit(body);
-    }
-
-    /// <summary>
-    /// Offers the declarations in <paramref name="block"/>'s own statement list that the
-    /// function body dominates, and recurses through any plain nested block, which it also
-    /// dominates.
-    /// </summary>
-    /// <remarks>
-    /// An unlabelled <c>{ … }</c> that is a direct statement of a dominated block is entered
-    /// whenever control reaches it, and the only ways out of it are <c>return</c> and
-    /// <c>throw</c>, both of which leave the function — so nothing after it runs either. That
-    /// makes it transparent to the dominance argument, and a <c>var</c> inside one needs no
-    /// containment condition. A block reached through anything else — a label (which
-    /// <c>break</c> can jump out of, skipping the declaration), an <c>if</c>, a loop, a
-    /// <c>try</c>, a <c>switch</c> — is not transparent, and its declarations are handled by
-    /// the confined path instead.
-    /// </remarks>
-    private void OfferDominatedDeclarations(AstBlock block, bool isFunctionBody)
-    {
-        var statements = block.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
-        {
-            switch (statement)
-            {
-                // `let` and `const` are offered on the same terms as `var`, but only in the
-                // function body itself: a lexical binding in a nested block is a fresh binding
-                // per entry, which a single raw double cannot represent. The temporal dead
-                // zone is discharged by the dominance argument rather than removed — a name
-                // with any reference before its declaration is rejected, so the TDZ throw is
-                // unreachable on exactly the names that qualify. Const-ness needs one addition,
-                // in VisitBinaryExpression/VisitUnaryExpression below — a write to a const is a
-                // TypeError raised by the binding's cell, so a const written anywhere is
-                // rejected outright rather than specialized into a silent store.
-                case AstVariableDeclaration
-                {
-                    Kind: FastVariableKind.Let or FastVariableKind.Const
-                } lexical when isFunctionBody:
-                    if (lexical.Kind == FastVariableKind.Const)
-                        NoteConstDeclaration(lexical);
-                    OfferDeclaration(lexical);
-                    break;
-
-                case AstVariableDeclaration { Kind: FastVariableKind.Var } declaration:
-                    OfferDeclaration(declaration);
-                    break;
-
-                // A `for` head declares into the loop's own scope for let/const (a fresh
-                // binding per iteration), so only `var` is offered from there.
-                case AstForStatement { Init: AstVariableDeclaration { Kind: FastVariableKind.Var } forInit }:
-                    OfferDeclaration(forInit);
-                    break;
-
-                // Transparent: see the remarks above.
-                case AstBlock nested:
-                    OfferDominatedDeclarations(nested, isFunctionBody: false);
-                    break;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Offers the <c>var</c> declarations that are DIRECT statements of <paramref name="block"/>,
-    /// each confined to it. Called on entry to every block but the function body's own, so the
-    /// offer is in place before the walk reaches any reference.
-    /// </summary>
-    /// <remarks>
-    /// Only a direct statement qualifies. A declaration one level further down — in an
-    /// <c>if</c> with no braces of its own, a <c>case</c>, a nested loop header — is not
-    /// dominated by the block's entry, so it is passed over here and stays ineligible.
-    /// </remarks>
-    private void OfferBlockConfinedDeclarations(AstBlock block)
-    {
-        var statements = block.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
-        {
-            switch (statement)
-            {
-                // `let`/`const` are absent on purpose: a lexical binding declared in a nested
-                // block is a fresh binding per entry, which a single raw double cannot
-                // represent. Only the function body's own lexical declarations are offered
-                // (in Collect), where there is exactly one entry per call.
-                case AstVariableDeclaration { Kind: FastVariableKind.Var } declaration:
-                    OfferConfinedDeclaration(declaration, block);
-                    break;
-
-                // The init of a `for` that is itself a direct statement of the block: it runs
-                // whenever the loop is reached, so the block's entry dominates it too.
-                case AstForStatement { Init: AstVariableDeclaration { Kind: FastVariableKind.Var } forInit }:
-                    OfferConfinedDeclaration(forInit, block);
-                    break;
-            }
-        }
-    }
-
-    private void OfferConfinedDeclaration(AstVariableDeclaration declaration, AstBlock block)
-    {
-        var declarators = declaration.Declarators.GetFastEnumerator();
-        while (declarators.MoveNext(out var declarator))
-        {
-            if (declarator.Identifier is AstIdentifier identifier)
-                OfferConfinedDeclaration(identifier.Name.Value, NumericUse.Of(declarator.Init), block);
-            else
-                RejectEveryNameIn(declarator.Identifier);
-        }
-    }
+    private void Collect(in NumericSource source) => Collect(source.Node, source.Plans);
 
     private void OfferConfinedDeclaration(string name, NumericUse init, object block)
     {
@@ -538,7 +365,7 @@ internal sealed partial class NumericLocalAnalysis
         }
 
         // Already offered at function-body top level, which dominates this block. Leave it
-        // unconfined — Collector.VisitVariableDeclarator still records this declaration's
+        // unconfined — SharedCollector still records this declaration's
         // value, so a non-numeric one here still drops the name.
         if (candidates.Contains(name))
             return;
@@ -546,16 +373,6 @@ internal sealed partial class NumericLocalAnalysis
         candidates.Add(name);
         confinedTo[name] = block;
         assignments.Add((name, init));
-    }
-
-    private void NoteConstDeclaration(AstVariableDeclaration declaration)
-    {
-        var declarators = declaration.Declarators.GetFastEnumerator();
-        while (declarators.MoveNext(out var declarator))
-        {
-            if (declarator.Identifier is AstIdentifier identifier)
-                constants.Add(identifier.Name.Value);
-        }
     }
 
     /// <summary>
@@ -567,20 +384,6 @@ internal sealed partial class NumericLocalAnalysis
     {
         if (constants.Contains(name))
             rejected.Add(name);
-    }
-
-    private void OfferDeclaration(AstVariableDeclaration declaration)
-    {
-        var declarators = declaration.Declarators.GetFastEnumerator();
-        while (declarators.MoveNext(out var declarator))
-        {
-            // A destructuring pattern binds through the generic path; only a plain
-            // identifier with an initializer is a candidate.
-            if (declarator.Identifier is AstIdentifier identifier)
-                OfferDeclaration(identifier.Name.Value, NumericUse.Of(declarator.Init));
-            else
-                RejectEveryNameIn(declarator.Identifier);
-        }
     }
 
     private void OfferDeclaration(string name, NumericUse init)
@@ -604,30 +407,8 @@ internal sealed partial class NumericLocalAnalysis
         // pins — which is what caught it.
         candidates.Add(name);
         dominatingNames.Add(name);
-        dominatingInits.Add(init.Identity);
+        dominatingInits.Add(init.Node);
         assignments.Add((name, init));
-    }
-
-    private void RejectEveryNameIn(AstExpression expression)
-    {
-        if (expression == null)
-            return;
-
-        var names = new NameCollector();
-        names.Visit(expression);
-        foreach (var name in names.Names)
-            rejected.Add(name);
-    }
-
-    private void CollectParameterNames(AstExpression identifier)
-    {
-        if (identifier == null)
-            return;
-
-        var names = new NameCollector();
-        names.Visit(identifier);
-        foreach (var name in names.Names)
-            parameterNames.Add(name);
     }
 
     /// <summary>
@@ -957,363 +738,6 @@ internal sealed partial class NumericLocalAnalysis
 
             default:
                 return false;
-        }
-    }
-
-    /// <summary>Every identifier name appearing anywhere under a node.</summary>
-    /// <remarks>
-    /// The overrides below are not optional. <see cref="AstReduce"/> treats these compact
-    /// structs as leaves because most rewriting visitors handle them explicitly, so without
-    /// them this collector walks straight past the properties of an object pattern — and every
-    /// caller of <see cref="RejectEveryNameIn"/> is a place where a missed name is a
-    /// <em>miscompilation</em> rather than a lost optimization. <c>var { a: s } = o</c> and
-    /// <c>({ a: s } = o)</c> both bind <c>s</c> through an object pattern, and while they were
-    /// invisible here the analysis went on believing <c>s</c> held a number: a string assigned
-    /// through one of them silently became NaN.
-    /// <para>
-    /// <c>ScalarReplacementHazardDetector</c> and <c>NestedFunctionScanner</c> in
-    /// <c>FastCompiler.CreateFunction</c> carry the same three overrides for the same reason.
-    /// This class is the one that was missed.
-    /// </para>
-    /// </remarks>
-    private sealed class NameCollector : AstReduce
-    {
-        public readonly List<string> Names = [];
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            Names.Add(identifier.Name.Value);
-            return identifier;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-    }
-
-    /// <summary>
-    /// Single walk of the body that records every write to a candidate and rejects a name
-    /// on anything the analysis cannot account for.
-    /// </summary>
-    private sealed class Collector : AstReduce
-    {
-        private readonly NumericLocalAnalysis owner;
-
-        // Names seen before their declaration was reached. A var is `undefined` until its
-        // initializer runs, so a read that can precede it disqualifies the name.
-        private readonly HashSet<string> declared = new(System.StringComparer.Ordinal);
-
-        // The function's own body block, which is offered in Collect and needs no containment
-        // condition — everything in the function is inside it.
-        private readonly AstBlock functionBody;
-
-        // The blocks currently open, outermost first. A confined name is only legal while its
-        // owning block is on this stack.
-        private readonly List<AstBlock> openBlocks = [];
-
-        // How many nested functions the walk is currently inside. Writes are still recorded at
-        // any depth — the walk conflates names, so a nested `s = 'x'` correctly drops an outer
-        // numeric `s` — but a DECLARATION at depth > 0 must not open `declared` for the outer
-        // name (docs/performance-roadmap.md item 3-7).
-        private int functionDepth;
-
-        public Collector(NumericLocalAnalysis owner, AstBlock functionBody)
-        {
-            this.owner = owner;
-            this.functionBody = functionBody;
-        }
-
-        /// <summary>
-        /// Descends into a nested function — the walk deliberately conflates names, so a write
-        /// there drops the outer candidate — while recording that declarations inside it belong
-        /// to a different binding, and rejecting the name a function DECLARATION binds.
-        /// </summary>
-        /// <remarks>
-        /// A function declaration stores a function object into the very binding the analysis is
-        /// typing: at body top level `var f = 1; function f() {}` leaves `f` holding the
-        /// function, and `let f = 5; { function f() {} }` reaches the same binding through Annex
-        /// B's copy-out. Neither is a write this walk can see — a declaration is not an
-        /// assignment expression — and while every such name was refused for being *mentioned*
-        /// by the declaration (its own identifier), the gap was covered by accident. Item 3-7
-        /// lifts that refusal, so the store is rejected explicitly. A named function EXPRESSION
-        /// is left alone: its name binds inside its own body, not out here.
-        /// </remarks>
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            if (functionExpression is { IsStatement: true, Id: AstIdentifier declaredName })
-                owner.rejected.Add(declaredName.Name.Value);
-
-            functionDepth++;
-            var result = base.VisitFunctionExpression(functionExpression);
-            functionDepth--;
-            return result;
-        }
-
-        protected override AstNode VisitBlock(AstBlock block)
-        {
-            openBlocks.Add(block);
-            // Offer this block's own direct `var` statements BEFORE descending, so the offer is
-            // in place by the time the walk reaches a reference to one of them.
-            //
-            // Only while inside THIS function. The walk descends into nested functions on purpose
-            // — that is what lets a closure's `s = 'x'` drop an outer numeric `s` — but a block
-            // inside a nested function belongs to a different function's variable environment, and
-            // offering its `var`s here made every such name a candidate of the enclosing function
-            // as well as of its own. Harmless to the answer, since the enclosing function's
-            // hoisting scope never contains the name and so never reaches the hoist site with it,
-            // and pure inflation in the counts: a name three functions deep was offered, dropped
-            // and counted three times over (docs/performance-roadmap.md item 3-8).
-            if (functionDepth == 0 && !ReferenceEquals(block, functionBody))
-                owner.OfferBlockConfinedDeclarations(block);
-
-            var result = base.VisitBlock(block);
-            openBlocks.RemoveAt(openBlocks.Count - 1);
-            return result;
-        }
-
-        /// <summary>
-        /// Rejects <paramref name="name"/> if it is confined to a block this reference is not
-        /// inside. Applied to reads and writes alike: a plain write from outside would be
-        /// harmless on its own, but distinguishing it costs more than it saves and being wrong
-        /// about it is a miscompilation.
-        /// </summary>
-        private void NoteReference(string name)
-        {
-            if (!owner.confinedTo.TryGetValue(name, out var owningBlock))
-                return;
-
-            for (var i = openBlocks.Count - 1; i >= 0; i--)
-            {
-                if (ReferenceEquals(openBlocks[i], owningBlock))
-                    return;
-            }
-
-            owner.rejected.Add(name);
-        }
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            var name = identifier.Name.Value;
-            if (!declared.Contains(name))
-                owner.rejected.Add(name);
-            NoteReference(name);
-            return identifier;
-        }
-
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            // The initializer is evaluated BEFORE the binding is initialized, so it is
-            // visited first and a self-reference in it (`var x = x`) still reads undefined.
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-
-            if (declarator.Identifier is AstIdentifier identifier)
-            {
-                // A DECLARATION is a store, and this walk reaches the ones OfferDeclaration
-                // cannot: a `var` re-declared inside a block, an `if`, a loop, a `try` or a
-                // `switch` names the same function-scoped binding, so `var s = 0; { var s =
-                // 'x'; }` really does put a string where the analysis proved a number. Only
-                // the top-level declarations were recorded before, and the value silently
-                // became NaN.
-                //
-                // Recording it here double-counts the top-level ones OfferDeclaration
-                // already has, which costs one extra IsNumeric call each and changes no
-                // answer — the fixed point asks the same question of the same expression.
-                //
-                // A declarator with NO initializer is deliberately not recorded: a second
-                // `var s;` does not reset an initialized binding, so it stores nothing.
-                if (declarator.Init != null)
-                    owner.assignments.Add((identifier.Name.Value, NumericUse.Of(declarator.Init)));
-
-                // A second declaration of a confined name from outside its block — one the
-                // offer path never saw, because it is not a direct statement of any block
-                // (`if (c) var t = 2;`). It re-binds the name where the confining block does
-                // not dominate, so the name loses its raw double.
-                NoteReference(identifier.Name.Value);
-
-                // A name that rests on a dominating declaration becomes readable at THAT
-                // declaration only. Marking it declared at some other one would mask a read
-                // sitting between the two, which can still observe `undefined`.
-                //
-                // A declaration inside a NESTED function never initializes the outer binding, so
-                // it may not open `declared` either — a nested function's own parameter or var
-                // sharing the name would otherwise mask a read of the outer one that really does
-                // see `undefined`. That was unreachable while every name a nested function
-                // mentions kept its cell; item 3-7 removes exactly that refusal, so the rule has
-                // to be stated rather than inherited.
-                owner.declaredNames.Add(identifier.Name.Value);
-                if (functionDepth == 0
-                    && (!owner.HasDominatingDeclaration(identifier.Name.Value)
-                        || owner.IsDominatingInit(NumericUse.Of(declarator.Init))))
-                {
-                    declared.Add(identifier.Name.Value);
-                }
-            }
-            else
-            {
-                owner.RejectEveryNameIn(declarator.Identifier);
-            }
-
-            return declarator;
-        }
-
-        protected override AstNode VisitBinaryExpression(AstBinaryExpression binary)
-        {
-            if (binary.Operator > TokenTypes.BeginAssignTokens
-                && binary.Operator < TokenTypes.EndAssignTokens)
-            {
-                if (binary.Left is AstIdentifier target)
-                {
-                    // Record the store, then visit the operands. The target identifier is
-                    // deliberately NOT visited as a read: an assignment does not observe the
-                    // old value except in a compound form, which reads it through the operator
-                    // and is covered by IsNumericBinary.
-                    owner.assignments.Add((target.Name.Value, NumericUse.Of(binary)));
-                    owner.NoteWrite(target.Name.Value);
-                    // The target identifier is deliberately not visited, so the containment
-                    // check has to be made here rather than in VisitIdentifier.
-                    NoteReference(target.Name.Value);
-                    if (binary.Operator != TokenTypes.Assign && !declared.Contains(target.Name.Value))
-                        owner.rejected.Add(target.Name.Value);
-                    Visit(binary.Right);
-                    return binary;
-                }
-
-                // A destructuring assignment writes names without an identifier in target
-                // position: `({ a: s } = o)` and `[s] = a` both store into `s`, and neither
-                // reaches the branch above. Nothing here can say what the pattern will yield,
-                // so every name it mentions is rejected rather than typed.
-                //
-                // A MEMBER expression is excluded from that and visited normally, because it
-                // is not a binding target at all — the names in `a[i] = v` are reads, and
-                // rejecting them would undo 3-0's unboxed numeric index.
-                if (binary.Left is not AstMemberExpression)
-                {
-                    owner.RejectEveryNameIn(binary.Left);
-                    Visit(binary.Right);
-                    return binary;
-                }
-            }
-
-            Visit(binary.Left);
-            Visit(binary.Right);
-            return binary;
-        }
-
-        protected override AstNode VisitUnaryExpression(AstUnaryExpression unary)
-        {
-            if (unary.Operator is UnaryOperator.Increment or UnaryOperator.Decrement
-                && unary.Argument is AstIdentifier target)
-            {
-                // `x++` stores ToNumeric(x), which is numeric exactly when x already is.
-                owner.assignments.Add((target.Name.Value, NumericUse.Of(unary)));
-                owner.NoteWrite(target.Name.Value);
-                NoteReference(target.Name.Value);
-                if (!declared.Contains(target.Name.Value))
-                    owner.rejected.Add(target.Name.Value);
-                return unary;
-            }
-
-            // `delete x` and `typeof x` need the binding itself, not its value.
-            if (unary.Operator is UnaryOperator.@delete or UnaryOperator.@typeof)
-            {
-                owner.RejectEveryNameIn(unary.Argument);
-                return unary;
-            }
-
-            Visit(unary.Argument);
-            return unary;
-        }
-
-        protected override AstNode VisitForInStatement(AstForInStatement statement, string label = null)
-        {
-            // The head binding takes whatever the enumeration yields — a string key for
-            // for-in, anything at all for for-of.
-            owner.RejectEveryNameIn(statement.Init as AstExpression);
-            RejectDeclarationNames(statement.Init);
-            Visit(statement.Target);
-            Visit(statement.Body);
-            return statement;
-        }
-
-        protected override AstNode VisitForOfStatement(AstForOfStatement statement, string label = null)
-        {
-            owner.RejectEveryNameIn(statement.Init as AstExpression);
-            RejectDeclarationNames(statement.Init);
-            Visit(statement.Target);
-            Visit(statement.Body);
-            return statement;
-        }
-
-        // A catch parameter that is a pattern holds expressions, its defaults and computed keys, which AstReduce does not
-        // visit: a store there, or in a closure there, is a write like any other.
-        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
-        {
-            if (tryStatement.CatchParam is not (null or AstIdentifier))
-                Visit(tryStatement.CatchParam);
-
-            return base.VisitTryStatement(tryStatement);
-        }
-
-        private void RejectDeclarationNames(AstNode init)
-        {
-            if (init is not AstVariableDeclaration declaration)
-                return;
-
-            var declarators = declaration.Declarators.GetFastEnumerator();
-            while (declarators.MoveNext(out var declarator))
-            {
-                if (declarator.Identifier is AstIdentifier identifier)
-                    owner.rejected.Add(identifier.Name.Value);
-                else
-                    owner.RejectEveryNameIn(declarator.Identifier);
-            }
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
         }
     }
 }

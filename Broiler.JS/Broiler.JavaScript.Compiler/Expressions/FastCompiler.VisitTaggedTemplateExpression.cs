@@ -2,10 +2,9 @@
 using System.Reflection;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -43,61 +42,7 @@ partial class FastCompiler
         return sb.ToString();
     }
 
-    protected override BExpression VisitTaggedTemplateExpression(AstTaggedTemplateExpression template)
-    {
-        if (TryLowerShared(template, out var lowered))
-            return lowered;
-
-        var callee = template.Tag;
-
-        var args = new Sequence<BExpression>(template.Arguments.Count);
-        var parts = new Sequence<BElementInit>(template.Arguments.Count);
-        var raw = new Sequence<BExpression>(template.Arguments.Count);
-
-        var e = template.Arguments.GetFastEnumerator();
-        args.Add(null);
-
-        // Deterministic hash of the raw template contents, folded into the cache key
-        // below so that two distinct templates that happen to start at the same
-        // source offset (different compilations sharing the process-wide cache) do
-        // not alias one another's frozen template object.
-        var rawHash = unchecked((int)2166136261);
-
-        while (e.MoveNext(out var p))
-        {
-            if (p.Type == FastNodeType.Literal)
-            {
-                var l = p as AstLiteral;
-                if (l.TokenType == TokenTypes.TemplatePart || l.TokenType == TokenTypes.TemplateEnd)
-                {
-                    AddTemplatePiece(l.Start.Span.Value, l.Start.CookedInvalid ? null : l.StringValue, parts, raw, ref rawHash);
-                    continue;
-                }
-            }
-
-            args.Add(VisitExpression(p));
-        }
-
-        CompleteTemplateArguments(args, parts, raw, rawHash, template.Start.Span.Offset);
-
-        // A parenthesised optional chain closes the chain at the parens, but its member access is still
-        // the tag's Reference: `(o?.m)`x`` calls o.m with `this` being `o`, as `(o?.m)()` does
-        // (VisitCallExpression unwraps a call's callee the same way). See InvokeChainBoundaryTag for
-        // the chain that short-circuits.
-        var chainBoundary = false;
-        if (callee is AstOptionalChain wrapped && wrapped.Expression is AstMemberExpression)
-        {
-            callee = wrapped.Expression;
-            chainBoundary = true;
-        }
-
-        if (callee.Type == FastNodeType.MemberExpression && callee is AstMemberExpression me)
-            return TagMember(me, chainBoundary, args);
-
-        return TagValue(callee, args);
-    }
-
-    // Row SC1 (commit 4c): a piece of a tagged template's text, from either tree. `r` is the source text over the piece, its
+    // Row SC1 (commit 4c): a piece of a tagged template's text. `r` is the source text over the piece, its
     // delimiters included; `cookedText` is its cooked value, or null where an escape in it is invalid.
     private void AddTemplatePiece(string r, string cookedText, Sequence<BElementInit> parts, Sequence<BExpression> raw, ref int rawHash)
     {
@@ -156,10 +101,10 @@ partial class FastCompiler
         args[0] = partsArray;
     }
 
-    // Row SC1 (commit 4c): a tag that is a member, read from either tree (MemberUse).
+    // Row SC1 (commit 4c): a tag that is a member.
     private BExpression TagMember(MemberUse me, bool chainBoundary, Sequence<BExpression> args)
     {
-        // The tag's key, read as a method call's is (VisitCallExpression): a private name, a literal
+        // The tag's key, read as a method call's is (LowerCall): a private name, a literal
         // of any kind, a member read, or any other expression evaluated at run time. Anything but the
         // first four kinds used to fail to compile -- `o[f()]`x``, `o[a + b]`x``, `o[null]`x`` -- and a
         // private name was looked up as a public property spelled "#m".
@@ -186,7 +131,7 @@ partial class FastCompiler
         // exactly there, in any function: `o[f()]`x`` called o's method on f. And in a generator or
         // async body the rewrite may hoist a block-valued operand into that window, as it does a
         // method call's. Either way the tag gets locals of its own, which no other call can be handed
-        // (VisitCallExpression has the long account; MayHoist is its test).
+        // (LowerCall has the long account; MayHoist is its test).
         var ownTemps = me.Computed && MayHoist(name)
             || scope.Top.Generator != null && (MayHoist(name) || MayHoist(args));
 
@@ -233,9 +178,9 @@ partial class FastCompiler
         return invocation;
     }
 
-    private BExpression TagValue(AstExpression callee, Sequence<BExpression> args)
+    private BExpression TagValue(Lib.Expression callee, Sequence<BExpression> args)
     {
-        bool isSuper = callee.Type == FastNodeType.Super;
+        bool isSuper = callee is Lib.SuperExpression;
 
         if (isSuper)
         {

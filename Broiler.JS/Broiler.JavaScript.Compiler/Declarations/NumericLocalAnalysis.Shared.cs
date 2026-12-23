@@ -1,18 +1,14 @@
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast.Expressions;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-/// <summary>
-/// A function as the numeric tier's analyses read it: from the library's tree, with the plans of its loops
-/// (<see cref="FastCompiler.LoopPlan"/>), or, where the join holds none, from the bridged tree the for-loop pass prepared.
-/// </summary>
-internal readonly record struct NumericSource(AstFunctionExpression Bridged, Lib.SyntaxNode Shared, IReadOnlyDictionary<Lib.Statement, FastCompiler.LoopPlan> Plans);
+/// <summary>A function, or a static block, as the numeric tier's analyses read it, with the plans of the loops around it.</summary>
+internal readonly record struct NumericSource(Lib.SyntaxNode Node, IReadOnlyDictionary<Lib.Statement, FastCompiler.LoopPlan> Plans);
 
-// Rows SC1 and RS1 (milestone SJL-15.5, commit 9e; answers 132a, 164a and 180a): what the analysis collects of a function, from the
-// library's tree. It meets every name where the bridged tree's walk (Collector) meets it, a property's name and a loop's
-// temporaries among them, so both give one answer: the names stay names, though the model could tell two bindings of one apart.
+// Rows SC1 and RS1 (milestone SJL-15.5, commit 9e; answers 132a, 164a and 180a): what the analysis collects of a function. A name
+// is met wherever it stands, a property's name and a loop's temporaries among them: the names stay names, though the model could
+// tell two bindings of one apart.
 internal sealed partial class NumericLocalAnalysis
 {
     private void Collect(Lib.SyntaxNode function, IReadOnlyDictionary<Lib.Statement, FastCompiler.LoopPlan> plans)
@@ -24,6 +20,8 @@ internal sealed partial class NumericLocalAnalysis
             foreach (var parameter in node.Parameters)
             {
                 var (target, init) = parameter is Lib.AssignmentPattern assignment ? (assignment.Target, assignment.Initializer) : (parameter, null);
+                // A parameter shares its name with no eligible var: the value arrives as a JSValue
+                // and nothing here proves it is a number.
                 CollectParameterNames(target);
                 RejectEveryNameIn(target, null);
                 RejectEveryNameIn(init, null);
@@ -125,7 +123,7 @@ internal sealed partial class NumericLocalAnalysis
             parameterNames.Add(name);
     }
 
-    /// <summary>Every name under a node, a property's among them; a catch parameter's are left out, as the bridged walk leaves them.</summary>
+    /// <summary>Every name under a node, a property's among them; a catch parameter's are left out.</summary>
     internal sealed class SharedNames : FastCompiler.SharedScan
     {
         private readonly List<string> names = [];
@@ -176,7 +174,7 @@ internal sealed partial class NumericLocalAnalysis
         }
     }
 
-    /// <summary>The walk of <see cref="Collector"/> over the library's tree.</summary>
+    /// <summary>Collects what a function's body assigns to each name, and rejects the names it uses in a way a raw double cannot hold.</summary>
     private sealed class SharedCollector(NumericLocalAnalysis owner, IReadOnlyDictionary<Lib.Statement, FastCompiler.LoopPlan> plans) : FastCompiler.SharedScan
     {
         private readonly HashSet<string> declared = new(System.StringComparer.Ordinal);
@@ -456,7 +454,7 @@ internal sealed partial class NumericLocalAnalysis
             }
 
             if (plan.StartedFlag != null)
-                Declare(plan.StartedFlag, NumericUse.MadeLiteral);
+                Declare(plan.StartedFlag, NumericUse.MadeBoolean(false));
             else if (loop.Update != null)
             {
                 var carriers = new Dictionary<string, string>(System.StringComparer.Ordinal);
@@ -483,7 +481,7 @@ internal sealed partial class NumericLocalAnalysis
             {
                 Read(plan.StartedFlag);
                 Visit(loop.Update);
-                Store(plan.StartedFlag, NumericUse.MadeLiteral);
+                Store(plan.StartedFlag, NumericUse.MadeBoolean(true));
             }
 
             Visit(loop.Test);

@@ -1,49 +1,31 @@
 ﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Core;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Patterns;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.LinqExpressions.LambdaGen;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitVariableDeclaration(AstVariableDeclaration variableDeclaration)
+    // One declarator: its name, or its pattern, which the destructuring engine reads; and its initializer, which may be a name or a
+    // literal a loop's plan makes, or none (NumericUseKind.None).
+    private readonly record struct DeclaratorUse(NameUse? Name, PatternUse? Pattern, NumericUse Init);
+
+    private BExpression VariableDeclaration(Lib.DeclarationKind kind, Sequence<DeclaratorUse> declarators)
     {
-        if (TryLowerShared(variableDeclaration, out var lowered))
-            return lowered;
-
-        var declarators = new Sequence<DeclaratorUse>(variableDeclaration.Declarators.Count);
-        var en = variableDeclaration.Declarators.GetFastEnumerator();
-        while (en.MoveNext(out var declarator))
-        {
-            declarators.Add(declarator.Identifier is AstIdentifier name
-                ? new DeclaratorUse(name, null, declarator.Init)
-                : new DeclaratorUse(null, PatternOf(declarator.Identifier), declarator.Init));
-        }
-
-        return VariableDeclaration(variableDeclaration.Kind, variableDeclaration.Using, variableDeclaration.AwaitUsing, declarators);
-    }
-
-    // Row SC1 (commits 5b and 5d): one declarator in either tree: its name, or its pattern, which the destructuring engine
-    // reads; and its initializer as a bridged node, or null.
-    private readonly record struct DeclaratorUse(NameUse? Name, PatternUse? Pattern, AstExpression Init);
-
-    // Row SC1 (commit 5b): the body of both paths, given the declaration's kind and its declarators.
-    private BExpression VariableDeclaration(FastVariableKind kind, bool dispose, bool async, Sequence<DeclaratorUse> declarators)
-    {
-        var readOnlyAfterAssign = kind == FastVariableKind.Const;
+        // The variable of a `using` declaration is as constant as a `const`'s.
+        var async = kind == Lib.DeclarationKind.AwaitUsing;
+        var dispose = async || kind == Lib.DeclarationKind.Using;
+        var readOnlyAfterAssign = dispose || kind == Lib.DeclarationKind.Const;
         var list = new Sequence<BExpression>();
         var top = scope.Top;
         // Record that this scope's disposal must be awaited (an `await using` resource).
         // A sync-only `using` scope disposes synchronously and must not be Yield-wrapped.
-        if (dispose && async)
+        if (async)
             top.HasAsyncDisposable = true;
-        var newScope = kind == FastVariableKind.Const || kind == FastVariableKind.Let;
+        var newScope = readOnlyAfterAssign || kind == Lib.DeclarationKind.Let;
         var isInsideWith = withBoundaries.Count > 0 || isEvalCodeInsideWith;
         foreach (var d in declarators)
         {
@@ -54,17 +36,17 @@ partial class FastCompiler
                     // Only the eval program's OWN top-level `var` belongs to the eval
                     // var environment. A `var` inside a function the eval code declares
                     // is an ordinary function local, and routing it to the eval root
-                    // binding broke it twice over: the hoisted local (VisitBlock) is what
+                    // binding broke it twice over: the hoisted local (Block) is what
                     // reads resolve to, so the initializer store went to a *different*
                     // binding — leaving `eval("(function(){ var x = 42; return x; })()")`
                     // 0 (numeric local) or undefined — and that binding is indexed off the
                     // global object, so the value leaked out as a global `x`. Every other
                     // direct-eval root-hoisting site guards on the same `Function == null`
-                    // (VisitBlock, VisitSwitchStatement, VisitProgram); this one did not.
+                    // (Block, Switch, LowerProgram); this one did not.
                     var v = isDirectEvalCompilation && top.Function == null && !IsStrictMode && !newScope && !usesDirectEvalLocalVarEnvironment
                         ? GetOrCreateDirectEvalRootVariable(id.Name)
                         : top.CreateVariable(id.Name, JSVariableBuilder.New(id.Name.Value), newScope);
-                    if (d.Init == null)
+                    if (d.Init.Kind == NumericUseKind.None)
                     {
                         // A fresh lexical binding (let/const) is initialized to undefined. A
                         // bare, already-hoisted `var x;` initializes nothing and produces no
@@ -81,8 +63,8 @@ partial class FastCompiler
                         // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation
                         // passes the initializer at this declarator, through its parentheses, or null where it passes
                         // none (a named function or class, a comma, any other expression). It is the source binding's
-                        // name, also where the for-loop pass put a temporary in the declarator's place.
-                        var namedEvaluationName = NamedEvaluationNameOf(d.Init);
+                        // name, also where a loop's plan put a temporary in the declarator's place.
+                        var namedEvaluationName = NamedEvaluationNameOf(d.Init.Node);
                         // Item 3-1's raw arm, on the declarator that produces most of the
                         // population: `var t = a[0] * b + i` inside a loop. The initializer's
                         // value is never consumed here, so the tree can store directly.
@@ -102,7 +84,7 @@ partial class FastCompiler
                             : null;
 
                         var initExpr = VisitConsumedBy(
-                            UseOf(d.Init),
+                            d.Init,
                             v.NumericStorage != null
                                 ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                                 : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
@@ -115,7 +97,7 @@ partial class FastCompiler
                         // elements, and the runtime's placeholder test would only read its name field again.
                         if (namedEvaluationName == null)
                             initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
-                        else if (d.Init is not AstClassExpression)
+                        else if (d.Init.Node is not Lib.ClassExpression)
                             initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForFieldMethod, initExpr, BExpression.Constant(namedEvaluationName, typeof(string)));
                         if (v.NumericStorage != null)
                         {
@@ -209,7 +191,7 @@ partial class FastCompiler
                     var objectPattern = d.Pattern.Value;
                     using (var temp = top.GetTempVariable())
                     {
-                        if (d.Init != null)
+                        if (d.Init.Kind != NumericUseKind.None)
                             list.Add(BExpression.Assign(temp.Variable, Visit(d.Init)));
 
                         CreateAssignment(list, objectPattern, temp.Expression, true, newScope, suppressAnonymousFunctionNameInference: true, readOnlyAfterAssign: readOnlyAfterAssign);
@@ -226,7 +208,7 @@ partial class FastCompiler
                     var arrayPattern = d.Pattern.Value;
                     using (var temp = scope.Top.GetTempVariable())
                     {
-                        if (d.Init != null)
+                        if (d.Init.Kind != NumericUseKind.None)
                             list.Add(BExpression.Assign(temp.Variable, Visit(d.Init)));
 
                         CreateAssignment(list, arrayPattern, temp.Expression, true, newScope, suppressAnonymousFunctionNameInference: true, readOnlyAfterAssign: readOnlyAfterAssign);
@@ -239,7 +221,7 @@ partial class FastCompiler
                     break;
 
                 default:
-                    throw new FastParseException(d.Pattern.Value.Bridged?.Start, $"Invalid pattern {TypeNameOf(d.Pattern.Value)}");
+                    throw NotLowered(d.Pattern.Value.Node, "Not a pattern of a declaration");
             }
         }
 

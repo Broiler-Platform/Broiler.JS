@@ -35,6 +35,13 @@ internal static class SyntaxThread
             ? parse()
             : CompilationStack.RunOnFreshStack(parse, ParseLimits.StackBytes);
 
+    /// <summary>The refusal of a parse, at the token <see cref="SourceTokens"/> makes.</summary>
+    internal static FastParseException Refusal(ParseResult result, in StringSpan code, bool module)
+    {
+        var tokens = new SourceTokens(code);
+        return Refusal(result, code, module, tokens.At, () => tokens.Eof);
+    }
+
     /// <summary>
     /// The refusal of <paramref name="result"/> over <paramref name="code"/>: its first diagnostic, at the token
     /// <paramref name="tokenAt"/> gives for the offset where the diagnostic's span begins, with this engine's text; a

@@ -1,24 +1,14 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Statements;
-using Broiler.JavaScript.ExpressionCompiler.Core;
+﻿using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitWhileStatement(AstWhileStatement whileStatement, string label = null)
-    {
-        if (TryLowerShared(whileStatement, out var lowered, label))
-            return lowered;
-
-        return While(whileStatement.Test, whileStatement.Body, label);
-    }
-
-    // Row SC1 (commit 5a): the body of both paths, given the loop's children as bridged nodes.
-    private BExpression While(AstExpression whileTest, AstStatement whileBody, string label)
+    private BExpression While(Lib.Expression whileTest, Lib.Statement whileBody, string label)
     {
         var breakTarget = BExpression.Label();
         var continueTarget = BExpression.Label();

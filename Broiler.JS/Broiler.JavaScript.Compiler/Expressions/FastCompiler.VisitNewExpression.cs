@@ -1,24 +1,15 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.ExpressionCompiler.Expressions;
+﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitNewExpression(AstNewExpression newExpression)
+    private BExpression LowerNew(Lib.NewExpression @new)
     {
-        if (TryLowerShared(newExpression, out var lowered))
-            return lowered;
-
-        return NewInstance(newExpression.Callee, new ArgumentsUse(newExpression.Arguments));
-    }
-
-    // Row SC1 (commit 4c): `new` from either tree (ArgumentsUse).
-    private BExpression NewInstance(AstExpression callee, in ArgumentsUse arguments)
-    {
-        var constructor = VisitExpression(callee);
-        var args = ArgumentList(null, arguments);
+        var constructor = Visit(@new.Callee);
+        var args = ArgumentList(null, @new.Arguments);
 
         return JSValueBuilder.CreateInstance(constructor, args);
     }

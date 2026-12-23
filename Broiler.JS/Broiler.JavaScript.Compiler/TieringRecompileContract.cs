@@ -1,7 +1,3 @@
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
-
 namespace Broiler.JavaScript.Compiler;
 
 /// <summary>
@@ -74,85 +70,8 @@ internal static class TieringRecompileContract
         if (mentionsArguments)
             return false;
 
-        if (source.Shared is Broiler.ECMAScript.Syntax.FunctionNode shared)
-            return shared.Name == null || !NumericLocalAnalysis.SharedNames.OfBody(shared).Contains(shared.Name.Name);
-
-        var function = source.Bridged;
-        if (function == null)
-            return false;
-
-        var name = function.Id?.Name.Value;
-        if (string.IsNullOrEmpty(name))
-            return true;
-
-        var detector = new SelfNameDetector(name);
-        detector.Visit(function.Body);
-        return !detector.Found;
-    }
-
-    /// <summary>
-    /// Whether the body mentions one particular name.
-    /// </summary>
-    /// <remarks>
-    /// Descends into nested functions rather than treating them as leaves. The tiering gate
-    /// excludes functions that have any, so in practice there are none to descend into — but a
-    /// detector that answers "no" because it stopped looking is the failure mode this whole item
-    /// is about, so it looks.
-    /// </remarks>
-    private sealed class SelfNameDetector(string name) : AstReduce
-    {
-        public bool Found { get; private set; }
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            if (identifier.Name.Equals(name))
-                Found = true;
-            return identifier;
-        }
-
-        protected override AstNode VisitFunctionExpression(AstFunctionExpression functionExpression)
-        {
-            // A nested function that re-declares the name shadows it, so a mention inside is not
-            // the outer function's. Refused anyway: distinguishing them needs a scope walk, and
-            // the answer would only ever widen a case the gate above already excludes.
-            base.VisitFunctionExpression(functionExpression);
-            return functionExpression;
-        }
-
-        // AstReduce treats exactly three compact structs as LEAVES, because most rewriting
-        // visitors handle them explicitly. A detector that inherits that treatment silently stops
-        // looking — and this one did: `function fact(n) { var t = n <= 1 ? 1 : n * fact(n - 1); }`
-        // hides its self-reference in a declarator's initializer, so the first draft admitted it
-        // while refusing the same function written with an assignment statement. That is the
-        // "did not look reads as did not find" failure this whole item is about, one level down.
-        // ScalarReplacementHazardDetector overrides the same three for the same reason.
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
+        // A static block has no name. A nested function that declares the name anew counts as a mention too.
+        return source.Node is not Broiler.ECMAScript.Syntax.FunctionNode { Name: { } name } function
+            || !NumericLocalAnalysis.SharedNames.OfBody(function).Contains(name.Name);
     }
 }

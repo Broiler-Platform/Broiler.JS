@@ -16,6 +16,36 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 it at one moment could damage the record, and one of them threw an `ArgumentOutOfRangeException`. It now changes it under the lock.
 The calls still take turns.
 
+### `FastCompiler` is no visitor of the old syntax tree (2026-12-23)
+
+**Breaking.** `Broiler.JavaScript.Compiler.FastCompiler` no longer derives from `Broiler.JavaScript.Ast.AstMapVisitor<BExpression>`:
+the compiler lowers the shared library's tree, and never visits a node of `Broiler.JavaScript.Ast`. Its 46 protected `Visit*`
+overrides go, with `VisitArguments`, a protected `VisitCallExpression`, the inherited `Visit` and `Debug`, and the public
+`ToNativeExpression(AstExpression)`. A class derived from it to change how a construct is compiled no longer compiles; there is no
+replacement. The constructors, `Method`, `LoopScope`, `IsStrictMode` and the `KeyOfName` members stay. What code compiles to is
+unchanged.
+
+The compiler no longer builds the old tree at all, so a compile takes less time and memory. `FastParser` still gives that tree to
+its callers. `FastFunctionScope` and `FreeNameScan` are obsolete and are removed in version 1.0.0.
+`FreeNameScan` answers from the shared library's semantic model: `this` is in none of its sets any more, and a name in a nested
+pattern's default or key is.
+
+The environment variable `BROILER_JS_SHARED_JOIN`, which chose between the two trees for a diagnosis, means nothing any more.
+
+### A `with` object is not seen by the functions called inside it (2026-12-23)
+
+A function's names are looked up where it is written, not where it is called (ECMA-262 9.1, 10.2). In a context without
+`JSContextOptions.ScriptHostMode`, which is off by default, a function called from inside a `with` found the object's
+properties where it named a global: read, written, deleted, called and under `typeof`, in strict functions and class methods too.
+A function made inside a `with` also kept the `with` objects of its maker's caller.
+
+| Source | Was | Is |
+|---|---|---|
+| `var f = () => typeof String; with ({ String: 1 }) f()` | `number` | `function` |
+| `var x = 1, o = { x: 2 }, f = () => { x = 3 }; with (o) f(); [x, o.x].join()` | `1,3` | `3,2` |
+
+No test262 path covers it: the shell that runs test262 sets the option. `WithObjectAndCalledFunctionTests` does.
+
 ### A logical assignment that does not assign stores nothing (2026-12-23)
 
 `||=`, `&&=` and `??=` on a global, or on a name a `with` object holds, stored the value they had read where they should store

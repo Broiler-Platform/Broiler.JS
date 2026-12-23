@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Parser.Bridge;
 using Broiler.JavaScript.Parser.SharedSyntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
@@ -57,8 +56,7 @@ internal sealed class ModuleSourceAnalysis
             if (result.Outcome == ParseOutcome.Accepted && result.Model?.Module is { } record)
                 return new ModuleSourceAnalysis(record);
 
-            var tokens = new BridgeTokens(span);
-            throw SyntaxThread.Refusal(result, span, module: true, tokens.At, () => tokens.Eof);
+            throw SyntaxThread.Refusal(result, span, module: true);
         });
     }
 

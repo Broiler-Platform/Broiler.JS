@@ -1,4 +1,3 @@
-using System.Reflection;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Runtime;
@@ -6,16 +5,12 @@ using Broiler.JavaScript.Runtime;
 namespace Broiler.JavaScript.Compiler.Tests;
 
 /// <summary>
-/// The join of the compiler's two trees (milestone SJL-15.5, commit 4a; row SC1). A compile whose join is dropped gives the
-/// same answers from the bridged tree, so nothing else shows that the expressions are lowered from the shared one.
+/// The lowering of the shared library's tree (milestone SJL-15.5, row SC1): every shape of its nodes compiles. Until commit 10d
+/// these sources, as <c>SharedJoinTests</c>, held the join of that tree with the one the bridge built.
 /// </summary>
-public class SharedJoinTests
+public class SharedLoweringTests
 {
-    private static readonly FieldInfo Join = typeof(FastCompiler).GetField("sharedJoin", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("FastCompiler.sharedJoin not found");
-
     [Theory]
-    // Each shape the bridge does not build one node for one node.
     [InlineData(";{};;{ ; {} }\n'use strict';;1")]
     [InlineData("function f(a, [b, , c = 1], { d, e: g = 2, ['h']: i, ...j }, ...[k]) { ; } var { l, m: [n], ...o } = { m: [] };")]
     [InlineData("({ p, q = 1, r: s[0], t: { u }, ...v } = {}); [w, , x.y = 2, [z], ...a[0]] = [];")]
@@ -30,18 +25,17 @@ public class SharedJoinTests
     [InlineData("try { a; } catch ({ b, c: [d] }) { b; } finally { } try { } catch { } with (e) f; throw function g() { return new.target; };")]
     [InlineData("x ||= y &&= z ?? 1; a **= 2; b = 1n + 0x10;")]
     [InlineData("\\u0061bc; var \\u{62} = { \\u0063: 1 }; this; null; /a[/]b/gi; '\\x41'; 1_0; import('a');")]
-    public void A_Script_Is_Joined(string source) => AssertJoined(source, isModule: false);
+    public void A_Script_Is_Lowered(string source) => AssertLowered(source, isModule: false);
 
     [Theory]
     [InlineData("import a, { b as c, default as d } from 'x'; import * as e from 'y'; export { c as 'f', e }; export * from 'z'; export * as g from 'z'; a;")]
     [InlineData("export default function () { } export const { a, b: [c] } = {}; export function d() { } export class E { } await a;")]
     [InlineData("export default class { static a = 1 }")]
     [InlineData("export default (1, 2);")]
-    public void A_Module_Is_Joined(string source) => AssertJoined(source, isModule: true);
+    public void A_Module_Is_Lowered(string source) => AssertLowered(source, isModule: true);
 
-    // A lexical `for` head's expressions are lowered from the shared tree, with the patterns of the functions, the classes
-    // and the assignments in them; only the patterns the head itself declares are not kept. From commit 5d until this test
-    // each of these threw at compile time.
+    // The patterns of the functions, the classes and the assignments inside a lexical `for` head's expressions. After commit 5d
+    // each of these threw at compile time for a while.
     [Theory]
     [InlineData("for (let f = function () { var { a } = { a: 1 }; return a; }; ; ) { r = f(); break; }", 1)]
     [InlineData("for (let f = () => { let [a] = [2]; return a; }; ; ) { r = f(); break; }", 2)]
@@ -58,8 +52,8 @@ public class SharedJoinTests
         Assert.Equal(expected, context.Eval("(function () { var r; " + source + " return r; })()").IntValue);
     }
 
-    // A decorated class and its elements start at the token after the last decorator (commit 6b), which no node of the shared
-    // tree does; the source text toString answers shows it.
+    // A decorated class and its elements start at the token after the last decorator (commit 6b), which no node does; the
+    // source text toString answers shows it.
     [Theory]
     [InlineData("@d class A { }", "class A { }")]
     [InlineData("@d @d /* c */ // e\n  class A { m() { } }", "class A { m() { } }")]
@@ -69,10 +63,10 @@ public class SharedJoinTests
         Assert.Equal(expected, context.Eval("var d = x => x; " + source + "; A.toString()").ToString());
     }
 
-    private static void AssertJoined(string source, bool isModule)
+    private static void AssertLowered(string source, bool isModule)
     {
         using var context = new JSContext();
         var compiler = new FastCompiler(new StringSpan(source), new JSCompilationOptions { IsModule = isModule, AllowTopLevelAwait = isModule }, "test.js");
-        Assert.NotNull(Join.GetValue(compiler));
+        Assert.NotNull(compiler.Method);
     }
 }
