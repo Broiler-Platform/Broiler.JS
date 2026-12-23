@@ -10,18 +10,17 @@ namespace Broiler.JavaScript.Parser.Bridge;
 /// <summary>
 /// The bridge (milestone SJL-14.2, window W1; Broiler.VM's JSD-0083, decisions D41 and D44): parses with the shared
 /// syntax library, <c>Broiler.ECMAScript.Frontend</c>, and builds this engine's <see cref="AstProgram"/> from the
-/// library's tree, token facts and side tables, so that the compiler parses through the library and reads the tree it
-/// has always read.
+/// library's tree, token facts and side tables, for the obsolete types of this package and of <c>Broiler.JavaScript.Ast</c>
+/// alone, which go with it in version 1.0.0.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Every compile parses through it</b> from window W2 (milestone SJL-14.3), which removes the test-only switch of
-/// SJL-14.2 (decision D43): until W2 the compiler parsed through the bridge only when its options' internal switch was
-/// on, which tests and the shell's hidden flag set.
+/// <b>Nothing of the engine parses through it</b> from milestone SJL-15.5: the compiler lowers the library's tree (commit 10d),
+/// and the check of a function's text is <see cref="DynamicFunctionSyntax"/>'s (commit 11b).
 /// </para>
 /// <para>
 /// <b>The request</b> carries what the old parser's options carried (the goal and the permission to await at the top
-/// level) and what decision D44 adds: eval code's inherited context, the dynamic function's goals and kind, this
+/// level) and what decision D44 adds: eval code's inherited context, this
 /// engine's proposal flags (decorators, <c>accessor</c>, and the two import-phase call forms, decision D17), the
 /// <c>m</c> suffix through the lexer extension, the library's supported maximum nesting (decision D47), the first
 /// error, this engine's Unicode tables and its regular-expression validator (<see cref="BridgeRegularExpressions"/>,
@@ -50,9 +49,6 @@ internal static class SharedSyntaxBridge
     internal static AstProgram Parse(in StringSpan code, BridgeRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Goal is BridgeGoal.FormalParameters or BridgeGoal.FunctionBody)
-            throw new ArgumentException("The dynamic function's goals are checked by CheckDynamicFunction, not parsed to a tree.", nameof(request));
-
         var span = code;
         return OnParseThread(() =>
         {
@@ -69,32 +65,6 @@ internal static class SharedSyntaxBridge
             tokens.Link();
             return program;
         });
-    }
-
-    /// <summary>
-    /// CreateDynamicFunction's two parses (ECMA-262 clause 20.2.1.1.1, steps 18 to 20): the parameter text under the
-    /// FormalParameters goal and the body text under the FunctionBody goal, each alone, with the function's kind.
-    /// </summary>
-    /// <exception cref="FastParseException">Either piece is refused.</exception>
-    internal static void CheckDynamicFunction(string parameters, string body, BridgeFunctionKind kind)
-    {
-        ArgumentNullException.ThrowIfNull(parameters);
-        ArgumentNullException.ThrowIfNull(body);
-        OnParseThread(() =>
-        {
-            Check(parameters, BridgeGoal.FormalParameters);
-            Check(body, BridgeGoal.FunctionBody);
-            return true;
-        });
-
-        void Check(string text, BridgeGoal goal)
-        {
-            var span = new StringSpan(text);
-            var request = new BridgeRequest { Goal = goal, FunctionKind = kind };
-            var result = SyntaxParser.Parse(Request(span, request));
-            if (result.Outcome != ParseOutcome.Accepted)
-                throw Refusal(result, span, request, new BridgeTokens(span));
-        }
     }
 
     /// <summary>
@@ -130,8 +100,6 @@ internal static class SharedSyntaxBridge
             BridgeGoal.Script => ParseGoal.Script,
             BridgeGoal.Module => ParseGoal.Module,
             BridgeGoal.Eval => ParseGoal.Eval,
-            BridgeGoal.FormalParameters => ParseGoal.FormalParameters,
-            BridgeGoal.FunctionBody => ParseGoal.FunctionBody,
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Goal, "Not a goal."),
         };
 
@@ -146,16 +114,8 @@ internal static class SharedSyntaxBridge
             }
             : null;
 
-        var functionKind = request.FunctionKind switch
-        {
-            BridgeFunctionKind.Generator => DynamicFunctionKind.Generator,
-            BridgeFunctionKind.Async => DynamicFunctionKind.Async,
-            BridgeFunctionKind.AsyncGenerator => DynamicFunctionKind.AsyncGenerator,
-            _ => DynamicFunctionKind.Normal,
-        };
-
-        return SyntaxRequests.For(code, goal, request.ForcedStrict, request.AllowTopLevelAwait, context, functionKind, retainTokens,
-            request.BuildSemanticModel, request.UnicodeTables);
+        return SyntaxRequests.For(code, goal, request.ForcedStrict, request.AllowTopLevelAwait, context, retainTokens: retainTokens,
+            buildSemanticModel: request.BuildSemanticModel, unicodeTables: request.UnicodeTables);
     }
 
     // The refusal at its place and the parse thread are SyntaxThread's from milestone SJL-15.5 (decision PR-155-5), which

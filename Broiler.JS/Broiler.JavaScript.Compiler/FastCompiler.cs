@@ -24,7 +24,6 @@ public partial class FastCompiler
     private static readonly MethodInfo DisposeMethod = typeof(IDisposable)
         .GetMethod(nameof(IDisposable.Dispose))
         ?? throw new InvalidOperationException("IDisposable.Dispose() not found");
-    private readonly FastPool pool;
 
     readonly LinkedStack<FunctionScope> scope = new();
     readonly ScopedStack<BParameterExpression> completionScopes = new();
@@ -179,7 +178,6 @@ public partial class FastCompiler
     /// </summary>
     public FastCompiler(in StringSpan code, in JSCompilationOptions options, string location = null, IList<string> argsList = null, ICodeCache codeCache = null)
     {
-        pool = new FastPool();
         isModuleCompilation = options.IsModule;
         firstLinePrefixLength = options.FirstLinePrefixLength;
 
@@ -731,7 +729,7 @@ public partial class FastCompiler
         var rootFunction = scope.Top.RootScope.Function;
         FunctionScope.VariableScope currentBinding;
         if (IsArrowOf(rootFunction)
-            && !HasSimpleParameterList(rootFunction)
+            && !FunctionFactsOf(rootFunction).HasSimpleParameterList
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
             && !scope.Top.TryGetOwnVariable(functionName, out currentBinding))
         {
@@ -874,7 +872,7 @@ public partial class FastCompiler
         // staging/sm tests that assert it are the ones that agree with current 10.2.11.
         if (name.Equals("arguments") && currentFunction != null && !IsArrowOf(currentFunction))
         {
-            if (ParameterNamesContain(currentFunction, name))
+            if (IsParameterOf(currentFunction, name))
                 return;
 
             // The copy-out can be the only mention of the name in the whole function, in which

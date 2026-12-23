@@ -33,7 +33,7 @@ partial class FastCompiler
         if (clause is not Lib.FunctionDeclaration declaration)
             return Visit(clause);
 
-        if (scope.Top.Function is not { } function || !ParameterNamesContain(function, Written(declaration.Function.Name)))
+        if (scope.Top.Function is not { } function || !IsParameterOf(function, Written(declaration.Function.Name)))
             return VisitRuntimeFunctionDeclaration(declaration.Function, implicitBlockScoped: true);
 
         return Block(false, new Sequence<ListItem>(1) { ItemOf(clause) }, BlockDeclarationsAt(clause.Span.Offset), EmptyNames, FunctionNamesOf([clause]), [clause]);

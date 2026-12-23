@@ -12,6 +12,8 @@ using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions.GeneratorsV2;
 
+#pragma warning disable BJS0002 // This file is one of the compiler's two obsolete types, which name the old tree's.
+
 namespace Broiler.JavaScript.Compiler;
 
 

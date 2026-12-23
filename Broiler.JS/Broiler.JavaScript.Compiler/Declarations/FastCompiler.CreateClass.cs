@@ -180,7 +180,6 @@ partial class FastCompiler
         if (namedByKey != (nameKey != null))
             throw new InvalidOperationException("A class the model names by its key's value is compiled without that key, or another class with one.");
 
-        var scope = pool.NewScope();
         var tempVar = this.scope.Top.GetTempVariable(JSClassBuilder.Type);
         var hasSuperClass = @class.Heritage != null;
 
@@ -815,7 +814,6 @@ partial class FastCompiler
         stmts.Add(retValue);
 
         var result = BExpression.Block(classScopeVariables, stmts);
-        scope.Dispose();
         return result;
     }
 

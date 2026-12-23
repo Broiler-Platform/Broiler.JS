@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Runtime;
@@ -52,6 +54,31 @@ public class AssemblySplitValidationTests
                 emitRefs.Count == 0,
                 $"{name} references {string.Join(", ", emitRefs)}. The point of the assembly "
                 + "split is that it does not — see docs/roadmap/AssemblySplit.md.");
+        }
+    }
+
+    /// <summary>
+    /// The bridge from the shared syntax library's tree to the old one serves the parser package's obsolete types alone, until
+    /// they go in version 1.0.0 (milestone SJL-15.5). It is internal and the parser shares its internals with other engine
+    /// assemblies, so nothing but this test tells when one of them calls it.
+    /// </summary>
+    [Fact]
+    public void NoAssemblyButTheParsersOwn_ReadsTheBridge()
+    {
+        const string bridge = "Broiler.JavaScript.Parser.Bridge";
+        Assert.Contains(typeof(FastParser).Assembly.GetTypes(), type => type.Namespace == bridge);
+
+        var files = Directory.GetFiles(AppContext.BaseDirectory, "Broiler*.dll").Where(file => !file.EndsWith("Tests.dll", StringComparison.Ordinal)).ToArray();
+        Assert.Contains(files, file => Path.GetFileName(file) == "Broiler.JavaScript.Compiler.dll");
+        Assert.Contains(files, file => Path.GetFileName(file) == "Broiler.JavaScript.BuiltIns.dll");
+        foreach (var file in files)
+        {
+            using var reader = new PEReader(File.OpenRead(file));
+            var metadata = reader.GetMetadataReader();
+            var references = metadata.TypeReferences.Select(metadata.GetTypeReference)
+                .Where(type => metadata.GetString(type.Namespace) == bridge)
+                .Select(type => metadata.GetString(type.Name));
+            Assert.True(!references.Any(), $"{Path.GetFileName(file)} uses {string.Join(", ", references)} of {bridge}.");
         }
     }
 

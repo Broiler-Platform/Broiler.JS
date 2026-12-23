@@ -1,10 +1,12 @@
 using System.Text;
+using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Parser.Bridge;
+using Broiler.JavaScript.Parser.SharedSyntax;
 
 namespace Broiler.JavaScript.Parser.Tests;
 
@@ -495,17 +497,17 @@ public class SharedSyntaxBridgeTests
     [Fact]
     public void A_dynamic_functions_parameters_and_body_are_parsed_alone()
     {
-        SharedSyntaxBridge.CheckDynamicFunction("a, b = 1", "return a + b;", BridgeFunctionKind.Normal);
+        DynamicFunctionSyntax.Check("a, b = 1", "return a + b;", DynamicFunctionKind.Normal);
         // Y07: a body that closes the function early is refused.
-        Assert.Throws<FastParseException>(() => SharedSyntaxBridge.CheckDynamicFunction("a", "}); (function(){", BridgeFunctionKind.Normal));
-        Assert.Throws<FastParseException>(() => SharedSyntaxBridge.CheckDynamicFunction("/*", "*/){", BridgeFunctionKind.Normal));
+        Assert.Throws<FastParseException>(() => DynamicFunctionSyntax.Check("a", "}); (function(){", DynamicFunctionKind.Normal));
+        Assert.Throws<FastParseException>(() => DynamicFunctionSyntax.Check("/*", "*/){", DynamicFunctionKind.Normal));
         // The kind decides yield and await in the pieces.
-        SharedSyntaxBridge.CheckDynamicFunction("", "yield 1;", BridgeFunctionKind.Generator);
-        Assert.Throws<FastParseException>(() => SharedSyntaxBridge.CheckDynamicFunction("", "yield 1;", BridgeFunctionKind.Normal));
-        SharedSyntaxBridge.CheckDynamicFunction("", "await 1;", BridgeFunctionKind.Async);
+        DynamicFunctionSyntax.Check("", "yield 1;", DynamicFunctionKind.Generator);
+        Assert.Throws<FastParseException>(() => DynamicFunctionSyntax.Check("", "yield 1;", DynamicFunctionKind.Normal));
+        DynamicFunctionSyntax.Check("", "await 1;", DynamicFunctionKind.Async);
         // Y02, Y08, Y09: a super property or call in either piece is the semantics stage's (EE0074 to EE0077), which
         // the whole function's compile after these parses refuses; the library's parse admits it.
-        SharedSyntaxBridge.CheckDynamicFunction("a = super.x", "super();", BridgeFunctionKind.Normal);
+        DynamicFunctionSyntax.Check("a = super.x", "super();", DynamicFunctionKind.Normal);
     }
 
     // ---- Limits and the parse thread (decision D47) -------------------------------------------------------------------

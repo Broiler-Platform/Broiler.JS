@@ -15,34 +15,11 @@ internal enum BridgeGoal
 
     /// <summary>Eval code, which inherits its caller's context (<see cref="BridgeRequest"/>'s flags).</summary>
     Eval,
-
-    /// <summary>The <c>Function</c> constructor's parameter text, parsed alone.</summary>
-    FormalParameters,
-
-    /// <summary>The <c>Function</c> constructor's body text, parsed alone.</summary>
-    FunctionBody,
-}
-
-/// <summary>The kind of function the <c>Function</c> constructors build (CreateDynamicFunction's <c>kind</c>).</summary>
-internal enum BridgeFunctionKind
-{
-    /// <summary><c>Function</c>.</summary>
-    Normal,
-
-    /// <summary><c>GeneratorFunction</c>.</summary>
-    Generator,
-
-    /// <summary><c>AsyncFunction</c>.</summary>
-    Async,
-
-    /// <summary><c>AsyncGeneratorFunction</c>.</summary>
-    AsyncGenerator,
 }
 
 /// <summary>
 /// What one bridged parse is asked (milestone SJL-14.2, decision D44): its goal, its permission to await at the top
-/// level, and, for eval code, the context it inherits from its caller as this engine's direct-eval support computes
-/// it; for the <c>Function</c> constructor's pieces, the function's kind.
+/// level, and, for eval code, the context it inherits from its caller as this engine's direct-eval support computes it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -84,9 +61,6 @@ internal sealed record BridgeRequest
     /// <summary>The private names visible to eval code's caller, each with its <c>#</c>; null where not given.</summary>
     internal IReadOnlyList<string>? VisiblePrivateNames { get; init; }
 
-    /// <summary>The kind of the dynamic function whose pieces the two dynamic-function goals parse.</summary>
-    internal BridgeFunctionKind FunctionKind { get; init; }
-
     /// <summary>
     /// The Unicode provider the parse reads identifiers over; null for this engine's own tables. <c>FastParser</c>'s facade
     /// passes its options' provider (window W2, decision D50), as the old parser's scanner read it.
@@ -96,8 +70,8 @@ internal sealed record BridgeRequest
     /// <summary>
     /// Whether the parse also builds the shared library's semantic model, so that the model's early errors refuse the
     /// source at the parse, in the library's order; false by default (milestone SJL-15.5, decision PR-155-6: the obsolete
-    /// parser facade requests the model by a per-request flag). The facade's whole-text parses set it; the bridge's other
-    /// callers, dynamic functions' check, module analysis and the token chains, never do, and do not move.
+    /// parser facade requests the model by a per-request flag). The facade's whole-text parses set it; the
+    /// token chains never do.
     /// </summary>
     internal bool BuildSemanticModel { get; init; }
 }
