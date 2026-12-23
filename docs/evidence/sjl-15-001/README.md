@@ -24,6 +24,9 @@ default branch on 2026-11-17.
 |---|---|
 | [`decision-rule.md`](decision-rule.md) | The rule: ten predeclared parts, A to J, filed before any change it judges (no model beyond the declarations walk, no model merge, no cut-over, no deletion); it holds no figure |
 | [`decision-rule-revised-2026-11-17.md`](decision-rule-revised-2026-11-17.md) | The rule's first revision, written before any run it judges: a model commit's conditions on Broiler.VM's merges, what part J decides, the commit that carries the class tables and the column, and part D's input; it quotes the rule whole *(row added 2026-11-17, after review)* |
+| [`decision-rule-revised-2026-12-23.md`](decision-rule-revised-2026-12-23.md) | The rule's tenth revision, written before any judged run: SJL-15.5's merges by name, its base commit `18345e2b` and its after commit, and the changes merged between them *(row added 2026-12-23; those of 2026-12-03 to 2026-12-08 are named by it and by each other)* |
+| [`tools/part-i/`](tools/part-i/search.py) | Part I's deletion search, with its two controls *(row added 2026-12-23)* |
+| [`admissions/`](admissions/README.md) | The dated texts that admitted moved answers at commits 3a, 3b and 3e *(row added 2026-12-23)* |
 | [`inputs/closure-suites.txt`](inputs/closure-suites.txt) | Part D's population, the closure-sensitive suites, each test class with its file's digest at `6fda6ca4` and how it entered the list |
 | [`dispositions.md`](dispositions.md) | SJL-15.5's deletion list member by member, and the disposition of every public type it empties (SJL-D-25), this engine's half of X6 |
 | [`correspondence-broiler-js.md`](correspondence-broiler-js.md) | This engine's column of Broiler.VM's correspondence, read from code at `6fda6ca4`, each row with its class across both engines (decisions D-x2 and D-js-column), and its findings J1 to J7 |
@@ -2473,7 +2476,9 @@ probes behind it.
 
 None was gated by the seven steps, for the reason the note on 4a to 4d gives.
 
-**Part I of the rule is met.** No file of `Broiler.JS/Broiler.JavaScript.Compiler/` refers to `Broiler.JavaScript.Parser/Bridge/`, or to a
+**Part I of the rule, looked at.** *(Corrected 2026-12-23, at commit 11: this read "Part I of the rule is met". No search had been run, and two
+members of `FastCompiler` still had names of the deletion list, `HasSimpleParameterList` and `ParameterNamesContain`, which the reading R-1 of 2026-12-03c
+does not admit. See the note on commit 11.)* No file of `Broiler.JS/Broiler.JavaScript.Compiler/` refers to `Broiler.JavaScript.Parser/Bridge/`, or to a
 type the bridge builds, but `Scope/FastFunctionScope.cs` and `Declarations/FreeNameScan.cs`, the two obsolete types `dispositions.md`
 keeps. The bridge itself stays for `FastParser`'s callers.
 
@@ -2530,3 +2535,61 @@ are marked obsolete with the removal version `1.0.0`.
   throw. It was so before commit 7.
 
 **What is left to commit 11.** The rest of the test migration, the admission files, and the comments that still speak of the bridge.
+
+### SJL-15.5's commit 11: its cut-over record (noted 2026-12-23)
+
+Commit 11, tests and records, was made as four parts and this records commit, as the owner chose. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-11-design.md`), which holds the five questions and answers.
+
+| Part | What |
+|---|---|
+| 11a | Class code's names and direct evals are strict in a field's initializer and a computed key; a direct eval sees an arrow's own `arguments` |
+| 11b | The engine leaves the bridge, and the build refuses the old types |
+| 11c | 175 old snippets become tests; the benchmarks time the parse a compile makes |
+| 11d | Comments that spoke of what is gone |
+
+**Nothing in the engine reads the bridge.** The check of the text of `new Function` and of a CommonJS module was the last use, outside the
+compiler: a parse by the library that stood in `Bridge/`. A test holds that no assembly but the parser's own refers to it. The obsolete mark
+`BJS0002` is an error in every engine project but the parser's and the tree's; it found one more use, a list pool of the parser package
+that the compiler passed around and never used. Four public overloads of `ListOfExpressionsExtensions` take its scope, and are obsolete.
+
+**Part I's search** ([`tools/part-i/search.py`](tools/part-i/search.py)) lists 2,496 hits at 11d, each under a kind the rule's revisions admit, and no
+finding. On commit 10 it reports the two names above. Both controls are reported, and nothing is left when they are put back. This is a check,
+and not the judged run, which is taken at the after commit.
+
+**The moves.**
+
+- 11a, class code: a direct eval in a field's initializer or a computed key ran as sloppy code, so its `var` leaked, an undeclared name became a
+  global and `with` was accepted. A name used there without an eval was no strict reference either, which the design did not know:
+  `class A { [undeclared = 1] = 1 }` made a global.
+- 11a, `arguments`: six snippets that each of 3a to 3g answered rightly were wrong from Broiler-Platform/Broiler.JS#1162 on, by two fixes it
+  brought (`a12d5efc7`, `a60eceee1`), and no record said so, since nothing ran the snippets after 3g. They are right again, and so are 3a-06 and
+  3a-15, the same fault. Of 672 variants of the form 153 answers are righted and none made wrong, judged by a rewriting of each that means
+  the same without the name `arguments`, run on node.
+- 11b to 11d: none.
+
+**The checks.**
+
+| Check | Result |
+|---|---|
+| Lowered trees, 277,320 compiles, 11d against 10e | 199 files differ, as sloppy script and as eval code of a sloppy function: 110 by a name's strict lookup, 89 by the arguments of an `eval` call, all in class code. Strict and module code: identical |
+| 5,378 probes of commits 7 to 10 | One moved, to the specification's answer: a class field's eval in a `with` |
+| Refusals of function text, 488 texts for the four constructors, 360 refused | Message, type and place identical, 11b against 11a |
+| test262, 2,999 tests: every language and Annex B test with an eval, and those of classes, computed names, `arguments`, arrows, `switch` and the function constructors | 13 fail on 11d, and all 13 fail on 10e too: 12 on another realm's prototypes, 1 on `import()` |
+| The six test projects at 11d | Pass: 7,420 (Integration), 3,772 (BuiltIns, 3 not run), 664 (Parser), 1,611 (Compiler), 30 (Architecture), 268 (Modules). At 11a they pass too |
+| Controls of the two new guards | An old type used in an engine project fails the build, and a call of the bridge fails the test |
+| 11d | Every changed line of code is a comment |
+
+**What the checks found.** 11b broke a `switch` on number cases for a while: two overloads taken for twins were not. The 82 snippets found it, and
+the sample of 1,500 lowered trees had not.
+
+**Recorded open.**
+
+- An assignment to `arguments` in a direct eval where no function is around, only arrows, is read back as `undefined` in the arrow that has
+  a block's function of that name: `(() => { const g = () => (eval("arguments = 5"), typeof arguments); if (false) { function arguments() {} } return g(); })()`.
+- The items the earlier notes record as open, among them answer 216a.
+- Tools that serve no engine code still parse with `FastParser`: the benchmarks' stub maker and the evidence tools. They go or change with
+  version 1.0.0.
+
+**SJL-15.5 is complete with this commit.** What follows is the judged runs of the rule, whose commits
+[`decision-rule-revised-2026-12-23.md`](decision-rule-revised-2026-12-23.md) names, and SJL-15.6.

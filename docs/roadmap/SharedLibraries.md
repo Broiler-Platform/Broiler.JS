@@ -25,17 +25,16 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 
 | # | Item | Waits on | Done when |
 |---|---|---|---|
-| 1 | **SJL-15.5, commits 4a to 11**: the compiler lowers from the shared tree, and the bridge leaves it. Broiler.VM's `milestones/sjl-15-5-commit-plan.md` is the plan | Nothing | Nothing in the engine reads the bridge |
+| 1 | **SJL-15's judged runs**: the base and after runs of bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s rule, parts A to I, at the commits its revision of 2026-12-23 names. SJL-15.5 is done | Nothing | Each part is read |
 | 2 | **SJL-14, part I**: the parse measurement. Arm B is `69a8a13b`, arms A and A-again `83a9bd82`, with [`collect-part-i.py`](../evidence/sjl-14-001/collect-part-i.py) | A lane session | Part I is read, and clause 6 with it |
 | 3 | **SJL-11.5, part B**: the regular-expression measurement. Arm B is `5429c406`, arm A the merge `b2b226cd` with its own `Program.cs` | A lane session | Part B is read. It is no gate clause |
 | 4 | **SJL-7, part B**: the Unicode measurement, on the code then current | A lane session | JSD-0031's fifth reason is answered for this engine |
 | 5 | **SJL-11.6**: the reading of clauses 4 to 7, and the exit reading | Broiler.VM's SJL-11.4 for the exit reading | Every clause is read |
 | 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
-| 7 | **SJL-15.6**: the base and after runs, the judgement, and the exit reading | 1, and the owner's choice of base commit | Every clause is read |
+| 7 | **SJL-15.6**: the judgement and the exit reading, and part J on the lane | 1 | Every clause is read |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
 
-Until item 1 is done, `Broiler.ECMAScript.Frontend*` takes no change but a model commit judged by its own part B
-(decision D-js-last-model-commit).
+The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision D-js-last-model-commit) has ended with it.
 
 ### Small follow-ups
 
@@ -152,8 +151,8 @@ revision, which is weaker evidence.
 ## Broiler.JS on the shared syntax library (SJL-14)
 
 The cut-over merged on 2026-11-23 as `83a9bd82`. This engine parses with the shared library alone, and its own parser,
-scanner and literal code are deleted. **The compiler still reads its old tree, which a bridge builds from the shared
-tree.** `PortableCompiler` and `ModuleSourceAnalysis` read the shared tree directly.
+scanner and literal code are deleted. The compiler reads the shared tree since SJL-15.5, as `PortableCompiler` and
+`ModuleSourceAnalysis` did before. The bridge builds the old tree for the obsolete packages' callers alone.
 
 Decisions D40 to D56 and D64 are this milestone's. Those that still bind:
 
@@ -174,9 +173,9 @@ met, part C not met, and part I not taken.
 `0.1.0-preview.13`. Its design, stage by stage, with where it differs from each engine, is in
 [`design.md`](../../Broiler.ECMAScript/docs/frontend/design.md).
 
-**SJL-15.5, the cut-over, is half done.** Commits 1 to 3g merged on 2026-12-18 as `fa298836`. The compiler parses with
-the library, its own early-error checks are deleted, and it reads its dynamic answers, scopes, declarations,
-`arguments`, Annex B aliases and names from the model. It still lowers from the bridged tree.
+**SJL-15.5, the cut-over, is done** (2026-12-18 to 2026-12-23, commits 1 to 11). The compiler parses with the library, lowers its tree and reads
+the semantic model; its own early-error checks, scope analysis and free-name walk are deleted, and no engine project reads the bridge
+or an obsolete type. `FastFunctionScope` and `FreeNameScan` stay as obsolete facades until version `1.0.0`. The bundle's README has each commit's record.
 
 The decisions that still bind:
 
@@ -187,7 +186,6 @@ The decisions that still bind:
 | D65 | No package edge from `Broiler.ECMAScript.Frontend` to Broiler.Regex until both engines have moved onto it. It is taken again after SJL-11.4 |
 | D-measure | Part J, the compiler's measurement, is a rule part and no gate clause |
 | D-js-dispositions | Every public type SJL-15.5 empties is obsolete, with the removal version `1.0.0`, by bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s `dispositions.md` |
-| D-js-last-model-commit | The library takes no other change until SJL-15.5 is complete |
 
 ## Invariants
 
