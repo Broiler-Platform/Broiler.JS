@@ -1,4 +1,3 @@
-using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Lib = Broiler.ECMAScript.Syntax;
@@ -10,15 +9,13 @@ partial class FastCompiler
 {
     /// <summary>
     /// One use of a name: where it stands, which is the key of the model's answer for it, and the name. The identifier
-    /// lowering reads nothing else of its node, so it takes one of these from either tree and has one body.
+    /// lowering reads nothing else of its node.
     /// </summary>
     private readonly struct NameUse(int offset, in StringSpan name)
     {
         internal readonly int Offset = offset;
 
         internal readonly StringSpan Name = name;
-
-        public static implicit operator NameUse(AstIdentifier identifier) => new(identifier.Start.Span.Offset, identifier.Name);
     }
 
     private BExpression LowerIdentifier(Lib.Expression identifier)
@@ -27,8 +24,8 @@ partial class FastCompiler
         return VisitIdentifier(name, true);
     }
 
-    // The name an expression uses, where it is one: an identifier, or `this`, which is an identifier of that name in the
-    // bridged tree, so that the identifier lowering answers it.
+    // The name an expression uses, where it is one: an identifier, or `this`, which the identifier
+    // lowering answers as a name.
     private bool TryGetNameUse(Lib.SyntaxNode node, out NameUse name)
     {
         switch (node)

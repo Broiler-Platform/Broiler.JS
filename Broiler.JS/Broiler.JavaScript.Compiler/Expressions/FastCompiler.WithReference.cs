@@ -1,7 +1,5 @@
 using System;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -230,7 +228,7 @@ partial class FastCompiler
         return BExpression.Block(reference.Variables, reference.Resolve(), reference.Delete());
     }
 
-    private BExpression AssignBeyondWiths(NameUse name, BeyondWiths resolved, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression AssignBeyondWiths(NameUse name, BeyondWiths resolved, NumericUse right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         using var reference = new WithReference(this, name, resolved);
         using var value = scope.Top.GetTempVariable(typeof(JSValue));
@@ -336,13 +334,9 @@ partial class FastCompiler
     // A `var`'s name in a pattern or a `for` head, with its default or without, is resolved before its value is read (ECMA-262
     // 8.6.2, 8.6.3, 14.7.5.6). Adds that step and gives the temporary that keeps its `with` object, which the code of a default
     // must not reuse, so it is not released; gives null where no `with` object can have the name.
-    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, AstExpression target)
-        => ResolveVarTarget(steps, PatternOf(target));
-
-    // Row SC1 (commit 5d): the same for a target of either tree.
     private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, PatternUse target)
     {
-        if (target.Kind == PatternKind.Default && target.IsAssignDefault)
+        if (target.Kind == PatternKind.Default)
             target = PatternTargetOf(target);
 
         if (target.Kind == PatternKind.Rest)

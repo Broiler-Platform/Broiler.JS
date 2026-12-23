@@ -1,21 +1,12 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.ExpressionCompiler.Expressions;
+﻿using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitImportCall(AstImportCall node)
-    {
-        if (TryLowerShared(node, out var lowered))
-            return lowered;
-
-        return ImportCall(node.Source, node.Options);
-    }
-
-    // Row SC1 (commit 7a): the body of both paths, given the bridged nodes of the specifier and of the options, or null.
-    private BExpression ImportCall(AstExpression source, AstExpression options)
+    private BExpression ImportCall(Lib.Expression source, Lib.Expression options)
     {
         var specifier = VisitExpression(source);
 

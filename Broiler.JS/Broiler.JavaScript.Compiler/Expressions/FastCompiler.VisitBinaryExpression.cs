@@ -1,5 +1,4 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
+﻿using Broiler.JavaScript.Ast.Misc;
 using System;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -11,34 +10,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitBinaryExpression(AstBinaryExpression binaryExpression)
-    {
-        if (TryLowerShared(binaryExpression, out var lowered))
-            return lowered;
-
-        var @operator = binaryExpression.Operator;
-
-        if (@operator > TokenTypes.BeginAssignTokens && @operator < TokenTypes.EndAssignTokens)
-            return VisitAssignmentExpression(binaryExpression.Left, @operator, binaryExpression.Right);
-
-        // Ergonomic brand check: `#name in rval`. A leading PrivateIdentifier is only
-        // valid as the left operand of `in`; resolve it to its private-name key and
-        // emit a brand-presence test rather than a normal `in` (which would try to
-        // resolve `#name` as a variable).
-        if (@operator == TokenTypes.In
-            && binaryExpression.Left is AstIdentifier privateLeft
-            && privateLeft.Name.Length > 0
-            && privateLeft.Name.Value[0] == '#')
-        {
-            return JSObjectBuilder.PrivateNameIn(
-                KeyOfPrivateName(privateLeft.Name),
-                ToJSValueExpression(Visit(binaryExpression.Right)));
-        }
-
-        return Operation(NumericUse.Of(binaryExpression));
-    }
-
-    // A binary or a logical operation, its operator and operands read from either tree.
+    // A binary or a logical operation.
     private BExpression Operation(NumericUse operation)
     {
         var @operator = operation.Operator;
@@ -170,7 +142,7 @@ partial class FastCompiler
         }
         
         var be = BinaryOperation.Operation(ToJSValueExpression(left), ToJSValueExpression(right), @operator);
-        return be ?? throw new FastParseException(NodeOf(operation).Start, $"Undefined binary operation {@operator}");
+        return be ?? throw NotLowered(operation.Node, $"Undefined binary operation {@operator}");
     }
 
     public static BExpression ToJSValueExpression(BExpression exp)
@@ -346,8 +318,6 @@ partial class FastCompiler
     private static BOperator ToBinaryOperator(TokenTypes @operator)
         => @operator == TokenTypes.Less ? BOperator.Less : BOperator.Greater;
 
-    public (bool isString, bool isNumber, BExpression exp) ToNativeExpression(AstExpression ast) => ToNativeExpression(UseOf(ast));
-
     private (bool isString, bool isNumber, BExpression exp) ToNativeExpression(NumericUse ast)
     {
         if (ast.Kind == NumericUseKind.Number)
@@ -375,7 +345,7 @@ partial class FastCompiler
             return (false, true, TryCreateNativeNumericValue(ast.Operator, nestedLeft, nestedRight));
         }
 
-        return (false, false, Visit(NodeOf(ast)));
+        return (false, false, Visit(ast));
     }
 
     /// <summary>

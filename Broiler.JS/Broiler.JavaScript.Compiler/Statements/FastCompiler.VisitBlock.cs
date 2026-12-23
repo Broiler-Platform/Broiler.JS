@@ -11,23 +11,9 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    protected override BExpression VisitBlock(AstBlock block)
-    {
-        if (TryLowerShared(block, out var lowered))
-            return lowered;
-
-        if (block.Statements.Count == 0)
-            return BExpression.Empty;
-
-        // Rows DE1 and DE2 (commit 3d): the block's declarations are the model's, by its scope: the body of the function on
-        // top, a per-iteration block of the for-loop pass, or a block or an if clause's block (DeclarationsOf).
-        return Block(block, ItemsOf(block.Statements), DeclarationsOf(block, this.scope.Top.Function),
-            CollectTopLevelLexicalBindings(block.Statements), CollectBlockFunctionDeclarationNames(block.Statements), null);
-    }
-
-    // Row SC1 (commit 5b): the body of both paths, given the block's items, its declarations, the names its let, const, using
-    // and class declarations bind and the names of the functions it declares. A block of the library's tree is given its
-    // statements too, from which DeclaresPlainFunction reads; the bridged block's are read otherwise.
+    // Rows DE1, DE2 and SC1 (commits 3d and 5b): a block, given whether it is the function's own body, its items, its
+    // declarations, the names its let, const, using and class declarations bind, the names of the functions it declares, and its
+    // statements, from which DeclaresPlainFunction reads.
     //
     // A block-level FunctionDeclaration is lexically block-scoped (its value is
     // hoisted to the top of THIS block via PostInit) in addition to any Annex B var
@@ -36,8 +22,8 @@ partial class FastCompiler
     // name was routed straight to the eval var environment (no block-top hoist), so
     // `eval('{ g(); function g(){} }')` saw `g` undefined (#912). Give such names a
     // block-scoped binding here (blockFunctionNames), exactly as in non-eval compilation.
-    private BExpression Block(AstBlock block, ItemList items, IFastEnumerable<StringSpan> hoistingScope,
-        HashSet<string> lexicalBindings, HashSet<string> blockFunctionNames, IReadOnlyList<Lib.Statement> sharedStatements)
+    private BExpression Block(bool isFunctionBody, Sequence<ListItem> items, IFastEnumerable<StringSpan> hoistingScope,
+        HashSet<string> lexicalBindings, HashSet<string> blockFunctionNames, IReadOnlyList<Lib.Statement> statements)
     {
         var blockList = new Sequence<BExpression>(items.Count);
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
@@ -168,7 +154,7 @@ partial class FastCompiler
                 if (isEvalRootHoist && blockFunctionNames.Contains(v.Value))
                 {
                     // A block's generator or async function has no Annex B binding, so the function's environment gets none.
-                    if (!usesDirectEvalLocalVarEnvironment || (sharedStatements != null ? DeclaresPlainFunction(sharedStatements, v) : DeclaresPlainFunction(block.Statements, v)))
+                    if (!usesDirectEvalLocalVarEnvironment || DeclaresPlainFunction(statements, v))
                         GetOrCreateDirectEvalRootVariable(v);
                     var blockFn = scope.CreateVariable(v, null, newScope: true, initialize: true);
                     blockFn.IsLexical = false;
@@ -209,7 +195,7 @@ partial class FastCompiler
                 // every nested block scope inherits from the function — names only
                 // body-top-level declarations. Without this test a nested `{ let v = … }`
                 // would take the function's slot (docs/performance-roadmap.md item 3-3).
-                var isFunctionBodyBlock = ReferenceEquals(block, scope.Function?.Body);
+                var isFunctionBodyBlock = isFunctionBody;
                 // Item 3-7: a captured name may take the numeric tier, because a captured raw
                 // local is a `Box<double>` and that IS the shared cell a closure needs — one
                 // allocation instead of the `Box<JSVariable>` plus `JSVariable` pair, and no box
@@ -268,13 +254,11 @@ partial class FastCompiler
 
         foreach (var item in items)
         {
-            var stmt = item.Node;
-            // Every statement the for-loop pass adds is in a block it builds; see VisitLoopBookkeeping.
-            var exp = stmt == null ? LowerHeld(item.Held) : stmt.IsLoopBookkeeping ? VisitLoopBookkeeping(stmt) : Visit(stmt);
+            var exp = VisitItem(item);
             if (exp == null)
                 continue;
 
-            // See VisitProgram: a statement that compiled to nothing is dropped entirely, so a
+            // See LowerProgram: a statement that compiled to nothing is dropped entirely, so a
             // block of only such statements collapses to Empty in turn.
             if (exp.NodeType == BExpressionType.Empty)
                 continue;

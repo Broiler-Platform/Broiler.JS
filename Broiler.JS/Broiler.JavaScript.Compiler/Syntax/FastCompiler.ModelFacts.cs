@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Lib = Broiler.ECMAScript.Syntax;
 using Sem = Broiler.ECMAScript.Semantics;
@@ -817,33 +816,9 @@ partial class FastCompiler
         return false;
     }
 
-    // Rows DE1 and DE2 (commit 3d; design-3d 3.1.5): the declarations a block hoists, read from the model, tested in this
-    // order: a block the for-loop pass rebuilt when it renamed a head's binding has none, as before; the body of `function`
-    // (the function whose scope is on top in VisitBlock, the walked arrow's, the function being created) has its function's
-    // Function or StaticBlock scope's, by the function's offset; a per-iteration block of the pass has the loop's names with
-    // its source body's Block scope's, composed as the pass composes them; any other block has its Block scope's, by its
-    // offset. Null where a per-iteration block has no name, as its list was.
-    private IFastEnumerable<StringSpan> DeclarationsOf(AstBlock block, AstFunctionExpression function)
-    {
-        if (IsRebuiltByForLoopPass(block))
-            return Sequence<StringSpan>.Empty;
-
-        if (function != null && ReferenceEquals(block, function.Body))
-            return BodyDeclarationsOf(function);
-
-        if (forLoopRecord != null && forLoopRecord.PerIterationBlocks.TryGetValue(block, out var perIteration))
-        {
-            return ForLoopPreparation.CombineHoisting(perIteration.LoopNames,
-                perIteration.BodyOffset >= 0 ? BlockDeclarationsAt(perIteration.BodyOffset) : null);
-        }
-
-        return BlockDeclarationsAt(block.Start.Span.Offset);
-    }
-
     // Rows DE1 and DE2 (commit 3d): a compiled function's body list, by the function's offset, the per-function facts map's
     // key; the empty list where its scope declares no name.
-    private IFastEnumerable<StringSpan> BodyDeclarationsOf(AstFunctionExpression function)
-        => DeclarationsAt(scopeDeclarations?.Bodies, function.Start.Span.Offset);
+    private IFastEnumerable<StringSpan> BodyDeclarationsOf(int offset) => DeclarationsAt(scopeDeclarations?.Bodies, offset);
 
     // Rows DE1 and DE2 (commit 3d): a Block scope's list, by its node's offset.
     private IFastEnumerable<StringSpan> BlockDeclarationsAt(int offset) => DeclarationsAt(scopeDeclarations?.Blocks, offset);
@@ -853,10 +828,6 @@ partial class FastCompiler
 
     private static IFastEnumerable<StringSpan> DeclarationsAt(Dictionary<int, IFastEnumerable<StringSpan>> map, int offset)
         => map != null && map.TryGetValue(offset, out var names) ? names : Sequence<StringSpan>.Empty;
-
-    // Commit 3d (design-3d 3.1.5): whether the for-loop pass rebuilt this block or switch statement when it renamed a head's
-    // binding in a test or an update; such a node carries no list, so the lowering gives it none.
-    private bool IsRebuiltByForLoopPass(AstNode node) => forLoopRecord != null && forLoopRecord.RebuiltNodes.Contains(node);
 
     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
     // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
@@ -881,11 +852,11 @@ partial class FastCompiler
 
     // Row RS1 (commit 3g; answer 132a): the same names in a set, built once beside the list and read only by
     // IsScriptAnnexBAliasName, so that a Global answer's test is one lookup; the list keeps their source order for the
-    // bindings VisitProgram makes.
+    // bindings LowerProgram makes.
     private readonly HashSet<StringSpan> programAnnexBAliasNameSet;
 
     // Row RS3 (commit 3b; design-3b 3.5): whether a name is an Annex B alias the model gives a Script's block
-    // function (row AB1). From commit 3e (answer 141a) VisitProgram makes each such alias's binding, as the global object's
+    // function (row AB1). From commit 3e (answer 141a) LowerProgram makes each such alias's binding, as the global object's
     // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
     // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
     // compile made while eval code runs) makes such a binding.
@@ -916,8 +887,8 @@ partial class FastCompiler
     // Row AB1 (commit 3e; answers 140a and 141a): the names whose var binding a function's body makes at entry for its
     // block functions, from the model's aliases: each BlockFunctionAlias of its variable scope, and in an arrow `arguments`
     // where its alias is an existing var or function of the arrow; null where it has none.
-    private IFastEnumerable<StringSpan> AnnexBEntryNamesOf(AstFunctionExpression function)
-        => annexBEntryNames != null && annexBEntryNames.TryGetValue(function.Start.Span.Offset, out var names) ? names : null;
+    private IFastEnumerable<StringSpan> AnnexBEntryNamesOf(int offset)
+        => annexBEntryNames != null && annexBEntryNames.TryGetValue(offset, out var names) ? names : null;
 
     // Row AB1 (commit 3e): the entry names as the lowering enumerates them, made once per compile.
     private static Dictionary<int, IFastEnumerable<StringSpan>> MapAnnexBEntryNames(ParseResolutions resolutions)
@@ -942,10 +913,10 @@ partial class FastCompiler
     /// model passes none (a function or class with its own name, a parenthesised or compound target, a method, a
     /// getter, a setter). The site that holds the expression asks; one lookup, no scan of the model.
     /// </summary>
-    private string NamedEvaluationNameOf(AstExpression expression) => expression switch
+    private string NamedEvaluationNameOf(Lib.Expression expression) => WithoutParentheses(expression) switch
     {
-        AstFunctionExpression { IsStatement: false } function => FunctionFactsOf(function).NamedEvaluationName,
-        AstClassExpression @class => ClassNamedEvaluationOf(@class).Name,
+        Lib.FunctionExpression or Lib.ArrowFunctionExpression => FunctionFactsAt(FunctionOf(WithoutParentheses(expression)).Span.Offset).NamedEvaluationName,
+        Lib.ClassExpression @class => ClassNamedEvaluationOf(@class.Class).Name,
         _ => null,
     };
 
@@ -954,17 +925,18 @@ partial class FastCompiler
     /// NE1; answers 131a, 132a and 148a), by a name the source fixes or by a computed key's run-time value
     /// (<paramref name="byKey"/>); false, with <paramref name="byKey"/> false, for every node the model passes none.
     /// </summary>
-    private bool IsNamedEvaluation(AstExpression expression, out bool byKey)
+    private bool IsNamedEvaluation(Lib.Expression expression, out bool byKey)
     {
+        expression = WithoutParentheses(expression);
         switch (expression)
         {
-            case AstFunctionExpression { IsStatement: false } function:
-                var facts = FunctionFactsOf(function);
+            case Lib.FunctionExpression or Lib.ArrowFunctionExpression:
+                var facts = FunctionFactsAt(FunctionOf(expression).Span.Offset);
                 byKey = facts.NamedEvaluationByKey;
                 return byKey || facts.NamedEvaluationName != null;
 
-            case AstClassExpression @class:
-                var answer = ClassNamedEvaluationOf(@class);
+            case Lib.ClassExpression @class:
+                var answer = ClassNamedEvaluationOf(@class.Class);
                 byKey = answer.ByKey;
                 return byKey || answer.Name != null;
 
@@ -975,10 +947,10 @@ partial class FastCompiler
     }
 
     // Row NE1 (commit 3f): a class the map does not hold, or two classes at one end, throws, as FunctionFactsOf does:
-    // one class must never read another's answer. The key is the end of the class's End token, the class node's end.
-    private NamedEvaluationAnswer ClassNamedEvaluationOf(AstClassExpression @class)
+    // one class must never read another's answer. The key is the class node's end.
+    private NamedEvaluationAnswer ClassNamedEvaluationOf(Lib.ClassNode @class)
     {
-        var key = @class.End.Span.Offset + @class.End.Span.Length;
+        var key = EndOf(@class);
         if (classNamedEvaluations != null && classNamedEvaluations.TryGetValue(key, out var answer))
             return answer;
 

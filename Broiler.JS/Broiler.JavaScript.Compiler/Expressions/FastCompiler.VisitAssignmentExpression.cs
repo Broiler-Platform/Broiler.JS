@@ -1,7 +1,4 @@
-﻿using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Patterns;
-using Broiler.JavaScript.Ast.Statements;
+﻿using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
@@ -10,6 +7,7 @@ using Broiler.JavaScript.LinqExpressions.Utils;
 using Broiler.JavaScript.Runtime;
 using System;
 using System.Reflection;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -81,11 +79,8 @@ partial class FastCompiler
     private static BExpression NumericStoreResult(BExpression store, bool discardResult)
         => discardResult || store.Type != typeof(double) ? store : JSNumberBuilder.New(store, NumberBoxingConversionSite.AssignmentResult);
 
-    // An assignment to a target read from either tree.
-    private BExpression VisitAssignmentExpression(TargetUse target, TokenTypes assignmentOperator, AstExpression right)
+    private BExpression VisitAssignmentExpression(TargetUse target, TokenTypes assignmentOperator, NumericUse right)
     {
-        var left = target.Node;
-
         // Consume the statement-position hint first: everything below may visit a
         // subexpression, and a nested assignment must see it cleared.
         var discardResult = discardAssignmentResult;
@@ -98,28 +93,12 @@ partial class FastCompiler
         if (target.Kind == TargetKind.Call)
         {
             return BExpression.Block(
-                Visit(left),
+                Visit((Lib.Expression)target.Node),
                 BExpression.Call(null, ThrowInvalidAssignmentReferenceMethod));
         }
 
-        switch (target.Kind)
-        {
-            case TargetKind.Pattern:
-                // Row SC1 (commit 5d; answer 177a): a target of the library's tree is destructured from the library's pattern.
-                return CreateAssignment(target.SharedPattern != null ? SharedPatternOf(target.SharedPattern, left) : PatternOf(left), Visit(right),
-                    suppressAnonymousFunctionNameInference: true);
-
-            case TargetKind.Name:
-                // `this` is a ThisExpression, not a binding: assigning to it (`this = x`,
-                // `this += x`) is always an early SyntaxError, in sloppy mode too. The
-                // parser surfaces it as an identifier named "this", so reject it here
-                // rather than silently writing to the captured this-binding.
-                if (target.Name.Name.Equals("this"))
-                    throw new FastParseException(left.Start, "Invalid left-hand side in assignment");
-                left.VerifyIdentifierForUpdate(IsStrictMode);
-                break;
-        }
-
+        if (target.Kind == TargetKind.Pattern)
+            return CreateAssignment(PatternOf(target.Node), Visit(right), suppressAnonymousFunctionNameInference: true);
 
         // we need to rewrite left side if it is computed expression with member assignment...
         if (assignmentOperator != TokenTypes.Assign && target.Kind == TargetKind.Member)
@@ -197,7 +176,7 @@ partial class FastCompiler
             // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
             // operator, a parenthesised target and a right side that is no anonymous definition.
             var namedEvaluationName = assignmentOperator is TokenTypes.Assign or TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce
-                ? NamedEvaluationNameOf(right)
+                ? NamedEvaluationNameOf(right.Node)
                 : null;
 
             // Row RS2 (commit 3a; design-3a 3.3 and 3.5 item 5): an assignment to `arguments` the model answers Dynamic
@@ -278,19 +257,19 @@ partial class FastCompiler
                 // discarded in consecutive instructions — counted apart, because that is a seam
                 // to close rather than a tier to widen (item 3-1, `0106`).
                 var initExpr = VisitConsumedBy(
-                    UseOf(right),
+                    right,
                     variable.NumericStorage != null
                         ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                         : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
                     MissFor(identifier.Name.Value));
                 if (namedEvaluationName == null)
                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(""), BExpression.Constant(false));
-                else if (!IsDestructuringAssignmentExpression(right))
+                else if (!IsDestructuringAssignmentExpression(right.Node))
                     // NamedEvaluation with the model's name (row NE1; see the lexical branch above):
                     // a read-only binding such as a named function expression's own name rejects
                     // the write, so name the function here rather than via the assignment setter.
                     initExpr = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, initExpr, BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
-                if (IsDestructuringAssignmentExpression(right))
+                if (IsDestructuringAssignmentExpression(right.Node))
                     return AssignMaterializedValue(variable.Expression, initExpr);
                 return NumericStoreResult(AssignToVariable(variable, initExpr), discardResult);
             }
@@ -302,7 +281,7 @@ partial class FastCompiler
             // runs when the assignment is actually performed). Plain `=` is handled above.
             if (namedEvaluationName == null
                 && variable.NumericStorage == null
-                && MayBeUnnamedFunction(right)
+                && MayBeUnnamedFunction(right.Node)
                 && assignmentOperator is TokenTypes.AssignBooleanOr or TokenTypes.AssignBooleanAnd or TokenTypes.AssignCoalesce)
             {
                 var suppressedRight = WithoutInferredName(Visit(right));
@@ -344,7 +323,7 @@ partial class FastCompiler
         }
 
         // A `super[key]` assignment target must be an assignable super-index expression.
-        // VisitMemberExpression spills the key into a temp (and returns a Block) so a READ
+        // Member spills the key into a temp (and returns a Block) so a READ
         // observes the spec key-before-GetSuperBase order; a Block is not assignable, so
         // build the index node directly here for the write path. (The write path already
         // evaluates the key as part of the index target, so the spilling reorder is not
@@ -357,13 +336,10 @@ partial class FastCompiler
         }
 
         // Identifiers, member expressions, array/object patterns and call expressions
-        // are handled above. Any other left-hand side (a literal, `this`, a
-        // binary/conditional/sequence expression, a function/arrow, ...) has an invalid
-        // AssignmentTargetType, which is an early SyntaxError. Without this guard the
-        // target lowers to an Expression.Assign onto a non-assignable node, which the IL
-        // backend rejects with a leaked CLR NotImplementedException / InvalidProgramException.
+        // are handled above. Any other left-hand side has an invalid
+        // AssignmentTargetType, which the library refuses at the parse.
         if (target.Kind != TargetKind.Member)
-            throw new FastParseException(left.Start, "Invalid left-hand side in assignment");
+            throw NotLowered(target.Node, "Not a target of an assignment");
 
         var simpleMember = target.Member;
 
@@ -372,7 +348,7 @@ partial class FastCompiler
         // assignable index reference. A compound assignment never reaches here — it returned
         // above, where the target has to stay assignable because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
+            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
         {
             return cachedStore;
         }
@@ -381,7 +357,7 @@ partial class FastCompiler
         // instead of boxing a JSNumber to name the slot. A plain assignment only — a compound
         // one has to keep an assignable target because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
+            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
         {
             return numericStore;
         }
@@ -401,14 +377,14 @@ partial class FastCompiler
 
     // Whether an expression's value can be a function no evaluation has named. A literal's, a unary operator's and a new
     // array's or object's cannot.
-    private static bool MayBeUnnamedFunction(AstExpression expression) => expression is not
-        (AstLiteral or AstTemplateExpression or AstUnaryExpression or AstArrayExpression or AstObjectLiteral);
+    private static bool MayBeUnnamedFunction(Lib.Expression expression)
+        => !IsLiteral(expression) && expression is not (Lib.TemplateLiteral or Lib.UnaryExpression or Lib.UpdateExpression or Lib.ArrayLiteral or Lib.ObjectLiteral);
 
     // Compiles an assignment whose target is an EvalShadowVariable. Reads/writes use
     // GetValue/SetValue (the binding may forward to its outer binding), so the target
     // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
     // namedEvaluationName is the name the model's named evaluation passes the right side, or null.
-    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, NumericUse right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
 
@@ -533,7 +509,7 @@ partial class FastCompiler
     private BExpression CachedCompoundAssign(
         BExpression target,
         BExpression key,
-        AstExpression right,
+        NumericUse right,
         TokenTypes assignmentOperator,
         in MemberUse member)
     {
@@ -542,12 +518,12 @@ partial class FastCompiler
         var read = JSValueBuilder.CachedIndex(target, key, in access, in property);
 
         BExpression computed = null;
-        if (assignmentOperator == TokenTypes.AssignAdd && right.Type == FastNodeType.Literal && right is AstLiteral literal)
+        if (assignmentOperator == TokenTypes.AssignAdd)
         {
-            if (literal.TokenType == TokenTypes.String)
-                computed = JSValueBuilder.AddString(read, BExpression.Constant(literal.StringValue));
-            else if (literal.TokenType == TokenTypes.Number)
-                computed = JSValueBuilder.AddDouble(read, BExpression.Constant(literal.NumericValue));
+            if (right.StringValue is { } text)
+                computed = JSValueBuilder.AddString(read, BExpression.Constant(text));
+            else if (right.Kind == NumericUseKind.Number)
+                computed = JSValueBuilder.AddDouble(read, BExpression.Constant(right.Number));
         }
 
         computed ??= BinaryOperation.Operation(
@@ -577,7 +553,7 @@ partial class FastCompiler
 
     // Row NE1 (commit 3f; answers 131a and 148a): namedEvaluationName is the name the model's named evaluation passes
     // the right side, which the caller gives for `=` and the logical operators only, or null.
-    private BExpression AssignIdentifier(NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression AssignIdentifier(NameUse identifier, NumericUse right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         if (assignmentOperator == TokenTypes.Assign)
         {
@@ -725,7 +701,7 @@ partial class FastCompiler
     /// their result numeric in the first place.
     /// </remarks>
     private BExpression CreateNumericCompoundAssignment(
-        FastFunctionScope.VariableScope variable, AstExpression right, TokenTypes assignmentOperator)
+        FastFunctionScope.VariableScope variable, NumericUse right, TokenTypes assignmentOperator)
     {
         var storage = variable.NumericStorage;
         var (_, isRightNumber, rightExp) = ToNativeExpression(right);
@@ -758,32 +734,25 @@ partial class FastCompiler
     /// operator the right-hand side is an operand of that operator rather than the value stored,
     /// so the store is not its consumer and the default residual is the honest answer.
     /// </param>
-    private BExpression Assign(BExpression exp, AstExpression right, TokenTypes assignmentOperator,
+    private BExpression Assign(BExpression exp, NumericUse right, TokenTypes assignmentOperator,
         NumberBoxingConversionSite consumer = NumberBoxingConversionSite.GuardedTreeRoot,
         NumericLocalMiss miss = NumericLocalMiss.Unknown)
     {
-        if (assignmentOperator == TokenTypes.AssignAdd && right.Type == FastNodeType.Literal && right is AstLiteral literal)
+        if (assignmentOperator == TokenTypes.AssignAdd)
         {
-            if (literal.TokenType == TokenTypes.String)
-                return BExpression.Assign(exp, JSValueBuilder.AddString(exp, BExpression.Constant(literal.StringValue)));
+            if (right.StringValue is { } text)
+                return BExpression.Assign(exp, JSValueBuilder.AddString(exp, BExpression.Constant(text)));
 
-            if (literal.TokenType == TokenTypes.Number)
-                return BExpression.Assign(exp, JSValueBuilder.AddDouble(exp, BExpression.Constant(literal.NumericValue)));
+            if (right.Kind == NumericUseKind.Number)
+                return BExpression.Assign(exp, JSValueBuilder.AddDouble(exp, BExpression.Constant(right.Number)));
         }
 
         return BinaryOperation.Assign(
             exp,
-            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(UseOf(right), consumer, miss) : Visit(right),
+            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(right, consumer, miss) : Visit(right),
             assignmentOperator);
     }
 
-    private BExpression CreateAssignment(AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
-        bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
-        => CreateAssignment(PatternOf(pattern), init, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable,
-            readOnlyAfterAssign, forceDynamicAssignment, varWithObject);
-
-    // Row SC1 (commit 5d; answer 177a): the destructuring engine reads a pattern of either tree (PatternUse).
     private BExpression CreateAssignment(PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
         bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
@@ -799,15 +768,7 @@ partial class FastCompiler
         return BExpression.Block(new Sequence<BParameterExpression> { temp.Variable }, inits);
     }
 
-    private void CreateAssignment(Sequence<BExpression> inits, AstExpression pattern, BExpression init, bool createVariable = false, bool newScope = false,
-        bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
-        => CreateAssignment(inits, PatternOf(pattern), init, createVariable, newScope, suppressAnonymousFunctionNameInference, initializeVariable,
-            readOnlyAfterAssign, forceDynamicAssignment, varWithObject);
-
-    // Row SC1 (commit 5d; answer 177a): the engine's one body. It reads the pattern's kind and its parts from the view, so a
-    // pattern of the library's tree and a bridged one are destructured alike; every key, default and member target is
-    // entered through its bridged node.
+    // Row SC1 (commit 5d; answer 177a): the destructuring engine.
     private void CreateAssignment(Sequence<BExpression> inits, PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
         bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
@@ -925,7 +886,7 @@ partial class FastCompiler
                 return;
 
             case PatternKind.Member:
-                var memberPattern = pattern.Member;
+                var memberPattern = MemberOf(pattern);
                 inits.Add(TryCreateCachedMemberStore(memberPattern, () => init)
                     ?? BinaryOperation.Assign(
                         CreateMemberAssignmentTarget(memberPattern),
@@ -945,8 +906,6 @@ partial class FastCompiler
                     {
                         BExpression start = null;
                         FastFunctionScope.VariableScope propertyWithObject = null;
-                        // A rest: the bridged tree holds a binding pattern's as a spread in the entry's key and a cover's as
-                        // the entry's value; the view gives the target of both.
                         if (property.IsRest)
                         {
                             if (createVariable && !newScope)
@@ -963,7 +922,7 @@ partial class FastCompiler
                         // exclude when collecting an object rest.
                         BExpression memberAccess;
                         if (property.Computed
-                            && id.Type != FastNodeType.Literal)
+                            && !IsLiteral((Lib.Expression)id))
                         {
                             // A computed key (e.g. `{ ['x' + 'y']: t }`, `{ [a.b]: t }`,
                             // `{ [fn()]: t }`, or a bare `{ [k]: t }`). Evaluate it exactly once
@@ -976,15 +935,14 @@ partial class FastCompiler
                             var keyTemp = scope.Top.GetTempVariable(typeof(JSValue));
                             inits.Add(BExpression.Assign(
                                 keyTemp.Variable,
-                                BExpression.Call(null, NormalizePropertyKeyMethod, Visit(id))));
+                                BExpression.Call(null, NormalizePropertyKeyMethod, Visit((Lib.Expression)id))));
                             excludedKeys.Add(keyTemp.Expression);
                             memberAccess = JSValueBuilder.Index(init, keyTemp.Expression);
                         }
                         else
                         {
-                            var key = CreatePropertyKeyExpression(id, property.Computed);
-                            excludedKeys.Add(key);
-                            memberAccess = CreateMemberExpression(init, id, property.Computed);
+                            excludedKeys.Add(PatternKey(property, pattern.IsBinding));
+                            memberAccess = MemberIndex(init, PatternKey(property, pattern.IsBinding));
                         }
 
                         // §13.15.5.4 KeyedDestructuringAssignmentEvaluation: when the
@@ -996,22 +954,20 @@ partial class FastCompiler
                         // observable order is target-base, target-key, GetV(source), default,
                         // ToPropertyKey, set — rather than reading the source first.
                         BExpression preEvaluatedTargetRef = null;
-                        var targetMember = property.Value.Kind == PatternKind.Member ? property.Value.Member : null;
-                        if (targetMember != null
-                            && targetMember.Object?.Type != FastNodeType.Super)
+                        if (property.Value.Kind == PatternKind.Member && MemberOf(property.Value) is { IsSuper: false } targetMember)
                         {
                             var objectTemp = scope.Top.GetTempVariable(typeof(JSValue));
                             inits.Add(BExpression.Assign(objectTemp.Variable, Visit(targetMember.Object)));
                             if (targetMember.Computed)
                             {
                                 var propertyTemp = scope.Top.GetTempVariable(typeof(JSValue));
-                                inits.Add(BExpression.Assign(propertyTemp.Variable, Visit(targetMember.Property)));
+                                inits.Add(BExpression.Assign(propertyTemp.Variable, Visit(targetMember.Key.Node)));
                                 preEvaluatedTargetRef = JSValueBuilder.Index(objectTemp.Expression,
                                     BExpression.Call(null, NormalizePropertyKeyMethod, propertyTemp.Expression));
                             }
                             else
                             {
-                                preEvaluatedTargetRef = CreateMemberExpression(objectTemp.Expression, targetMember.Property, false);
+                                preEvaluatedTargetRef = CreateMemberExpression(objectTemp.Expression, targetMember.Key);
                             }
                         }
                         else if (!newScope && NameTargetOf(property.Value) is { } identTarget)
@@ -1148,7 +1104,7 @@ partial class FastCompiler
                                 }
                                 break;
                             case PatternKind.Member:
-                                var member = element.Member;
+                                var member = MemberOf(element);
                                 using (var objectTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 using (var moveTemp = scope.Top.GetTempVariable(typeof(JSValue)))
                                 {
@@ -1158,7 +1114,7 @@ partial class FastCompiler
                                     {
                                         var propertyTemp = scope.Top.GetTempVariable(typeof(JSValue));
                                         var keyTemp = scope.Top.GetTempVariable(typeof(JSValue));
-                                        arrayInits.Add(BExpression.Assign(propertyTemp.Variable, Visit(member.Property)));
+                                        arrayInits.Add(BExpression.Assign(propertyTemp.Variable, Visit(member.Key.Node)));
                                         memberTarget = JSValueBuilder.Index(objectTemp.Expression, keyTemp.Expression);
                                         arrayInits.Add(BExpression.IfThen(
                                             BExpression.OrElse(iterDoneVar,
@@ -1175,7 +1131,7 @@ partial class FastCompiler
                                     }
                                     else
                                     {
-                                        memberTarget = CreateMemberExpression(objectTemp.Expression, member.Property, false);
+                                        memberTarget = CreateMemberExpression(objectTemp.Expression, member.Key);
                                         arrayInits.Add(BExpression.IfThen(
                                             BExpression.OrElse(iterDoneVar,
                                                 BExpression.Not(IElementEnumeratorBuilder.MoveNext(destExp, moveTemp.Expression))),
@@ -1249,7 +1205,7 @@ partial class FastCompiler
                                 break;
 
                             default:
-                                throw new NotSupportedException($"{TypeNameOf(element)}");
+                                throw NotLowered(element.Node, "Not an element of a pattern");
                         }
                     }
 
@@ -1320,20 +1276,8 @@ partial class FastCompiler
             restInits);
     }
 
-    private static bool IsAnonymousFunctionDefinition(AstExpression expression) =>
-        expression switch
-        {
-            AstFunctionExpression { Id: null } => true,
-            AstClassExpression { Identifier: null } => true,
-            _ => false
-        };
-
-    private static bool IsDestructuringAssignmentExpression(AstExpression expression) =>
-        expression is AstBinaryExpression
-        {
-            Operator: TokenTypes.Assign,
-            Left.Type: FastNodeType.ArrayPattern or FastNodeType.ObjectPattern
-        };
+    private static bool IsDestructuringAssignmentExpression(Lib.Expression expression)
+        => expression is Lib.AssignmentExpression { Operator: Lib.AssignmentOperator.Assign, Target: Lib.ArrayPattern or Lib.ObjectPattern };
 
     private BExpression AssignMaterializedValue(BExpression target, BExpression value)
     {
@@ -1361,13 +1305,9 @@ partial class FastCompiler
             // value on the stack would unbalance the then/else branches.
             BExpression.Block(BExpression.Assign(temp, defaultValue), BExpression.Empty));
 
-    private BExpression PrepareDestructuringInitializer(AstExpression target, AstExpression initializer, BExpression value)
-        => PrepareDestructuringInitializer(PatternOf(target), initializer, value);
-
-    // Row SC1 (commit 5d): the same for a target of either tree; the initializer is its bridged node.
     // Row NE1 (commit 6f; answer 185a): whether the target names the initializer is the model's answer, which a parenthesised
     // target, `[(f) = function () { }]`, does not.
-    private BExpression PrepareDestructuringInitializer(in PatternUse target, AstExpression initializer, BExpression value)
+    private BExpression PrepareDestructuringInitializer(in PatternUse target, Lib.Expression initializer, BExpression value)
     {
         if (target.Kind != PatternKind.Name)
             return value;
@@ -1376,7 +1316,7 @@ partial class FastCompiler
             null,
             PrepareAnonymousFunctionNameForDestructuringMethod,
             value,
-            BExpression.Constant(target.InferenceName),
+            BExpression.Constant(target.Name.Name.Value),
             BExpression.Constant(NamedEvaluationNameOf(initializer) != null));
     }
 
@@ -1387,13 +1327,9 @@ partial class FastCompiler
         if (value.Kind == PatternKind.Name)
             return value.Name;
 
-        if (value.Kind == PatternKind.Default && value.IsAssignDefault && PatternTargetOf(value) is { Kind: PatternKind.Name } target)
+        if (value.Kind == PatternKind.Default && PatternTargetOf(value) is { Kind: PatternKind.Name } target)
             return target.Name;
 
         return null;
     }
-
-    // The node type the engine names when it refuses an element.
-    private static string TypeNameOf(in PatternUse element)
-        => element.Bridged?.Type.ToString() ?? element.Shared?.Kind.ToString();
 }

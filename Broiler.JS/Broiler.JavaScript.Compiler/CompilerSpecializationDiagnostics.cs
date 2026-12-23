@@ -121,7 +121,7 @@ public enum NumericDropCause
 /// whole program in the denominator.
 /// </para>
 /// <para>
-/// A refused root offers its children in turn, because <c>VisitBinaryExpression</c> falls through
+/// A refused root offers its children in turn, because <c>Operation</c> falls through
 /// to visiting the operands. So a refused three-node tree can contribute a refusal AND a
 /// specialization, and the counts are of <em>candidate nodes</em> rather than of source
 /// expressions. That is the useful denominator here: the question is how much arithmetic reaches

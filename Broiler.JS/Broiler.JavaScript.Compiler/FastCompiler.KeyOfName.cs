@@ -27,7 +27,7 @@ partial class FastCompiler
     // A private name (a `#x` IdentifierName — never a string-literal or computed
     // key) gets a property key in a marker-prefixed namespace so it cannot collide
     // with a same-spelled public `"#x"` string property. The declaration site
-    // (GetName) and every reference (VisitMemberExpression) both route through here,
+    // (GetName) and every reference (Member) both route through here,
     // so they agree on the key; the runtime hides marker-prefixed keys from
     // reflection and enumeration (JSObject.IsPrivateName).
     //

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Broiler.JavaScript.Ast;
 using Broiler.JavaScript.Ast.Expressions;
-using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler.Core;
@@ -12,57 +10,17 @@ using Lib = Broiler.ECMAScript.Syntax;
 namespace Broiler.JavaScript.Compiler;
 
 /// <summary>
-/// The expressions of one parse, each bridged node joined with the shared library's node the bridge built it from
-/// (milestone SJL-15.5, commit 4a; rows SC1 and RS1, answers 132a and 164a). The expression lowering enters at a bridged
-/// node, since the statements around it are still lowered from the bridged tree, and reads the library's node from here.
+/// The nodes of one parse, each bridged node joined with the shared library's node the bridge built it from (milestone SJL-15.5,
+/// commit 4a). The lowering reads the library's tree alone; the compiler's scopes take a function's and a class element's bridged
+/// node from here.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>How it is made.</b> One walk takes both trees together, on the parse thread, after the bridge has built its tree and
-/// before anything changes it: at each library node it expects the node the bridge builds for it
-/// (<c>BridgeTreeBuilder</c>) and steps into both. A name and a literal are also compared by offset, and a name by its
-/// text. The join is by identity and holds nothing in either tree.
-/// </para>
-/// <para>
-/// <b>It never refuses a program.</b> At the first difference the whole join is dropped, and the compile keeps the bridged
-/// lowering for every expression. <see cref="Mode"/> set to <c>check</c> makes a drop throw instead, so that a test run can
-/// show that none happens.
-/// </para>
-/// <para>
-/// <b>What is left out.</b> Names and patterns that bind, and property names, are no expressions; a binding pattern and its keys are
-/// kept for the destructuring engine, a loop head's among them since the for-loop pass no longer runs over a tree the join
-/// holds (commit 9g).
-/// </para>
-/// <para>
-/// <b>Statements</b> (commit 5a). Each statement is kept with the bridged statement built from it, so that the statement
-/// lowering, too, reads the library's node. A statement a loop's plan adds is in no pair.
-/// From commit 5b the program, its module items and every binding pattern outside a <c>for</c> head are kept too: the program
-/// and the statement lists are read from the library's tree, and a declaration or a <c>catch</c> hands the destructuring
-/// engine the pattern the bridge built.
-/// </para>
-/// <para>
-/// <b>Functions</b> (commit 6a). Every function is kept with its bridged function, a declaration's and a method's too, so that
-/// CreateFunction reads its parameters and its body from the library's node.
-/// </para>
-/// <para>
-/// <b>Classes</b> (commit 6b). Every class is kept, each of its elements by its bridged element, and a static block with the
-/// function the bridge makes of it.
-/// </para>
-/// <para>It goes when the compiler no longer reads the bridged tree (commit 10).</para>
+/// One walk takes both trees together, on the parse thread, after the bridge has built its tree: at each library node it expects the
+/// node the bridge builds for it (<c>BridgeTreeBuilder</c>) and steps into both. A name and a literal are also compared by offset,
+/// and a name by its text. It goes when the compiler no longer builds the bridged tree (commit 10d).
 /// </remarks>
 internal sealed class SharedJoin
 {
-    /// <summary>Selects a diagnosis: <c>check</c> throws where a join would be dropped; <c>off</c> makes none.</summary>
-    internal const string EnvironmentVariable = "BROILER_JS_SHARED_JOIN";
-
-    private static readonly string Mode = Environment.GetEnvironmentVariable(EnvironmentVariable);
-
-    /// <summary>
-    /// Whether the mode is <c>check</c>, in which the lowering also compares the facts it reads of a library node with the
-    /// bridged node's, where the lowered tree would not show a difference.
-    /// </summary>
-    internal static readonly bool IsChecking = string.Equals(Mode, "check", StringComparison.Ordinal);
-
     private readonly Dictionary<AstNode, Lib.SyntaxNode> sharedOf = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Lib.SyntaxNode, AstNode> bridgedOf = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
@@ -76,26 +34,16 @@ internal sealed class SharedJoin
     /// <summary>The bridged node built from <paramref name="node"/>, or null where the join holds none.</summary>
     internal AstNode BridgedOf(Lib.SyntaxNode node) => bridgedOf.GetValueOrDefault(node);
 
-    // A head that declares let, const, using or await using bindings.
-    internal static bool IsLexicalHead(Lib.SyntaxNode head)
-        => head is Lib.VariableDeclaration { DeclarationKind: not Lib.DeclarationKind.Var };
-
-    /// <summary>The join of <paramref name="tree"/> and the program the bridge built from it, or null where it is dropped.</summary>
-    /// <exception cref="InvalidOperationException">The trees differ, and the mode is <c>check</c>.</exception>
+    /// <summary>The join of <paramref name="tree"/> and the program the bridge built from it, which throws where the two differ.</summary>
+    /// <exception cref="InvalidOperationException">The trees differ.</exception>
     internal static SharedJoin Of(Lib.ProgramNode tree, AstProgram program)
     {
-        if (string.Equals(Mode, "off", StringComparison.Ordinal))
-            return null;
-
         var join = new SharedJoin();
         var difference = new Walk(join).Program(tree, program);
         if (difference == null)
             return join;
 
-        if (string.Equals(Mode, "check", StringComparison.Ordinal))
-            throw new InvalidOperationException("The bridged tree differs from the shared tree it was built from: " + difference);
-
-        return null;
+        throw new InvalidOperationException("The bridged tree differs from the shared tree it was built from: " + difference);
     }
 
     // One method per builder of the bridge, taking the node it reads and the node it makes.
@@ -591,8 +539,8 @@ internal sealed class SharedJoin
             {
                 members.MoveNext(out var member);
 
-                // An element is looked up from its bridged node alone, and a static block's node is its function's partner.
-                if (!join.sharedOf.TryAdd(member, element))
+                // A static block's node is its function's partner.
+                if (!join.sharedOf.TryAdd(member, element) || (element is not Lib.StaticBlock && !join.bridgedOf.TryAdd(element, member)))
                     Differ(element, member);
 
                 switch (element)

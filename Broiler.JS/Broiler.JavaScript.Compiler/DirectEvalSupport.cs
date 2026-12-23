@@ -1,5 +1,4 @@
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.Runtime;
@@ -7,7 +6,6 @@ using Broiler.JavaScript.ExpressionCompiler.Runtime;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
 
 using System;
-using System.Collections.Generic;
 using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
@@ -135,7 +133,7 @@ public static class DirectEvalSupport
     }
 
     // directEvalDepth is the direct-eval depth the eval code is compiled at where the current
-    // engine is a JSContext, the d of the for-loop pass's temporaries (Broiler.VM's JSD-0080, decision D22): one
+    // engine is a JSContext, the d of its loops' temporaries (Broiler.VM's JSD-0080, decision D22): one
     // more than the depth the code that calls eval was compiled at, which the compiler passes as a constant in the
     // call it emits, so it holds however late that code runs. 1, the default, is eval called from code compiled
     // outside any direct eval. Two paths differ: where the current engine is not a JSContext the eval code is
