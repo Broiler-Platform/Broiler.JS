@@ -4,7 +4,9 @@ using System.ComponentModel;
 using System.Threading;
 using Broiler.ECMAScript.Numbers;
 using Broiler.JavaScript.ExpressionCompiler;
+using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.Ast.Misc;
+using Broiler.JavaScript.Parser.SharedSyntax;
 using Broiler.JavaScript.BuiltIns.Proxy;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Runtime;
@@ -1368,12 +1370,12 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         // and each part was otherwise compiled alone in the assembled shape.
         try
         {
-            Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.CheckDynamicFunction(parameterText, bodyText, functionKind switch
+            DynamicFunctionSyntax.Check(parameterText, bodyText, functionKind switch
             {
-                "function*" => Broiler.JavaScript.Parser.Bridge.BridgeFunctionKind.Generator,
-                "async function" => Broiler.JavaScript.Parser.Bridge.BridgeFunctionKind.Async,
-                "async function*" => Broiler.JavaScript.Parser.Bridge.BridgeFunctionKind.AsyncGenerator,
-                _ => Broiler.JavaScript.Parser.Bridge.BridgeFunctionKind.Normal,
+                "function*" => DynamicFunctionKind.Generator,
+                "async function" => DynamicFunctionKind.Async,
+                "async function*" => DynamicFunctionKind.AsyncGenerator,
+                _ => DynamicFunctionKind.Normal,
             });
         }
         catch (FastParseException ex)

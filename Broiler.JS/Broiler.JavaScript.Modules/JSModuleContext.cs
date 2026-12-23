@@ -7,13 +7,14 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Broiler.ECMAScript.Syntax;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.BuiltIns.Function;
 using Broiler.JavaScript.Engine.Core;
-using Broiler.JavaScript.Parser.Bridge;
+using Broiler.JavaScript.Parser.SharedSyntax;
 
 namespace Broiler.JavaScript.Modules;
 
@@ -1246,7 +1247,7 @@ public class JSModuleContext : JSContext
         // The body is parsed alone first, so that text which closes the function early is a SyntaxError.
         try
         {
-            SharedSyntaxBridge.CheckDynamicFunction(string.Empty, code, BridgeFunctionKind.Normal);
+            DynamicFunctionSyntax.Check(string.Empty, code, DynamicFunctionKind.Normal);
         }
         catch (FastParseException ex)
         {

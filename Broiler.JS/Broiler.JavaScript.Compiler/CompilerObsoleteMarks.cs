@@ -12,6 +12,9 @@ internal static class CompilerObsoleteMarks
         "FreeNameScan is a facade over the shared syntax library's semantic model (SemanticModel.FreeNames and EnvironmentOf), "
         + "and is removed in version 1.0.0.";
 
+    internal const string PooledList =
+        "The pool is not read, and its type goes with Broiler.JavaScript.Parser's obsolete types: this overload is removed in version 1.0.0.";
+
     internal const string Scope =
         "FastFunctionScope is no longer used by the compiler, whose scopes are internal and hold the shared syntax library's nodes, "
         + "and is removed in version 1.0.0.";

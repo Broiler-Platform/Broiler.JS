@@ -830,10 +830,8 @@ partial class FastCompiler
 
     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
     // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
-    // so: what the deleted walk over the parameter list collected.
-    private bool HasSimpleParameterList(Lib.SyntaxNode function) => FunctionFactsOf(function).HasSimpleParameterList;
-
-    private bool ParameterNamesContain(Lib.SyntaxNode function, in StringSpan name)
+    // so.
+    private bool IsParameterOf(Lib.SyntaxNode function, in StringSpan name)
     {
         var value = name.Value;
         foreach (var parameterName in FunctionFactsOf(function).ParameterNames)

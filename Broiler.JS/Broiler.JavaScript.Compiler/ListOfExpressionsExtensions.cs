@@ -11,7 +11,10 @@ namespace Broiler.JavaScript.Compiler;
 
 public static class ListOfExpressionsExtensions
 {
-    public static Sequence<Expression> ConvertToInteger(this IFastEnumerable<Expression> source, FastPool.Scope scope)
+    [Obsolete(CompilerObsoleteMarks.PooledList, DiagnosticId = CompilerObsoleteMarks.DiagnosticId)]
+    public static Sequence<Expression> ConvertToInteger(this IFastEnumerable<Expression> source, FastPool.Scope scope) => source.ConvertToInteger();
+
+    public static Sequence<Expression> ConvertToInteger(this IFastEnumerable<Expression> source)
     {
         var result = new Sequence<Expression>(source.Count);
         var se = source.GetFastEnumerator();
@@ -46,39 +49,10 @@ public static class ListOfExpressionsExtensions
         return result;
     }
 
-    public static Sequence<Expression> ConvertToInteger(this IFastEnumerable<Expression> source)
-    {
-        var result = new Sequence<Expression>(source.Count);
-        var se = source.GetFastEnumerator();
+    [Obsolete(CompilerObsoleteMarks.PooledList, DiagnosticId = CompilerObsoleteMarks.DiagnosticId)]
+    public static Sequence<Expression> ConvertToNumber(this IFastEnumerable<Expression> source, FastPool.Scope scope) => source.ConvertToNumber();
 
-        while (se.MoveNext(out var exp))
-        {
-            switch (exp.NodeType)
-            {
-                case BExpressionType.Int32Constant:
-                case BExpressionType.UInt32Constant:
-                case BExpressionType.Int64Constant:
-                case BExpressionType.UInt64Constant:
-                    result.Add(exp);
-                    continue;
-            }
-
-            if (!exp.IsConstant(out var ce))
-                throw new NotSupportedException();
-
-            if (ce.Type == typeof(int))
-            {
-                result.Add(exp);
-                continue;
-            }
-
-            result.Add(Expression.Constant(Convert.ToInt32(ce.Value, CultureInfo.InvariantCulture)));
-        }
-
-        return result;
-    }
-
-    public static Sequence<Expression> ConvertToNumber(this IFastEnumerable<Expression> source, FastPool.Scope scope)
+    internal static Sequence<Expression> ConvertToNumber(this IFastEnumerable<Expression> source)
     {
         var result = new Sequence<Expression>(source.Count);
         var se = source.GetFastEnumerator();
@@ -148,7 +122,10 @@ public static class ListOfExpressionsExtensions
         return result;
     }
 
-    public static Sequence<Expression> ConvertToString(this IFastEnumerable<Expression> source, FastPool.Scope scope)
+    [Obsolete(CompilerObsoleteMarks.PooledList, DiagnosticId = CompilerObsoleteMarks.DiagnosticId)]
+    public static Sequence<Expression> ConvertToString(this IFastEnumerable<Expression> source, FastPool.Scope scope) => source.ConvertToString();
+
+    internal static Sequence<Expression> ConvertToString(this IFastEnumerable<Expression> source)
     {
         var result = new Sequence<Expression>(source.Count);
         var se = source.GetFastEnumerator();
@@ -176,7 +153,10 @@ public static class ListOfExpressionsExtensions
         return result;
     }
 
-    public static Sequence<Expression> ConvertToJSValue(this IFastEnumerable<Expression> source, FastPool.Scope scope)
+    [Obsolete(CompilerObsoleteMarks.PooledList, DiagnosticId = CompilerObsoleteMarks.DiagnosticId)]
+    public static Sequence<Expression> ConvertToJSValue(this IFastEnumerable<Expression> source, FastPool.Scope scope) => source.ConvertToJSValue();
+
+    internal static Sequence<Expression> ConvertToJSValue(this IFastEnumerable<Expression> source)
     {
         var result = new Sequence<Expression>(source.Count);
         var se = source.GetFastEnumerator();

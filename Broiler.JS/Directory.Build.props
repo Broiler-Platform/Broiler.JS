@@ -40,6 +40,20 @@
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" IncludeAssets="analyzers; build; buildtransitive" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.HostCulture.txt" />
   </ItemGroup>
+
+  <!-- Milestone SJL-15.5, commit 11b: no engine project uses the obsolete types of Broiler.JavaScript.Ast and
+       Broiler.JavaScript.Parser (BJS0002), which go in version 1.0.0. The repository root's NoWarn hides the mark from the
+       tests, the benchmarks and the evidence tools; in every other project below this folder it is an error. The two
+       packages themselves are left out, and the compiler's two obsolete types disable it in their own files. -->
+  <PropertyGroup>
+    <BroilerOldSyntaxTypes>false</BroilerOldSyntaxTypes>
+    <BroilerOldSyntaxTypes Condition="'$(MSBuildProjectName)' == 'Broiler.JavaScript.Ast' Or '$(MSBuildProjectName)' == 'Broiler.JavaScript.Parser'">true</BroilerOldSyntaxTypes>
+    <BroilerOldSyntaxTypes Condition="$(MSBuildProjectName.EndsWith('Tests')) Or $(BroilerProjectFolder.StartsWith('benchmarks/')) Or $(BroilerProjectFolder.StartsWith('OtherTests/'))">true</BroilerOldSyntaxTypes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BroilerOldSyntaxTypes)' == 'false'">
+    <NoWarn>$(NoWarn.Replace(';BJS0002', ''))</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);BJS0002</WarningsAsErrors>
+  </PropertyGroup>
   <Target Name="BroilerReportHostCultureRulesEnvironment" BeforeTargets="CoreCompile" Condition="'$(BroilerHostCultureRulesFromEnvironment)' != ''">
     <Message Importance="high"
              Text="$(MSBuildProjectName): the environment variable BroilerHostCultureRules is set and ignored; the host-culture rules stay as this project's scope sets them (BroilerHostCultureRules=$(BroilerHostCultureRules))." />

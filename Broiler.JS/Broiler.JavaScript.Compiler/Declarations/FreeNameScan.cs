@@ -6,6 +6,8 @@ using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Parser.SharedSyntax;
 using Sem = Broiler.ECMAScript.Semantics;
 
+#pragma warning disable BJS0002 // This file is one of the compiler's two obsolete types, which name the old tree's.
+
 namespace Broiler.JavaScript.Compiler;
 
 /// <summary>

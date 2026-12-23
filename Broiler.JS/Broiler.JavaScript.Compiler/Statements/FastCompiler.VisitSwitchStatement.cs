@@ -12,7 +12,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    class SwitchInfo(FastPool.Scope scope)
+    class SwitchInfo
     {
         public Sequence<BExpression> Tests = [];
         public Sequence<BExpression> Body;
@@ -70,7 +70,6 @@ partial class FastCompiler
             }
         }
 
-        var switchPoolScope = pool.NewScope();
 
         try
         {
@@ -86,7 +85,7 @@ partial class FastCompiler
             var cases = new Sequence<SwitchInfo>(switchCases.Count + 2);
             using var completion = completionScopes.Push(completionVar);
             using var bt = scope.Top.Loop.Push(ls);
-            SwitchInfo lastCase = new(switchPoolScope);
+            SwitchInfo lastCase = new();
             foreach (var c in switchCases)
             {
                 var body = new Sequence<BExpression>(c.Items.Count);
@@ -104,7 +103,7 @@ partial class FastCompiler
                 {
                     defBody = body;
                     defaultInsertIndex = cases.Count;
-                    lastCase = new SwitchInfo(switchPoolScope);
+                    lastCase = new SwitchInfo();
 
                     continue;
                 }
@@ -152,7 +151,7 @@ partial class FastCompiler
                     cases.Add(lastCase);
                     body.Insert(0, BExpression.Label(lastCase.Label));
                     lastCase.Body = body;
-                    lastCase = new SwitchInfo(switchPoolScope);
+                    lastCase = new SwitchInfo();
                 }
             }
 
@@ -174,12 +173,12 @@ partial class FastCompiler
                 {
                     if (allIntegers)
                     {
-                        @case.Tests = @case.Tests.ConvertToInteger(switchPoolScope);
+                        @case.Tests = @case.Tests.ConvertToInteger();
                     }
                     else
                     {
                         // convert every case to double..
-                        @case.Tests = @case.Tests.ConvertToNumber(switchPoolScope);
+                        @case.Tests = @case.Tests.ConvertToNumber();
                     }
                 }
                 else
@@ -187,11 +186,11 @@ partial class FastCompiler
                     if (allStrings)
                     {
                         // force everything to string if it isn't
-                        @case.Tests = @case.Tests.ConvertToString(switchPoolScope);
+                        @case.Tests = @case.Tests.ConvertToString();
                     }
                     else
                     {
-                        @case.Tests = @case.Tests.ConvertToJSValue(switchPoolScope);
+                        @case.Tests = @case.Tests.ConvertToJSValue();
                         // SwitchStatement uses the Strict Equality Comparison (===),
                         // so e.g. `case null` must not match an `undefined`
                         // discriminant.
@@ -314,7 +313,6 @@ partial class FastCompiler
         }
         finally
         {
-            switchPoolScope.Dispose();
             switchLexicalScope.Dispose();
         }
     }
