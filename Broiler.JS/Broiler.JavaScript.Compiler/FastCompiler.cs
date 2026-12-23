@@ -259,8 +259,6 @@ public partial class FastCompiler
         // Rows RS2 and FF5 (commit 3a): the model's Dynamic answers, by the identifier's offset.
         referenceFacts = resolutions.References;
         bindingFacts = resolutions.Bindings;
-        // Row SC1 (commit 4a; answers 132a and 164a): the library's nodes stay reachable with this compiler, since a deferred body is lowered after the constructor returns.
-        sharedJoin = resolutions.SharedJoin;
         sourceText = code.Source;
         // Rows RS1 to RS3 (commit 3b; amendment of 2026-12-15, A-1 and A-13): every reference's answer and the Script's
         // Annex B alias names, from the same walk; and the host's argument names.

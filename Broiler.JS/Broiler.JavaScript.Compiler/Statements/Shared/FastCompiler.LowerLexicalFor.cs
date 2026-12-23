@@ -51,7 +51,7 @@ partial class FastCompiler
             iteration.Add(Carry(plan.Names[i], plan.Carriers[i], places[i]));
         var before = new List<ListItem>
         {
-            ListItem.MadeAt(head.Span, () => LoopBookkeeping(() => VariableDeclaration(FastVariableKind.Let, false, false, iteration))),
+            ListItem.MadeAt(head.Span, () => LoopBookkeeping(() => VariableDeclaration(Lib.DeclarationKind.Let, iteration))),
         };
         var update = loop.Update == null ? null : WithoutParentheses(loop.Update);
         if (plan.StartedFlag != null)
@@ -78,7 +78,7 @@ partial class FastCompiler
         }
 
         var beside = plan.StartedFlag != null ? null : update;
-        return For(() => VariableDeclaration(FastVariableKind.Let, false, false, declarators), true, null,
+        return For(() => VariableDeclaration(Lib.DeclarationKind.Let, declarators), true, null,
             beside == null ? null : () => LowerCarriedUpdate(beside, plan),
             beside is Lib.AssignmentExpression,
             () => LowerIteration(loop.Body, plan, head, before, after, true), label);
@@ -158,10 +158,9 @@ partial class FastCompiler
         {
             target is Lib.BindingIdentifier identifier ? new DeclaratorUse(BindingNameOf(identifier), null, from) : new DeclaratorUse(null, PatternOf(target, isBinding: true), from),
         };
-        var (kind, dispose, async) = KindOf(head);
         var before = new List<ListItem>
         {
-            ListItem.MadeAt(head.Span, () => LoopBookkeeping(() => VariableDeclaration(kind, dispose, async, declarators))),
+            ListItem.MadeAt(head.Span, () => LoopBookkeeping(() => VariableDeclaration(head.DeclarationKind, declarators))),
         };
         return LowerIteration(body, plan, head, before, [], false);
     }

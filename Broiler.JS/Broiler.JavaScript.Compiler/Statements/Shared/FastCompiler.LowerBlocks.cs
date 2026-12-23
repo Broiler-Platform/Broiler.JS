@@ -210,22 +210,12 @@ partial class FastCompiler
 
     private BExpression LowerVariableDeclaration(Lib.VariableDeclaration statement)
     {
-        var (kind, dispose, async) = KindOf(statement);
         var declarators = new Sequence<DeclaratorUse>(statement.Declarations.Count);
         foreach (var declarator in statement.Declarations)
             declarators.Add(DeclaratorUseOf(declarator));
 
-        return VariableDeclaration(kind, dispose, async, declarators);
+        return VariableDeclaration(statement.DeclarationKind, declarators);
     }
-
-    private static (FastVariableKind Kind, bool Dispose, bool Async) KindOf(Lib.VariableDeclaration declaration) => declaration.DeclarationKind switch
-    {
-        Lib.DeclarationKind.Let => (FastVariableKind.Let, false, false),
-        Lib.DeclarationKind.Const => (FastVariableKind.Const, false, false),
-        Lib.DeclarationKind.Using => (FastVariableKind.Const, true, false),
-        Lib.DeclarationKind.AwaitUsing => (FastVariableKind.Const, true, true),
-        _ => (FastVariableKind.Var, false, false),
-    };
 
     private DeclaratorUse DeclaratorUseOf(Lib.VariableDeclarator declarator)
         => declarator.Target is Lib.BindingIdentifier identifier

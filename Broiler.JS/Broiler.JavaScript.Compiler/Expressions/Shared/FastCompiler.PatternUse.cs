@@ -1,4 +1,3 @@
-using Broiler.JavaScript.Ast.Patterns;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Lib = Broiler.ECMAScript.Syntax;
 

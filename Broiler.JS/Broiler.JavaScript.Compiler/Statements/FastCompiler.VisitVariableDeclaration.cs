@@ -13,16 +13,19 @@ partial class FastCompiler
     // literal a loop's plan makes, or none (NumericUseKind.None).
     private readonly record struct DeclaratorUse(NameUse? Name, PatternUse? Pattern, NumericUse Init);
 
-    private BExpression VariableDeclaration(FastVariableKind kind, bool dispose, bool async, Sequence<DeclaratorUse> declarators)
+    private BExpression VariableDeclaration(Lib.DeclarationKind kind, Sequence<DeclaratorUse> declarators)
     {
-        var readOnlyAfterAssign = kind == FastVariableKind.Const;
+        // The variable of a `using` declaration is as constant as a `const`'s.
+        var async = kind == Lib.DeclarationKind.AwaitUsing;
+        var dispose = async || kind == Lib.DeclarationKind.Using;
+        var readOnlyAfterAssign = dispose || kind == Lib.DeclarationKind.Const;
         var list = new Sequence<BExpression>();
         var top = scope.Top;
         // Record that this scope's disposal must be awaited (an `await using` resource).
         // A sync-only `using` scope disposes synchronously and must not be Yield-wrapped.
-        if (dispose && async)
+        if (async)
             top.HasAsyncDisposable = true;
-        var newScope = kind == FastVariableKind.Const || kind == FastVariableKind.Let;
+        var newScope = readOnlyAfterAssign || kind == Lib.DeclarationKind.Let;
         var isInsideWith = withBoundaries.Count > 0 || isEvalCodeInsideWith;
         foreach (var d in declarators)
         {

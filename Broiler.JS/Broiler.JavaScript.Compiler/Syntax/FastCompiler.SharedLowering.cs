@@ -10,9 +10,6 @@ namespace Broiler.JavaScript.Compiler;
 // library's tree. A parent enters each child here, by the child's own node; parentheses are passed through.
 partial class FastCompiler
 {
-    /// <summary>The join of this compile's two trees, from which the compiler's scopes take a function's and an element's bridged node.</summary>
-    private readonly SharedJoin sharedJoin;
-
     /// <summary>The text the spans of the library's nodes are offsets into.</summary>
     private readonly string sourceText;
 

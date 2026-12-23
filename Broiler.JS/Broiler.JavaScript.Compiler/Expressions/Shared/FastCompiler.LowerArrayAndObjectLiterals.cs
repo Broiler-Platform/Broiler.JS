@@ -128,7 +128,7 @@ partial class FastCompiler
     private readonly struct EntryUse
     {
         internal readonly bool IsSpread;
-        internal readonly AstPropertyKind Kind;
+        internal readonly MemberKind Kind;
 
         /// <summary>The spread's argument or the value; null for a shorthand, a method and an accessor.</summary>
         internal readonly Lib.Expression Value;
@@ -158,10 +158,10 @@ partial class FastCompiler
             var definition = (Lib.PropertyDefinition)entry;
             Kind = definition.PropertyKind switch
             {
-                Lib.PropertyKind.Init or Lib.PropertyKind.Shorthand => AstPropertyKind.Data,
-                Lib.PropertyKind.Get => AstPropertyKind.Get,
-                Lib.PropertyKind.Set => AstPropertyKind.Set,
-                _ => AstPropertyKind.Method,
+                Lib.PropertyKind.Init or Lib.PropertyKind.Shorthand => MemberKind.Data,
+                Lib.PropertyKind.Get => MemberKind.Get,
+                Lib.PropertyKind.Set => MemberKind.Set,
+                _ => MemberKind.Method,
             };
 
             if (definition.PropertyKind == Lib.PropertyKind.Init)

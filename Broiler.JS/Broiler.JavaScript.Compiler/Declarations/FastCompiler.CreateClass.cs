@@ -373,8 +373,8 @@ partial class FastCompiler
             // re-evaluating it inside the deferred MemberInit; instance fields read
             // it at construction time via ComputedMemberNames.
             if (element.Computed
-                && element.Kind is AstPropertyKind.Data or AstPropertyKind.Get
-                    or AstPropertyKind.Set or AstPropertyKind.Method)
+                && element.Kind is MemberKind.Data or MemberKind.Get
+                    or MemberKind.Set or MemberKind.Method)
             {
                 var computedNameVar = BExpression.Parameter(typeof(JSValue), string.Create(CultureInfo.InvariantCulture, $"#className{computedMemberNames.Count}"));
                 classScopeVariables.Add(computedNameVar);
@@ -398,11 +398,11 @@ partial class FastCompiler
             // var el = element.IsStatic ? staticElements : prototypeElements;
             switch (element.Kind)
             {
-                case AstPropertyKind.Init:
+                case MemberKind.Init:
                     staticInits.Add((null, null, false, (Lib.StaticBlock)element.Function));
                     break;
 
-                case AstPropertyKind.Data:
+                case MemberKind.Data:
                 {
                     // A public auto-accessor (`accessor x = v`) desugars to a private
                     // backing field plus a getter/setter pair on the home object (the
@@ -512,7 +512,7 @@ partial class FastCompiler
                     break;
                 }
 
-                case AstPropertyKind.Get:
+                case MemberKind.Get:
                     name = element.Computed
                         ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
@@ -538,7 +538,7 @@ partial class FastCompiler
                     }
                     break;
 
-                case AstPropertyKind.Set:
+                case MemberKind.Set:
                     name = element.Computed
                         ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
@@ -563,11 +563,11 @@ partial class FastCompiler
                     }
                     break;
 
-                case AstPropertyKind.Constructor:
+                case MemberKind.Constructor:
                     constructor = element;
                     break;
 
-                case AstPropertyKind.Method:
+                case MemberKind.Method:
                     name = element.Computed
                         ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
