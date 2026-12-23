@@ -1,0 +1,16 @@
+Test run for /tmp/claude-0/s/423258248612/scratchpad/judge/judged-V23OgJ/Broiler.JS/Broiler.JavaScript.Vectors.Tests/bin/Release/net10.0/Broiler.JavaScript.Vectors.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.28]   Discovering: Broiler.JavaScript.Vectors.Tests
+[xUnit.net 00:00:00.67]   Discovered:  Broiler.JavaScript.Vectors.Tests
+[xUnit.net 00:00:01.00]   Starting:    Broiler.JavaScript.Vectors.Tests
+111377 vectors in 4 evaluating process(es) (BROILER_VECTORS_WORKERS) in 17 min 25.1 s; the slowest, semantics/super/ee0131/0003, took 5.001 s of the 5 s limit; 18 vectors whose out is a status were skipped and given no line, library-level (SCHEMA.md section 4): regexp/budget/k-catastrophic/0001, regexp/budget/k-catastrophic/0002, regexp/budget/k-catastrophic/0003, regexp/budget/k-catastrophic/0004, regexp/budget/k-catastrophic/0005, regexp/budget/a-alternation/0001, regexp/budget/a-alternation/0002, regexp/budget/a-alternation/0003, regexp/budget/l-look-around/0001, regexp/budget/l-look-around/0002, regexp/budget/l-look-around/0003, regexp/budget/l-look-around/0004, regexp/budget/l-look-around/0005, regexp/budget/w-one-alternative/0001, regexp/budget/w-one-alternative/0002, regexp/budget/g-greedy-run/0001, regexp/budget/g-greedy-run/0002, regexp/budget/g-greedy-run/0003; 1 found no completion in the parallel pass and were run again alone: semantics/super/ee0131/0003.
+[xUnit.net 00:17:29.82]   Finished:    Broiler.JavaScript.Vectors.Tests (ID = '331231e47dec1391a9da8a9fb00f9859d18e7a668d29d56c8d90f858615e45cd')
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+  Passed Broiler.JavaScript.Vectors.Tests.EngineRunTests.Every_difference_from_the_corpus_is_classified [17 m 28 s]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 17.5127 Minutes
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
