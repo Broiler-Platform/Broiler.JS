@@ -69,7 +69,7 @@ public class CompilerTests
         Assert.Equal(expected, result.ToString());
     }
 
-    // The for-loop pass wraps a C-style `for (await using …)` loop in a block, and the loop's labels go
+    // The compiler wraps a C-style `for (await using …)` loop in a block, and the loop's labels go
     // inside it. Regression: they stayed outside and labelled the block, so `continue M` was rejected
     // with "No label found for M". The resource is still disposed once, when the loop ends.
     [Fact]
@@ -101,7 +101,7 @@ public class CompilerTests
     [InlineData("Function('L: { while (1) { continue L; } }');")]
     [InlineData("Function('L: M: { while (1) { continue L; } }');")]
     [InlineData("Function('L: { M: while (1) { continue L; } }');")]
-    // A block written around a `using` loop is still a block, even though the for-loop pass wraps
+    // A block written around a `using` loop is still a block, even though the compiler wraps
     // the loop in a block of its own.
     [InlineData("Function('async function f() { M: { for (await using x = null; ;) { continue M; } } }');")]
     public void Labeled_Continue_To_A_Label_That_Does_Not_Prefix_A_Loop_Is_SyntaxError(string code)

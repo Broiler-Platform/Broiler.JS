@@ -29,10 +29,9 @@ partial class FastCompiler
     /// returns, so that the map, with the per-function facts map (<see cref="MapFunctionFacts"/>, commit 2) and the
     /// reference and binding maps of the model's Dynamic answers (<see cref="MapResolutions"/>, commit 3a), is all a
     /// compiler, and the deferred bodies that keep it alive, holds of it, each of values copied from the model. Keyed by the
-    /// offset of the call's <c>eval</c> IdentifierReference: on the library's side the <see cref="Lib.Identifier"/>
+    /// offset of the call's <c>eval</c> IdentifierReference: the <see cref="Lib.Identifier"/>
     /// reached by unwrapping every <see cref="Lib.ParenthesizedExpression"/> around the candidate's callee (a candidate's
-    /// callee is such an identifier through any number of them), on the compiler's the callee identifier's own token,
-    /// which the bridge keeps at its offset with the parentheses dropped; one base offset for both.
+    /// callee is such an identifier through any number of them).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -386,7 +385,7 @@ partial class FastCompiler
     /// <see cref="Sem.EnvironmentFacts"/> and the parse's compact facts, <paramref name="resolutions"/>) by the offset of its
     /// node, read once from the model beside the direct-eval map (the part J note's "map of the per-function facts"). A
     /// function here is a <see cref="Lib.FunctionNode"/> or a class's
-    /// <see cref="Lib.StaticBlock"/>, the two nodes the bridge builds a compiled function of, at its node's offset; the
+    /// <see cref="Lib.StaticBlock"/>, the two nodes the lowering makes a compiled function of, at its node's offset; the
     /// program and a field initialiser, which the lowering compiles as no function of their own, are not held.
     /// </summary>
     /// <remarks>
@@ -520,8 +519,8 @@ partial class FastCompiler
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Keyed by the class's end</b>, the offset after its node's last character: the bridge starts a class after its
-    /// last decorator but ends it at the class node's end, so the end is the one offset both sides share.
+    /// <b>Keyed by the class's end</b>, the offset after its node's last character: a class node begins at its first decorator, the
+    /// class's own text after its last one, and both end there.
     /// </para>
     /// <para>
     /// A second class at one end throws, as a class the map does not hold does in <see cref="ClassNamedEvaluationOf"/>:
@@ -642,14 +641,14 @@ partial class FastCompiler
 
     /// <summary>
     /// The declarations the lowering hoists, read from the model once per compile (milestone SJL-15.5, commit 3d; rows DE1,
-    /// DE2 and SC1), in place of the parser bridge's hoisting lists: one pass over <see cref="Sem.SemanticModel.Scopes"/>,
+    /// DE2 and SC1): one pass over <see cref="Sem.SemanticModel.Scopes"/>,
     /// taking by <see cref="Sem.Scope.Kind"/> the program's <c>Script</c> or <c>Module</c> scope, the <c>Function</c> scope
     /// of each function, and each <c>StaticBlock</c>, <c>Block</c> and <c>Switch</c> scope; the other kinds have no list.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, made as the bridge makes its
-    /// list from the same scope, so that the two are equal: an import binding and a module's <c>*default*</c> are left out;
+    /// <b>The list</b> of a scope is its <see cref="Sem.Scope.Declarations"/> in source order, but some: an import
+    /// binding and a module's <c>*default*</c> are left out;
     /// in a non-arrow function's <c>Function</c> scope a <c>var</c> or a top-level function named like a parameter, which
     /// is that parameter's binding, is left out, and from commit 3e (answer 140a) in any function's whose variable
     /// environment is not separate, an arrow's included; each name is kept once, at its first declaration; and a name is the
@@ -854,7 +853,7 @@ partial class FastCompiler
 
     // Row RS3 (commit 3b; design-3b 3.5): whether a name is an Annex B alias the model gives a Script's block
     // function (row AB1). From commit 3e (answer 141a) LowerProgram makes each such alias's binding, as the global object's
-    // property, from this list, in place of the parser bridge's list. A Global answer for a listed name keeps that storage,
+    // property, from this list. A Global answer for a listed name keeps that storage,
     // as a host's argument name does. No compile under the eval flag (answer 114a: eval code, direct or indirect, and every
     // compile made while eval code runs) makes such a binding.
     // Row RS1 (commit 3g; answer 132a): the same test for a name, one lookup in the set in place of a scan of the list

@@ -4,7 +4,7 @@ namespace Broiler.JavaScript.Integration.Tests;
 
 /// <summary>
 /// The bindings of a C-style loop's head (ECMA-262 14.7.4.2). A `const` head has one environment, which every part of the loop
-/// sees; the for-loop pass renamed its names apart, so that a later declarator did not find an earlier one. The rename a `let`
+/// sees; a pass of the compiler, since deleted, renamed its names apart, so that a later declarator did not find an earlier one. The rename a `let`
 /// head's update still gets took a property's name for a reference, left a pattern's targets out and lost a `?.`.
 /// </summary>
 public class ForHeadBindingTests

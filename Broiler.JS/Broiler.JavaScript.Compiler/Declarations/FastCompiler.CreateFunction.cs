@@ -272,8 +272,7 @@ partial class FastCompiler
             // of the compiler's directive test; the inherited term stays, so the parse goal decides nothing here.
             // From commit 6b so is a class's: every part of a class is strict in the model, a constructor and a static block too.
             var isStrictFunction = inheritedStrictMode || facts.IsStrict;
-            // Row EE1 (commit 2): the function's own early errors are the library's, at the parse; the compiler's check
-            // (ValidateFunctionEarlyErrors) is deleted.
+            // Row EE1 (commit 2): the function's own early errors are the library's, at the parse.
 
             var previousStrictMode = IsStrictMode;
             IsStrictMode = isStrictFunction;
@@ -424,8 +423,7 @@ partial class FastCompiler
             // resolve, and the declaration site assigns them via
             // AppendAnnexBOuterBindingAssignments. Set right before visiting the body
             // so parameter initializers cannot consume it first.
-            // Row AB1 (commit 3e; answers 140a and 141a): the names are the model's (AnnexBEntryNamesOf), in place of the
-            // parser bridge's list on the body.
+            // Row AB1 (commit 3e; answers 140a and 141a): the names are the model's (AnnexBEntryNamesOf).
             pendingAnnexBFunctionNames = isStrictFunction || !function.HasBlockBody
                 ? null
                 : AnnexBEntryNamesOf(function.Node.Span.Offset);

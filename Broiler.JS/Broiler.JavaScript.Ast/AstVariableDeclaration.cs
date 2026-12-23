@@ -17,7 +17,7 @@ public enum FastVariableKind
     // marker inside FastScopeItem (never set on an AstVariableDeclaration node): it is
     // a lexical binding like Let/Const, but Annex B 3.3.4 allows duplicate function
     // declarations of the same name in one block in sloppy mode (strict mode rejects
-    // them — enforced by SyntaxValidation, which knows the strictness).
+    // them, which the shared library checks at the parse).
     Function,
 }
 

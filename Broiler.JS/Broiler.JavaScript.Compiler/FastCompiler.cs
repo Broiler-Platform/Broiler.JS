@@ -124,7 +124,7 @@ public partial class FastCompiler
 
     // The declarations the lowering hoists (milestone SJL-15.5, commit 3d; rows DE1, DE2 and SC1): each function body's,
     // class static block's, block's and switch's declared names by the offset of its scope's node, and the program's, read
-    // once from the same semantic model in place of the parser bridge's hoisting lists; values copied from the model, kept
+    // once from the same semantic model; values copied from the model, kept
     // with the maps above.
     private readonly ScopeDeclarations scopeDeclarations;
 
@@ -212,8 +212,7 @@ public partial class FastCompiler
         // holds and as global code (V046). The flag spans the eval code's run, so this reaches every compile made while
         // eval code runs (the Function constructors, a host's evalScript, a tiering recompile): the library refuses there an
         // undeclared private name (EA0009), and the empty records default is so that a direct eval in such code receives a
-        // described chain and the library refuses there a var that a caller's record binds (EA0007), as the deleted
-        // SyntaxValidation call did.
+        // described chain and the library refuses there a var that a caller's record binds (EA0007).
         // Eval code's own compile has both lists already, but an indirect eval's private names; its text passed the
         // validating parse against the same empty list first (answer 113a).
         var directEvalPrivateNames = isDirectEvalCompilation ? context?.DirectEvalPrivateNamesInScope ?? Array.Empty<string>() : null;
@@ -227,7 +226,6 @@ public partial class FastCompiler
         // Direct eval code is parsed as eval code with the context it inherits (decision D44): the caller's strictness as
         // the library's forced strictness, and the flags, private names and caller's records of the request built once
         // for both of its parses (F-4); a script or a module with its goal and its permission to await at the top level.
-        // Until commit 1 the bridge parsed every compile, with the model off (milestone SJL-14.3, window W2).
         var evalContext = isDirectEvalCompilation && context != null
             ? EvalRequestFor(
                 context.DirectEvalInheritedContext,

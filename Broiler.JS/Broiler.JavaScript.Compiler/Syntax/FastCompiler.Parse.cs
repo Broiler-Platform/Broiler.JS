@@ -84,7 +84,7 @@ partial class FastCompiler
 
     /// <summary>
     /// Eval code's validating parse (commit 8a): <see cref="ParseProgram"/>'s, for the library's early errors and its tree
-    /// alone. The bridge builds nothing, since the compile parses the code again.
+    /// alone. The compile parses the code again.
     /// </summary>
     /// <exception cref="FastParseException">The library refused the source.</exception>
     internal static ProgramNode ParseEvalTree(string text, bool forcedStrict, InheritedContext context)

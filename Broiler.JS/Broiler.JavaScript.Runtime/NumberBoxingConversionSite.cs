@@ -38,7 +38,7 @@ public enum NumberBoxingConversionSite
     /// <summary>
     /// Reading a scalar-replaced numeric local. The local lives in a raw <c>double</c>, so every
     /// consumer wanting a <see cref="JSValue"/> boxes it at the read
-    /// (<c>FastFunctionScope.DeclareVariable</c>).
+    /// (the compiler's <c>FunctionScope.DeclareVariable</c>).
     /// </summary>
     NumericLocalRead = 1,
 

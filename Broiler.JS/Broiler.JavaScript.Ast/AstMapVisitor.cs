@@ -21,7 +21,7 @@ public abstract class AstMapVisitor<T>
     // Roadmap item 1-2. This walk recurses once per level of source NESTING, so a deeply nested
     // expression consumes the compiling thread's stack in proportion to its depth — and it is
     // this pass, not the IL emitter, that overflows first on a chain of ~19 400 operators:
-    // AstReduce.VisitBinaryExpression under SyntaxValidation.StrictModeValidator. StackGuard
+    // AstReduce.VisitBinaryExpression under the strict-mode check the compiler then had. StackGuard
     // covered the emitter's visitors and never this one, which is why repairing StackGuard alone
     // did not move the repro.
     private StackSegment segment;

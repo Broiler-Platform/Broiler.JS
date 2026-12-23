@@ -598,7 +598,7 @@ public static class DirectEvalSupport
     /// way <c>Execute</c> does. Indirect eval code is global code (V046; commit 1): its request takes the empty list of
     /// caller's records, not none, and the top level's context; and, since no class holds it, the empty list of visible
     /// private names, not none (row PN1; commit 2, the owner's answer 113a), so that the library refuses an undeclared
-    /// private name here (EA0009), the check the deleted SyntaxValidation made.
+    /// private name here (EA0009).
     /// </summary>
     public static bool ValidateIndirectEval(string text)
         => HasStatement(ParseEvalCode(text, false, Array.Empty<string>(), false, false, rejectNewTarget: true, callerScopes: Array.Empty<string>(), inheritedContext: EvalContextEncoding.TopLevel));
