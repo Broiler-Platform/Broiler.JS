@@ -3,6 +3,7 @@
 #
 #   REPOSITORY  a clone that holds both commits and this bundle (default: the one this script is in)
 #   TEST262     a checkout of test262 at ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e (parts C and H)
+#   AFTER       the after commit, in full, as judged-runs.md names it (default: the first one, eaf3b12e)
 #   WORK        a scratch folder outside every working tree; the archive of the commit is made and deleted in it
 #
 # The commit is taken by `git archive`, built in Release, and run with TZ=UTC and no LANG, LC_* or BROILER_* variable. The output folder must not
@@ -13,7 +14,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 REPOSITORY=$(cd "${REPOSITORY:-$here/../../../../..}" && pwd)
 bundle=docs/evidence/sjl-15-001
 base=18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d
-after=eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2
+after=${AFTER:-eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2}
 case $side in base) commit=$base ;; after|control) commit=$after ;; *) echo "base, after or control" >&2; exit 2 ;; esac
 case $part-$side in C-base|C-after|D-base|D-after|E-base|E-after|E-control|H-after|H-control|I-after|I-control|TRY-*) ;; *) echo "part $part has no $side run" >&2; exit 2 ;; esac
 [ ! -e "$out" ] || { echo "$out exists: keep it and name another" >&2; exit 2; }

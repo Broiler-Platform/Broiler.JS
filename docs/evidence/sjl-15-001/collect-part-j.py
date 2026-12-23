@@ -3,13 +3,13 @@
 
     python -X utf8 docs/evidence/sjl-15-001/collect-part-j.py --lane win-x64-r7-5800x \
         --base-tree <a clean checkout of the base commit> --after-tree <a clean checkout of the after commit> \
-        --octane <a checkout of chromium/octane at the revision ../sjl-14-001/inputs/workloads/corpora.tsv names> \
+        --after-commit <its id, as judged-runs.md names it> --octane <a checkout of chromium/octane at the revision ../sjl-14-001/inputs/workloads/corpora.tsv names> \
         --out docs/evidence/sjl-15-001
 
 Written on 2026-12-23, before any part J run, from bundle sjl-14-001's collect-part-i.py, by the protocol this bundle's README files
 ("Part J's protocol, filed before any part J run"). It judges nothing. Where it departs from that script:
 
-  * the arms are the base commit and the after commit of the rule's revision of 2026-12-23, checked by name: 72 merges lie between
+  * the arms are the base commit and the after commit of the rule's third revision of 2026-12-23, checked by name (--after-commit): many merges lie between
     them, so the one is not the other's first parent;
   * the quantity is the harness's `endToEndMs`, the time from source text to the compiled delegate, which the harness takes first and
     by a whole compile. `parseMs` and `treeMs` are not read: commit 11c changed what they time (Measurement.md);
@@ -43,7 +43,6 @@ BENCH_PROJECT = "Broiler.JS/benchmarks/Broiler.JavaScript.Engine.Benchmarks"
 BENCH_DLL = BENCH_PROJECT + "/bin/Release/net10.0/Broiler.JavaScript.Engine.Benchmarks.dll"
 ARMS = ["B", "A", "A-again"]
 BASE = "18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d"
-AFTER = "eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2"
 WORKLOADS_TSV = HERE.parent / "sjl-14-001" / "inputs" / "workloads" / "corpora.tsv"
 BUILD_PROCESSES = ("dotnet", "vbcscompiler", "msbuild", "testhost")
 
@@ -129,6 +128,7 @@ class PartJCollector:
         self.after_tree = Path(args.after_tree).resolve()
         self.octane = Path(args.octane).resolve()
         self.out = Path(args.out).resolve()
+        self.after_commit = args.after_commit
         self.repetitions = args.repetitions
         self.inner = args.inner
         self.folder = self.out / "measurement" / (args.folder or self.lane)
@@ -207,12 +207,12 @@ class PartJCollector:
             raise SystemExit(f"no lane record at {self.record}")
         revision, rows = workloads()
 
-        # The arms: the commits the rule's revision of 2026-12-23 names.
+        # The arms: the commits the rule's third revision of 2026-12-23 names.
         base = git(self.base_tree, "rev-parse", "HEAD")
         after = git(self.after_tree, "rev-parse", "HEAD")
         clean = all(git(tree, "status", "--porcelain") == "" for tree in (self.base_tree, self.after_tree))
         identity = [f"base commit (arm B): {base}", f"after commit (arms A and A-again): {after}",
-                    f"the rule's base commit: {base == BASE}; the rule's after commit: {after == AFTER}",
+                    f"the rule's base commit: {base == BASE}; the rule's after commit: {after == self.after_commit}",
                     f"base tree clean: {git(self.base_tree, 'status', '--porcelain') == ''}",
                     f"after tree clean: {git(self.after_tree, 'status', '--porcelain') == ''}"]
 
@@ -225,7 +225,7 @@ class PartJCollector:
             identity.append(f"  {row['workload']}: {row['file']} {actual} (named {row['sha256']}; equal: {actual == row['sha256']})")
             files_ok &= actual == row["sha256"]
         self.folder.mkdir(parents=True)
-        if base != BASE or after != AFTER or not clean or octane_head != revision or not files_ok:
+        if base != BASE or after != self.after_commit or not clean or octane_head != revision or not files_ok:
             self.write("identity.txt", "\n".join(identity) + "\n")
             raise SystemExit("an arm or a workload is not the one the rule names; see identity.txt")
 
@@ -309,6 +309,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lane", required=True, help="the lane's name: docs/evidence/lanes/<lane>/ holds its record")
     parser.add_argument("--base-tree", required=True, help="a clean checkout of the base commit")
     parser.add_argument("--after-tree", required=True, help="a clean checkout of the after commit")
+    parser.add_argument("--after-commit", required=True, help="the after commit in full, as judged-runs.md names it")
     parser.add_argument("--octane", required=True, help="a checkout of chromium/octane at the pinned revision")
     parser.add_argument("--out", required=True, help="the bundle folder, docs/evidence/sjl-15-001")
     parser.add_argument("--repetitions", type=int, default=9, help="launches per workload and arm")
