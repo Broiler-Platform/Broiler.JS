@@ -223,7 +223,12 @@ partial class FastCompiler
         // function makes the binding for its body.
         var planWithCount = hasEvalReference && evalReference.HasWithEntry ? InheritedArgumentsPlanWithCount(identifier) : 0;
         // So it does where every `with` is outside the function: the eval code then finds the binding before their objects.
-        if (planWithCount > 0 || (withBoundaries.Count > 0 && scope.Top.RootScope.Function != null))
+        // And so it does for an eval among the function's parameters (commit 8c; answer 199a), which are compiled before the
+        // binding is made for the body, in the arrows and the patterns there too.
+        if (planWithCount > 0
+            || (withBoundaries.Count > 0 && scope.Top.RootScope.Function != null)
+            || (scope.Top.RootScope.Function is { } evalRoot && !IsArrowOf(evalRoot)
+                && (parameterInitializerDepth > 0 || FunctionFactsOf(evalRoot).DirectEvalInParameters)))
             MaterializeArgumentsBinding();
         var lexicalBindings = CaptureDirectEvalLexicalBindings();
         var capturedBindings = CaptureDirectEvalBindings();
