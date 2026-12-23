@@ -17,7 +17,7 @@ class Phase3ArchitectureTests(unittest.TestCase):
         create_function = text(
             SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Declarations" / "FastCompiler.CreateFunction.cs"
         )
-        scope = text(SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Scope" / "FastFunctionScope.cs")
+        scope = text(SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Scope" / "FunctionScope.cs")
         # The scan of a function's nested functions, over the shared library's tree (SJL-15.5, commit 10b): a nested function, a
         # `with` and a `debugger` are its guards, and its walk enters every node of that tree.
         scans = text(
