@@ -2311,3 +2311,64 @@ its walk of export declarations (commit 9). The function's identity in the compi
 `if` clause's function, the offset of a body's opening brace, and the bridged visitors with the join (commit 10).
 
 **The public surface.** The commits add, change or remove no public member of the packages.
+
+### SJL-15.5's commits 8a to 8e: their cut-over record (noted 2026-12-22)
+
+Commit 8, eval, was made as five commits, as the owner's answer 197a chose. This note is their cut-over record and the records
+commit after commit 8. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-8-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container, on five stacked branches from the records commit after commit 7:
+
+| Commit | What |
+|---|---|
+| `dc7fd0d2`, `77f11a54` | 8a: a direct eval's call, what is read of eval code before its compile, the `arguments` scan; then two rows of its tests, below |
+| `41f80e5e` | 8b: a logical assignment names no function it does not define (answer 198a) |
+| `5b059a49` | 8c: `arguments` in eval code among a function's parameters (answer 199a) |
+| `bece2a04` | 8d: a variable of a function's eval code that `delete` removed (answer 200a) |
+| `30a54ad3` | 8e: `Execute`'s two lists are no longer filled (answer 201a) |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives.
+
+**The checks.** (1) The lowered trees of the 55,464 files commit 7 names, in six modes: sloppy, strict and module code, and, for
+the first time, eval code, at global level, in a function and strict: 332,784 compiles. The comparison numbers some variables
+across a run, so a difference in one file could show in later ones; each file listed was compiled again on both builds. (2) 562
+probes, each also run in node 22, with the switch unset, at `check` and at `off`, which agree. (3) test262, 2,794 tests, on 7c and
+on 8e: eval code, Annex B's, `with`, `arguments`, `delete`, functions, assignment. (4) The six test projects, at 8e.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| 8a | None, at `check` and at `off`. A rule of the scan that could change no answer was removed after that run | None | 19 of 21 found. The other two can change no answer |
+| 8b | 21 files, each with a logical assignment | 43 | Not made |
+| 8c | 163 files, each with an `eval` | 28 | Not made |
+| 8d | 30,038 files, as eval code in a function alone | 36 | Not made |
+| 8e | 1,477 files, each with an `eval` | None | Not made |
+
+test262: 2,778 pass and 16 fail on both builds, and no verdict differs. Four tests ran out of time on 8e's build while the machine
+was overloaded, and pass when run again. The six projects pass, but for two rows of 8a's new tests, which expected what the probe
+harness prints; CI found them, and `77f11a54` corrects them.
+
+**The cost.** A direct eval costs what it did: over four kinds, short, long and with captured variables, the median ratio of 8e to 7c is 0.98 to 1.00 (8 runs of each). The design expected less. 8d slows a tight loop of plain `var` arithmetic in eval code by 5 to 8% (14 runs of each build in turn);
+three shorter runs showed 30%. A loop over an array and one over `let` variables show no difference. By answer 200a's limit this
+went back to the owner, who chose (answer 202a) to keep 8d as it is: only variables that a function's eval code declares pay, and
+without it valid code throws.
+
+**What they take.** 8a: a direct eval's call is lowered from the library's call, its records found by the callee's offset; the
+parse before the compile returns the library's tree, and the bridge builds nothing for it; the scan that decides whether eval code
+takes its caller's `arguments` reads the library's tree; the copy-out's scope walk that commit 6c kept for eval code is deleted.
+8e: the call passes null for `Execute`'s lexical and parameter lists, and what built them is deleted.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 198a: `x ??= (0, function () {})` named the function `x`, as did `||=` and `&&=`, in any code.
+2. 199a: eval code among a function's parameters did not find the function's `arguments`.
+3. 200a: after `delete`, a variable that a function's eval code had made threw when that code read it, and lost what it stored.
+
+**Closed.** 3e-09 and R-4-8: both give the specification's answer. **Recorded open.** A second script may declare a `let` that an
+earlier script declared.
+
+**What stays on the bridged tree, and where it goes.** As the note on commit 7 lists for commits 9 and 10; `Execute`'s signature and
+the public members of `FastFunctionScope` that 8e leaves unused go with commit 10.
+
+**The public surface.** The commits add, change or remove no public member of the packages.
