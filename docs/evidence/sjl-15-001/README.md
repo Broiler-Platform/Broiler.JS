@@ -2482,8 +2482,9 @@ and a strict function: 277,320 compiles for 10b against 10a, and as many for 10e
 files, 6,000 compiles each. The comparison renumbers the two kinds of variable a process-wide counter names, and leaves out the position
 where a body with an environment of its own begins, which 10c takes from the parameters' end. (2) The same with the eleven numeric
 switches set, over 4,940 files. (3) 5,378 probes of commits 7 to 10, 10e against 10a. (4) test262, 2,188 tests on `with`, eval code,
-calls and functions, on `main` and 10a. All of `test/language`, 23,645 tests, on 10a and 10e: not finished when this was written.
-(5) The six test projects, at 10a and 10e; at 10b, 10c and 10d not finished when this was written.
+calls and functions, on `main` and 10a. All of `test/language`, 23,645 tests, on 10e, and the
+466 that fail there on 10a.
+(5) The six test projects, at 10a and 10e; at 10b, 10c and 10d by CI, on Linux and Windows.
 
 | Commit | Trees moved | Probes moved | Deliberate mistakes |
 |---|---|---|---|
@@ -2492,7 +2493,8 @@ calls and functions, on `main` and 10a. All of `test/language`, 23,645 tests, on
 | 10c and 10d | None | See 10e | See 10e |
 | 10e | None | None | 12 of 13. The other changes no answer in 216 probes made for it |
 
-test262: 10a gives `main`'s verdicts, 2,186 pass and the same 2 fail. The six projects pass at 10e with 7,187 (Integration), 3,772 (BuiltIns), 664 (Parser), 1,611 (Compiler), 30 (Architecture) and 268
+test262: 10a gives `main`'s verdicts, 2,186 pass and the same 2 fail. On 10e 23,179 language tests pass and 466 fail, and all 466 fail
+on 10a too: 306 of them are on dynamic `import()` and 92 on `import defer`. The six projects pass at 10e with 7,187 (Integration), 3,772 (BuiltIns), 664 (Parser), 1,611 (Compiler), 30 (Architecture) and 268
 (Modules). The Compiler project has fewer than at 10a: 10b deletes the tests of the for-loop pass, and 10e those that held the free-name
 walk against a second one.
 
