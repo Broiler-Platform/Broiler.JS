@@ -847,7 +847,7 @@ internal static class ForLoopPreparation
             // on the first evaluation, one iteration before that binding exists. Which names the
             // test and update read is what decides it, so collect them alongside the head's.
             var headExpressionNames = cStyle && declaration.Kind == FastVariableKind.Let
-                ? IdentifierNameCollector.Collect(test, update)
+                ? HeadNameCollector.Collect(test, update)
                 : null;
             var nestBody = sourceBlock != null
                 && BodyShadowsHeadBinding(declaration, body, headExpressionNames);
@@ -953,8 +953,11 @@ internal static class ForLoopPreparation
             // block — guarded by a loop-scoped "started" flag so it is skipped on the first pass — and
             // copying each per-iteration binding back into its carrier (see below) before the next
             // iteration's increment reads it (test262 sm/lexical-environment/for-loop's "incr"
-            // closures). Only a loop-env update that actually contains a closure needs this.
-            var incrementAtTop = useLoopEnv && update != null && ContainsClosure(update);
+            // closures). Only a loop-env update that contains a closure needs this, or one that names `eval`: a direct
+            // eval's code resolves the loop's own names at run time, where no rename to a carrier reaches them, so it has to
+            // run where those names are bound (SJL-15.5, commit 9b).
+            var incrementAtTop = useLoopEnv && update != null
+                && (ContainsClosure(update) || HeadNameCollector.Collect(null, update).Contains("eval"));
             AstIdentifier startedFlag = null;
             if (incrementAtTop)
             {
@@ -1152,11 +1155,16 @@ internal static class ForLoopPreparation
                 CollectBindingNames(headDeclarator.Identifier, headNames);
 
             var hasHeadExpressionNames = headExpressionNames is { Count: > 0 };
+            // A direct eval in the test or the update can read any name, so every name the body declares would shadow one.
+            var headMayReadAnyName = hasHeadExpressionNames && headExpressionNames!.Contains("eval");
             if (headNames.Count == 0 && !hasHeadExpressionNames)
                 return false;
 
             bool IsHeadName(StringSpan name)
             {
+                if (headMayReadAnyName)
+                    return true;
+
                 foreach (var headName in headNames)
                 {
                     if (string.Equals(headName.Value, name.Value, StringComparison.Ordinal))
@@ -1332,6 +1340,72 @@ internal static class ForLoopPreparation
         {
             rebuilt.WasParenthesized = original.WasParenthesized;
             return rebuilt;
+        }
+    }
+
+    /// <summary>
+    /// Every identifier name in a head's test and update, a direct eval's callee among them. It names one too many rather than
+    /// one too few, and reads the parts AstReduce leaves out: a declarator, a pattern's defaults and computed keys, and a
+    /// <c>switch</c> case (SJL-15.5, commit 9b).
+    /// </summary>
+    private sealed class HeadNameCollector : AstReduce
+    {
+        private readonly HashSet<string> names = new(StringComparer.Ordinal);
+
+        internal static HashSet<string> Collect(AstNode test, AstNode update)
+        {
+            var collector = new HeadNameCollector();
+            if (test != null)
+                collector.Visit(test);
+            if (update != null)
+                collector.Visit(update);
+
+            return collector.names;
+        }
+
+        protected override AstNode VisitIdentifier(AstIdentifier identifier)
+        {
+            if (identifier.Name.Value is { } name)
+                names.Add(name);
+
+            return identifier;
+        }
+
+        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
+        {
+            Visit(declarator.Identifier);
+            if (declarator.Init != null)
+                Visit(declarator.Init);
+            return declarator;
+        }
+
+        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
+        {
+            if (property.Key != null)
+                Visit(property.Key);
+            if (property.Value != null)
+                Visit(property.Value);
+            if (property.Init != null)
+                Visit(property.Init);
+            return property;
+        }
+
+        protected override Case VisitCase(Case @case)
+        {
+            if (@case.Test != null)
+                Visit(@case.Test);
+            var statements = @case.Statements.GetFastEnumerator();
+            while (statements.MoveNext(out var statement))
+                Visit(statement);
+            return @case;
+        }
+
+        protected override AstNode VisitTryStatement(AstTryStatement tryStatement)
+        {
+            if (tryStatement.CatchParam != null)
+                Visit(tryStatement.CatchParam);
+
+            return base.VisitTryStatement(tryStatement);
         }
     }
 
