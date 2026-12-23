@@ -2373,9 +2373,10 @@ the public members of `FastFunctionScope` that 8e leaves unused go with commit 1
 
 **The public surface.** The commits add, change or remove no public member of the packages.
 
-### SJL-15.5's commits 9a to 9g: their cut-over record (noted 2026-12-23)
+### SJL-15.5's commits 9a to 9h: their cut-over record (noted 2026-12-23)
 
-Commit 9, deferral, tiering and the for-loop pass, was made as seven commits, as the owner's answer 203a chose. This note is their
+Commit 9, deferral, tiering and the for-loop pass, was made as seven commits, as the owner's answer 203a chose, and an
+eighth for two faults found on the way (answers 209a and 210a). This note is their
 cut-over record and the records commit after commit 9. The design is Broiler.VM's
 (`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-9-design.md`), which holds every answer below with its question
 and the probes behind it.
@@ -2392,6 +2393,7 @@ commits 7 and 8 (answers 204a and 205a); 9c stands on 8e with both merged in, an
 | `9b7d750c` | 9e: the numeric-local analyses, the loop planner and the tier-up test |
 | `156c3726` | 9f: the guarded numeric trees and the native operands |
 | `89d800b6`, `fbf3067f`, `47b0cd7b` | 9g: the loops; their tests; a name nothing reads, removed |
+| `33391056` | 9h: an assignment to a name found at run time stores once, and only where it assigns (answers 209a and 210a) |
 
 None was gated by the seven steps, for the reason the note on 4a to 4d gives.
 
@@ -2409,6 +2411,7 @@ loop alone.
 | 9b | None: no file has an eval in a `let` loop's update | 53, and 69 of the 75 added for it | Not made |
 | 9c | Not compared over the files | None of 340 | Not made |
 | 9d to 9g | None, at `check` and at `off`; unset and `off` alike | None | 9d 20 of 20; 9e 23 of 29; 9f and 9g 19 of 21. Of the eight others, six can change no answer and two change a counter alone |
+| 9h | Not compared over the files: it changes every plain assignment to a global name | 30 of 9c's 340, and 25 of the 193 added for it | Not made |
 
 test262: all pass on the four builds. The six projects pass at 9g's tests with 7,152 (Integration), 3,769 (BuiltIns), 664 (Parser), 1,619
 (Compiler), 30 (Architecture) and 237 (Modules).
@@ -2437,10 +2440,13 @@ statements a plan adds as bridged nodes, as every child is still entered by one.
    later operand, a call, a getter or a coercion changes.
 2. 205a: a direct eval in a `let` loop's update had the loop's first variables, so that `for (let i = 0; i < 3; eval("i++"))` never
    ended.
+3. 209a: a logical assignment to a global, or to a name a `with` object holds, stored the value it had read where it does not
+   assign, so a setter ran and a read-only global threw in strict code.
 
-**Recorded open.** A logical assignment to a name found at run time stores the value it read where it does not assign: a setter
-runs, and a read-only global throws in strict code. A plain `=` to such a name still makes its right side's code twice. A function
-in a loop's head that reads a name the head declares later does not find it, beside the item on loop heads in the note on commit 6.
+9h also compiles the right side of a plain `=` to such a name once (answer 210a), which moves no answer.
+
+**Recorded open.** A function called from inside a `with` finds the names of the `with` object, where it reads a global: with
+`h = () => String(1)`, `with ({ String: () => 'x' }) h()` gives `x`. It was so before commit 7. A function in a loop's head that reads a name the head declares later does not find it, beside the item on loop heads in the note on commit 6.
 
 **What stays on the bridged tree, and where it goes.** To commit 10: the deferral instruments, with deferred bodies and the free-name
 scan (answer 207a); the for-loop pass and the bridged analyses; the statements a plan adds; and what the note on commit 7 lists there.
