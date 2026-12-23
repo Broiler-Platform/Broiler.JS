@@ -12,7 +12,7 @@ namespace Broiler.JavaScript.Compiler;
 partial class FastCompiler
 {
     /// <summary>A scan, whose walk continues on a fresh stack where the tree is deep, as the bridged tree's walks do.</summary>
-    private abstract class SharedScan : SharedTreeWalk.Visitor
+    internal abstract class SharedScan : SharedTreeWalk.Visitor
     {
         private StackSegment segment;
 
@@ -169,6 +169,19 @@ partial class FastCompiler
 
         if (!holds)
             throw new InvalidOperationException("The scan of the shared tree misses a name or a hazard of the function at " + function.Span.Offset + ".");
+    }
+
+    // In the join's check mode: the numeric tier answers alike of a function from either tree, with each name's reason and, where
+    // its switches are off too, each population it could speculate on.
+    private static void CheckNumericSource(in NumericSource source, FunctionParameterFacts facts)
+    {
+        var bridged = source with { Shared = null };
+        if (!NumericLocalAnalysis.SameAnswers(source, bridged)
+            || !NumericLoopPlanner.Same(NumericLoopPlanner.TryCreate(source, facts.IsGenerator, facts.IsAsync), NumericLoopPlanner.TryCreate(bridged, facts.IsGenerator, facts.IsAsync))
+            || TieringRecompileContract.Admits(source, false) != TieringRecompileContract.Admits(bridged, false))
+        {
+            throw new InvalidOperationException("The numeric tier reads the function at " + source.Shared.Span.Offset + " differently from the two trees.");
+        }
     }
 
     /// <summary>The names a constructor binds anywhere in it, as BindingNameCollector collects them from the bridged tree.</summary>

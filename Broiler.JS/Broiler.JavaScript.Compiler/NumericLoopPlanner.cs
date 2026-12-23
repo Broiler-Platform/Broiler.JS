@@ -5,6 +5,7 @@ using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.Runtime;
+using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
@@ -24,7 +25,7 @@ internal static class NumericLoopPlanner
 {
     // Row SC1 (milestone SJL-15.5, commit 3d): the function's generator and async kinds are the model's facts, which the
     // caller passes, in place of the tree's flags.
-    public static NumericLoopPlan TryCreate(AstFunctionExpression function, bool isGenerator, bool isAsync)
+    public static NumericLoopPlan TryCreate(in NumericSource source, bool isGenerator, bool isAsync)
     {
         // RESTART CONTRACT, condition 3: never speculate on a suspendable body.
         //
@@ -43,35 +44,28 @@ internal static class NumericLoopPlanner
         if (isGenerator || isAsync)
             return null;
 
-        if (function.Body is not AstBlock body)
-            return null;
-
-        var parameters = GetSimpleParameters(function);
-        if (parameters == null)
-            return null;
-
-        var statements = ToList(body.Statements);
-        if (statements.Count != 3
-            || !TryGetSingleNumericDeclaration(statements[0], out var accumulatorName, out var accumulatorInitial)
-            || statements[1] is not AstForStatement loop
-            || statements[2] is not AstReturnStatement { Argument: AstIdentifier returned }
-            || !returned.Name.Equals(accumulatorName))
+        // Row SC1 (commit 9e): the function's shape, read from either tree.
+        var shape = source.Shared switch
         {
+            null => ShapeOf(source.Bridged),
+            Lib.FunctionNode function => ShapeOf(function),
+            _ => null,
+        };
+        if (shape == null)
             return null;
-        }
 
-        if (!TryGetSingleNumericDeclaration(loop.Init, out var inductionName, out var inductionInitial)
-            || accumulatorName.Equals(inductionName)
-            || loop.Test is not AstBinaryExpression test
-            || test.Left is not AstIdentifier testInduction
-            || !testInduction.Name.Equals(inductionName)
-            || test.Right is not AstIdentifier limitIdentifier
-            || limitIdentifier.Name.Equals(accumulatorName)
-            || limitIdentifier.Name.Equals(inductionName)
-            || !parameters.TryGetValue(limitIdentifier.Name.Value, out var limitArgumentIndex)
+        var (parameters, (accumulatorName, accumulatorInitial), (inductionName, inductionInitial), test, update, reduction, returned) = shape;
+        if (returned.Kind != NumericUseKind.Name || returned.Name != accumulatorName
+            || accumulatorName == inductionName
+            || test.Kind != NumericUseKind.Binary
+            || !IsName(test.Left, inductionName)
+            || test.Right.Kind != NumericUseKind.Name
+            || test.Right.Name == accumulatorName
+            || test.Right.Name == inductionName
+            || !parameters.TryGetValue(test.Right.Name, out var limitArgumentIndex)
             || !TryGetComparison(test.Operator, out var comparison)
-            || !TryGetStep(loop.Update, inductionName, out var step)
-            || !TryGetReduction(loop.Body, accumulatorName, inductionName, out var scale, out var offset))
+            || !TryGetStep(update, inductionName, out var step)
+            || !TryGetReduction(reduction, accumulatorName, inductionName, out var scale, out var offset))
         {
             return null;
         }
@@ -91,6 +85,118 @@ internal static class NumericLoopPlanner
             scale,
             offset);
     }
+
+    /// <summary>Whether two plans are one; the check mode's question.</summary>
+    internal static bool Same(NumericLoopPlan one, NumericLoopPlan other)
+        => one == null || other == null
+            ? one == other
+            : one.LimitArgumentIndex == other.LimitArgumentIndex
+                && one.AccumulatorInitialValue.Equals(other.AccumulatorInitialValue)
+                && one.InductionInitialValue.Equals(other.InductionInitialValue)
+                && one.InductionStep.Equals(other.InductionStep)
+                && one.Comparison == other.Comparison
+                && one.TermScale.Equals(other.TermScale)
+                && one.TermOffset.Equals(other.TermOffset);
+
+    // What the planner asks of a function: parameters that are plain names, then `var a = <number>; for (var i = <number>; test;
+    // update) reduction; return x;`. Null for any other function.
+    private sealed record Shape(Dictionary<string, int> Parameters, (string Name, double Value) Accumulator, (string Name, double Value) Induction,
+        NumericUse Test, NumericUse Update, NumericUse Reduction, NumericUse Returned);
+
+    private static Shape ShapeOf(AstFunctionExpression function)
+    {
+        if (function.Body is not AstBlock body || GetSimpleParameters(function) is not { } parameters)
+            return null;
+
+        var statements = ToList(body.Statements);
+        if (statements.Count != 3
+            || !TryGetSingleNumericDeclaration(statements[0], out var accumulator)
+            || statements[1] is not AstForStatement loop
+            || !TryGetSingleNumericDeclaration(loop.Init, out var induction)
+            || statements[2] is not AstReturnStatement { Argument: { } returned })
+        {
+            return null;
+        }
+
+        var inner = loop.Body;
+        if (inner is AstBlock block)
+        {
+            var only = ToList(block.Statements);
+            if (only.Count != 1)
+                return null;
+            inner = only[0];
+        }
+
+        return inner is AstExpressionStatement { Expression: var reduction }
+            ? new Shape(parameters, accumulator, induction, NumericUse.Of(loop.Test), NumericUse.Of(loop.Update), NumericUse.Of(reduction), NumericUse.Of(returned))
+            : null;
+    }
+
+    private static Shape ShapeOf(Lib.FunctionNode function)
+    {
+        if (function.ExpressionBody != null)
+            return null;
+
+        var parameters = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var parameter in function.Parameters)
+        {
+            if (parameter is not Lib.BindingIdentifier identifier || !parameters.TryAdd(identifier.Name, parameters.Count))
+                return null;
+        }
+
+        // A loop whose head declares a `let` is made with temporaries beside its variable, so it is not this shape.
+        var statements = Kept(function.Body);
+        if (statements.Count != 3
+            || !TryGetSingleNumericDeclaration(statements[0], out var accumulator)
+            || statements[1] is not Lib.ForStatement { Init: Lib.VariableDeclaration { DeclarationKind: Lib.DeclarationKind.Var } head } loop
+            || !TryGetSingleNumericDeclaration(head, out var induction)
+            || statements[2] is not Lib.ReturnStatement { Argument: { } returned })
+        {
+            return null;
+        }
+
+        var inner = loop.Body;
+        if (inner is Lib.BlockStatement block)
+        {
+            var only = Kept(block.Body);
+            if (only.Count != 1)
+                return null;
+            inner = only[0];
+        }
+
+        return inner is Lib.ExpressionStatement { Expression: var reduction }
+            ? new Shape(parameters, accumulator, induction, NumericUse.Of(loop.Test), NumericUse.Of(loop.Update), NumericUse.Of(reduction), NumericUse.Of(returned))
+            : null;
+    }
+
+    // A list's statements but for those the lowering makes nothing of.
+    private static List<Lib.Statement> Kept(IReadOnlyList<Lib.Statement> statements)
+    {
+        var kept = new List<Lib.Statement>(statements.Count);
+        foreach (var statement in statements)
+        {
+            if (!FastCompiler.IsElidable(statement))
+                kept.Add(statement);
+        }
+
+        return kept;
+    }
+
+    private static bool TryGetSingleNumericDeclaration(Lib.Statement statement, out (string Name, double Value) declared)
+    {
+        declared = default;
+        if (statement is not Lib.VariableDeclaration { DeclarationKind: Lib.DeclarationKind.Var or Lib.DeclarationKind.Let, Declarations: { Count: 1 } declarations }
+            || declarations[0].Target is not Lib.BindingIdentifier identifier
+            || !TryGetNumber(NumericUse.Of(declarations[0].Initializer), out var value))
+        {
+            return false;
+        }
+
+        declared = (identifier.Name, value);
+        return true;
+    }
+
+    private static bool IsName(NumericUse use, string name) => use.Kind == NumericUseKind.Name && use.Name == name;
 
     private static Dictionary<string, int> GetSimpleParameters(AstFunctionExpression function)
     {
@@ -121,11 +227,9 @@ internal static class NumericLoopPlanner
 
     private static bool TryGetSingleNumericDeclaration(
         AstNode node,
-        out StringSpan name,
-        out double value)
+        out (string Name, double Value) declared)
     {
-        name = default;
-        value = default;
+        declared = default;
         if (node is not AstVariableDeclaration declaration
             || declaration.Kind == FastVariableKind.Const
             || declaration.Using
@@ -136,12 +240,12 @@ internal static class NumericLoopPlanner
         var enumerator = declaration.Declarators.GetFastEnumerator();
         if (!enumerator.MoveNext(out var declarator)
             || declarator.Identifier is not AstIdentifier identifier
-            || !TryGetNumber(declarator.Init, out value))
+            || !TryGetNumber(NumericUse.Of(declarator.Init), out var value))
         {
             return false;
         }
 
-        name = identifier.Name;
+        declared = (identifier.Name.Value, value);
         return true;
     }
 
@@ -158,13 +262,12 @@ internal static class NumericLoopPlanner
         return token is TokenTypes.Less or TokenTypes.LessOrEqual or TokenTypes.Greater or TokenTypes.GreaterOrEqual;
     }
 
-    private static bool TryGetStep(AstExpression update, in StringSpan inductionName, out double step)
+    private static bool TryGetStep(NumericUse update, string inductionName, out double step)
     {
         step = default;
-        if (update is AstUnaryExpression { Argument: AstIdentifier identifier } unary
-            && identifier.Name.Equals(inductionName))
+        if (update.Kind == NumericUseKind.Unary && IsName(update.Operand, inductionName))
         {
-            step = unary.Operator switch
+            step = update.UnaryOperator switch
             {
                 UnaryOperator.Increment => 1,
                 UnaryOperator.Decrement => -1,
@@ -173,11 +276,9 @@ internal static class NumericLoopPlanner
             return step != 0;
         }
 
-        if (update is AstBinaryExpression { Left: AstIdentifier assigned } binary
-            && assigned.Name.Equals(inductionName)
-            && TryGetNumber(binary.Right, out var amount))
+        if (update.Kind == NumericUseKind.Binary && IsName(update.Left, inductionName) && TryGetNumber(update.Right, out var amount))
         {
-            step = binary.Operator switch
+            step = update.Operator switch
             {
                 TokenTypes.AssignAdd => amount,
                 TokenTypes.AssignSubtract => -amount,
@@ -189,43 +290,18 @@ internal static class NumericLoopPlanner
         return false;
     }
 
-    private static bool TryGetReduction(
-        AstStatement body,
-        in StringSpan accumulatorName,
-        in StringSpan inductionName,
-        out double scale,
-        out double offset)
+    private static bool TryGetReduction(NumericUse reduction, string accumulatorName, string inductionName, out double scale, out double offset)
     {
         scale = default;
         offset = default;
-        AstStatement statement = body;
-        if (body is AstBlock block)
-        {
-            var statements = ToList(block.Statements);
-            if (statements.Count != 1)
-                return false;
-            statement = statements[0];
-        }
-
-        return statement is AstExpressionStatement
-        {
-            Expression: AstBinaryExpression
-            {
-                Operator: TokenTypes.AssignAdd,
-                Left: AstIdentifier accumulator,
-            } assignment,
-        }
-            && accumulator.Name.Equals(accumulatorName)
-            && TryGetAffineTerm(assignment.Right, inductionName, out scale, out offset);
+        return reduction is { Kind: NumericUseKind.Binary, Operator: TokenTypes.AssignAdd }
+            && IsName(reduction.Left, accumulatorName)
+            && TryGetAffineTerm(reduction.Right, inductionName, out scale, out offset);
     }
 
-    private static bool TryGetAffineTerm(
-        AstExpression expression,
-        in StringSpan inductionName,
-        out double scale,
-        out double offset)
+    private static bool TryGetAffineTerm(NumericUse expression, string inductionName, out double scale, out double offset)
     {
-        if (expression is AstIdentifier identifier && identifier.Name.Equals(inductionName))
+        if (IsName(expression, inductionName))
         {
             scale = 1;
             offset = 0;
@@ -237,20 +313,18 @@ internal static class NumericLoopPlanner
             offset = constant;
             return true;
         }
-        if (expression is not AstBinaryExpression binary)
+        if (expression.Kind != NumericUseKind.Binary)
         {
             scale = offset = default;
             return false;
         }
 
-        var leftIsInduction = binary.Left is AstIdentifier leftIdentifier
-            && leftIdentifier.Name.Equals(inductionName);
-        var rightIsInduction = binary.Right is AstIdentifier rightIdentifier
-            && rightIdentifier.Name.Equals(inductionName);
-        var leftIsNumber = TryGetNumber(binary.Left, out var leftNumber);
-        var rightIsNumber = TryGetNumber(binary.Right, out var rightNumber);
+        var leftIsInduction = IsName(expression.Left, inductionName);
+        var rightIsInduction = IsName(expression.Right, inductionName);
+        var leftIsNumber = TryGetNumber(expression.Left, out var leftNumber);
+        var rightIsNumber = TryGetNumber(expression.Right, out var rightNumber);
 
-        if (binary.Operator == TokenTypes.Plus)
+        if (expression.Operator == TokenTypes.Plus)
         {
             if (leftIsInduction && rightIsNumber)
             {
@@ -265,7 +339,7 @@ internal static class NumericLoopPlanner
                 return true;
             }
         }
-        else if (binary.Operator == TokenTypes.Minus)
+        else if (expression.Operator == TokenTypes.Minus)
         {
             if (leftIsInduction && rightIsNumber)
             {
@@ -280,7 +354,7 @@ internal static class NumericLoopPlanner
                 return true;
             }
         }
-        else if (binary.Operator == TokenTypes.Multiply)
+        else if (expression.Operator == TokenTypes.Multiply)
         {
             if (leftIsInduction && rightIsNumber)
             {
@@ -300,15 +374,9 @@ internal static class NumericLoopPlanner
         return false;
     }
 
-    private static bool TryGetNumber(AstExpression expression, out double value)
+    private static bool TryGetNumber(NumericUse expression, out double value)
     {
-        if (expression is AstLiteral { TokenType: TokenTypes.Number } literal)
-        {
-            value = literal.NumericValue;
-            return true;
-        }
-
-        value = default;
-        return false;
+        value = expression.Kind == NumericUseKind.Number ? expression.Number : default;
+        return expression.Kind == NumericUseKind.Number;
     }
 }

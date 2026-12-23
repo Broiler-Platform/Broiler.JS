@@ -133,6 +133,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
     private readonly ForLoopPreparation.Record forLoopRecord = new();
 
+    // The plan of each loop with fresh variables for each iteration, by the library's loop, where the join holds the program.
+    private readonly System.Collections.Generic.Dictionary<Broiler.ECMAScript.Syntax.Statement, LoopPlan> loopPlans;
+
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
     private readonly IList<string> hostArgumentNames;
@@ -284,10 +287,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
         // by which the lowering reads their declarations from the model.
         jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
-        // Rows DE1, DE2 and SC1 (commit 9d; answer 180a): the plan of each such loop, from the library's tree. Nothing reads it
-        // yet; the check mode compares it with what the pass did.
-        if (SharedJoin.IsChecking && sharedJoin?.SharedOf(jScript) is Broiler.ECMAScript.Syntax.ProgramNode sharedProgram)
-            CheckLoopPlans(sharedJoin, LoopPlanner.PlansOf(sharedProgram, directEvalDepth), forLoopRecord);
+        // Rows DE1, DE2 and SC1 (commit 9d; answer 180a): the plan of each such loop, from the library's tree, which the numeric
+        // tier reads the loop through (commit 9e). The check mode compares it with what the pass did.
+        if (sharedJoin?.SharedOf(jScript) is Broiler.ECMAScript.Syntax.ProgramNode sharedProgram)
+        {
+            loopPlans = LoopPlanner.PlansOf(sharedProgram, directEvalDepth);
+            if (SharedJoin.IsChecking)
+                CheckLoopPlans(sharedJoin, loopPlans, forLoopRecord);
+        }
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
         // commit 3a's route; read once, before the prologue's local is made.

@@ -158,11 +158,15 @@ partial class FastCompiler
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
+            // Rows SC1 and RS1 (commit 9e): the numeric tier reads the library's function, where the join pairs it.
+            var numericSource = new NumericSource(functionDeclaration, function.Shared, loopPlans);
+            if (SharedJoin.IsChecking && numericSource.Shared != null)
+                CheckNumericSource(numericSource, facts);
             // Only worth asking when the locals are scalar-replaceable at all: the analysis
             // assumes no closure can capture the binding and no eval/with can rename it.
             if (cs.CanScalarReplaceLocals)
             {
-                cs.NumericLocals = NumericLocalAnalysis.Analyze(functionDeclaration, out var numericMisses);
+                cs.NumericLocals = NumericLocalAnalysis.Analyze(numericSource, out var numericMisses);
                 cs.NumericLocalMisses = numericMisses;
             }
 
@@ -174,11 +178,11 @@ partial class FastCompiler
             // the analysis assumes no closure can capture the binding and no eval/with can rename
             // it — and the switch is read here so the OFF arm allocates nothing extra at all.
             if (cs.CanScalarReplaceLocals && (SpeculativeNumericLocals2.Enabled || ElementReadNumericLocals.Enabled || ParameterNumericLocals.Enabled || PropertyReadNumericLocals.Enabled || CallResultNumericLocals.Enabled))
-                cs.SpeculativeNumericLocals = NumericLocalAnalysis.AnalyzeSpeculative(functionDeclaration);
+                cs.SpeculativeNumericLocals = NumericLocalAnalysis.AnalyzeSpeculative(numericSource);
 
             if (SpeculativeNumericLocals.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordSpeculativeNumericCandidates(
-                    NumericLocalAnalysis.AnalyzeSpeculative(functionDeclaration).Count);
+                    NumericLocalAnalysis.AnalyzeSpeculative(numericSource).Count);
 
             // Item 3-9's population. The probe answers for the ENCLOSING scope chain and asks
             // about the binding rather than the spelling: `previousScope.GetVariable` resolves the
@@ -199,7 +203,7 @@ partial class FastCompiler
             if (ImportedOuterNumerics.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordImportedOuterNumericCandidates(
                     NumericLocalAnalysis.AnalyzeImportedOuter(
-                        functionDeclaration,
+                        numericSource,
                         name =>
                         {
                             if (previousScope?.GetVariable(name, true)?.NumericStorage == null)
@@ -668,11 +672,11 @@ partial class FastCompiler
                     && !cs.HasNestedFunctions
                     && !cs.HasOuterFunctionCaptures
                     && withBoundaries.Count == 0
-                    && TieringRecompileContract.Admits(functionDeclaration, facts.ArgumentsNeeded))
+                    && TieringRecompileContract.Admits(numericSource, facts.ArgumentsNeeded))
                 {
                     jsf = JSFunctionBuilder.EnableTiering(
                         jsf,
-                        NumericLoopPlanner.TryCreate(functionDeclaration, facts.IsGenerator, facts.IsAsync),
+                        NumericLoopPlanner.TryCreate(numericSource, facts.IsGenerator, facts.IsAsync),
                         location,
                         firstReadSite,
                         PropertyInlineCacheSite.NextReadSite);
