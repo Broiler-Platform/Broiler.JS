@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Two threads can call `Eval` on one context (2026-12-23)
+
+`JSContext.Eval` changed the context's record of running code before it took the context's execution lock, so two threads that called
+it at one moment could damage the record, and one of them threw an `ArgumentOutOfRangeException`. It now changes it under the lock.
+The calls still take turns.
+
 ### `FastCompiler` is no visitor of the old syntax tree (2026-12-23)
 
 **Breaking.** `Broiler.JavaScript.Compiler.FastCompiler` no longer derives from `Broiler.JavaScript.Ast.AstMapVisitor<BExpression>`:
