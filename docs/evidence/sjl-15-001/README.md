@@ -2548,6 +2548,8 @@ Commit 11, tests and records, was made as four parts and this records commit, as
 | 11c | 175 old snippets become tests; the benchmarks time the parse a compile makes |
 | 11d | Comments that spoke of what is gone |
 
+The pull requests are Broiler-Platform/Broiler.JS#1235 (11a) to #1238 (11d) and #1239 (the records). The rule's after commit is the merge of #1239.
+
 **Nothing in the engine reads the bridge.** The check of the text of `new Function` and of a CommonJS module was the last use, outside the
 compiler: a parse by the library that stood in `Bridge/`. A test holds that no assembly but the parser's own refers to it. The obsolete mark
 `BJS0002` is an error in every engine project but the parser's and the tree's; it found one more use, a list pool of the parser package
