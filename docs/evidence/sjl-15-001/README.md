@@ -2453,3 +2453,80 @@ statements a plan adds as bridged nodes, as every child is still entered by one.
 scan (answer 207a); the for-loop pass and the bridged analyses; the statements a plan adds; and what the note on commit 7 lists there.
 
 **The public surface.** The commits add, change or remove no public member of the packages.
+
+### SJL-15.5's commits 10a to 10e: their cut-over record (noted 2026-12-23)
+
+Commit 10, the bridge leaves the compiler, was made as five commits, as the owner's answer 211a chose. This note is their cut-over
+record and the records commit after commit 10. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-10-design.md`), which holds every answer below with its question and the
+probes behind it.
+
+**How they were made.** In one session in a Linux container. 10a stands on `main` (`ddf3621a`), and each later one on the one before it.
+
+| Commit | What |
+|---|---|
+| `791fa84d` | 10a: a function called from inside a `with` does not see the `with` object (answer 212a) |
+| `5074f473` | 10b: the compiler lowers the shared tree alone; the lowering of the bridged tree, the for-loop pass, and the `check` and `off` modes go (answers 213a and 215a) |
+| `d46473c5` | 10c: the compiler's scopes are an internal type that holds the library's nodes; `FastFunctionScope` is obsolete |
+| `7d378e03` | 10d: the compiler parses without the bridge; the join goes |
+| `ee9f3c07` | 10e: `FreeNameScan` answers from the semantic model and is obsolete (answer 214a); an arrow's `this` is a capture again in the deferral counter |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives.
+
+**Part I of the rule is met.** No file of `Broiler.JS/Broiler.JavaScript.Compiler/` refers to `Broiler.JavaScript.Parser/Bridge/`, or to a
+type the bridge builds, but `Scope/FastFunctionScope.cs` and `Declarations/FreeNameScan.cs`, the two obsolete types `dispositions.md`
+keeps. The bridge itself stays for `FastParser`'s callers.
+
+**The checks.** (1) The lowered trees of the 55,464 files commit 7 names, as sloppy, strict and module code and as eval code of a sloppy
+and a strict function: 277,320 compiles for 10b against 10a, and as many for 10e against 10b. 10c and 10d were compared over 1,500 of the
+files, 6,000 compiles each. The comparison renumbers the two kinds of variable a process-wide counter names, and leaves out the position
+where a body with an environment of its own begins, which 10c takes from the parameters' end. (2) The same with the eleven numeric
+switches set, over 4,940 files. (3) 5,378 probes of commits 7 to 10, 10e against 10a. (4) test262, 2,188 tests on `with`, eval code,
+calls and functions, on `main` and 10a. All of `test/language`, 23,645 tests, on 10e, and the
+466 that fail there on 10a.
+(5) The six test projects, at 10a and 10e; at 10b, 10c and 10d by CI, on Linux and Windows.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| 10a | Not compared: it changes the engine, not the compiler | Toward node 22's answers, all but one of 540 | Not made |
+| 10b | 3 files, listed below | See 10e | See 10e |
+| 10c and 10d | None | See 10e | See 10e |
+| 10e | None | None | 12 of 13. The other changes no answer in 216 probes made for it |
+
+test262: 10a gives `main`'s verdicts, 2,186 pass and the same 2 fail. On 10e 23,179 language tests pass and 466 fail, and all 466 fail
+on 10a too: 306 of them are on dynamic `import()` and 92 on `import defer`. The six projects pass at 10e with 7,187 (Integration), 3,772 (BuiltIns), 664 (Parser), 1,611 (Compiler), 30 (Architecture) and 268
+(Modules). The Compiler project has fewer than at 10a: 10b deletes the tests of the for-loop pass, and 10e those that held the free-name
+walk against a second one.
+
+**The three files.** In two, `for-await-expr-template-literal.js` and `scope-head-lex-close.js`, the test or the update a loop's plan moves
+into the iteration has another column: the first of its own text, where the bridge gave that of a token further in. In the third the key
+of `{ in: a }` in a pattern is read from the script's text, as any other name is, and not from a constant with the same text.
+
+**The cost.** Compiling 4,000 test262 files takes 8 to 17% less time, 10e against 10a, and 17% less memory; 14 files of 20 to 150 KB
+take about 25% less time and 14% less memory. The design expected 8% and 16%, by the cost of the bridge and the join alone.
+
+**What they take.** Every child is entered by its library node, with a stack guard of the compiler's own: source 9,000 levels deep
+compiles on a stack of 8 MB as before, and overflows it without the guard. What a loop's plan adds is lowered without a node. The bridge
+refused one source itself, an import attribute other than `type`; the compiler refuses it now, with the same message.
+
+**Where they depart from the design.** 10b takes what the design gave to 10d: the children's entry, the plan's statements and
+`FastCompiler`'s base class. Half a change of the entry would have needed a second guard. 10d is left with the parse, the join and the
+refusals' tokens. The capture-layout check does not count an arrow's `this`, since it leaves `this` out on both sides by its own rule; the deferral
+counter does.
+
+**The moves.** 10a's, to the specification's answer: in a context without `ScriptHostMode`, a function called from inside a `with` found
+the object's properties where it named a global. No program's answer moves in 10b to 10e. The answers of `FreeNameScan` move, as the
+design's finding 4 lists, and one count of the deferral counter.
+
+**The public surface.** `docs/public-api.md` has the entry of 2026-12-23. `FastCompiler` loses its base class, `AstMapVisitor<BExpression>`, with
+its protected overrides and `ToNativeExpression`: a breaking change the owner took (answer 213a). `FastFunctionScope` and `FreeNameScan`
+are marked obsolete with the removal version `1.0.0`.
+
+**Recorded open.**
+
+- A direct eval's `var arguments` in a function whose parameters hold a default or another expression gives the function's object, where
+  the body has a new variable that starts as `undefined` (answer 216a).
+- A direct eval in a class field leaks its `var`: `class K { v = (eval("var x = 7"), x) }` finds `x`, where class code is strict and must
+  throw. It was so before commit 7.
+
+**What is left to commit 11.** The rest of the test migration, the admission files, and the comments that still speak of the bridge.
