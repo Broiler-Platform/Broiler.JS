@@ -127,7 +127,6 @@ partial class FastCompiler
             : null;
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
         var cs = scope.Push(new FunctionScope(
-            pool,
             function.Node,
             previousThis,
             super,
@@ -191,7 +190,7 @@ partial class FastCompiler
             // asked before anything of this function is emitted so the answer describes the site
             // rather than the compilation. Compile-time counter, off by default.
             if (DeferrableFunctions.Counting)
-                RecordDeferrability(facts, previousScope);
+                RecordDeferrability(function.Node, facts, previousScope);
 
             if (ImportedOuterNumerics.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordImportedOuterNumericCandidates(
@@ -799,28 +798,31 @@ partial class FastCompiler
     /// one — which may or may not turn out to need a box — so <see cref="DeferralRefusal.CaptureFree"/>
     /// is a lower bound on the population and never an over-claim. The
     /// <c>functionOwned</c> count is carried separately precisely so the two can be told apart
-    /// afterwards rather than argued about now. Two shapes fall outside that bound since commit 3g
-    /// (answer 157a): an arrow's use of <c>this</c>, which is no name of the model's, is not charged
-    /// as a capture of the enclosing <c>this</c>; and a closure in the test or update of a
-    /// <c>const</c> or <c>using</c> loop head is looked up by its source name, which the loop
-    /// rewrite has renamed.
+    /// afterwards rather than argued about now. An arrow's use of the enclosing <c>this</c>, which is
+    /// no name of the model's, is charged as the capture it is (milestone SJL-15.5, commit 10e).
     /// </para>
     /// </remarks>
-    private void RecordDeferrability(FunctionParameterFacts facts, FunctionScope enclosing)
+    private void RecordDeferrability(Lib.SyntaxNode function, FunctionParameterFacts facts, FunctionScope enclosing)
     {
-        var names = facts.FreeNames;
+        // The model's names, and an arrow's `this`, which it takes from outside it as it takes a name.
+        List<(string Name, FreeNameKind Kind)> names = [];
+        for (var i = 0; i < facts.FreeNames.Length; i++)
+            names.Add((facts.FreeNames[i], facts.FreeNameKinds[i]));
+        if (facts.IsArrow && OuterThisScan.UsedBy(function))
+            names.Add(("this", FreeNameKind.Static));
+
         if (facts.DirectEvalOrWithWithin)
         {
-            CompilerSpecializationDiagnostics.RecordDeferralDecision(DeferralRefusal.Dynamic, names.Length, 0, 0, 0);
+            CompilerSpecializationDiagnostics.RecordDeferralDecision(DeferralRefusal.Dynamic, names.Count, 0, 0, 0);
             return;
         }
 
         var bound = 0;
         var functionOwned = 0;
         var cellBacked = 0;
-        for (var i = 0; i < names.Length; i++)
+        foreach (var (name, kind) in names)
         {
-            if (!TryResolveFreeName(enclosing, names[i], facts.FreeNameKinds[i], out var binding))
+            if (!TryResolveFreeName(enclosing, name, kind, out var binding))
                 continue;
 
             bound++;
@@ -838,7 +840,7 @@ partial class FastCompiler
 
         CompilerSpecializationDiagnostics.RecordDeferralDecision(
             cellBacked == 0 ? DeferralRefusal.CaptureFree : DeferralRefusal.CapturesEnclosingBinding,
-            names.Length,
+            names.Count,
             bound,
             functionOwned,
             cellBacked);

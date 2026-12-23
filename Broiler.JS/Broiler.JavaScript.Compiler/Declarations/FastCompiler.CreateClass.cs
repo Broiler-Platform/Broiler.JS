@@ -610,7 +610,7 @@ partial class FastCompiler
         // frame of its own as the initializers of a class without a written constructor run.
         BExpression CreateFieldInitializer()
         {
-            using var s = this.scope.Push(new FunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames));
+            using var s = this.scope.Push(new FunctionScope(null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames));
             s.PrivateInstanceElements = privateInstanceElements;
             s.AutoAccessorBackingKeys = autoAccessorBackingKeys;
             var inits = new Sequence<BExpression>();
@@ -665,7 +665,7 @@ partial class FastCompiler
                 // super.x in instance field initializers resolves against the home
                 // object's prototype (the superclass prototype), so give the synthetic
                 // default constructor scope that super binding.
-                using var s = this.scope.Push(new FunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames, thisIsUninitialized: hasSuperClass));
+                using var s = this.scope.Push(new FunctionScope(null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames, thisIsUninitialized: hasSuperClass));
                 s.PrivateInstanceElements = privateInstanceElements;
                 s.AutoAccessorBackingKeys = autoAccessorBackingKeys;
                 var args = s.Arguments;

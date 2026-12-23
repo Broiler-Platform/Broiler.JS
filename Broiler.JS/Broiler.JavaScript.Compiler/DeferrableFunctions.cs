@@ -34,7 +34,7 @@ public enum DeferralRefusal
 
     /// <summary>
     /// The body contains a direct <c>eval</c>, a <c>with</c> or a <c>debugger</c>, so it can reach
-    /// a binding it never names. <see cref="FreeNameScan.Dynamic"/>.
+    /// a binding it never names.
     /// </summary>
     Dynamic,
 
@@ -75,10 +75,8 @@ public enum DeferralRefusal
 /// compile-time counter, like <see cref="SpeculativeNumericLocals"/> and
 /// <see cref="ImportedOuterNumerics"/> and unlike the run-time censuses it is reported beside —
 /// the mistake of enabling one of these among those has now been made twice in phase 3, so it is
-/// written on the switch rather than left to the caller to remember. It also costs a
-/// <see cref="FreeNameScan"/> per compiled function, which is the per-function shape <c>0101</c>
-/// measured as superlinear in nesting depth; that is affordable for a counter nobody ships and is
-/// not what a real implementation would do.
+/// written on the switch rather than left to the caller to remember. The free names it reads
+/// are the semantic model's, so it costs a lookup of each.
 /// </para>
 /// </remarks>
 public static class DeferrableFunctions

@@ -8,6 +8,10 @@ internal static class CompilerObsoleteMarks
 {
     internal const string DiagnosticId = "BJS0002";
 
+    internal const string FreeNames =
+        "FreeNameScan is a facade over the shared syntax library's semantic model (SemanticModel.FreeNames and EnvironmentOf), "
+        + "and is removed in version 1.0.0.";
+
     internal const string Scope =
         "FastFunctionScope is no longer used by the compiler, whose scopes are internal and hold the shared syntax library's nodes, "
         + "and is removed in version 1.0.0.";
