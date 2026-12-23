@@ -49,4 +49,17 @@ public class ClassCodeEvalTests
         var quoted = System.Text.Json.JsonSerializer.Serialize(source);
         Assert.Equal(expected, context.Eval($"var result; try {{ result = String((0, eval)({quoted})) }} catch (e) {{ result = e.name }} result").ToString());
     }
+
+    // Without an eval, class code in a sloppy function: what an assignment to no variable does, and a name whose `with` object loses
+    // it while it is looked up (ECMA-262 9.1.1.2.5 and 9.1.1.2.6). Node 22 gives `undefined` for the second, in a method too.
+    [Theory]
+    [InlineData("class A { [undeclared3 = 1] = 1 }", "ReferenceError")]
+    [InlineData("with (vanishing()) { class A { [x] = 1 } }", "ReferenceError")]
+    [InlineData("with (vanishing()) { class A { v = x } new A() }", "ReferenceError")]
+    [InlineData("with (vanishing()) { class A { [x = 5] = 1 } }", "ReferenceError")]
+    [InlineData("with (vanishing()) { class A { m() { return x } } new A().m() }", "ReferenceError")]
+    [InlineData("with (vanishing()) { String(x) }", "undefined")]
+    [InlineData("with (vanishing()) { class A { ['a'] = 1 } String(x) }", "undefined")]
+    public void A_Name_In_Class_Code_Is_A_Strict_Reference(string source, string expected)
+        => An_Eval_In_Class_Code_Is_Strict("function vanishing() { return { x: 1, get [Symbol.unscopables]() { delete this.x } } } " + source, expected);
 }

@@ -29,7 +29,9 @@ sloppy code where the code around the class was sloppy:
 | `class A { v = eval("undeclared = 1") }`, `new A()` | a global is made | a `ReferenceError` |
 | `class A { v = eval("with ({}) {}") }`, `new A()` | runs | a `SyntaxError` |
 
-In a method, a static block and an arrow in a field it was strict. No test262 path covers these.
+In a method, a static block and an arrow in a field it was strict. The same holds for a name used there without an eval:
+`class A { [undeclared = 1] = 1 }` made a global and throws a `ReferenceError` now, and so does a name whose `with` object loses the
+property while it is looked up. No test262 path covers these.
 
 ### Two threads can call `Eval` on one context (2026-12-23)
 
