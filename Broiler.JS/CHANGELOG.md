@@ -10,6 +10,19 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A direct eval in a class field or a computed key is strict (2026-12-23)
+
+All parts of a class are strict mode code (ECMA-262 11.2.2). A direct eval in a field's initializer, or in a computed key, ran its code as
+sloppy code where the code around the class was sloppy:
+
+| Code | Was | Is |
+|---|---|---|
+| `class A { v = (eval("var x = 7"), typeof x) }`, `new A().v` | `"number"` | `"undefined"` |
+| `class A { v = eval("undeclared = 1") }`, `new A()` | a global is made | a `ReferenceError` |
+| `class A { v = eval("with ({}) {}") }`, `new A()` | runs | a `SyntaxError` |
+
+In a method, a static block and an arrow in a field it was strict. No test262 path covers these.
+
 ### Two threads can call `Eval` on one context (2026-12-23)
 
 `JSContext.Eval` changed the context's record of running code before it took the context's execution lock, so two threads that called
