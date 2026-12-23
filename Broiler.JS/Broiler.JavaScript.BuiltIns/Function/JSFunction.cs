@@ -217,13 +217,13 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
 
     /// <summary>
     /// <see cref="CaptureWithScopes(JSValue)"/> for a function inside one that holds a sloppy direct eval: what it closes over
-    /// includes the variables such evals introduce. <paramref name="insideWith"/> is whether it is written inside a
-    /// <c>with</c>; it may otherwise hold one itself.
+    /// includes the variables such evals introduce. <paramref name="insideWith"/>, whether it is written inside a
+    /// <c>with</c>, is what the compiler passes and decides nothing any more: a caller's <c>with</c> objects are never captured.
     /// </summary>
     public static JSValue CaptureWithAndEvalScopes(JSValue functionValue, bool insideWith)
     {
         if (functionValue is JSFunction function && JSEngine.Current is JSContext context)
-            (function.CapturedWithObjects, function.capturedEvalEnvironments) = context.CaptureWithAndEvalScopes(insideWith);
+            (function.CapturedWithObjects, function.capturedEvalEnvironments) = context.CaptureWithAndEvalScopes();
 
         return functionValue;
     }
@@ -236,7 +236,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     {
         if (functionValue is JSFunction function && JSEngine.Current is JSContext { HasScopes: true } context)
         {
-            var (withObjects, evalEnvironments) = context.CaptureWithAndEvalScopes(insideWith: false);
+            var (withObjects, evalEnvironments) = context.CaptureWithAndEvalScopes();
             if (withObjects.Length > 0 || evalEnvironments != null)
                 (function.CapturedWithObjects, function.capturedEvalEnvironments) = (withObjects, evalEnvironments);
         }
