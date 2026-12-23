@@ -2414,7 +2414,8 @@ loop alone.
 | 9h | Not compared over the files: it changes every plain assignment to a global name | 30 of 9c's 340, and 25 of the 193 added for it | Not made |
 
 test262: all pass on the four builds. The six projects pass at 9g's tests with 7,152 (Integration), 3,769 (BuiltIns), 664 (Parser), 1,619
-(Compiler), 30 (Architecture) and 237 (Modules).
+(Compiler), 30 (Architecture) and 237 (Modules). At 9h all six pass too, and 2,121 test262 tests, on assignment, `with`, global code,
+eval code and 9g's, give 9g's verdicts: 2,116 pass and 5 fail.
 
 **What the corpus did not show.** A destructuring update, `[i] = [i + 1]`, failed to compile in 9g's first form, over no file of the
 corpus; a probe found it. `LexicalLoopTests` holds 81 loops of every form since.
