@@ -1441,6 +1441,13 @@ evaluates jQuery, which runs that IIFE. `--defer-population` is the instrument t
 question the ceiling was being asked, because it counts what is never invoked instead of what is
 inside a body.
 
+**Its `parse` is the parse a compile makes, since 2026-12-23** (milestone SJL-15.5, commit 11c), and so is `parse` in
+`--compile-profile`, `--compile-scaling`, `ParseOnly` and the `parsing` profile: the shared library's, with its semantic model. Until
+then they timed `FastParser`, which builds the old tree besides, as no compile does since commit 10d of the same day. A `parseMs`,
+and a `treeMs`, which is what is left of the front end after it, do not compare across that date. `endToEndMs` does. `scanMs` and
+`freeScanMs` are gone: `freeNamesMs` is the time to read every function's free names from the model, and is what the
+ceiling is charged.
+
 **`--compile-phases` takes its end-to-end check first, and that ordering is the measurement.**
 Every compile in the probe registers a deferred site per relayed lambda, each rooted by a
 `GCHandle` that is never freed and each holding its subtree, so a phase timed late in the

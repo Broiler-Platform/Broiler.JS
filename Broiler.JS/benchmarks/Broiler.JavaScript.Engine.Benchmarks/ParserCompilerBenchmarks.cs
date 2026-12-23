@@ -39,11 +39,7 @@ public class ParserCompilerBenchmarks
     public void Cleanup() => context?.Dispose();
 
     [Benchmark]
-    public AstProgram ParseOnly()
-    {
-        var span = new StringSpan(source);
-        return new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
-    }
+    public object ParseOnly() => SharedParse.Script(source);
 
     [Benchmark]
     public JSFunctionDelegate CompileOnly()

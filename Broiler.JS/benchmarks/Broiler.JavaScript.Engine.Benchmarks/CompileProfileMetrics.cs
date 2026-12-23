@@ -87,13 +87,13 @@ internal static class CompileProfileMetrics
 
             // One untimed pass per variant: the first compile of the process pays for JIT of
             // the pipeline itself, which is not what this is measuring.
-            Measure(() => Parse(corpus.Source));
+            Measure(() => SharedParse.Script(corpus.Source));
             Measure(() => Compile(corpus.Source, corpus.Name));
-            Measure(() => Parse(stub));
+            Measure(() => SharedParse.Script(stub));
             Measure(() => Compile(stub, corpus.Name + "-stub"));
 
-            var parseFull = Repeat(repetitions, () => Parse(corpus.Source));
-            var parseStub = Repeat(repetitions, () => Parse(stub));
+            var parseFull = Repeat(repetitions, () => SharedParse.Script(corpus.Source));
+            var parseStub = Repeat(repetitions, () => SharedParse.Script(stub));
             var full = Repeat(repetitions, () => Compile(corpus.Source, corpus.Name));
             var compileStub = Repeat(repetitions, () => Compile(stub, corpus.Name + "-stub"));
 
@@ -150,6 +150,7 @@ internal static class CompileProfileMetrics
 
     private readonly record struct Sample(double Milliseconds, long AllocatedBytes);
 
+    // The old tree, which finds where the function bodies stand; it is not timed.
     private static AstProgram Parse(string source)
     {
         var span = new StringSpan(source);
@@ -300,7 +301,7 @@ internal static class CompileProfileMetrics
         // rejects would report the cost of failing early rather than of compiling less.
         try
         {
-            Parse(stub);
+            SharedParse.Script(stub);
         }
         catch (Exception ex)
         {

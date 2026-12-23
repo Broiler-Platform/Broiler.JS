@@ -38,4 +38,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <!-- EvalSnippetTests: a script each, with its answer in a comment at the end. -->
+  <ItemGroup>
+    <EmbeddedResource Include="EvalSnippets\*.js" LogicalName="EvalSnippets.%(Filename)" />
+  </ItemGroup>
 </Project>
