@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A `with` object is not seen by the functions called inside it (2026-12-23)
+
+A function's names are looked up where it is written, not where it is called (ECMA-262 9.1, 10.2). In a context without
+`JSContextOptions.ScriptHostMode`, which is off by default, a function called from inside a `with` found the object's
+properties where it named a global: read, written, deleted, called and under `typeof`, in strict functions and class methods too.
+A function made inside a `with` also kept the `with` objects of its maker's caller.
+
+| Source | Was | Is |
+|---|---|---|
+| `var f = () => typeof String; with ({ String: 1 }) f()` | `number` | `function` |
+| `var x = 1, o = { x: 2 }, f = () => { x = 3 }; with (o) f(); [x, o.x].join()` | `1,3` | `3,2` |
+
+No test262 path covers it: the shell that runs test262 sets the option. `WithObjectAndCalledFunctionTests` does.
+
 ### A logical assignment that does not assign stores nothing (2026-12-23)
 
 `||=`, `&&=` and `??=` on a global, or on a name a `with` object holds, stored the value they had read where they should store
