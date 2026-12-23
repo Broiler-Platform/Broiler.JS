@@ -105,8 +105,7 @@ partial class FastCompiler
         // Rows DE1 and DE2 (commit 3d): the program's declarations are the model's, read once by the constructor.
         var hoistingScope = programDeclarations;
         var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
-        var lexicalBindings = CollectTopLevelLexicalBindings(program.Statements);
-        var functionDeclarations = CollectTopLevelFunctionDeclarations(program.Statements);
+        var lexicalBindings = ProgramLexicalNames(program);
         // A top-level *script* publishes its let/const/class bindings into the global lexical
         // environment so later code that runs in the global environment (notably an indirect eval)
         // can resolve them; an eval program keeps its lexical bindings scoped to the eval.
@@ -152,7 +151,7 @@ partial class FastCompiler
         // A module's import bindings exist before anything in its body runs: the linker creates
         // them, and the prologue fetches them from the module environment.
         if (isModuleCompilation)
-            DeclareModuleImportBindings(program, scope);
+            DeclareModuleImportBindings(scope);
 
         if (hoistingScope != null)
         {
@@ -218,7 +217,6 @@ partial class FastCompiler
                 }
 
                 var isDirectEvalLexicalBinding = directEvalLexicalBindingNames?.Contains(v.Value) ?? false;
-                var isFunctionDeclaration = functionDeclarations.Contains(v.Value);
                 // A direct-eval global `var` seeds its binding with `undefined`, never an
                 // eager read of the existing global property: CreateGlobalVarBinding is a
                 // no-op when the property already exists (it must not be re-read or rewritten),
@@ -326,7 +324,7 @@ partial class FastCompiler
         // A module publishes its exported bindings and then suspends: that suspension is the end
         // of InitializeEnvironment, and the linker resumes the body when the module is evaluated.
         if (isModuleCompilation)
-            AddModulePrologue(program, scope, blockList);
+            AddModulePrologue(scope, blockList);
 
         // Publish the script's top-level lexical bindings (created above, still in their TDZ) into
         // the global lexical environment before any statement runs, so an indirect eval invoked
@@ -338,9 +336,8 @@ partial class FastCompiler
         }
 
         // Row SC1 (commit 5b): the program's statements are read from the library's tree, each item's bridged node as the
-        // for-loop pass left it (ItemsOf). The names the program declares stay read from its statements, which a module's
-        // exports are among, until modules are lowered from the library's tree (commit 7).
-        var items = sharedJoin?.SharedOf(program) is Lib.ProgramNode sharedProgram
+        // for-loop pass left it (ItemsOf).
+        var items = SharedProgramOf(program) is { } sharedProgram
             ? ItemsOf(sharedProgram.Body, program.Statements)
             : ItemsOf(program.Statements);
         using (completionScopes.Push(completionVar))
@@ -401,22 +398,6 @@ partial class FastCompiler
 
         scope.Dispose();
         return r;
-    }
-
-    private static HashSet<string> CollectTopLevelFunctionDeclarations(IFastEnumerable<AstStatement> statements)
-    {
-        var functionDeclarations = new HashSet<string>(StringComparer.Ordinal);
-        var enumerator = statements.GetFastEnumerator();
-
-        while (enumerator.MoveNext(out var statement))
-        {
-            if (statement is not AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } id } })
-                continue;
-
-            functionDeclarations.Add(id.Name.Value);
-        }
-
-        return functionDeclarations;
     }
 
     // Names of FunctionDeclarations declared directly in this block's StatementList,

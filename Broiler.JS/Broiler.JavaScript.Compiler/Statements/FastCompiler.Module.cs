@@ -65,35 +65,15 @@ partial class FastCompiler
 
     /// <summary>Creates a program-scope binding for every name an import declaration binds,
     /// initialized in the prologue from the module environment.</summary>
-    private void DeclareModuleImportBindings(AstProgram program, FastFunctionScope programScope)
+    private void DeclareModuleImportBindings(FastFunctionScope programScope)
     {
         var environment = ModuleEnvironmentExpression();
-        var statements = program.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
+        foreach (var localName in moduleNames.Imports)
         {
-            if (statement is not AstImportStatement import)
-                continue;
-
-            if (import.Default != null)
-                DeclareImportBinding(import, import.Default.Name);
-
-            if (import.All != null)
-                DeclareImportBinding(import, import.All.Name);
-
-            if (import.Members != null)
-            {
-                var members = import.Members.GetFastEnumerator();
-                while (members.MoveNext(out var member))
-                    DeclareImportBinding(import, member.asName);
-            }
-        }
-
-        void DeclareImportBinding(AstImportStatement import, in StringSpan localName)
-        {
-            // ImportedBindings are LexicallyDeclaredNames of the module (ES2024 16.2.1.1): a name
-            // bound twice, or also declared by the module, is an early SyntaxError.
+            // ImportedBindings are LexicallyDeclaredNames of the module (ES2024 16.2.1.1): a name bound twice, or also
+            // declared by the module, is the library's early error at the parse, so this guard is an internal invariant.
             if (programScope.TryGetOwnVariable(localName, out _))
-                throw new FastParseException(import.Start, $"Identifier '{localName}' has already been declared");
+                throw new InvalidOperationException($"The imported name '{localName}' is declared twice; the library refuses it at the parse.");
 
             var binding = programScope.CreateVariable(localName, null, newScope: true);
             binding.SkipRegistration = true;
@@ -109,35 +89,24 @@ partial class FastCompiler
     /// Adds the module prologue to the start of the body: the hoisted anonymous default function,
     /// the publication of every local export, and the suspension that ends instantiation.
     /// </summary>
-    private void AddModulePrologue(AstProgram program, FastFunctionScope programScope, Sequence<BExpression> blockList)
+    private void AddModulePrologue(FastFunctionScope programScope, Sequence<BExpression> blockList)
     {
         var environment = ModuleEnvironmentExpression();
         var published = new HashSet<string>(StringComparer.Ordinal);
-        var exportedNames = new List<(string Name, AstStatement Statement)>();
 
-        var statements = program.Statements.GetFastEnumerator();
-        while (statements.MoveNext(out var statement))
+        // `export default function () {}` is a HoistableDeclaration bound to `*default*`: its
+        // function object exists from instantiation, like any function declaration's, and is
+        // named "default" (ES2024 16.2.3.7 InstantiateOrdinaryFunctionObject with "default").
+        if (moduleNames.AnonymousDefault is { } anonymous)
         {
-            if (statement is not AstExportStatement export)
-                continue;
-
-            // `export default function () {}` is a HoistableDeclaration bound to `*default*`: its
-            // function object exists from instantiation, like any function declaration's, and is
-            // named "default" (ES2024 16.2.3.7 InstantiateOrdinaryFunctionObject with "default").
-            if (export.IsDefault && export.Declaration is AstFunctionExpression { IsStatement: true, Id: null } anonymous)
-            {
-                var defaultBinding = programScope.CreateVariable(ModuleDefaultBindingName, null, true);
-                defaultBinding.SkipRegistration = true;
-                programScope.Parent?.AddExternalVariable(ModuleDefaultBindingName, defaultBinding);
-                defaultBinding.SetInit(JSVariableBuilder.New(JSUndefinedBuilder.Value, string.Empty));
-                defaultBinding.SetPostInit(CreateFunction(anonymous, inferredFunctionName: "default"));
-            }
-
-            foreach (var name in LocalExportNames(export))
-                exportedNames.Add((name, export));
+            var defaultBinding = programScope.CreateVariable(ModuleDefaultBindingName, null, true);
+            defaultBinding.SkipRegistration = true;
+            programScope.Parent?.AddExternalVariable(ModuleDefaultBindingName, defaultBinding);
+            defaultBinding.SetInit(JSVariableBuilder.New(JSUndefinedBuilder.Value, string.Empty));
+            defaultBinding.SetPostInit(CreateFunction(anonymous, inferredFunctionName: "default"));
         }
 
-        foreach (var (name, statement) in exportedNames)
+        foreach (var name in moduleNames.Exports)
         {
             if (!published.Add(name))
                 continue;
@@ -203,9 +172,12 @@ partial class FastCompiler
 
     protected override BExpression VisitExportStatement(AstExportStatement exportStatement)
     {
-        // An ExportDeclaration is a ModuleItem; the parser only produces one in module code.
+        // An ExportDeclaration is a ModuleItem; the library refuses one in any other code.
         if (!isModuleCompilation)
-            throw new FastParseException(exportStatement.Start, "'export' is only valid inside a module");
+            throw new InvalidOperationException("An export declaration outside a module; the library refuses it at the parse.");
+
+        if (TryLowerShared(exportStatement, out var lowered))
+            return lowered;
 
         // Export lists, re-exports and `export *` are resolved by the linker and run nothing.
         if (exportStatement.Members != null || exportStatement.Source != null)
@@ -222,37 +194,53 @@ partial class FastCompiler
                 return BExpression.Empty;
 
             case AstFunctionExpression { IsStatement: true }:
-                Visit(declaration);
-                return BExpression.Empty;
+                return ExportedDeclaration(declaration, isFunction: true);
 
             case AstVariableDeclaration:
-                return Visit(declaration);
-
             case AstClassExpression { IsDeclaration: true, Identifier: not null }:
-                return Visit(declaration);
+                return ExportedDeclaration(declaration, isFunction: false);
         }
 
         if (!exportStatement.IsDefault)
-            throw new FastParseException(exportStatement.Start, $"Unexpected export type {declaration.Type}");
+            throw new InvalidOperationException($"Unexpected export type {declaration.Type}");
 
-        // `export default <AssignmentExpression>` and `export default class {}`: evaluate, name an
-        // anonymous function or class "default" (NamedEvaluation), and initialize `*default*`.
-        var value = declaration is AstClassExpression anonymousClass
-            ? CreateClass(anonymousClass)
-            : VisitExpression((AstExpression)declaration);
+        return InitializeDefaultExport((AstExpression)declaration, IsAnonymousDefault(declaration));
+    }
 
-        if (declaration is AstFunctionExpression { Id: null } or AstClassExpression { Identifier: null })
+    // Row SC1 (commit 7a): the bodies of both paths. An exported declaration compiles as the declaration itself; a function's
+    // is visited for its effect on the scope, whose entry makes the function, and evaluates to nothing.
+    private BExpression ExportedDeclaration(AstNode declaration, bool isFunction)
+    {
+        var value = Visit(declaration);
+        return isFunction ? BExpression.Empty : value;
+    }
+
+    // `export default <AssignmentExpression>` and `export default class {}`: evaluate, name an
+    // anonymous function or class "default" (NamedEvaluation), and initialize `*default*`.
+    private BExpression InitializeDefaultExport(AstExpression declaration, bool isNamed)
+    {
+        var value = declaration is AstClassExpression @class
+            ? CreateClass(@class)
+            : VisitExpression(declaration);
+
+        if (isNamed)
             value = BExpression.Call(null, NameAnonymousFunctionMethod, value, BExpression.Constant("default"));
 
         var defaultBinding = scope.Top.GetVariable(ModuleDefaultBindingName)
-            ?? throw new FastParseException(exportStatement.Start, "The module has no default export binding");
+            ?? throw new InvalidOperationException("The module has no default export binding");
         return BExpression.Assign(defaultBinding.Expression, value);
     }
+
+    private static bool IsAnonymousDefault(AstNode declaration)
+        => declaration is AstFunctionExpression { Id: null } or AstClassExpression { Identifier: null };
 
     protected override BExpression VisitImportStatement(AstImportStatement importStatement)
     {
         if (!isModuleCompilation)
-            throw new FastParseException(importStatement.Start, "Cannot use import statement outside a module");
+            throw new InvalidOperationException("An import declaration outside a module; the library refuses it at the parse.");
+
+        if (TryLowerShared(importStatement, out var lowered))
+            return lowered;
 
         // The bindings are created by the prologue (DeclareModuleImportBindings); the module the
         // declaration names was loaded, linked and evaluated by the linker.

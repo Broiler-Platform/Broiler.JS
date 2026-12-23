@@ -1,4 +1,5 @@
-﻿using Broiler.JavaScript.Ast.Misc;
+﻿using System;
+using Broiler.JavaScript.Ast.Misc;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.LinqExpressions.LinqExpressions;
@@ -13,7 +14,7 @@ partial class FastCompiler
             return lowered;
 
         if (astMeta.Identifier.Name.Equals("import") && astMeta.Property.Name.Equals("meta"))
-            return ImportMeta(astMeta);
+            return ImportMeta();
 
         // only new.target is supported....
         if (!(astMeta.Identifier.Name.Equals("new") && astMeta.Property.Name.Equals("target")))
@@ -69,17 +70,17 @@ partial class FastCompiler
     /// <para>
     /// The two error paths are separate on purpose. Outside module code <c>import.meta</c> is an
     /// early SyntaxError per ES2025 §13.3.12 — a script, an ordinary <c>eval</c>, a
-    /// <c>Function</c> body — and that is what a feature-detect written as
+    /// <c>Function</c> body — which the library reports at the parse, and that is what a feature-detect written as
     /// <c>try { eval('import.meta') }</c> expects to see. Inside module code compiled without a
     /// module record — a host that compiles module source without binding <c>module</c> — the
     /// construct is legal but has nothing to read, so it is a deterministic ReferenceError naming
     /// that rather than a silent <c>undefined</c> a page would then dereference.
     /// </para>
     /// </remarks>
-    private BExpression ImportMeta(AstMeta astMeta)
+    private BExpression ImportMeta()
     {
         if (!isModuleCompilation)
-            throw new FastParseException(astMeta.Start, "Cannot use 'import.meta' outside a module");
+            throw new InvalidOperationException("import.meta outside a module; the library refuses it at the parse.");
 
         if (scope.Top.GetVariable(ModuleEnvironmentArgument)?.Expression == null)
             throw JSEngine.NewReferenceError("import.meta is not available: this module has no module record");
