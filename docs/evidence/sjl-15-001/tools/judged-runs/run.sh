@@ -77,7 +77,7 @@ case $part in
     if [ "$side" = control ]; then step control-edit patch -p1 --fuzz=0 -i "$REPOSITORY/$bundle/controls-edits/part-h.patch"; fi
     tool=docs/evidence/sjl-14-001/tools/fuzz
     build $tool/fuzz.csproj
-    dll=$(ls $tool/bin/Release/net*/fuzz.dll)
+    dll=$(ls $tool/bin/Release/net*/sjl-14-fuzz.dll)
     step fuzz-first "${clean[@]}" dotnet "$dll" --seeds docs/evidence/sjl-14-001/inputs/fuzz-seeds.txt --test262 "$TEST262" --out "$out/first"
     step fuzz-semantics "${clean[@]}" dotnet "$dll" --seeds $bundle/inputs/semantics-seeds.txt --test262 "$TEST262" --out "$out/semantics" ;;
   I)
