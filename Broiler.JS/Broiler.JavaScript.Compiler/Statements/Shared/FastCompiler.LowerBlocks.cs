@@ -16,7 +16,7 @@ namespace Broiler.JavaScript.Compiler;
 // statements do. The bodies are the bridged visitors', given these, so each is written once.
 partial class FastCompiler
 {
-    // One item of a statement list, in either tree: its bridged node, as the for-loop pass left it, and its position; or, for
+    // One item of a statement list, in either tree: its bridged node and its position; or, for
     // an empty statement or an empty block the bridge holds in a list, that statement of the library's tree, with no node.
     private readonly struct ListItem
     {
@@ -179,13 +179,10 @@ partial class FastCompiler
         return true;
     }
 
-    // A list item's bridged node: the statement the bridge built, or what the for-loop pass put in its place.
+    // A list item's bridged node and its position.
     private ListItem ItemOf(Lib.Statement statement)
     {
         var node = StatementPartnerOf(statement);
-        if (forLoopRecord != null && forLoopRecord.ReplacedStatements.TryGetValue(node, out var replacement))
-            node = replacement;
-
         // A decorated class declaration's position is its first token's after its last decorator (commit 6b).
         if (statement is Lib.ClassDeclaration { Class: { Decorators.Count: > 0 } @class })
         {
@@ -207,7 +204,7 @@ partial class FastCompiler
         if (items.Count == 0)
             return BExpression.Empty;
 
-        // A block the join pairs is no function's body, no block the for-loop pass built and none it rebuilt, so its
+        // A block the join pairs is no function's body and no block a loop's plan makes, so its
         // declarations are its Block scope's.
         var offset = statement.Span.Offset;
         var lexicalBindings = NamesAt(scopeDeclarations?.BlockLexicalNames, offset);
@@ -357,14 +354,17 @@ partial class FastCompiler
 
         var declarators = new Sequence<DeclaratorUse>(statement.Declarations.Count);
         foreach (var declarator in statement.Declarations)
-        {
-            var init = declarator.Initializer == null ? null : PartnerOf(declarator.Initializer);
-            declarators.Add(declarator.Target is Lib.BindingIdentifier identifier
-                ? new DeclaratorUse(BindingNameOf(identifier), null, init)
-                : new DeclaratorUse(null, SharedPatternOf(declarator.Target, PatternPartnerOf(declarator.Target)), init));
-        }
+            declarators.Add(DeclaratorUseOf(declarator));
 
         return VariableDeclaration(kind, dispose, async, declarators);
+    }
+
+    private DeclaratorUse DeclaratorUseOf(Lib.VariableDeclarator declarator)
+    {
+        var init = declarator.Initializer == null ? null : PartnerOf(declarator.Initializer);
+        return declarator.Target is Lib.BindingIdentifier identifier
+            ? new DeclaratorUse(BindingNameOf(identifier), null, init)
+            : new DeclaratorUse(null, SharedPatternOf(declarator.Target, PatternPartnerOf(declarator.Target)), init);
     }
 
     // A binding name as the bridged tree holds it: the source's span where the source spells it so, the cooked name where

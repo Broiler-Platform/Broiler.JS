@@ -12,12 +12,18 @@ namespace Broiler.JavaScript.Compiler;
 /// <summary>
 /// The compiler's for-loop pass: it rewrites each <c>for</c>, <c>for-in</c> and <c>for-of</c> loop whose
 /// head declares <c>let</c>, <c>const</c>, <c>using</c> or <c>await using</c> bindings into the shape the
-/// compiler lowers, with per-iteration carriers, the head's temporal-dead-zone names and the block a
+/// bridged lowering lowers, with per-iteration carriers, the head's temporal-dead-zone names and the block a
 /// C-style <c>using</c> loop is disposed by. It runs over the parser's tree, before
 /// the lowering reads it, wherever the compiler parses a program: in
 /// <see cref="FastCompiler"/> and in <see cref="DirectEvalSupport"/>.
 /// </summary>
 /// <remarks>
+/// <para>
+/// <b>Where it runs.</b> From milestone SJL-15.5's commit 9g a loop is lowered from the shared library's tree and its plan
+/// (<c>FastCompiler.LoopPlan</c>), which gives it the same shape. The pass serves the bridged lowering alone: a compile whose
+/// join is off or was dropped, and the join's check mode, which compares the plans with it. It goes with that lowering
+/// (commit 10); its reasons, below, are the plan's too.
+/// </para>
 /// <para>
 /// The parser did this as it parsed until milestone SJL-12.5, item 5 (Broiler.VM's JSD-0080, decision
 /// D22), which leaves the parser a tree without desugaring. The pass emits the shapes the parser
@@ -164,13 +170,6 @@ internal static class ForLoopPreparation
         internal HashSet<AstNode> RebuiltNodes { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
 
         /// <summary>
-        /// Each statement of a statement list the pass replaced in place, with what it put there (milestone SJL-15.5, commit
-        /// 5b; row SC1): the lowering reads a list from the library's tree and finds each item's bridged node through the
-        /// join, which holds the statement as the bridge built it.
-        /// </summary>
-        internal Dictionary<AstStatement, AstStatement> ReplacedStatements { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-
-        /// <summary>
         /// Each loop the pass rewrote, by the node the bridge built, with what it decided: what the plan made from the shared
         /// library's loop is compared with in the join's check mode (commit 9d).
         /// </summary>
@@ -275,10 +274,7 @@ internal static class ForLoopPreparation
                 var item = list[i];
                 var prepared = Statement(item);
                 if (!ReferenceEquals(prepared, item))
-                {
                     list[i] = prepared;
-                    passRecord?.ReplacedStatements.Add(item, prepared);
-                }
             }
         }
 

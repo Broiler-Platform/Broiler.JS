@@ -173,14 +173,63 @@ partial class FastCompiler
 
     // In the join's check mode: the numeric tier answers alike of a function from either tree, with each name's reason and, where
     // its switches are off too, each population it could speculate on.
-    private static void CheckNumericSource(in NumericSource source, FunctionParameterFacts facts)
+    private void CheckNumericSource(in NumericSource source, FunctionParameterFacts facts)
     {
-        var bridged = source with { Shared = null };
+        // The bridged tree's answer is of the function the for-loop pass prepared.
+        var bridged = new NumericSource(preparedFunctions[source.Shared.Span.Offset], null, null);
         if (!NumericLocalAnalysis.SameAnswers(source, bridged)
             || !NumericLoopPlanner.Same(NumericLoopPlanner.TryCreate(source, facts.IsGenerator, facts.IsAsync), NumericLoopPlanner.TryCreate(bridged, facts.IsGenerator, facts.IsAsync))
             || TieringRecompileContract.Admits(source, false) != TieringRecompileContract.Admits(bridged, false))
         {
             throw new InvalidOperationException("The numeric tier reads the function at " + source.Shared.Span.Offset + " differently from the two trees.");
+        }
+    }
+
+    /// <summary>Every function of a bridged tree, by its offset.</summary>
+    private sealed class PreparedFunctions : Broiler.JavaScript.Ast.AstReduce
+    {
+        private readonly Dictionary<int, Broiler.JavaScript.Ast.Expressions.AstFunctionExpression> functions = [];
+
+        internal static Dictionary<int, Broiler.JavaScript.Ast.Expressions.AstFunctionExpression> Of(Broiler.JavaScript.Ast.AstNode tree)
+        {
+            var walk = new PreparedFunctions();
+            walk.Visit(tree);
+            return walk.functions;
+        }
+
+        protected override Broiler.JavaScript.Ast.AstNode VisitFunctionExpression(Broiler.JavaScript.Ast.Expressions.AstFunctionExpression function)
+        {
+            functions.TryAdd(function.Start.Span.Offset, function);
+            return base.VisitFunctionExpression(function);
+        }
+
+        protected override Broiler.JavaScript.Ast.VariableDeclarator VisitVariableDeclarator(Broiler.JavaScript.Ast.VariableDeclarator declarator)
+        {
+            Visit(declarator.Identifier);
+            Visit(declarator.Init);
+            return declarator;
+        }
+
+        protected override Broiler.JavaScript.Ast.ObjectProperty VisitObjectProperty(Broiler.JavaScript.Ast.ObjectProperty property)
+        {
+            Visit(property.Key);
+            Visit(property.Value);
+            Visit(property.Init);
+            return property;
+        }
+
+        protected override Broiler.JavaScript.Ast.Misc.Case VisitCase(Broiler.JavaScript.Ast.Misc.Case @case)
+        {
+            Visit(@case.Test);
+            foreach (var statement in @case.Statements)
+                Visit(statement);
+            return @case;
+        }
+
+        protected override Broiler.JavaScript.Ast.AstNode VisitTryStatement(Broiler.JavaScript.Ast.Statements.AstTryStatement tryStatement)
+        {
+            Visit(tryStatement.CatchParam);
+            return base.VisitTryStatement(tryStatement);
         }
     }
 

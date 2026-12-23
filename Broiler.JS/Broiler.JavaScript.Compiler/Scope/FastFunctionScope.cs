@@ -330,6 +330,14 @@ public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
         scope.SharedWithOuterScope = true;
     }
 
+    /// <summary>Makes <paramref name="name"/>, which this scope declares, stand for <paramref name="variable"/>, and returns what it stood for.</summary>
+    internal VariableScope SwapVariable(in StringSpan name, VariableScope variable)
+    {
+        var own = variableScopeList[name];
+        variableScopeList[name] = variable;
+        return own;
+    }
+
     public AstFunctionExpression Function { get; }
 
     /// <summary>Whether this is the scope a named function expression's name is bound in, around the function's own.</summary>

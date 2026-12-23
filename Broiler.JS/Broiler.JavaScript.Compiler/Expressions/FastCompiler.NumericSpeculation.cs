@@ -207,7 +207,8 @@ partial class FastCompiler
     private static bool IsArithmetic(NumericUse node) => node.Kind == NumericUseKind.Binary && IsNativeNumericOperator(node.Operator);
 
     private NumericLocalMiss MissFor(string name)
-        => scope.Top?.NumericLocalMisses is { } m && m.TryGetValue(name, out var miss)
+        => scope.Top?.NumericLocalMisses is { } m
+            && m.TryGetValue(updateCarriers != null && updateCarriers.TryGetValue(name, out var carrier) ? carrier : name, out var miss)
             ? miss
             : NumericLocalMiss.Unknown;
 
