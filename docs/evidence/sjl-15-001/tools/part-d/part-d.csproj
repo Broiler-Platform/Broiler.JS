@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Part D of bundle sjl-15-001's rule, as revised on 2026-12-23 (second file): the sources of the one deleted test, on
+       FreeNameScan. The project is copied into a clean archive of the commit it is run at, at this same path. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>part-d</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\Broiler.JS\Broiler.JavaScript.All\Broiler.JavaScript.All.csproj" />
+  </ItemGroup>
+</Project>

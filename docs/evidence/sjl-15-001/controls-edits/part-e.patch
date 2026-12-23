@@ -1,0 +1,13 @@
+diff --git a/conformance/vectors/semantics/named-evaluation.vectors b/conformance/vectors/semantics/named-evaluation.vectors
+index f672feaf8..deafc0ed5 100644
+--- a/conformance/vectors/semantics/named-evaluation.vectors
++++ b/conformance/vectors/semantics/named-evaluation.vectors
+@@ -10,7 +10,7 @@ id: semantics/named-evaluation/ne1/0001
+ area: semantics
+ op: ScriptEvaluation
+ in: str:"var f = function () {}; f.name"
+-out: value: str:"f"
++out: value: str:"g"
+ class: normative
+ prov: spec:es2026@0248456c#sec-runtime-semantics-namedevaluation spec:es2026@0248456c#sec-variable-statement-runtime-semantics-evaluation
+ script: var f = function () {}; f.name
