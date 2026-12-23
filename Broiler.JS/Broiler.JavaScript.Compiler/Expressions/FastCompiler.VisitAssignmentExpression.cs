@@ -637,13 +637,32 @@ partial class FastCompiler
             JSContextBuilder.GetWithObjectBindingValue(withObjectTemp.Expression, key, IsStrictMode),
             JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
             typeof(JSValue))));
-        body.Add(BinaryOperation.Assign(valueTemp.Expression, namedRight, assignmentOperator));
-        body.Add(BExpression.Condition(
+        var store = BExpression.Condition(
             HasWithObject(),
             JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode),
             evalVariableTemp == null
                 ? JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode)
                 : JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode),
+            typeof(JSValue));
+        if (!isLogical)
+        {
+            body.Add(BinaryOperation.Assign(valueTemp.Expression, namedRight, assignmentOperator));
+            body.Add(store);
+            return BExpression.Block(variables, body);
+        }
+
+        // A logical assignment that does not assign stores nothing: no setter runs, and a read-only name does not throw
+        // (ECMA-262 13.15.2; commit 9h).
+        var assigns = assignmentOperator switch
+        {
+            TokenTypes.AssignCoalesce => JSValueBuilder.IsNullOrUndefined(valueTemp.Expression),
+            TokenTypes.AssignBooleanAnd => JSValueBuilder.BooleanValue(valueTemp.Expression),
+            _ => BExpression.Not(JSValueBuilder.BooleanValue(valueTemp.Expression)),
+        };
+        body.Add(BExpression.Condition(
+            assigns,
+            BExpression.Block(BExpression.Assign(valueTemp.Expression, namedRight), store),
+            valueTemp.Expression,
             typeof(JSValue)));
 
         return BExpression.Block(variables, body);
@@ -652,25 +671,39 @@ partial class FastCompiler
     private BExpression AssignIdentifier(NameUse identifier, BExpression value)
     {
         var key = KeyOfName(identifier.Name);
-        using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
-        var retainedWithReference = JSValueBuilder.Index(withObjectTemp.Expression, key);
+        // Variables of this block's own and no pooled ones: the value is compiled already, so it may hold a pooled one it released,
+        // and the store reads these after it has run.
+        var withObject = BExpression.Parameter(typeof(JSObject), "#with");
+        var assigned = BExpression.Parameter(typeof(JSValue), "#assigned");
+        var evalVariable = MayNameDirectEvalVariable(identifier) ? BExpression.Parameter(typeof(JSVariable), "#evalVariable") : null;
+        BExpression HasWithObject() => BExpression.NotEqual(withObject, BExpression.Constant(null, typeof(JSObject)));
 
-        return BExpression.Block(
-            withObjectTemp.Variable.AsSequence(),
-            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
-            BExpression.Condition(
-                BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject))),
-                JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, value, IsStrictMode),
-                // The with-object lookup above resolved the target Reference BEFORE the
-                // RHS (value) runs. When it found no with-object property, write to the
-                // lexical/global binding directly: re-running the with resolution here
-                // would observe a property the RHS added to a with object and wrongly
-                // redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
-                // introduces the name, so what an earlier one introduced is resolved first too.
-                MayNameDirectEvalVariable(identifier)
-                    ? JSContextBuilder.AssignResolvedIdentifier(key, JSContextBuilder.ResolveDirectEvalVariable(key), value, IsStrictMode)
-                    : JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
-                typeof(JSValue)));
+        // The target Reference is resolved BEFORE the RHS (value) runs. Where that found no with-object property, the write goes
+        // to the lexical/global binding directly: re-running the with resolution after the value would observe a property the RHS
+        // added to a with object and wrongly redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
+        // introduces the name redirect it, so what an earlier one introduced is resolved first too. The value stands once,
+        // between the two (commit 9h): a copy of it for each route doubled the code of every assignment nested in it.
+        var variables = new Sequence<BParameterExpression> { withObject, assigned };
+        var body = new Sequence<BExpression> { BExpression.Assign(withObject, JSContextBuilder.ResolveWithObject(key)) };
+        if (evalVariable != null)
+        {
+            variables.Add(evalVariable);
+            body.Add(BExpression.Assign(evalVariable, BExpression.Condition(
+                HasWithObject(),
+                BExpression.Constant(null, typeof(JSVariable)),
+                JSContextBuilder.ResolveDirectEvalVariable(key),
+                typeof(JSVariable))));
+        }
+
+        body.Add(BExpression.Assign(assigned, value));
+        body.Add(BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.AssignWithObjectIdentifier(withObject, key, assigned, IsStrictMode),
+            evalVariable == null
+                ? JSContextBuilder.AssignIdentifierWithoutWith(key, assigned, IsStrictMode)
+                : JSContextBuilder.AssignResolvedIdentifier(key, evalVariable, assigned, IsStrictMode),
+            typeof(JSValue)));
+        return BExpression.Block(variables, body);
     }
 
     // Whether a direct eval may have introduced the name somewhere between the reference and the binding it resolves to, with
