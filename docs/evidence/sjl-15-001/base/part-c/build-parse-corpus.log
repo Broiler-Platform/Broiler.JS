@@ -1,0 +1,51 @@
+  Determining projects to restore...
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Storage/Broiler.JavaScript.Storage.csproj (in 715 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.BuiltIns/Broiler.JavaScript.BuiltIns.csproj (in 710 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.LinqExpressions/Broiler.JavaScript.LinqExpressions.csproj (in 710 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/docs/evidence/sjl-12-001/tools/parse-corpus/parse-corpus.csproj (in 718 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Engine/Broiler.JavaScript.Engine.csproj (in 15 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Compiler/Broiler.JavaScript.Compiler.csproj (in 14 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Debugger/Broiler.JavaScript.Debugger.csproj (in 16 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Ast/Broiler.JavaScript.Ast.csproj (in 7 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Intl/Broiler.ECMAScript.Intl.csproj (in 8 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Clr/Broiler.JavaScript.Clr.csproj (in 19 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/Broiler.ECMAScript.Frontend.csproj (in 5 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Algorithms/Broiler.ECMAScript.Algorithms.csproj (in 2 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Runtime/Broiler.JavaScript.Runtime.csproj (in 8 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Parser/Broiler.JavaScript.Parser.csproj (in 8 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.All/Broiler.JavaScript.All.csproj (in 21 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Modules/Broiler.JavaScript.Modules.csproj (in 13 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.ModuleExtensions/Broiler.JavaScript.ModuleExtensions.csproj (in 22 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Globals/Broiler.JavaScript.Globals.csproj (in 17 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Extensions/Broiler.JavaScript.Extensions.csproj (in 13 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Expressions/Broiler.JavaScript.Expressions.csproj (in 4 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.ExpressionCompiler/Broiler.JavaScript.ExpressionCompiler.csproj (in 6 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.JSClassGenerator/Broiler.JavaScript.JSClassGenerator.csproj (in 81 ms).
+  Broiler.ECMAScript.Algorithms -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Algorithms/bin/Release/net10.0/Broiler.ECMAScript.Algorithms.dll
+  Broiler.ECMAScript.Intl -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Intl/bin/Release/net10.0/Broiler.ECMAScript.Intl.dll
+  Broiler.ECMAScript.Frontend -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/bin/Release/net10.0/Broiler.ECMAScript.Frontend.dll
+  Broiler.JavaScript.Expressions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Expressions/bin/Release/net10.0/Broiler.JavaScript.Expressions.dll
+  Broiler.JavaScript.Ast -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Ast/bin/Release/net10.0/Broiler.JavaScript.Ast.dll
+  Broiler.JavaScript.ExpressionCompiler -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.ExpressionCompiler/bin/Release/net10.0/Broiler.JavaScript.ExpressionCompiler.dll
+  Broiler.JavaScript.Storage -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Storage/bin/Release/net10.0/Broiler.JavaScript.Storage.dll
+  Broiler.JavaScript.Parser -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Parser/bin/Release/net10.0/Broiler.JavaScript.Parser.dll
+  Broiler.JavaScript.JSClassGenerator -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.JSClassGenerator/bin/Release/netstandard2.0/Broiler.JavaScript.JSClassGenerator.dll
+  Broiler.JavaScript.Runtime -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Runtime/bin/Release/net10.0/Broiler.JavaScript.Runtime.dll
+  Broiler.JavaScript.Engine -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Engine/bin/Release/net10.0/Broiler.JavaScript.Engine.dll
+  Broiler.JavaScript.LinqExpressions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.LinqExpressions/bin/Release/net10.0/Broiler.JavaScript.LinqExpressions.dll
+  Broiler.JavaScript.Extensions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Extensions/bin/Release/net10.0/Broiler.JavaScript.Extensions.dll
+  Broiler.JavaScript.Compiler -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Compiler/bin/Release/net10.0/Broiler.JavaScript.Compiler.dll
+  Broiler.JavaScript.BuiltIns -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.BuiltIns/bin/Release/net10.0/Broiler.JavaScript.BuiltIns.dll
+  Broiler.JavaScript.Modules -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Modules/bin/Release/net10.0/Broiler.JavaScript.Modules.dll
+  Broiler.JavaScript.Clr -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Clr/bin/Release/net10.0/Broiler.JavaScript.Clr.dll
+  Broiler.JavaScript.Debugger -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Debugger/bin/Release/net10.0/Broiler.JavaScript.Debugger.dll
+  Broiler.JavaScript.Globals -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.Globals/bin/Release/net10.0/Broiler.JavaScript.Globals.dll
+  Broiler.JavaScript.ModuleExtensions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.ModuleExtensions/bin/Release/net10.0/Broiler.JavaScript.ModuleExtensions.dll
+  Broiler.JavaScript.All -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/Broiler.JS/Broiler.JavaScript.All/bin/Release/net10.0/Broiler.JavaScript.All.dll
+  parse-corpus -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-ZOptrP/docs/evidence/sjl-12-001/tools/parse-corpus/bin/Release/net10.0/parse-corpus.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:30.36

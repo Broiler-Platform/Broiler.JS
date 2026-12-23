@@ -1,0 +1,138 @@
+{
+  "admitted": 0,
+  "after": "/home/user/broiler.js/docs/evidence/sjl-15-001/base/part-c/control.tsv.gz",
+  "afterAssemblies": [
+    [
+      "Broiler.JavaScript.Ast",
+      "0.1.0-preview.1",
+      "5bb4b694-1ab4-4b81-91fa-b137622f5aa9"
+    ],
+    [
+      "Broiler.JavaScript.Parser",
+      "0.1.0-preview.1",
+      "1e42d0a0-93bd-4a73-b8d5-e43c992a343b"
+    ],
+    [
+      "Broiler.JavaScript.Compiler",
+      "0.1.0-preview.1",
+      "c710c316-7add-43c4-945c-e9f04899e38a"
+    ],
+    [
+      "Broiler.JavaScript.Engine",
+      "0.1.0-preview.1",
+      "ea53e5f0-506c-4619-9741-d180a7be8154"
+    ],
+    [
+      "Broiler.JavaScript.Runtime",
+      "0.1.0-preview.1",
+      "4edd607a-e433-4dea-86db-242c9466a10d"
+    ]
+  ],
+  "allDifferencesAdmitted": false,
+  "base": "/home/user/broiler.js/docs/evidence/sjl-15-001/base/part-c/parse-corpus-c.tsv.gz",
+  "baseAssemblies": [
+    [
+      "Broiler.JavaScript.Ast",
+      "0.1.0-preview.1",
+      "5bb4b694-1ab4-4b81-91fa-b137622f5aa9"
+    ],
+    [
+      "Broiler.JavaScript.Parser",
+      "0.1.0-preview.1",
+      "1e42d0a0-93bd-4a73-b8d5-e43c992a343b"
+    ],
+    [
+      "Broiler.JavaScript.Compiler",
+      "0.1.0-preview.1",
+      "c710c316-7add-43c4-945c-e9f04899e38a"
+    ],
+    [
+      "Broiler.JavaScript.Engine",
+      "0.1.0-preview.1",
+      "ea53e5f0-506c-4619-9741-d180a7be8154"
+    ],
+    [
+      "Broiler.JavaScript.Runtime",
+      "0.1.0-preview.1",
+      "4edd607a-e433-4dea-86db-242c9466a10d"
+    ]
+  ],
+  "controlReported": true,
+  "differences": [
+    {
+      "after": {
+        "message": "control: an outcome flipped from accepted",
+        "outcome": "refused",
+        "type": "control"
+      },
+      "base": {
+        "message": "-",
+        "outcome": "accepted",
+        "type": "-"
+      },
+      "entry": "P",
+      "id": "T000001",
+      "otherEntry": {
+        "after": {
+          "message": "-",
+          "outcome": "accepted",
+          "type": "-"
+        },
+        "base": {
+          "message": "-",
+          "outcome": "accepted",
+          "type": "-"
+        },
+        "entry": "K"
+      },
+      "variant": "strict",
+      "verdict": "unclassified"
+    },
+    {
+      "after": {
+        "message": "Octal escape sequences are not allowed in strict mode [control]",
+        "outcome": "refused",
+        "type": "Broiler.JavaScript.Ast.Misc.FastParseException"
+      },
+      "base": {
+        "message": "Octal escape sequences are not allowed in strict mode",
+        "outcome": "refused",
+        "type": "Broiler.JavaScript.Ast.Misc.FastParseException"
+      },
+      "entry": "P",
+      "id": "T000741",
+      "otherEntry": {
+        "after": {
+          "message": "Octal escape sequences are not allowed in strict mode",
+          "outcome": "refused",
+          "type": "Broiler.JavaScript.Runtime.JSException:SyntaxError"
+        },
+        "base": {
+          "message": "Octal escape sequences are not allowed in strict mode",
+          "outcome": "refused",
+          "type": "Broiler.JavaScript.Runtime.JSException:SyntaxError"
+        },
+        "entry": "K"
+      },
+      "variant": "strict",
+      "verdict": "unclassified"
+    }
+  ],
+  "manifestSha256": "1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc",
+  "notAdmitted": 2,
+  "part": "C",
+  "planted": [
+    [
+      "T000001",
+      "strict",
+      "P"
+    ],
+    [
+      "T000741",
+      "strict",
+      "P"
+    ]
+  ],
+  "rows": 213926,
+  "unusedClassifications": []
+}
