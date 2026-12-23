@@ -16,6 +16,37 @@ A function whose name holds a Unicode escape now has that name (ECMA-262 15.2.4,
 script, as many as the name has: `function \u0061b() {} ab.name` gave `fu` and gives `ab`. It was so for declarations and
 expressions, plain, generator and async, in scripts, modules and eval code. No test262 path covers it; `EscapedFunctionNameTests`
 does.
+### A direct eval in a loop's test or update sees the running iteration (2026-12-22)
+
+In a `for` loop whose head declares `let` variables, a direct eval in the update now reads and writes the variables of the
+running iteration (ECMA-262 14.7.4.3 and 14.7.4.4). It had the loop's first ones, so what it wrote was lost and the loop could
+run for ever. Nothing in the test or the update sees what the loop's body declares any more: a direct eval did, and so did a
+name in a declarator, a pattern's default or a `switch` case of a function there. With `var a = [], n = 3`:
+
+| Source | Was | Is |
+|---|---|---|
+| `for (let i = 0; i < 3; eval('i++')) a.push(i)` | never ended | `0,1,2` |
+| `for (let i = 0; i < 4; i += eval('i + 1')) a.push(i)` | `0,1,2,3` | `0,1,3` |
+| `for (let i = 0; eval('i < n'); i++) { const n = 7; a.push(i) }` | a `ReferenceError` | `0,1,2` |
+| `for (let i = 0; (() => { var q = n; return i < q })(); i++) { const n = 7; a.push(i) }` | a `ReferenceError` | `0,1,2` |
+
+No test262 path covers these; `LoopHeadEvalTests` does.
+
+### A number is read before a later operand changes it (2026-12-22)
+
+In a function, an operator whose left side is a variable the compiler keeps as a raw number now uses the value the variable had
+when it was read (ECMA-262 13.15.4). It used the value a later operand of the same expression had written since, whether by an
+assignment, a call, a getter or a `valueOf`. It is so for every numeric operator. In a function, with `var x = 1` and
+`f = () => { x = 5; return 1 }`:
+
+| Source | Was | Is |
+|---|---|---|
+| `x + (x = 5)` | `10` | `6` |
+| `x + x++` | `3` | `2` |
+| `x * 10 + f()` | `51` | `11` |
+| `x + { get p() { return f() } }.p` | `6` | `2` |
+
+No test262 path covers these; `NumericOperandOrderTests` does.
 
 ### The names in a field initializer beside a written constructor (2026-12-21)
 
