@@ -1373,15 +1373,17 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                 group = null;
             }
 
-            if (group == null || groupWithObjects != withObjects)
+            // Two variables have one name where the inner is an arrow's own `arguments`, which is none until a block's function
+            // sets it. The outer one then has a table of its own.
+            KeyString name = variables[i].Name;
+            if (group == null || groupWithObjects != withObjects || group.ContainsKey(name.Key))
             {
                 group = [];
                 groupWithObjects = withObjects;
                 merged.Add(new CapturedEvalEnvironment(withObjects, null, 0, group));
             }
 
-            KeyString name = variables[i].Name;
-            group.TryAdd(name.Key, variables[i]);
+            group.Add(name.Key, variables[i]);
         }
 
         merged.AddRange(environments[next..]);
@@ -1838,7 +1840,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             return withObject.Delete(name);
 
         if (TryResolveEvalCodeVariable(name, out var variable, out var isIntroduced))
-            return isIntroduced && TryDeleteDirectEvalBinding(name, variable) ? BooleanTrue : BooleanFalse;
+            return (isIntroduced && TryDeleteDirectEvalBinding(name, variable)) || EvalShadowVariable.DeleteIntroduced(variable) ? BooleanTrue : BooleanFalse;
 
         return TryDeleteDirectEvalBinding(name) ? BooleanTrue : DeleteGlobalIdentifier(name);
     }

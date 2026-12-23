@@ -629,10 +629,10 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
                 if (capture == null
                     || capture.Type != typeof(JSVariable)
                     || variable.IsTemp
-                    || variable.IsEvalShadow
+                    || (variable.IsEvalShadow && !ReferenceEquals(variable, current.CreatedArguments))
                     || variable.Name == "this"
                     || variable.Name == NewTargetBindingName
-                    || !seen.Add(NormalizeVisibleName(variable.Name)))
+                    || (variable.IsEvalShadow ? seen.Contains(variable.Name) : !seen.Add(NormalizeVisibleName(variable.Name))))
                 {
                     continue;
                 }

@@ -10,6 +10,14 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### An arrow's own `arguments` in a direct eval (2026-12-23)
+
+`{ function arguments() {} }` in the sloppy body of an arrow gives the arrow a variable of that name once the block runs (ECMA-262
+B.3.2.1). A direct eval in an arrow inside it did not see that variable and found the enclosing function's `arguments` object:
+`(function () { return (() => { { function arguments() {} } return (() => eval("typeof arguments"))() })() })()` was
+`"object"` and is `"function"`. Writes, updates and `delete` in the eval go to it too. The answers were right until the fixes to
+names in eval code of 2026-12-20, but for an arrow that had returned. No test262 path covers this.
+
 ### A direct eval in a class field or a computed key is strict (2026-12-23)
 
 All parts of a class are strict mode code (ECMA-262 11.2.2). A direct eval in a field's initializer, or in a computed key, ran its code as
