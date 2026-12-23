@@ -1,0 +1,13 @@
+diff --git a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+index adaafab9a..d22e99039 100644
+--- a/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
++++ b/Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.ModelFacts.cs
+@@ -960,7 +960,7 @@ partial class FastCompiler
+     private FunctionParameterFacts FunctionFactsAt(int key)
+     {
+         if (functionFactsByOffset != null && functionFactsByOffset.TryGetValue(key, out var facts))
+-            return facts;
++            return facts.IsGenerator ? throw new InvalidOperationException("part H's control") : facts;
+ 
+         throw new InvalidOperationException("No function of the semantic model at the offset of this function: the per-function facts map is keyed by the offset of the function's node.");
+     }
