@@ -113,273 +113,7 @@ partial class FastCompiler
             && callee is AstIdentifier identifier
             && identifier.Name.Equals("eval"))
         {
-            // `eval(...)` is a *direct* eval candidate whenever the callee is the
-            // IdentifierReference "eval" — regardless of whether that name resolves to a
-            // local binding (a parameter, `var eval = …`, or a `with`-object property) or
-            // the global. Whether it is actually a direct eval is decided at RUNTIME by
-            // DirectEvalSupport.Execute, which compares the resolved callee to %eval% and
-            // falls back to an ordinary call when it differs. So a shadowed `eval` that
-            // still holds the real %eval% (test262 sm/global/eval-02 directArg/directVar)
-            // must run as a direct eval, evaluating its source in the caller's scope —
-            // hence resolve the callee through the static binding when there is one rather
-            // than skipping the direct-eval path entirely.
-            // Row RS2 (commit 3b; design-3b 3.4 item 2 as amended): where the walk finds no binding of `eval` and the callee's
-            // answer has a With entry, the callee is probed once, before the arguments, as the with-callee branch below
-            // probes (ResolveWithObject, then the with object's binding value, else the lookup without with scopes), and the
-            // argument list's `this` is the with object that supplies the callee, else undefined (EvaluateCall's
-            // WithBaseObject). Only the `this` an ordinary call of a callee that is not %eval% receives changes; a direct
-            // eval's own `this` (thisArg below) never does.
-            var hasEvalReference = NameReferenceOf(identifier, out var evalReference);
-            FastFunctionScope.VariableScope evalWithObject = null;
-            FastFunctionScope.VariableScope evalCalleeValue = null;
-            BExpression evalCalleeProbe = null;
-            BExpression evalThis = null;
-            BExpression evalCallee;
-            if (TryGetStaticIdentifierVariable(identifier, out var evalVariable) && evalVariable != null)
-            {
-                evalCallee = evalVariable.Expression;
-            }
-            else if (hasEvalReference && evalReference.HasWithEntry)
-            {
-                var evalKey = KeyOfName(identifier.Name);
-                evalWithObject = scope.Top.GetTempVariable(typeof(JSObject));
-                evalCalleeValue = scope.Top.GetTempVariable(typeof(JSValue));
-                var hasEvalWithObject = BExpression.NotEqual(evalWithObject.Expression, BExpression.Constant(null, typeof(JSObject)));
-                evalThis = BExpression.Condition(
-                    hasEvalWithObject,
-                    BExpression.Convert(evalWithObject.Expression, typeof(JSValue)),
-                    JSUndefinedBuilder.Value,
-                    typeof(JSValue));
-                evalCalleeProbe = BExpression.Block(
-                    BExpression.Assign(evalWithObject.Expression, JSContextBuilder.ResolveWithObject(evalKey)),
-                    BExpression.Assign(
-                        evalCalleeValue.Expression,
-                        BExpression.Condition(
-                            hasEvalWithObject,
-                            JSContextBuilder.GetWithObjectBindingValue(evalWithObject.Expression, evalKey, IsStrictMode),
-                            JSContextBuilder.ResolveIdentifierWithoutWithScopes(evalKey),
-                            typeof(JSValue))));
-                evalCallee = evalCalleeValue.Expression;
-            }
-            else
-            {
-                evalCallee = JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name));
-            }
-
-            var paramArray = VisitArguments(evalThis, arguments);
-            // Row RS2 (commit 3b; design-3b 3.4 item 3, the plan's last step "then the function's arguments binding";
-            // the dated remake text of 2026-12-15, item 2): the plan's count is read before the call's captured
-            // bindings, and where there is a plan the function that owns arguments makes its binding now
-            // (MaterializeArgumentsBinding works on the call's root scope, which is that function's, and returns the
-            // binding where it is made already). The call then passes it and the plan's last step finds it, also
-            // where the function's eval detector misses the call (a catch parameter's or an arrow parameter's pattern
-            // default) and where the call stands in the function's own parameter list, which is compiled before the
-            // function makes the binding for its body.
-            var planWithCount = hasEvalReference && evalReference.HasWithEntry ? InheritedArgumentsPlanWithCount(identifier) : 0;
-            // So it does where every `with` is outside the function: the eval code then finds the binding before their objects.
-            if (planWithCount > 0 || (withBoundaries.Count > 0 && scope.Top.RootScope.Function != null))
-                MaterializeArgumentsBinding();
-            var lexicalBindings = CaptureDirectEvalLexicalBindings();
-            var capturedBindings = CaptureDirectEvalBindings();
-            var capturedBindingPositions = CaptureDirectEvalBindingPositions();
-            var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
-            var parameterBindings = CaptureDirectEvalParameterBindings();
-            // Rows DE3, FF6 and PN1 (commit 1): the call's entry of the direct-eval map, by the callee's offset, gives the
-            // eval code's requests the caller's records, the inherited flags and the visible private names the caller's
-            // model gives (an empty list where no class holds the call), in place of the compiler's own private names.
-            var directEvalEntry = DirectEvalEntryFor(identifier);
-            var privateNames = ConstantStrings(directEvalEntry.PrivateNames);
-            var callerScopes = ConstantStrings(directEvalEntry.CallerScopes);
-            var disallowArgumentsDeclaration = scope.Top.Function != null && !IsArrowOf(scope.Top.Function);
-            var allowSuperProperty = scope.Top.Super != null;
-            // A SuperCall is only permitted in a direct eval inside the derived
-            // constructor body, not inside a class field initializer (which is
-            // compiled within the same constructor scope). See test262
-            // class/elements/*-direct-eval-err-contains-supercall.
-            // super() is permitted in the eval when the eval sits (transitively through
-            // arrow functions) in a derived constructor before super(): the pending
-            // member inits live on the root (constructor) scope, not an enclosing arrow's
-            // own scope, so consult RootScope — matching the non-eval super() lowering.
-            // When we are ourselves compiling a direct-eval body that was already granted
-            // super-call capability by its outer context (the constructor or another
-            // eval that wrapped it), forward that capability to a NESTED eval so that
-            // `eval("eval('super()')")` resolves super() at the innermost site
-            // (test262 sm/class/derivedConstructorArrowEvalNestedSuperCall).
-            var nestedEvalInheritsSuperCall = isDirectEvalCompilation
-                && JSEngine.Current is JSContext nestedCtx
-                && nestedCtx.HasDirectEvalSuperCall;
-            var allowSuperCall = allowSuperProperty
-                && !inMemberInitializer
-                && (scope.Top.RootScope.InstanceFieldInits != null || nestedEvalInheritsSuperCall);
-            // MemberInits is set in every class constructor's scope, a base class's included, so allowSuperCall does not
-            // tell a derived constructor from a base one. The class's heritage does: only a derived constructor's scope
-            // has a superclass constructor binding (CreateClass). Window W2 (decision D44; row R24) passes it to the
-            // eval, whose super() is then an early error in a base class's constructor, as the specification has it,
-            // and not a TypeError at run time. A nested eval inherits it from the binding its outer eval shares: the
-            // innermost on the context's stack, which a base class's constructor pushes too, so that an enclosing derived
-            // constructor's grant does not reach the eval code of the base constructor its super() runs.
-            var inDerivedConstructor = allowSuperCall
-                && (nestedEvalInheritsSuperCall
-                    ? ((JSContext)JSEngine.Current).DirectEvalSuperCallInDerivedConstructor
-                    : scope.Top.RootScope.SuperConstructor != null);
-            // Rule (b) (rows RS2/FF5, commit 3a; design-3a 3.4): an arrow's sloppy direct eval, in its parameters or its
-            // body, declares into the arrow's own frame, the variable environment EnvironmentOf(arrow) says it may add to.
-            // The arrow's own facts decide (the call stands in its parameters or its body), not the compiler-wide
-            // parameterInitializerDepth, which an arrow nested in another function's parameter initialiser inherits;
-            // strict code is tested first, so the per-function map's eval facts are not read for it. Rule (b) changes the
-            // activation, not the caller's records, so no early error moves through it.
-            var evalArrow = IsArrowOf(scope.Top.Function) ? scope.Top.Function : null;
-            var useActivationBinding = evalArrow != null && !IsStrictMode
-                && FunctionFactsOf(evalArrow) is var evalArrowFacts
-                && (evalArrowFacts.DirectEvalInParameters || evalArrowFacts.DirectEvalInBody);
-            var activationOwner = disallowArgumentsDeclaration || useActivationBinding
-                ? scope.Top.StackItem
-                : NewLambdaExpression.StaticFieldExpression<FrameToken>(() => () => FrameToken.None);
-            // Pass the lexical [[HomeObject]] super reference so super.x inside the
-            // eval body resolves against the enclosing method/initializer's super.
-            var superValue = scope.Top.Super ?? BExpression.Constant(null, typeof(JSValue));
-            // new.target is only legal in the eval body when the direct eval is
-            // (transitively, through arrow functions) inside ordinary function
-            // code. In global code it is a SyntaxError (PerformEval early error).
-            // A class field initializer counts as ordinary function code even when
-            // the class has no explicit constructor (so scope.Top is not itself a
-            // function scope), so new.target is permitted there too.
-            // When we are ourselves compiling a direct-eval body (a NESTED eval such
-            // as `eval('eval("new.target")')`) the local scope chain no longer carries
-            // the enclosing ordinary function, so inherit the outer eval's legality
-            // decision rather than recomputing it — matching how VisitMeta defers to
-            // DirectEvalSupport for new.target placed directly in an eval body.
-            var rejectNewTarget = isDirectEvalCompilation
-                ? (JSEngine.Current as JSContext)?.DirectEvalRejectsNewTarget ?? true
-                : !inMemberInitializer && !EnclosedByOrdinaryFunction(scope.Top);
-
-            // When a `super(...)` call is permitted in the eval body (a derived
-            // constructor before super()), share the constructor's `this` binding and
-            // superclass constructor so the eval's super() runs the superclass
-            // [[Construct]] and initializes that same binding. The `this` value is then
-            // read lazily through the binding instead of eagerly here, where it would
-            // throw "Cannot access 'this' before initialization" merely for hosting the
-            // super() call. Falls back to the prior behaviour when `this` is not a
-            // JSVariable-backed binding.
-            var thisArg = scope.Top.ThisExpression;
-            BExpression directEvalSuperConstructor = BExpression.Constant(null, typeof(JSValue));
-            BExpression directEvalThisBinding = BExpression.Constant(null, typeof(JSVariable));
-            BExpression directEvalFieldInitializer = BExpression.Constant(null, typeof(JSValue));
-            // Every class constructor's eval shares the binding, a base class's included, whose `this` is initialised
-            // before any of its code runs: the eval code then reads its own constructor's binding, the innermost one the
-            // context holds, and not that of a derived constructor whose eval's super() reached this constructor. Only a
-            // derived constructor's eval can call super() since window W2 (row R24); inDerivedConstructor says which.
-            if (allowSuperCall && (scope.Top.ThisExpression as BPropertyExpression)?.Target is { } thisBindingTarget
-                && thisBindingTarget.Type == typeof(JSVariable))
-            {
-                directEvalThisBinding = thisBindingTarget;
-                directEvalSuperConstructor = scope.Top.SuperConstructor ?? scope.Top.Super ?? directEvalSuperConstructor;
-                // The function that installs the derived class's fields and private methods, which the eval's super() calls
-                // on the object it binds: the constructor's (CreateClass makes it where a direct eval stands in it), or the
-                // one an enclosing eval was handed.
-                directEvalFieldInitializer = scope.Top.RootScope.FieldInitializer ?? directEvalFieldInitializer;
-                thisArg = BExpression.Constant(null, typeof(JSValue));
-            }
-
-            var evalVarEnvNames = CaptureEvalVarEnvNames();
-            var catchParameterNames = CaptureDirectEvalCatchParameterNames();
-            // The caller's new.target, threaded so `new.target` in the eval body
-            // (PerformEval shares the calling context's [[NewTarget]]) resolves to it.
-            // Inside an enclosing direct-eval compilation read the already-threaded
-            // value so a nested eval inherits it.
-            var directEvalNewTarget = CurrentNewTarget();
-            // The eval code is compiled one direct-eval level deeper than this program, a constant of the
-            // call, so a function compiled here names its eval code's temporaries apart from its own
-            // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
-            // generator, which passes true in a tail position.
-            // Row RS2 (commit 3b; design-3b 3.4 item 3 as amended, correction-1 1.2 items 1 and 6): the inherited-arguments
-            // plan this call hands to Execute is stored by the last argument, after every other argument is evaluated, so the
-            // call keeps its shape for the tail-call re-emit. A call with a plan of its own stores it; a call at eval code's
-            // own top level (no function around it, and the eval program's own root scope, not the scope in which a
-            // class's implicit constructor compiles its field initializers) passes on its eval program's plan where its
-            // callee's answer has no With entry; any other call stores none, and Execute's take finds the slot cleared
-            // by the last Execute.
-            BExpression inheritedContextArgument = BExpression.Constant(directEvalEntry.InheritedContext);
-            var handsOverPlan = false;
-            if (planWithCount > 0)
-            {
-                inheritedContextArgument = BExpression.Block(
-                    BExpression.Call(null, StoreInheritedArgumentsPlanMethod, BExpression.Constant(planWithCount)),
-                    inheritedContextArgument);
-                handsOverPlan = true;
-            }
-            else if (evalArgumentsPlan != null && scope.Top.Function == null
-                && ReferenceEquals(scope.Top.RootScope, evalArgumentsPlanScope)
-                && hasEvalReference && !evalReference.HasWithEntry)
-            {
-                inheritedContextArgument = BExpression.Block(
-                    BExpression.Call(null, PassOnInheritedArgumentsPlanMethod, evalArgumentsPlan),
-                    inheritedContextArgument);
-                handsOverPlan = true;
-            }
-
-            // Row RS2 (commit 3b; correction-1 1.2 item 1's stated order, "the store follows every argument's
-            // evaluation", as the dated remake text of 2026-12-15 item 1 reads it): in a body with a state machine
-            // (scope.Top.Generator, the test MayHoist's callers ask first) the generator rewrite's FlattenBlocks lifts
-            // the last argument's Block, the store, out ahead of the call and leaves the operands that are no Block
-            // inline, so the store would run before the argument list, and a direct eval an argument runs would take
-            // this call's plan. Where this call stores or passes on a plan there, the operands that can run code before
-            // the store (the argument list, and the callee where it is not the probe's temp) are assigned in their
-            // present order to locals of this call's own Block ahead of the Call (locals, not pooled temps, as
-            // InvokeChainBoundaryCall's are); the Call reads the locals and the store stays its last argument's Block,
-            // which FlattenBlocks then lifts after those assignments. Every other call keeps its form.
-            BParameterExpression argumentsLocal = null;
-            BParameterExpression calleeLocal = null;
-            BExpression spilledArguments = null;
-            BExpression spilledCallee = null;
-            if (handsOverPlan && scope.Top.Generator != null)
-            {
-                argumentsLocal = BExpression.Parameter(paramArray.Type, "#evalArgs");
-                spilledArguments = BExpression.Assign(argumentsLocal, paramArray);
-                paramArray = argumentsLocal;
-                if (evalCalleeProbe == null)
-                {
-                    calleeLocal = BExpression.Parameter(evalCallee.Type, "#evalCallee");
-                    spilledCallee = BExpression.Assign(calleeLocal, evalCallee);
-                    evalCallee = calleeLocal;
-                }
-            }
-
-            BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
-            if (argumentsLocal == null)
-            {
-                if (evalCalleeProbe == null)
-                    return directEvalCall;
-
-                evalWithObject.Dispose();
-                evalCalleeValue.Dispose();
-                return BExpression.Block(
-                    new Sequence<BParameterExpression> { evalWithObject.Variable, evalCalleeValue.Variable },
-                    evalCalleeProbe,
-                    directEvalCall);
-            }
-
-            var spillLocals = new Sequence<BParameterExpression>();
-            var spillBody = new Sequence<BExpression>();
-            if (evalCalleeProbe != null)
-            {
-                evalWithObject.Dispose();
-                evalCalleeValue.Dispose();
-                spillLocals.Add(evalWithObject.Variable);
-                spillLocals.Add(evalCalleeValue.Variable);
-                spillBody.Add(evalCalleeProbe);
-            }
-
-            spillLocals.Add(argumentsLocal);
-            spillBody.Add(spilledArguments);
-            if (calleeLocal != null)
-            {
-                spillLocals.Add(calleeLocal);
-                spillBody.Add(spilledCallee);
-            }
-
-            spillBody.Add(directEvalCall);
-            return BExpression.Block(spillLocals, spillBody);
+            return DirectEvalCall(identifier, new ArgumentsUse(arguments));
         }
 
         // A parenthesized optional chain closes the chain at the parens (per spec ECMAScript
@@ -420,6 +154,278 @@ partial class FastCompiler
 
             return CallValue(callee, new ArgumentsUse(arguments), coalesce, inChain);
         }
+    }
+
+    // Row SC1 (commit 8a): a call of the name `eval`, given the name and the arguments from either tree.
+    private BExpression DirectEvalCall(NameUse identifier, in ArgumentsUse arguments)
+    {
+        // `eval(...)` is a *direct* eval candidate whenever the callee is the
+        // IdentifierReference "eval" — regardless of whether that name resolves to a
+        // local binding (a parameter, `var eval = …`, or a `with`-object property) or
+        // the global. Whether it is actually a direct eval is decided at RUNTIME by
+        // DirectEvalSupport.Execute, which compares the resolved callee to %eval% and
+        // falls back to an ordinary call when it differs. So a shadowed `eval` that
+        // still holds the real %eval% (test262 sm/global/eval-02 directArg/directVar)
+        // must run as a direct eval, evaluating its source in the caller's scope —
+        // hence resolve the callee through the static binding when there is one rather
+        // than skipping the direct-eval path entirely.
+        // Row RS2 (commit 3b; design-3b 3.4 item 2 as amended): where the walk finds no binding of `eval` and the callee's
+        // answer has a With entry, the callee is probed once, before the arguments, as the with-callee branch below
+        // probes (ResolveWithObject, then the with object's binding value, else the lookup without with scopes), and the
+        // argument list's `this` is the with object that supplies the callee, else undefined (EvaluateCall's
+        // WithBaseObject). Only the `this` an ordinary call of a callee that is not %eval% receives changes; a direct
+        // eval's own `this` (thisArg below) never does.
+        var hasEvalReference = NameReferenceOf(identifier, out var evalReference);
+        FastFunctionScope.VariableScope evalWithObject = null;
+        FastFunctionScope.VariableScope evalCalleeValue = null;
+        BExpression evalCalleeProbe = null;
+        BExpression evalThis = null;
+        BExpression evalCallee;
+        if (TryGetStaticIdentifierVariable(identifier, out var evalVariable) && evalVariable != null)
+        {
+            evalCallee = evalVariable.Expression;
+        }
+        else if (hasEvalReference && evalReference.HasWithEntry)
+        {
+            var evalKey = KeyOfName(identifier.Name);
+            evalWithObject = scope.Top.GetTempVariable(typeof(JSObject));
+            evalCalleeValue = scope.Top.GetTempVariable(typeof(JSValue));
+            var hasEvalWithObject = BExpression.NotEqual(evalWithObject.Expression, BExpression.Constant(null, typeof(JSObject)));
+            evalThis = BExpression.Condition(
+                hasEvalWithObject,
+                BExpression.Convert(evalWithObject.Expression, typeof(JSValue)),
+                JSUndefinedBuilder.Value,
+                typeof(JSValue));
+            evalCalleeProbe = BExpression.Block(
+                BExpression.Assign(evalWithObject.Expression, JSContextBuilder.ResolveWithObject(evalKey)),
+                BExpression.Assign(
+                    evalCalleeValue.Expression,
+                    BExpression.Condition(
+                        hasEvalWithObject,
+                        JSContextBuilder.GetWithObjectBindingValue(evalWithObject.Expression, evalKey, IsStrictMode),
+                        JSContextBuilder.ResolveIdentifierWithoutWithScopes(evalKey),
+                        typeof(JSValue))));
+            evalCallee = evalCalleeValue.Expression;
+        }
+        else
+        {
+            evalCallee = JSContextBuilder.ResolveIdentifier(KeyOfName(identifier.Name));
+        }
+
+        var paramArray = ArgumentList(evalThis, arguments);
+        // Row RS2 (commit 3b; design-3b 3.4 item 3, the plan's last step "then the function's arguments binding";
+        // the dated remake text of 2026-12-15, item 2): the plan's count is read before the call's captured
+        // bindings, and where there is a plan the function that owns arguments makes its binding now
+        // (MaterializeArgumentsBinding works on the call's root scope, which is that function's, and returns the
+        // binding where it is made already). The call then passes it and the plan's last step finds it, also
+        // where the function's eval detector misses the call (a catch parameter's or an arrow parameter's pattern
+        // default) and where the call stands in the function's own parameter list, which is compiled before the
+        // function makes the binding for its body.
+        var planWithCount = hasEvalReference && evalReference.HasWithEntry ? InheritedArgumentsPlanWithCount(identifier) : 0;
+        // So it does where every `with` is outside the function: the eval code then finds the binding before their objects.
+        if (planWithCount > 0 || (withBoundaries.Count > 0 && scope.Top.RootScope.Function != null))
+            MaterializeArgumentsBinding();
+        var lexicalBindings = CaptureDirectEvalLexicalBindings();
+        var capturedBindings = CaptureDirectEvalBindings();
+        var capturedBindingPositions = CaptureDirectEvalBindingPositions();
+        var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
+        var parameterBindings = CaptureDirectEvalParameterBindings();
+        // Rows DE3, FF6 and PN1 (commit 1): the call's entry of the direct-eval map, by the callee's offset, gives the
+        // eval code's requests the caller's records, the inherited flags and the visible private names the caller's
+        // model gives (an empty list where no class holds the call), in place of the compiler's own private names.
+        var directEvalEntry = DirectEvalEntryFor(identifier);
+        var privateNames = ConstantStrings(directEvalEntry.PrivateNames);
+        var callerScopes = ConstantStrings(directEvalEntry.CallerScopes);
+        var disallowArgumentsDeclaration = scope.Top.Function != null && !IsArrowOf(scope.Top.Function);
+        var allowSuperProperty = scope.Top.Super != null;
+        // A SuperCall is only permitted in a direct eval inside the derived
+        // constructor body, not inside a class field initializer (which is
+        // compiled within the same constructor scope). See test262
+        // class/elements/*-direct-eval-err-contains-supercall.
+        // super() is permitted in the eval when the eval sits (transitively through
+        // arrow functions) in a derived constructor before super(): the pending
+        // member inits live on the root (constructor) scope, not an enclosing arrow's
+        // own scope, so consult RootScope — matching the non-eval super() lowering.
+        // When we are ourselves compiling a direct-eval body that was already granted
+        // super-call capability by its outer context (the constructor or another
+        // eval that wrapped it), forward that capability to a NESTED eval so that
+        // `eval("eval('super()')")` resolves super() at the innermost site
+        // (test262 sm/class/derivedConstructorArrowEvalNestedSuperCall).
+        var nestedEvalInheritsSuperCall = isDirectEvalCompilation
+            && JSEngine.Current is JSContext nestedCtx
+            && nestedCtx.HasDirectEvalSuperCall;
+        var allowSuperCall = allowSuperProperty
+            && !inMemberInitializer
+            && (scope.Top.RootScope.InstanceFieldInits != null || nestedEvalInheritsSuperCall);
+        // MemberInits is set in every class constructor's scope, a base class's included, so allowSuperCall does not
+        // tell a derived constructor from a base one. The class's heritage does: only a derived constructor's scope
+        // has a superclass constructor binding (CreateClass). Window W2 (decision D44; row R24) passes it to the
+        // eval, whose super() is then an early error in a base class's constructor, as the specification has it,
+        // and not a TypeError at run time. A nested eval inherits it from the binding its outer eval shares: the
+        // innermost on the context's stack, which a base class's constructor pushes too, so that an enclosing derived
+        // constructor's grant does not reach the eval code of the base constructor its super() runs.
+        var inDerivedConstructor = allowSuperCall
+            && (nestedEvalInheritsSuperCall
+                ? ((JSContext)JSEngine.Current).DirectEvalSuperCallInDerivedConstructor
+                : scope.Top.RootScope.SuperConstructor != null);
+        // Rule (b) (rows RS2/FF5, commit 3a; design-3a 3.4): an arrow's sloppy direct eval, in its parameters or its
+        // body, declares into the arrow's own frame, the variable environment EnvironmentOf(arrow) says it may add to.
+        // The arrow's own facts decide (the call stands in its parameters or its body), not the compiler-wide
+        // parameterInitializerDepth, which an arrow nested in another function's parameter initialiser inherits;
+        // strict code is tested first, so the per-function map's eval facts are not read for it. Rule (b) changes the
+        // activation, not the caller's records, so no early error moves through it.
+        var evalArrow = IsArrowOf(scope.Top.Function) ? scope.Top.Function : null;
+        var useActivationBinding = evalArrow != null && !IsStrictMode
+            && FunctionFactsOf(evalArrow) is var evalArrowFacts
+            && (evalArrowFacts.DirectEvalInParameters || evalArrowFacts.DirectEvalInBody);
+        var activationOwner = disallowArgumentsDeclaration || useActivationBinding
+            ? scope.Top.StackItem
+            : NewLambdaExpression.StaticFieldExpression<FrameToken>(() => () => FrameToken.None);
+        // Pass the lexical [[HomeObject]] super reference so super.x inside the
+        // eval body resolves against the enclosing method/initializer's super.
+        var superValue = scope.Top.Super ?? BExpression.Constant(null, typeof(JSValue));
+        // new.target is only legal in the eval body when the direct eval is
+        // (transitively, through arrow functions) inside ordinary function
+        // code. In global code it is a SyntaxError (PerformEval early error).
+        // A class field initializer counts as ordinary function code even when
+        // the class has no explicit constructor (so scope.Top is not itself a
+        // function scope), so new.target is permitted there too.
+        // When we are ourselves compiling a direct-eval body (a NESTED eval such
+        // as `eval('eval("new.target")')`) the local scope chain no longer carries
+        // the enclosing ordinary function, so inherit the outer eval's legality
+        // decision rather than recomputing it — matching how VisitMeta defers to
+        // DirectEvalSupport for new.target placed directly in an eval body.
+        var rejectNewTarget = isDirectEvalCompilation
+            ? (JSEngine.Current as JSContext)?.DirectEvalRejectsNewTarget ?? true
+            : !inMemberInitializer && !EnclosedByOrdinaryFunction(scope.Top);
+
+        // When a `super(...)` call is permitted in the eval body (a derived
+        // constructor before super()), share the constructor's `this` binding and
+        // superclass constructor so the eval's super() runs the superclass
+        // [[Construct]] and initializes that same binding. The `this` value is then
+        // read lazily through the binding instead of eagerly here, where it would
+        // throw "Cannot access 'this' before initialization" merely for hosting the
+        // super() call. Falls back to the prior behaviour when `this` is not a
+        // JSVariable-backed binding.
+        var thisArg = scope.Top.ThisExpression;
+        BExpression directEvalSuperConstructor = BExpression.Constant(null, typeof(JSValue));
+        BExpression directEvalThisBinding = BExpression.Constant(null, typeof(JSVariable));
+        BExpression directEvalFieldInitializer = BExpression.Constant(null, typeof(JSValue));
+        // Every class constructor's eval shares the binding, a base class's included, whose `this` is initialised
+        // before any of its code runs: the eval code then reads its own constructor's binding, the innermost one the
+        // context holds, and not that of a derived constructor whose eval's super() reached this constructor. Only a
+        // derived constructor's eval can call super() since window W2 (row R24); inDerivedConstructor says which.
+        if (allowSuperCall && (scope.Top.ThisExpression as BPropertyExpression)?.Target is { } thisBindingTarget
+            && thisBindingTarget.Type == typeof(JSVariable))
+        {
+            directEvalThisBinding = thisBindingTarget;
+            directEvalSuperConstructor = scope.Top.SuperConstructor ?? scope.Top.Super ?? directEvalSuperConstructor;
+            // The function that installs the derived class's fields and private methods, which the eval's super() calls
+            // on the object it binds: the constructor's (CreateClass makes it where a direct eval stands in it), or the
+            // one an enclosing eval was handed.
+            directEvalFieldInitializer = scope.Top.RootScope.FieldInitializer ?? directEvalFieldInitializer;
+            thisArg = BExpression.Constant(null, typeof(JSValue));
+        }
+
+        var evalVarEnvNames = CaptureEvalVarEnvNames();
+        var catchParameterNames = CaptureDirectEvalCatchParameterNames();
+        // The caller's new.target, threaded so `new.target` in the eval body
+        // (PerformEval shares the calling context's [[NewTarget]]) resolves to it.
+        // Inside an enclosing direct-eval compilation read the already-threaded
+        // value so a nested eval inherits it.
+        var directEvalNewTarget = CurrentNewTarget();
+        // The eval code is compiled one direct-eval level deeper than this program, a constant of the
+        // call, so a function compiled here names its eval code's temporaries apart from its own
+        // whenever it is called (decision D22). tailCall, the last parameter, is left to the IL
+        // generator, which passes true in a tail position.
+        // Row RS2 (commit 3b; design-3b 3.4 item 3 as amended, correction-1 1.2 items 1 and 6): the inherited-arguments
+        // plan this call hands to Execute is stored by the last argument, after every other argument is evaluated, so the
+        // call keeps its shape for the tail-call re-emit. A call with a plan of its own stores it; a call at eval code's
+        // own top level (no function around it, and the eval program's own root scope, not the scope in which a
+        // class's implicit constructor compiles its field initializers) passes on its eval program's plan where its
+        // callee's answer has no With entry; any other call stores none, and Execute's take finds the slot cleared
+        // by the last Execute.
+        BExpression inheritedContextArgument = BExpression.Constant(directEvalEntry.InheritedContext);
+        var handsOverPlan = false;
+        if (planWithCount > 0)
+        {
+            inheritedContextArgument = BExpression.Block(
+                BExpression.Call(null, StoreInheritedArgumentsPlanMethod, BExpression.Constant(planWithCount)),
+                inheritedContextArgument);
+            handsOverPlan = true;
+        }
+        else if (evalArgumentsPlan != null && scope.Top.Function == null
+            && ReferenceEquals(scope.Top.RootScope, evalArgumentsPlanScope)
+            && hasEvalReference && !evalReference.HasWithEntry)
+        {
+            inheritedContextArgument = BExpression.Block(
+                BExpression.Call(null, PassOnInheritedArgumentsPlanMethod, evalArgumentsPlan),
+                inheritedContextArgument);
+            handsOverPlan = true;
+        }
+
+        // Row RS2 (commit 3b; correction-1 1.2 item 1's stated order, "the store follows every argument's
+        // evaluation", as the dated remake text of 2026-12-15 item 1 reads it): in a body with a state machine
+        // (scope.Top.Generator, the test MayHoist's callers ask first) the generator rewrite's FlattenBlocks lifts
+        // the last argument's Block, the store, out ahead of the call and leaves the operands that are no Block
+        // inline, so the store would run before the argument list, and a direct eval an argument runs would take
+        // this call's plan. Where this call stores or passes on a plan there, the operands that can run code before
+        // the store (the argument list, and the callee where it is not the probe's temp) are assigned in their
+        // present order to locals of this call's own Block ahead of the Call (locals, not pooled temps, as
+        // InvokeChainBoundaryCall's are); the Call reads the locals and the store stays its last argument's Block,
+        // which FlattenBlocks then lifts after those assignments. Every other call keeps its form.
+        BParameterExpression argumentsLocal = null;
+        BParameterExpression calleeLocal = null;
+        BExpression spilledArguments = null;
+        BExpression spilledCallee = null;
+        if (handsOverPlan && scope.Top.Generator != null)
+        {
+            argumentsLocal = BExpression.Parameter(paramArray.Type, "#evalArgs");
+            spilledArguments = BExpression.Assign(argumentsLocal, paramArray);
+            paramArray = argumentsLocal;
+            if (evalCalleeProbe == null)
+            {
+                calleeLocal = BExpression.Parameter(evalCallee.Type, "#evalCallee");
+                spilledCallee = BExpression.Assign(calleeLocal, evalCallee);
+                evalCallee = calleeLocal;
+            }
+        }
+
+        BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
+        if (argumentsLocal == null)
+        {
+            if (evalCalleeProbe == null)
+                return directEvalCall;
+
+            evalWithObject.Dispose();
+            evalCalleeValue.Dispose();
+            return BExpression.Block(
+                new Sequence<BParameterExpression> { evalWithObject.Variable, evalCalleeValue.Variable },
+                evalCalleeProbe,
+                directEvalCall);
+        }
+
+        var spillLocals = new Sequence<BParameterExpression>();
+        var spillBody = new Sequence<BExpression>();
+        if (evalCalleeProbe != null)
+        {
+            evalWithObject.Dispose();
+            evalCalleeValue.Dispose();
+            spillLocals.Add(evalWithObject.Variable);
+            spillLocals.Add(evalCalleeValue.Variable);
+            spillBody.Add(evalCalleeProbe);
+        }
+
+        spillLocals.Add(argumentsLocal);
+        spillBody.Add(spilledArguments);
+        if (calleeLocal != null)
+        {
+            spillLocals.Add(calleeLocal);
+            spillBody.Add(spilledCallee);
+        }
+
+        spillBody.Add(directEvalCall);
+        return BExpression.Block(spillLocals, spillBody);
     }
 
     // Row SC1 (commit 6b): `super(...)`, given its arguments from either tree and the `this` binding, which is read before them.
@@ -823,7 +829,7 @@ partial class FastCompiler
     /// function, and the plan consults the callee answer's With entries that start inside it (3a's entry offsets, read by
     /// TryGetReferenceFacts), whose objects are the innermost ones on the run-time with chain at the call.
     /// </remarks>
-    private int InheritedArgumentsPlanWithCount(AstIdentifier callee)
+    private int InheritedArgumentsPlanWithCount(NameUse callee)
     {
         if (!TryGetReferenceFacts(callee, out var facts))
             return 0;

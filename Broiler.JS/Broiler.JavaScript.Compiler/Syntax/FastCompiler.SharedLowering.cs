@@ -8,7 +8,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a to 4d, 5a to 5e, 6a to 6f and 7a; answers 132a, 164a, 171a, 183a and 192a): the expressions and the statements
+// Row SC1 (milestone SJL-15.5, commits 4a to 4d, 5a to 5e, 6a to 6f, 7a and 8a; answers 132a, 164a, 171a, 183a, 192a and 197a): the expressions and the statements
 // lowered from the shared library's tree. A visitor of the bridged tree asks here first; a node the join pairs, of a kind that
 // has moved, is lowered from the library's node, and any other by the visitor's own body, which stays for the families that
 // move later, for the `for` heads, for the nodes the for-loop pass makes or rebuilds and for a compile whose join was
@@ -44,8 +44,7 @@ partial class FastCompiler
         Lib.UnaryExpression or Lib.UpdateExpression or Lib.BinaryExpression or Lib.LogicalExpression or Lib.PrivateInExpression => true,
         Lib.ConditionalExpression or Lib.SequenceExpression or Lib.AwaitExpression or Lib.YieldExpression => true,
         Lib.AssignmentExpression => true,
-        Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
-        Lib.CallExpression call => IsLoweredCall(call),
+        Lib.CallExpression or Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
         Lib.ArrayLiteral or Lib.ObjectLiteral => true,
         _ => false,
     };
@@ -157,7 +156,7 @@ partial class FastCompiler
     }
 
     // The bridged tree has no node for parentheses, so a child is tested and entered through the expression inside them.
-    private static Lib.Expression WithoutParentheses(Lib.Expression node)
+    internal static Lib.Expression WithoutParentheses(Lib.Expression node)
     {
         while (node is Lib.ParenthesizedExpression parenthesized)
             node = parenthesized.Expression;

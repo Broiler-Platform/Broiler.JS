@@ -219,9 +219,9 @@ partial class FastCompiler
     /// identifier's offset. Every <c>eval</c> identifier callee the compiler meets outside an optional chain is a model
     /// candidate, so a miss is an internal error, not a <see cref="Broiler.JavaScript.Ast.Misc.FastParseException"/>.
     /// </summary>
-    private DirectEvalEntry DirectEvalEntryFor(AstIdentifier callee)
+    private DirectEvalEntry DirectEvalEntryFor(NameUse callee)
     {
-        var key = callee.Start.Span.Offset;
+        var key = callee.Offset;
         if (directEvalCalls != null && directEvalCalls.TryGetValue(key, out var entry))
             return entry;
 

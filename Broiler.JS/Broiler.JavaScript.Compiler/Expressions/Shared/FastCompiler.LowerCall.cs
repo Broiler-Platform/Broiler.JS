@@ -10,8 +10,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 namespace Broiler.JavaScript.Compiler;
 
 // Row SC1 (milestone SJL-15.5, commit 4c; answers 132a and 164a): calls, `new`, optional chains and tagged templates lowered
-// from the shared library's tree, and `super(...)` from commit 6b. A direct eval's call keeps the bridged lowering, which
-// moves with eval (commit 8).
+// from the shared library's tree, and `super(...)` from commit 6b and a direct eval's call from commit 8a.
 partial class FastCompiler
 {
     /// <summary>The arguments of a call or a <c>new</c>, from either tree; each is entered by its bridged node.</summary>
@@ -27,13 +26,6 @@ partial class FastCompiler
         internal int Count => Shared?.Count ?? Bridged.Count;
     }
 
-    // Whether a call moves: a direct eval's call is the family's that moves later.
-    private static bool IsLoweredCall(Lib.CallExpression call) => WithoutParentheses(call.Callee) switch
-    {
-        Lib.Identifier { Name: "eval" } => call.IsOptional,
-        _ => true,
-    };
-
     private BExpression LowerCall(Lib.CallExpression call, AstExpression bridged)
     {
         var inChain = InOptionalChain(call);
@@ -42,6 +34,8 @@ partial class FastCompiler
 
         var arguments = new ArgumentsUse(call.Arguments);
         var callee = WithoutParentheses(call.Callee);
+        if (!call.IsOptional && callee is Lib.Identifier { Name: "eval" } && TryGetNameUse(callee, out var evalName))
+            return DirectEvalCall(evalName, arguments);
 
         // `(a?.b)()` calls `a.b` with `this` being `a`: the parentheses close the chain, and its member is the call's
         // Reference (InvokeChainBoundaryCall).
