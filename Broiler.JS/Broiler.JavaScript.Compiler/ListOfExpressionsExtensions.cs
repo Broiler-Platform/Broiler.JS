@@ -29,8 +29,11 @@ public static class ListOfExpressionsExtensions
                 case BExpressionType.UInt64Constant:
                     result.Add(exp);
                     continue;
-            }
 
+                case BExpressionType.DoubleConstant:
+                    result.Add(Expression.Constant((int)(exp as BDoubleConstantExpression).Value));
+                    continue;
+            }
             if (!exp.IsConstant(out var ce))
                 throw new NotSupportedException();
 
