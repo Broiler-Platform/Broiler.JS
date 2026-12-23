@@ -2372,3 +2372,77 @@ earlier script declared.
 the public members of `FastFunctionScope` that 8e leaves unused go with commit 10.
 
 **The public surface.** The commits add, change or remove no public member of the packages.
+
+### SJL-15.5's commits 9a to 9g: their cut-over record (noted 2026-12-23)
+
+Commit 9, deferral, tiering and the for-loop pass, was made as seven commits, as the owner's answer 203a chose. This note is their
+cut-over record and the records commit after commit 9. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-9-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container. 9a and 9b stand on `main` (`406089c1`), so that they can merge ahead of
+commits 7 and 8 (answers 204a and 205a); 9c stands on 8e with both merged in, and each later one on the one before it.
+
+| Commit | What |
+|---|---|
+| `16aa7979` | 9a: a numeric local is read before a later operand writes it (answer 204a) |
+| `4c9027d7` | 9b: a `let` loop's test and update see the iteration, and nothing of the body (answer 205a) |
+| `ea1d78cb` | 9c: a compound or logical assignment's right side is compiled once (answer 206a) |
+| `fc3a9b86` | 9d: a plan of each loop with variables of its own, from the library's tree |
+| `9b7d750c` | 9e: the numeric-local analyses, the loop planner and the tier-up test |
+| `156c3726` | 9f: the guarded numeric trees and the native operands |
+| `89d800b6`, `fbf3067f`, `47b0cd7b` | 9g: the loops; their tests; a name nothing reads, removed |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives.
+
+**The checks.** (1) The lowered trees of the 55,464 files commit 7 names, as sloppy and module code and as eval code in a function:
+166,392 compiles with the switch at `check`, and the first and last at `off` and unset. The comparison renumbers the two kinds of
+variable a process-wide counter names. (2) 1,832 probes and 1,200 random programs over numeric locals, each also run in node 22;
+those of 9c's kind are compared with 8e instead, since node departs from the specification there. (3) test262, 1,458 tests, on
+`main`, 9b, 8e and 9g: a part of the loops, `let`, `const`, `using`, assignment, arithmetic, generators, `with` and eval code.
+(4) The six test projects, at 9b and at 9g's tests (`fbf3067f`). `47b0cd7b` was compared by the trees of the 3,478 files with such a
+loop alone.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| 9a | 8 files | 105, and 20 of the random programs | One of the two made by its own tests alone |
+| 9b | None: no file has an eval in a `let` loop's update | 53, and 63 of the 75 added for it | Not made |
+| 9c | Not compared over the files | None of 340 | Not made |
+| 9d to 9g | None, at `check` and at `off`; unset and `off` alike | None | 9d 20 of 20; 9e 23 of 29; 9f and 9g 22 of 24. Of the eight others, six can change no answer and two change a counter alone |
+
+test262: all pass on the four builds. The six projects pass at 9g's tests with 7,152 (Integration), 3,769 (BuiltIns), 664 (Parser), 1,619
+(Compiler), 30 (Architecture) and 237 (Modules).
+
+**What the corpus did not show.** A destructuring update, `[i] = [i + 1]`, failed to compile in 9g's first form, over no file of the
+corpus; a probe found it. `LexicalLoopTests` holds 81 loops of every form since.
+
+**The cost.** 9a: loops whose code it changes are no slower (10 runs of each build in turn). Compile time over 100 large files, 9g
+against 8e, is 2 to 3% more at the median, within the 6 to 13% between runs of one build, and allocation is unchanged. Seventeen nested
+assignments to names found at run time took 8.4 s to compile, and thirty now compile at once.
+
+**What they take.** A loop is lowered from the library's loop and a plan that holds what the for-loop pass decided: the temporaries'
+names, whether the update moves into the iteration, whether the body keeps a block of its own and whether the copy back runs in a
+`finally`. An update beside the iteration is lowered as written, with each head name standing for its temporary (rows DE1, DE2 and SC1,
+answer 180a). The numeric tier reads an expression of either tree through one view and has one fixed point; it still tells names
+apart by their text, though the model could tell bindings apart. The pass runs only for the bridged fallback and, in `check` mode, over
+a second tree, with which the plans and the tier's answers are compared (answer 208a).
+
+**Where they depart from the design.** 9b takes more: the names a loop's body declares were also seen by an eval in the loop's test,
+and by a name in a declarator, a pattern's default or a `switch` case of a function in the test or the update. 9g makes the few
+statements a plan adds as bridged nodes, as every child is still entered by one.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 204a: `x + (x = 5)` in a function gave 10 for `x = 1`, as did any numeric operator whose left side holds a numeric local that a
+   later operand, a call, a getter or a coercion changes.
+2. 205a: a direct eval in a `let` loop's update had the loop's first variables, so that `for (let i = 0; i < 3; eval("i++"))` never
+   ended.
+
+**Recorded open.** A logical assignment to a name found at run time stores the value it read where it does not assign: a setter
+runs, and a read-only global throws in strict code. A plain `=` to such a name still makes its right side's code twice. A function
+in a loop's head that reads a name the head declares later does not find it, beside the item on loop heads in the note on commit 6.
+
+**What stays on the bridged tree, and where it goes.** To commit 10: the deferral instruments, with deferred bodies and the free-name
+scan (answer 207a); the for-loop pass and the bridged analyses; the statements a plan adds; and what the note on commit 7 lists there.
+
+**The public surface.** The commits add, change or remove no public member of the packages.
