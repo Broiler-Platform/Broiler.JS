@@ -185,7 +185,7 @@ The decisions that still bind:
 | D64, second half | Class T, an error now raised earlier, is listed by row before any run |
 | D65 | No package edge from `Broiler.ECMAScript.Frontend` to Broiler.Regex until both engines have moved onto it. It is taken again after SJL-11.4 |
 | D-measure | Part J, the compiler's measurement, is a rule part and no gate clause |
-| D-js-dispositions | Every public type SJL-15.5 empties is obsolete, with the removal version `1.0.0`, by bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s `dispositions.md` |
+| D-js-dispositions | Every public type SJL-15.5 empties is obsolete, with the removal version `1.0.0`, by bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s `dispositions.md`. *(Noted 2026-12-23.)* Two things that file does not list: `FastCompiler` stays and loses its base class `AstMapVisitor<BExpression>` (answer 213a), and four overloads of `ListOfExpressionsExtensions` that take a `FastPool.Scope` are obsolete with the same removal version. [`public-api.md`](../public-api.md) has both |
 
 ## Invariants
 
