@@ -169,6 +169,12 @@ internal static class ForLoopPreparation
         /// join, which holds the statement as the bridge built it.
         /// </summary>
         internal Dictionary<AstStatement, AstStatement> ReplacedStatements { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        /// <summary>
+        /// Each loop the pass rewrote, by the node the bridge built, with what it decided: what the plan made from the shared
+        /// library's loop is compared with in the join's check mode (commit 9d).
+        /// </summary>
+        internal Dictionary<AstStatement, FastCompiler.LoopPlan> Loops { get; } = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
     }
 
     /// <summary>
@@ -234,6 +240,9 @@ internal static class ForLoopPreparation
 
         // The blocks this pass wraps a C-style `using` loop in, its labels included (VisitLabeledStatement).
         private readonly HashSet<AstBlock> usingLoopBlocks = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        // What Desugar decided of the last loop, for the record.
+        private FastCompiler.LoopPlan decided;
 
         // The number of temporaries this pass has named.
         private int temporaries;
@@ -386,6 +395,7 @@ internal static class ForLoopPreparation
                         cStyle: true, forStatement.ContainsContinue, sourceBlock)
                     : Desugar(declaration, new Sequence<AstStatement>(1) { body }, forStatement.Update, forStatement.Test,
                         cStyle: true, forStatement.ContainsContinue);
+                passRecord?.Loops.Add(forStatement, decided);
                 return Rebuilt(new AstForStatement(forStatement.Start, forStatement.End, init, test, update, statement)
                 {
                     ContainsContinue = forStatement.ContainsContinue
@@ -412,6 +422,7 @@ internal static class ForLoopPreparation
             if (forInStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration)
             {
                 var (init, statement, _, _) = Head(declaration, sourceBlock, body, forInStatement.ContainsContinue);
+                passRecord?.Loops.Add(forInStatement, decided);
                 return Rebuilt(new AstForInStatement(forInStatement.Start, forInStatement.End, init, forInStatement.Target, statement)
                 {
                     HeadTdzNames = GetBindingNames(declaration),
@@ -440,6 +451,7 @@ internal static class ForLoopPreparation
             if (forOfStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const } declaration)
             {
                 var (init, statement, _, _) = Head(declaration, sourceBlock, body, forOfStatement.ContainsContinue);
+                passRecord?.Loops.Add(forOfStatement, decided);
                 return Rebuilt(new AstForOfStatement(forOfStatement.Start, forOfStatement.End, init, forOfStatement.Target, statement, forOfStatement.IsAwait)
                 {
                     HeadTdzNames = GetBindingNames(declaration),
@@ -1119,6 +1131,27 @@ internal static class ForLoopPreparation
             if (passRecord != null)
                 passRecord.PerIterationBlocks[block] = new PerIterationBlock(useLoopEnv || requiresReplacement ? hoisted : null,
                     nestBody || sourceBlock == null ? -1 : sourceBlock.Start.Span.Offset);
+
+            if (passRecord != null)
+            {
+                var carriers = new List<string>();
+                if (useLoopEnv)
+                {
+                    foreach (var (_, temp) in changes)
+                        carriers.Add(temp.Name.Value);
+                }
+                else
+                {
+                    foreach (var declarator in tempDeclarations)
+                        carriers.Add(((AstIdentifier)declarator.Identifier).Name.Value);
+                }
+
+                var names = new List<string>();
+                foreach (var name in GetBindingNames(declaration))
+                    names.Add(name.Value);
+                decided = new FastCompiler.LoopPlan(names.ToArray(), carriers.ToArray(), startedFlag?.Name.Value, nestBody,
+                    useLoopEnv && changes.Count > 0 && (incrementAtTop || bodyContainsContinue));
+            }
 
             return (r, block, update, test);
         }
