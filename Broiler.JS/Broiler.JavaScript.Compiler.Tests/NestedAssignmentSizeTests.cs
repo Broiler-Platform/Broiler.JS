@@ -4,8 +4,7 @@ using Broiler.JavaScript.Engine;
 namespace Broiler.JavaScript.Compiler.Tests;
 
 /// <summary>
-/// The right side of a compound or a logical assignment to a name found at run time is compiled once (milestone SJL-15.5, commit
-/// 9c). It was compiled once for a <c>with</c> object and once without, so each level of nesting doubled the code: thirty levels
+/// The right side of an assignment to a name found at run time is compiled once (milestone SJL-15.5, commits 9c and 9h). It was compiled once for a <c>with</c> object and once without, so each level of nesting doubled the code: thirty levels
 /// would not compile in any reasonable time.
 /// </summary>
 public sealed class NestedAssignmentSizeTests
@@ -19,6 +18,7 @@ public sealed class NestedAssignmentSizeTests
         => string.Concat(Enumerable.Range(0, Depth).Select(i => "globalThis.v" + i + " = " + value + "; "));
 
     [Theory]
+    [InlineData("=", "7", "1")]
     [InlineData("+=", "1", "31")]
     [InlineData("*=", "2", "1073741824")]
     [InlineData("||=", "0", "1")]
@@ -33,6 +33,7 @@ public sealed class NestedAssignmentSizeTests
     }
 
     [Theory]
+    [InlineData("=", "7", "1")]
     [InlineData("+=", "1", "31")]
     [InlineData("??=", "null", "1")]
     public void Nested_assignments_in_a_with_compile(string @operator, string value, string expected)

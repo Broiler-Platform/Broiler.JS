@@ -10,6 +10,18 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A logical assignment that does not assign stores nothing (2026-12-23)
+
+`||=`, `&&=` and `??=` on a global, or on a name a `with` object holds, stored the value they had read where they should store
+nothing (ECMA-262 13.15.2). A setter ran, and in strict code a read-only global threw a `TypeError`.
+
+| Source | Was | Is |
+|---|---|---|
+| `Object.defineProperty(globalThis, 'ro', { value: 1 }); (function () { 'use strict'; return ro \|\|= 2 })()` | a `TypeError` | `1` |
+| `with ({ get x() { return 1 }, set x(v) { ran = true } }) x \|\|= 2` | ran the setter | does not |
+
+No test262 path covers these; `LogicalAssignmentStoreTests` does.
+
 ### A variable of eval code that `delete` removed (2026-12-22)
 
 A variable that sloppy eval code declares in a function can be deleted (ECMA-262 19.2.1.3), and the eval code's own references then
