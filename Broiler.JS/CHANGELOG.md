@@ -10,6 +10,14 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `import()` in eval code (2026-12-22)
+
+A module that eval code's `import()` is the first to load now loads (ECMA-262 13.3.10). It was compiled as eval code, because
+the eval was still running, and the promise was rejected with a `SyntaxError`, "Cannot use import or export outside a module".
+Direct, indirect and strict eval code did so, and a `Function` called in it. test262's
+`language/expressions/dynamic-import/usage-from-eval.js` has the form, but runs in the script host, which has no module loader;
+`ImportFromEvalCodeTests` covers it.
+
 ### The name of a function written with an escape (2026-12-22)
 
 A function whose name holds a Unicode escape now has that name (ECMA-262 15.2.4, 12.7.1.2). It had the first characters of the
