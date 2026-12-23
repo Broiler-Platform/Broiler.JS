@@ -1,0 +1,1 @@
+({ *g() { yield super.constructor === Object; } }).g().enxt().value

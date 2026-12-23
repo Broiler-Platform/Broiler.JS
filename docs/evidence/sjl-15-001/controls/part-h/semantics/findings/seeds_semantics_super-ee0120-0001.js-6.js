@@ -1,0 +1,1 @@
+var g = async function* o() { class B {} return class extends B { constructor() { super(); } }; }; typeof g
