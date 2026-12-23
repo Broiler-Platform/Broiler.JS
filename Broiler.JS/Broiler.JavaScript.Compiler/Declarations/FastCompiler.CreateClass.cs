@@ -151,7 +151,24 @@ partial class FastCompiler
     // A name the source fixes is the model's, and CreateClass reads it itself.
     private BExpression anonymousClassNameKey;
 
+    // All parts of a class are strict mode code (ECMA-262 11.2.2), whatever the code around it: its heritage and computed keys,
+    // which run in the enclosing function, and its field initializers. A function there takes its strictness from the model; what is
+    // lowered without a function of its own, a direct eval's call among it, reads this flag.
     private BExpression CreateClass(Lib.ClassNode node, bool isDeclaration = false)
+    {
+        var previousStrictMode = IsStrictMode;
+        IsStrictMode = true;
+        try
+        {
+            return CreateStrictClass(node, isDeclaration);
+        }
+        finally
+        {
+            IsStrictMode = previousStrictMode;
+        }
+    }
+
+    private BExpression CreateStrictClass(Lib.ClassNode node, bool isDeclaration)
     {
         var @class = ClassUseOf(node, isDeclaration);
         // Row NE1 (commit 6f; answer 185a): the name an anonymous class's named evaluation passes it, at every site.
@@ -192,21 +209,7 @@ partial class FastCompiler
         BExpression superExp;
         if (hasSuperClass)
         {
-            // All parts of a class definition are strict mode code, including the
-            // heritage (ClassHeritage) expression. A function expression there
-            // (`class extends function () { ... }`) must therefore be strict — so
-            // its `arguments`/`caller` are poison pills and `arguments.callee`
-            // inside it throws.
-            var previousStrictMode = IsStrictMode;
-            IsStrictMode = true;
-            try
-            {
-                superExp = VisitExpression(@class.Heritage);
-            }
-            finally
-            {
-                IsStrictMode = previousStrictMode;
-            }
+            superExp = VisitExpression(@class.Heritage);
         }
         else
         {

@@ -10,6 +10,29 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### An arrow's own `arguments` in a direct eval (2026-12-23)
+
+`{ function arguments() {} }` in the sloppy body of an arrow gives the arrow a variable of that name once the block runs (ECMA-262
+B.3.2.1). A direct eval in an arrow inside it did not see that variable and found the enclosing function's `arguments` object:
+`(function () { return (() => { { function arguments() {} } return (() => eval("typeof arguments"))() })() })()` was
+`"object"` and is `"function"`. Writes, updates and `delete` in the eval go to it too. The answers were right until the fixes to
+names in eval code of 2026-12-20, but for an arrow that had returned. No test262 path covers this.
+
+### A direct eval in a class field or a computed key is strict (2026-12-23)
+
+All parts of a class are strict mode code (ECMA-262 11.2.2). A direct eval in a field's initializer, or in a computed key, ran its code as
+sloppy code where the code around the class was sloppy:
+
+| Code | Was | Is |
+|---|---|---|
+| `class A { v = (eval("var x = 7"), typeof x) }`, `new A().v` | `"number"` | `"undefined"` |
+| `class A { v = eval("undeclared = 1") }`, `new A()` | a global is made | a `ReferenceError` |
+| `class A { v = eval("with ({}) {}") }`, `new A()` | runs | a `SyntaxError` |
+
+In a method, a static block and an arrow in a field it was strict. The same holds for a name used there without an eval:
+`class A { [undeclared = 1] = 1 }` made a global and throws a `ReferenceError` now, and so does a name whose `with` object loses the
+property while it is looked up. No test262 path covers these.
+
 ### Two threads can call `Eval` on one context (2026-12-23)
 
 `JSContext.Eval` changed the context's record of running code before it took the context's execution lock, so two threads that called
