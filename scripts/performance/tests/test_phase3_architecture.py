@@ -18,16 +18,22 @@ class Phase3ArchitectureTests(unittest.TestCase):
             SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Declarations" / "FastCompiler.CreateFunction.cs"
         )
         scope = text(SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Scope" / "FastFunctionScope.cs")
+        # The scan of a function's nested functions, over the shared library's tree (SJL-15.5, commit 10b): a nested function, a
+        # `with` and a `debugger` are its guards, and its walk enters every node of that tree.
+        scans = text(
+            SOURCE_ROOT / "Broiler.JavaScript.Compiler" / "Declarations" / "FastCompiler.SharedScans.cs"
+        )
+        self.assertIn("DirectEvalOrWithWithin", create_function)
+        self.assertIn("TryPlanScalarReplacement(", create_function)
+        captured_names = scans[scans.index("class CapturedNameScan"):scans.index("bool TryPlanScalarReplacement(")]
         for guard in (
-            "DirectEvalOrWithWithin",
-            "VisitFunctionExpression",
-            "VisitWithStatement",
-            "VisitDebuggerStatement",
+            ": SharedScan",
+            "case Lib.FunctionNode or Lib.StaticBlock:",
+            "case Lib.WithStatement or Lib.DebuggerStatement:",
+            "Children(node);",
         ):
-            self.assertIn(guard, create_function)
-        self.assertIn("VisitVariableDeclarator", create_function)
-        self.assertIn("VisitObjectProperty", create_function)
-        self.assertIn("VisitCase", create_function)
+            self.assertIn(guard, captured_names)
+        self.assertIn("class SharedScan : SharedTreeWalk.Visitor", scans)
         self.assertIn("variableType == typeof(JSValue)", scope)
         self.assertIn("RecordScalarLocal", scope)
 
