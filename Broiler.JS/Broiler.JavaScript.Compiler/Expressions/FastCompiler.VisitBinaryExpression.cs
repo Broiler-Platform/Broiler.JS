@@ -395,7 +395,7 @@ partial class FastCompiler
     /// An assignment into <paramref name="variable"/>, unboxing the value when the binding is
     /// a numeric local. Writing through <c>Expression</c> there would target a boxing read.
     /// </summary>
-    private static BExpression AssignToVariable(FastFunctionScope.VariableScope variable, BExpression value)
+    private static BExpression AssignToVariable(FunctionScope.VariableScope variable, BExpression value)
         => variable.NumericStorage != null
             ? BExpression.Assign(variable.NumericStorage, ToDoubleExpression(value))
             : variable.SpeculativeNumericFlag != null
@@ -412,11 +412,11 @@ partial class FastCompiler
     /// binding in place (a compound assignment, a `with` fallback, a lexical initializer) needs the
     /// slot to be the value again first. It costs one box, on paths that were paying one anyway.
     /// </remarks>
-    private static BExpression MaterializeSpeculativeSlot(FastFunctionScope.VariableScope variable)
+    private static BExpression MaterializeSpeculativeSlot(FunctionScope.VariableScope variable)
         => BExpression.Assign(variable.SpeculativeSlot, variable.Expression);
 
     /// <summary>Re-derives the flag and the raw half from the slot after it has been written.</summary>
-    private static BExpression ResyncSpeculative(FastFunctionScope.VariableScope variable)
+    private static BExpression ResyncSpeculative(FunctionScope.VariableScope variable)
         => BExpression.Block(
             BExpression.Assign(variable.SpeculativeNumericFlag, JSValueBuilder.IsNumber(variable.SpeculativeSlot)),
             BExpression.Assign(
@@ -433,7 +433,7 @@ partial class FastCompiler
     /// binding as an ordinary assignable <c>JSValue</c>.
     /// </summary>
     private static BExpression ThroughSpeculativeSlot(
-        FastFunctionScope.VariableScope variable, System.Func<BExpression, BExpression> inPlace)
+        FunctionScope.VariableScope variable, System.Func<BExpression, BExpression> inPlace)
         => BExpression.Block(
             MaterializeSpeculativeSlot(variable),
             inPlace(variable.SpeculativeSlot),
@@ -460,7 +460,7 @@ partial class FastCompiler
     /// </para>
     /// </remarks>
     private static BExpression AssignToSpeculativeVariable(
-        FastFunctionScope.VariableScope variable, BExpression value)
+        FunctionScope.VariableScope variable, BExpression value)
     {
         var slot = variable.SpeculativeSlot;
         return BExpression.Block(

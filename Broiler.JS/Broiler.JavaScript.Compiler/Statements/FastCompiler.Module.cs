@@ -58,7 +58,7 @@ partial class FastCompiler
 
     /// <summary>Creates a program-scope binding for every name an import declaration binds,
     /// initialized in the prologue from the module environment.</summary>
-    private void DeclareModuleImportBindings(FastFunctionScope programScope)
+    private void DeclareModuleImportBindings(FunctionScope programScope)
     {
         var environment = ModuleEnvironmentExpression();
         foreach (var localName in moduleNames.Imports)
@@ -82,7 +82,7 @@ partial class FastCompiler
     /// Adds the module prologue to the start of the body: the hoisted anonymous default function,
     /// the publication of every local export, and the suspension that ends instantiation.
     /// </summary>
-    private void AddModulePrologue(FastFunctionScope programScope, Sequence<BExpression> blockList)
+    private void AddModulePrologue(FunctionScope programScope, Sequence<BExpression> blockList)
     {
         var environment = ModuleEnvironmentExpression();
         var published = new HashSet<string>(StringComparer.Ordinal);

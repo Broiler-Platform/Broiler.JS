@@ -66,7 +66,7 @@ partial class FastCompiler
 
     // For an entry whose value is a class its computed key names: a temporary the class reads its name from, which the key is
     // stored in when it is evaluated, before the value; null for any other entry and for a constant index, which is read as it is.
-    private FastFunctionScope.VariableScope TakeClassNameKey(in EntryUse entry)
+    private FunctionScope.VariableScope TakeClassNameKey(in EntryUse entry)
     {
         if (entry.Kind != AstPropertyKind.Data || !entry.Computed || !IsClassNamedByKey(entry.Value))
             return null;
@@ -123,7 +123,7 @@ partial class FastCompiler
     // it, and hand back a side-effect-free read of that temp for the name. The temp is
     // assigned by the key argument (evaluated first by the Add* call) before the value
     // argument reads it.
-    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, in EntryUse entry, FastFunctionScope.VariableScope classKey)
+    private BExpression SpillComputedPropertyKey(ref BExpression keyExp, bool keyIsLiteral, in EntryUse entry, FunctionScope.VariableScope classKey)
     {
         // Row NE1 (commit 6f): a class named by the key read the temp as it was compiled, before the key was.
         if (classKey != null)

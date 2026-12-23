@@ -71,7 +71,7 @@ partial class FastCompiler
                 // taking down the whole compilation. Nothing keeps the two names apart in
                 // minified code, where an outer `var` is renamed independently of the catch
                 // parameter: `function(v){var e=0;try{…}catch(e){}finally{return e}}`.
-                using (var catchScope = this.scope.Push(new FastFunctionScope(this.scope.Top)))
+                using (var catchScope = this.scope.Push(new FunctionScope(this.scope.Top)))
                 {
                     var v = catchScope.CreateVariable(id.Name, newScope: true);
                     v.IsSimpleCatchBinding = true;
@@ -95,7 +95,7 @@ partial class FastCompiler
                 // Popped before the Finally block is visited, for the reason given in the
                 // simple-identifier branch above: a destructured catch binding is in scope
                 // for the Catch block only.
-                using (this.scope.Push(new FastFunctionScope(this.scope.Top)))
+                using (this.scope.Push(new FunctionScope(this.scope.Top)))
                 {
                     var v = this.scope.Top.CreateVariable(syntheticName, newScope: true);
                     var destrList = new Sequence<BExpression>();

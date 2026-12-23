@@ -129,6 +129,8 @@ public class SharedParserStringMap<T>
         }
     }
 }
+/// <summary>The scope type the compiler used until milestone SJL-15.5's commit 10c; nothing makes one any more.</summary>
+[Obsolete(CompilerObsoleteMarks.Scope, DiagnosticId = CompilerObsoleteMarks.DiagnosticId)]
 public class FastFunctionScope : LinkedStackItem<FastFunctionScope>
 {
     public class VariableScope : IDisposable

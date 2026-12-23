@@ -62,7 +62,7 @@ partial class FastCompiler
     // binding's GetValue and SetValue because it may forward to its outer binding. The binding the read observes is
     // captured first, so the write goes to the same one whatever the operand's coercion runs. Nothing runs between the
     // capture and the read, so the read is the throwing one a plain reference takes.
-    private BExpression ShadowUpdate(FastFunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
+    private BExpression ShadowUpdate(FunctionScope.VariableScope shadow, bool isIncrement, bool isPrefix)
     {
         using var reference = scope.Top.GetTempVariable(typeof(bool));
         using var current = scope.Top.GetTempVariable(typeof(JSValue));
@@ -341,10 +341,10 @@ partial class FastCompiler
 
         var list = new Sequence<BExpression>();
 
-        FastFunctionScope.VariableScope target = null;
-        FastFunctionScope.VariableScope key = null;
-        FastFunctionScope.VariableScope superBase = null;
-        FastFunctionScope.VariableScope @return = null;
+        FunctionScope.VariableScope target = null;
+        FunctionScope.VariableScope key = null;
+        FunctionScope.VariableScope superBase = null;
+        FunctionScope.VariableScope @return = null;
 
         // Set for `obj.name++` and `obj.name--` on a constant key, where the read and the
         // write-back can each go through their inline cache instead of an assignable index

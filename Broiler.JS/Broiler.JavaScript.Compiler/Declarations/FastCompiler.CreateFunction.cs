@@ -18,7 +18,7 @@ partial class FastCompiler
     // Commit 3a (K14 / RS2 BlockFunction; design-3a 3.5 item 1): the holder whose body block is compiled next, handed from
     // CreateFunction to that Block as pendingAnnexBFunctionNames is, so that the holder's own `arguments` binding is a
     // binding of its body's scope, made after its parameters are compiled; consumed and cleared by that Block.
-    private FastFunctionScope pendingCreatedArgumentsHolder;
+    private FunctionScope pendingCreatedArgumentsHolder;
 
     /// <summary>
     /// Item 1-1's remaining half: retains the enclosing scope for each function compiled, so its
@@ -31,10 +31,10 @@ partial class FastCompiler
     /// this is one boolean test per compiled function.
     /// </remarks>
     private BExpression CreateFunction(Lib.SyntaxNode functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
-        IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
-        bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
+        IFastEnumerable<Lib.SyntaxNode> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
+        bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<Lib.SyntaxNode, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
+        IReadOnlyDictionary<Lib.SyntaxNode, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
         bool installFieldsByCall = false)
     {
         if (!DeferredTreeCompilation.Retaining)
@@ -80,10 +80,10 @@ partial class FastCompiler
     }
 
     private BExpression CreateFunctionCore(Lib.SyntaxNode functionDeclaration, BExpression super = null, bool createClass = false, string className = null,
-        IFastEnumerable<AstClassProperty> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
-        bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<AstClassProperty, BExpression> computedMemberNames = null,
+        IFastEnumerable<Lib.SyntaxNode> memberInits = null, bool hoistStatementDeclaration = true, string inferredFunctionName = null,
+        bool createPrototype = true, string[] directEvalPrivateNames = null, IReadOnlyDictionary<Lib.SyntaxNode, BExpression> computedMemberNames = null,
         bool thisIsUninitialized = false, BExpression superConstructor = null, IReadOnlyList<PrivateInstanceElement> privateInstanceElements = null,
-        IReadOnlyDictionary<AstClassProperty, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
+        IReadOnlyDictionary<Lib.SyntaxNode, BExpression> autoAccessorBackingKeys = null, BExpression fieldInitializer = null,
         bool installFieldsByCall = false)
     {
         // Row SC1 (commit 6a): the function's name, text, position, parameters and body.
@@ -123,12 +123,12 @@ partial class FastCompiler
         // (ECMA-262 15.2.5, funcEnv): a parameter or a var of that name is another binding, which the function's variable
         // environment makes beside it.
         var functionNameScope = functionName != null && !function.IsDeclaration
-            ? scope.Push(new FastFunctionScope(previousScope) { IsFunctionNameScope = true })
+            ? scope.Push(new FunctionScope(previousScope) { IsFunctionNameScope = true })
             : null;
         // Row SC1 (commit 3d): the function's generator and async kinds reach its scope from the model's facts, by name.
-        var cs = scope.Push(new FastFunctionScope(
+        var cs = scope.Push(new FunctionScope(
             pool,
-            ScopeFunctionOf(functionDeclaration),
+            function.Node,
             previousThis,
             super,
             memberInits: memberInits,
@@ -219,7 +219,7 @@ partial class FastCompiler
             vList.Add(cs.StackItem);
             sList.Add(BExpression.Assign(cs.Context, JSContextBuilder.Current));
 
-            FastFunctionScope.VariableScope jsFVarScope = null;
+            FunctionScope.VariableScope jsFVarScope = null;
 
             // BROILER-PATCH: For function declarations, look up name in parent scope
             // to bind the function. For function expressions, the name is local to
@@ -245,7 +245,7 @@ partial class FastCompiler
                 // (mutable) binding instead. Otherwise self-assignment such as
                 // `function f(){ f = 1; }` is wrongly ignored.
                 fexprNameParam = BExpression.Parameter(typeof(JSVariable), functionName);
-                var fexprVarScope = new FastFunctionScope.VariableScope
+                var fexprVarScope = new FunctionScope.VariableScope
                 {
                     Name = functionName,
                     Expression = JSVariable.ValueExpression(fexprNameParam),
@@ -806,7 +806,7 @@ partial class FastCompiler
     /// rewrite has renamed.
     /// </para>
     /// </remarks>
-    private void RecordDeferrability(FunctionParameterFacts facts, FastFunctionScope enclosing)
+    private void RecordDeferrability(FunctionParameterFacts facts, FunctionScope enclosing)
     {
         var names = facts.FreeNames;
         if (facts.DirectEvalOrWithWithin)
@@ -868,8 +868,8 @@ partial class FastCompiler
     private List<BParameterExpression> PredictCaptures(
         string functionName,
         FunctionParameterFacts facts,
-        FastFunctionScope enclosing,
-        FastFunctionScope functionNameScope)
+        FunctionScope enclosing,
+        FunctionScope functionNameScope)
     {
         // **Ordered, because the thing being predicted is an index.** `0104` predicted a set and
         // checked membership; a captured name's Box[] slot is the order the closure rewrite's walk
@@ -943,7 +943,7 @@ partial class FastCompiler
     // always takes the lookup, as the lowering's own walk does. The binding is the lowering's (storage stays the
     // lowering's): the side-effect free lookup by name, never GetVariable, which would turn the tiering gate off for a
     // function it only asks about.
-    private bool TryResolveFreeName(FastFunctionScope enclosing, string name, FreeNameKind kind, out FastFunctionScope.VariableScope binding)
+    private bool TryResolveFreeName(FunctionScope enclosing, string name, FreeNameKind kind, out FunctionScope.VariableScope binding)
     {
         binding = null;
         if (enclosing == null)
@@ -962,7 +962,7 @@ partial class FastCompiler
 
     // Installs the class's private methods and fields on the `this` of s, the scope the code is compiled in; fields is the
     // class constructor's scope that holds them (s itself where omitted), which a super() in an arrow names.
-    private void InitMembers(Sequence<BExpression> sList, FastFunctionScope s, FastFunctionScope fields = null)
+    private void InitMembers(Sequence<BExpression> sList, FunctionScope s, FunctionScope fields = null)
     {
         var @this = s.ThisExpression;
         fields ??= s;
@@ -995,7 +995,7 @@ partial class FastCompiler
 
         while (en.MoveNext(out var member))
         {
-            var element = ElementOf(member);
+            var element = ElementUseOf(member);
             var name = fields.ComputedMemberNames != null && fields.ComputedMemberNames.TryGetValue(member, out var computedName)
                 ? computedName
                 : GetClassElementName(element);
@@ -1064,17 +1064,21 @@ partial class FastCompiler
     private static bool LooksUpNames(FunctionParameterFacts facts)
         => facts.DirectEvalOrWithWithin || Array.Exists(facts.FreeNameKinds, static kind => kind != FreeNameKind.Static);
 
+    // Where a function's parameters end: every position in its body is behind it, and none in its parameters is.
+    private static int ParametersEndOf(Lib.SyntaxNode function)
+        => function is Lib.FunctionNode { Parameters: [.., var last] } ? EndOf(last) : function.Span.Offset;
+
     // The body of a function where a direct eval declares into a variable environment the body has apart from the parameters'
     // (ECMA-262 10.2.11, step 28). Its scope holds the eval shadows of the names the body takes from outside it, the
     // parameters' included; they are registered on the frame as the body begins.
     private BExpression VisitBodyInEvalEnvironment(in FunctionUse function)
     {
-        var environment = scope.Push(new FastFunctionScope(scope.Top) { IsEvalShadowBoundary = true, IsBodyEnvironment = true });
+        var environment = scope.Push(new FunctionScope(scope.Top) { IsEvalShadowBoundary = true, IsBodyEnvironment = true });
         evalShadowBoundary = environment;
         var visited = VisitBody(function);
         var statements = new Sequence<BExpression>
         {
-            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, environment.Function.Body.Start.Span.Offset)
+            EvalShadowBuilder.EnterBodyEnvironment(environment.Context, environment.StackItem, ParametersEndOf(environment.Function))
         };
         foreach (var evalShadow in environment.EvalShadows)
             statements.Add(EvalShadowBuilder.Register(environment.Context, environment.StackItem, evalShadow.Variable));
@@ -1088,10 +1092,10 @@ partial class FastCompiler
     // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the separate bindings' hand-over, each name with the
     // function's own parameter binding of that name, which the parameter list made; every name is a parameter's, so a miss
     // is an internal error.
-    private static (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] SeparateVariablesOf(
-        FastFunctionScope functionScope, SeparateVariableName[] names)
+    private static (string Name, bool IsFunction, FunctionScope.VariableScope Parameter)[] SeparateVariablesOf(
+        FunctionScope functionScope, SeparateVariableName[] names)
     {
-        var separate = new (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[names.Length];
+        var separate = new (string Name, bool IsFunction, FunctionScope.VariableScope Parameter)[names.Length];
         for (var i = 0; i < names.Length; i++)
         {
             if (!functionScope.TryGetOwnVariable(names[i].Name, out var parameter))
@@ -1104,7 +1108,7 @@ partial class FastCompiler
     }
 
     // Rows FF4, DE2 and FF2 (commit 3c): whether a body block's separate bindings hold a hoisted name (Block's skip).
-    private static bool IsSeparateVariableName((string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] separateVariables, in StringSpan name)
+    private static bool IsSeparateVariableName((string Name, bool IsFunction, FunctionScope.VariableScope Parameter)[] separateVariables, in StringSpan name)
     {
         foreach (var separate in separateVariables)
         {
@@ -1142,7 +1146,7 @@ partial class FastCompiler
     /// Four conditions, and the simple-parameter-list one is doing more work than it looks.
     /// It rules out defaults, rest and destructuring, and with them every expression in the
     /// parameter list — so the only closures that can capture a parameter are in the body,
-    /// which is exactly the set <see cref="FastFunctionScope.CapturedByNestedFunctions"/>
+    /// which is exactly the set <see cref="FunctionScope.CapturedByNestedFunctions"/>
     /// already collects. Without it a closure in a default (<c>function f(a, b = () =&gt; a)</c>)
     /// would capture a scalarized parameter, because the hazard detector scans the body and
     /// never the parameter list. That is a bound, not a heuristic, and it is what lets this
@@ -1151,7 +1155,7 @@ partial class FastCompiler
     /// </remarks>
     private IReadOnlySet<string> CollectScalarParameterNames(
         FunctionParameterFacts facts,
-        FastFunctionScope cs,
+        FunctionScope cs,
         List<StringSpan> parameterNames)
     {
         // The same hazards that stop a var being scalar-replaced stop a parameter: a direct

@@ -13,7 +13,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    private BExpression Scoped(FastFunctionScope scope, IFastEnumerable<BExpression> body)
+    private BExpression Scoped(FunctionScope scope, IFastEnumerable<BExpression> body)
     {
         var list = new Sequence<BExpression>();
         list.AddRange(scope.InitList);
@@ -101,7 +101,7 @@ partial class FastCompiler
         var blockList = new Sequence<BExpression>(program.Body.Count);
         // Rows DE1 and DE2 (commit 3d): the program's declarations are the model's, read once by the constructor.
         var hoistingScope = programDeclarations;
-        var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
+        var scope = this.scope.Push(new FunctionScope(this.scope.Top));
         // The names the program's let, const, using and class declarations bind, a module's exported ones and its `*default*` among
         // them, in source order: the order their bindings are made in (answer 178a).
         var lexicalBindings = scopeDeclarations.ProgramLexicalNames;
@@ -120,7 +120,7 @@ partial class FastCompiler
         // spec-correct scoping — an indirect eval in the global environment must not see a module's
         // top-level bindings.
         var globalLexicalScopes = !isDirectEvalCompilation && !isModuleCompilation && lexicalBindings.Count > 0
-            ? new List<FastFunctionScope.VariableScope>(lexicalBindings.Count)
+            ? new List<FunctionScope.VariableScope>(lexicalBindings.Count)
             : null;
         foreach (var lexicalBinding in lexicalBindings)
         {
@@ -396,7 +396,7 @@ partial class FastCompiler
         return r;
     }
 
-    private FastFunctionScope.VariableScope GetOrCreateDirectEvalRootVariable(in StringSpan name, bool functionBinding = false)
+    private FunctionScope.VariableScope GetOrCreateDirectEvalRootVariable(in StringSpan name, bool functionBinding = false)
     {
         var top = scope.Top;
         while (top.Parent != null && top.Parent.Function == top.Function)
@@ -443,7 +443,7 @@ partial class FastCompiler
     // The same in a function's variable environment: an Annex B block function's binding, which EvalDeclarationInstantiation
     // makes at the eval's entry (B.3.2.3), as LowerProgram makes a `var`'s. The cell is the environment's own, so neither the
     // name's value around the function nor a registration of this compilation's variable comes into it.
-    private FastFunctionScope.VariableScope GetOrCreateDirectEvalLocalRootVariable(FastFunctionScope root, in StringSpan name)
+    private FunctionScope.VariableScope GetOrCreateDirectEvalLocalRootVariable(FunctionScope root, in StringSpan name)
     {
         if (root.TryGetOwnVariable(name, out var variable))
             return variable;

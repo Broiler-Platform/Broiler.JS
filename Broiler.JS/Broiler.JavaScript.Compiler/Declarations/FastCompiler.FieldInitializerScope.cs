@@ -18,19 +18,16 @@ partial class FastCompiler
     /// every name it binds anywhere, the initializers' every name they mention, and a direct eval in an initializer can name
     /// anything.
     /// </remarks>
-    private bool InitializersNeedTheirOwnScope(in ElementUse constructor, IFastEnumerable<AstClassProperty> memberInits)
+    private bool InitializersNeedTheirOwnScope(in ElementUse constructor, IFastEnumerable<Lib.SyntaxNode> memberInits)
     {
         var initializers = new List<Lib.Expression>();
         var en = memberInits.GetFastEnumerator();
         while (en.MoveNext(out var member))
         {
-            if (ElementOf(member).Value is { } value)
+            if (ElementUseOf(member).Value is { } value)
                 initializers.Add(value);
         }
 
         return InitializersNeedTheirOwnScope((Lib.FunctionNode)constructor.Function, initializers);
     }
-
-    // A field as the class's scopes hold it (until commit 10c).
-    private ElementUse ElementOf(AstClassProperty scopeElement) => ElementUseOf(sharedJoin.SharedOf(scopeElement));
 }

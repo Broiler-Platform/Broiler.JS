@@ -27,7 +27,7 @@ partial class FastCompiler
     // has no reference answer at its offset, so the gate below misses it, `super` is no identifier, and `eval` and
     // `undefined` take the model's answer like any name. Where the model's fallback is Global, the shadow forwards to a
     // binding outside the boundary only when this compiler holds that name's binding (M8, design-3b 3.5 site (b)).
-    private bool TryResolveEvalShadow(NameUse reference, out FastFunctionScope.VariableScope shadow)
+    private bool TryResolveEvalShadow(NameUse reference, out FunctionScope.VariableScope shadow)
     {
         shadow = null;
         var boundary = evalShadowBoundary;
@@ -47,14 +47,14 @@ partial class FastCompiler
             return false;
 
         var withinBoundary = true;
-        FastFunctionScope.VariableScope outer = null;
+        FunctionScope.VariableScope outer = null;
         var outerIsGlobal = false;
         // The eval-boundary function scopes the reference crosses to reach `outer`,
         // collected innermost-first. A binding introduced by an eval in the inner
         // boundary must be able to shadow one introduced by an eval in an enclosing
         // boundary, which must in turn shadow the real outer binding — so a shadow is
         // created at EACH crossed boundary and chained (inner forwards to next-outer).
-        var crossedBoundaries = new List<FastFunctionScope>();
+        var crossedBoundaries = new List<FunctionScope>();
         for (var s = scope.Top; s != null; s = s.Parent)
         {
             if (s.TryGetOwnVariable(name, out var v) && v.CaptureExpression != null)
@@ -124,7 +124,7 @@ partial class FastCompiler
         // shadow of the next-outer boundary. Reuse a boundary's existing shadow.
         var nextOuterVariable = outer.CaptureExpression;
         var nextOuterIsGlobal = outer.IsEvalShadow ? false : outerIsGlobal;
-        FastFunctionScope.VariableScope created = null;
+        FunctionScope.VariableScope created = null;
         for (var i = crossedBoundaries.Count - 1; i >= 0; i--)
         {
             var b = crossedBoundaries[i];
@@ -159,7 +159,7 @@ partial class FastCompiler
         .GetMethod(nameof(DirectEvalSupport.ResolveInheritedArguments))
         ?? throw new System.InvalidOperationException("DirectEvalSupport.ResolveInheritedArguments not found");
 
-    private static bool IsScopeInsideWithBoundary(FastFunctionScope declarationScope, FastFunctionScope boundary)
+    private static bool IsScopeInsideWithBoundary(FunctionScope declarationScope, FunctionScope boundary)
     {
         if (ReferenceEquals(declarationScope, boundary))
             return false;
@@ -178,7 +178,7 @@ partial class FastCompiler
     // 3a's routes for it run first and its other reads and writes stay as 3a left them; so does a reference with no answer.
     // A Dynamic answer with a With entry takes the base's walk and with lookup (design-3b 3.4 item 1); any other Dynamic
     // answer takes its fallback's route.
-    private bool TryGetStaticIdentifierVariable(NameUse identifier, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStaticIdentifierVariable(NameUse identifier, out FunctionScope.VariableScope variable)
     {
         if (identifier.Name.Equals("arguments") || !NameReferenceOf(identifier, out var reference))
             return TryGetStaticByWalk(identifier, out variable);
@@ -197,7 +197,7 @@ partial class FastCompiler
     // Commit 3b (design-3b 3.1 and 3.5 site (a)): Static and Inherited take the walk's binding, the base's. Global takes the
     // run-time lookup (no binding), unless this compiler holds the name's binding (GlobalAnswerHasStorage); then the walk,
     // which finds it, and a walk that finds nothing gives no binding, the run-time lookup, never a throw.
-    private bool TryGetStorageByKind(NameUse identifier, NameReferenceKind kind, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStorageByKind(NameUse identifier, NameReferenceKind kind, out FunctionScope.VariableScope variable)
     {
         if (kind == NameReferenceKind.Global && !GlobalAnswerHasStorage(identifier))
         {
@@ -229,7 +229,7 @@ partial class FastCompiler
     }
 
     // The base's walk (TryGetStaticIdentifierVariable's body until commit 3b, unchanged).
-    private bool TryGetStaticByWalk(NameUse identifier, out FastFunctionScope.VariableScope variable)
+    private bool TryGetStaticByWalk(NameUse identifier, out FunctionScope.VariableScope variable)
     {
         variable = null;
         if (NamesVariableBeyondCallersWith(identifier))
@@ -443,11 +443,11 @@ partial class FastCompiler
 
     // Whether a variable is one that sloppy eval code declares in a function's variable environment, whose reads and writes
     // look the name up again once `delete` has removed it (commit 8d; answer 200a).
-    private static bool IsRemovableByDelete(FastFunctionScope.VariableScope variable)
+    private static bool IsRemovableByDelete(FunctionScope.VariableScope variable)
         => variable.Expression is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.RemovableValue) };
 
     // The variable's own cell, removed or not, for a store that is no reference to its name.
-    private static BExpression CellOf(FastFunctionScope.VariableScope variable)
+    private static BExpression CellOf(FunctionScope.VariableScope variable)
         => IsRemovableByDelete(variable) ? JSVariable.ValueExpression(variable.Variable) : variable.Expression;
 
     // The resolution of a name the branches above leave (every name but `this`, a folded `undefined` and an `arguments`
@@ -485,7 +485,7 @@ partial class FastCompiler
 
     // The binding `arguments` names here where no `with` object has the name: a block's or an arrow body's own, else the
     // function's object (commit 6e).
-    private FastFunctionScope.VariableScope VisibleArgumentsBinding()
+    private FunctionScope.VariableScope VisibleArgumentsBinding()
         => TryGetBlockScopedArguments(out var own) ? own : MaterializeArgumentsBinding();
 
     // Finds a lexical `arguments` binding declared in an inner block scope (a
@@ -494,7 +494,7 @@ partial class FastCompiler
     // position up to — but NOT including — the function root that owns the arguments
     // object (the unique scope where <c>s == s.RootScope</c>): a `var arguments` lives in
     // that root and must keep sharing the arguments binding via MaterializeArgumentsBinding.
-    private bool TryGetBlockScopedArguments(out FastFunctionScope.VariableScope variable)
+    private bool TryGetBlockScopedArguments(out FunctionScope.VariableScope variable)
     {
         variable = null;
         for (var s = scope.Top; s != null && !ReferenceEquals(s, s.RootScope); s = s.Parent)
@@ -514,7 +514,7 @@ partial class FastCompiler
     // parameters in sloppy mode with a simple parameter list, unmapped otherwise.
     // Both an `arguments` reference and a `var arguments` declaration resolve here so
     // they share one binding (test262 S13_A15_T2: `var arguments = x` overrides it).
-    internal FastFunctionScope.VariableScope MaterializeArgumentsBinding()
+    internal FunctionScope.VariableScope MaterializeArgumentsBinding()
     {
         var functionScope = scope.Top.RootScope;
 

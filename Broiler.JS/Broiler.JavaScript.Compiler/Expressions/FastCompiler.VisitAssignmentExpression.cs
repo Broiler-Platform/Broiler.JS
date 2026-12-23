@@ -384,7 +384,7 @@ partial class FastCompiler
     // GetValue/SetValue (the binding may forward to its outer binding), so the target
     // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
     // namedEvaluationName is the name the model's named evaluation passes the right side, or null.
-    private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, NumericUse right, TokenTypes assignmentOperator, string namedEvaluationName)
+    private BExpression ShadowAssign(FunctionScope.VariableScope shadow, NameUse identifier, NumericUse right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
 
@@ -701,7 +701,7 @@ partial class FastCompiler
     /// their result numeric in the first place.
     /// </remarks>
     private BExpression CreateNumericCompoundAssignment(
-        FastFunctionScope.VariableScope variable, NumericUse right, TokenTypes assignmentOperator)
+        FunctionScope.VariableScope variable, NumericUse right, TokenTypes assignmentOperator)
     {
         var storage = variable.NumericStorage;
         var (_, isRightNumber, rightExp) = ToNativeExpression(right);
@@ -755,7 +755,7 @@ partial class FastCompiler
 
     private BExpression CreateAssignment(PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
+        bool forceDynamicAssignment = false, FunctionScope.VariableScope varWithObject = null)
     {
         using var temp = scope.Top.GetTempVariable(typeof(JSValue));
         var inits = new Sequence<BExpression>
@@ -771,7 +771,7 @@ partial class FastCompiler
     // Row SC1 (commit 5d; answer 177a): the destructuring engine.
     private void CreateAssignment(Sequence<BExpression> inits, PatternUse pattern, BExpression init, bool createVariable = false, bool newScope = false,
         bool suppressAnonymousFunctionNameInference = false, bool initializeVariable = true, bool readOnlyAfterAssign = false,
-        bool forceDynamicAssignment = false, FastFunctionScope.VariableScope varWithObject = null)
+        bool forceDynamicAssignment = false, FunctionScope.VariableScope varWithObject = null)
     {
         BExpression target;
 
@@ -905,7 +905,7 @@ partial class FastCompiler
                     foreach (var property in PropertiesOf(pattern))
                     {
                         BExpression start = null;
-                        FastFunctionScope.VariableScope propertyWithObject = null;
+                        FunctionScope.VariableScope propertyWithObject = null;
                         if (property.IsRest)
                         {
                             if (createVariable && !newScope)

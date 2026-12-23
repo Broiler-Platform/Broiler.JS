@@ -26,9 +26,9 @@ public partial class FastCompiler
         ?? throw new InvalidOperationException("IDisposable.Dispose() not found");
     private readonly FastPool pool;
 
-    readonly LinkedStack<FastFunctionScope> scope = new();
+    readonly LinkedStack<FunctionScope> scope = new();
     readonly ScopedStack<BParameterExpression> completionScopes = new();
-    private readonly Stack<FastFunctionScope> withBoundaries = new();
+    private readonly Stack<FunctionScope> withBoundaries = new();
 
     // The scope of the nearest enclosing sloppy function whose parameter list
     // contains a direct eval. While set, identifier references that resolve OUTSIDE
@@ -36,7 +36,7 @@ public partial class FastCompiler
     // so an eval-introduced parameter `var` can shadow the outer binding for the
     // function body and the closures it creates (FunctionDeclarationInstantiation
     // step 20). Null when not inside such a function. Inherited by nested functions.
-    private FastFunctionScope evalShadowBoundary;
+    private FunctionScope evalShadowBoundary;
     private readonly string location;
     // A process-unique id for this compilation. A tagged template's object identity is
     // per parse node (ES §13.2.8.4 GetTemplateObject), so two distinct compilations of the
@@ -88,7 +88,7 @@ public partial class FastCompiler
     // CreateFunction to the next Block (the function body), as the Annex B names above are: each body var or top-level
     // function declaration named like a parameter, where the model says the function's variable environment is separate,
     // with the parameter's binding a var starts from. Consumed and cleared by that Block.
-    private (string Name, bool IsFunction, FastFunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
+    private (string Name, bool IsFunction, FunctionScope.VariableScope Parameter)[] pendingSeparateVariables;
 
     // The genuine top-level lexical (let/const/class) binding names of the direct
     // eval body currently being compiled. Used to recognise when a B.3.4 `if`-clause
@@ -145,7 +145,7 @@ public partial class FastCompiler
     // Row RS2 (commit 3b; correction-1 1.2 item 6, the dated remake text of 2026-12-15 item 3): the eval program's own root
     // scope, the only root at which a direct eval passes the program's plan on; null for every compile not under the eval
     // flag.
-    private readonly FastFunctionScope evalArgumentsPlanScope;
+    private readonly FunctionScope evalArgumentsPlanScope;
 
     // True while compiling a class field (member) initializer. A SuperCall is a
     // Syntax Error inside a field initializer even though super property access
@@ -299,7 +299,7 @@ public partial class FastCompiler
         // is suspendable exactly like a top-level-await program even when it has no `await`.
         var isSuspendableProgram = isModuleCompilation || tree.HasTopLevelAwait;
 
-        using var fx = scope.Push(new FastFunctionScope(pool, null, isAsync: isSuspendableProgram));
+        using var fx = scope.Push(new FunctionScope(pool, null, isAsync: isSuspendableProgram));
 
         // Direct eval inside a method/initializer that has a [[HomeObject]] super:
         // expose that super to the eval body so super.x resolves. Capture the
@@ -451,7 +451,7 @@ public partial class FastCompiler
 
         // register globals.. A module registers nothing: its top-level declarations live in its
         // own module environment, never on the global object (ES2024 16.2.1.6.4).
-        foreach (var v in isModuleCompilation ? System.Linq.Enumerable.Empty<FastFunctionScope.VariableScope>() : fx.Variables)
+        foreach (var v in isModuleCompilation ? System.Linq.Enumerable.Empty<FunctionScope.VariableScope>() : fx.Variables)
         {
             if (v.Variable != null && v.Variable.Type == typeof(JSVariable))
             {
@@ -461,7 +461,7 @@ public partial class FastCompiler
                 if (argsList?.Contains(v.Name) ?? false)
                     continue;
 
-                if (v.Name == "this" || v.Name == FastFunctionScope.NewTargetBindingName)
+                if (v.Name == "this" || v.Name == FunctionScope.NewTargetBindingName)
                     continue;
 
                 if (isDirectEvalCompilation && isStrictProgram)
@@ -629,7 +629,7 @@ public partial class FastCompiler
     // Such a declaration is fully instantiated at eval entry (program hoisting seed +
     // PostInit), so its textual statement is a runtime no-op: no binding re-read in
     // CreateFunction and no Annex B var copy-out in LowerExpressionStatement.
-    private bool IsTopLevelLocalVarEnvEvalScope(FastFunctionScope top)
+    private bool IsTopLevelLocalVarEnvEvalScope(FunctionScope top)
         => isDirectEvalCompilation
            && usesDirectEvalLocalVarEnvironment
            && !IsStrictMode
@@ -731,7 +731,7 @@ public partial class FastCompiler
         }
 
         var rootFunction = scope.Top.RootScope.Function;
-        FastFunctionScope.VariableScope currentBinding;
+        FunctionScope.VariableScope currentBinding;
         if (IsArrowOf(rootFunction)
             && !HasSimpleParameterList(rootFunction)
             && (functionName.Equals("arguments") || functionName.Equals("eval"))
@@ -783,7 +783,7 @@ public partial class FastCompiler
     // value is then copied out to the Annex B var-scoped binding (unless blocked).
     private BExpression VisitImplicitBlockFunctionDeclaration(Lib.FunctionNode functionDeclaration, in StringSpan functionName)
     {
-        var blockScope = scope.Push(new FastFunctionScope(scope.Top));
+        var blockScope = scope.Push(new FunctionScope(scope.Top));
 
         // newScope:true forces a binding local to this implicit block even when an
         // outer binding of the same name exists. IsLexical is cleared so the
@@ -813,7 +813,7 @@ public partial class FastCompiler
         return scoped;
     }
 
-    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FastFunctionScope.VariableScope currentBinding, Lib.FunctionNode declaration, in StringSpan name, BExpression value)
+    private void AppendAnnexBOuterBindingAssignments(Sequence<BExpression> statements, FunctionScope.VariableScope currentBinding, Lib.FunctionNode declaration, in StringSpan name, BExpression value)
     {
         if (IsStrictMode)
             return;
@@ -969,7 +969,7 @@ public partial class FastCompiler
         return false;
     }
 
-    private FastFunctionScope.VariableScope GetAnnexBOuterBinding(in StringSpan name, FastFunctionScope.VariableScope currentBinding)
+    private FunctionScope.VariableScope GetAnnexBOuterBinding(in StringSpan name, FunctionScope.VariableScope currentBinding)
     {
         var parent = scope.Top.Parent;
         while (parent != null && parent.Function == scope.Top.Function)
@@ -1003,7 +1003,7 @@ public partial class FastCompiler
         return scope.Top.RootScope.CreateVariable(name, null, true);
     }
 
-    private FastFunctionScope.VariableScope GetOrCreateDirectEvalProgramBinding(in StringSpan name)
+    private FunctionScope.VariableScope GetOrCreateDirectEvalProgramBinding(in StringSpan name)
     {
         var current = scope.Top;
         while (current.Parent != null && current.Parent != current.RootScope)

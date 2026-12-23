@@ -832,9 +832,9 @@ partial class FastCompiler
     // Row FF2 (commit 2): the parameter facts of a function, read once from the model. ParameterNames is the BoundNames of
     // the parameters in source order, a name bound twice listed twice, and not `arguments` unless a parameter is spelled
     // so: what the deleted walk over the parameter list collected.
-    private bool HasSimpleParameterList(AstFunctionExpression function) => FunctionFactsOf(function).HasSimpleParameterList;
+    private bool HasSimpleParameterList(Lib.SyntaxNode function) => FunctionFactsOf(function).HasSimpleParameterList;
 
-    private bool ParameterNamesContain(AstFunctionExpression function, in StringSpan name)
+    private bool ParameterNamesContain(Lib.SyntaxNode function, in StringSpan name)
     {
         var value = name.Value;
         foreach (var parameterName in FunctionFactsOf(function).ParameterNames)
@@ -882,7 +882,7 @@ partial class FastCompiler
     private readonly Dictionary<int, ArgumentsAliasKind> annexBAliasKinds;
 
     // Row FF6 (commit 3e): whether a function is an arrow, read from its facts (FunctionFacts.Kind); false for none.
-    private bool IsArrowOf(AstFunctionExpression function) => function != null && FunctionFactsOf(function).IsArrow;
+    private bool IsArrowOf(Lib.SyntaxNode function) => function != null && FunctionFactsOf(function).IsArrow;
 
     // Row AB1 (commit 3e; answers 140a and 141a): the names whose var binding a function's body makes at entry for its
     // block functions, from the model's aliases: each BlockFunctionAlias of its variable scope, and in an arrow `arguments`
@@ -958,7 +958,7 @@ partial class FastCompiler
     }
 
     // A function the map does not hold, or two functions at one offset, throws: one function must never read another's facts.
-    private FunctionParameterFacts FunctionFactsOf(AstFunctionExpression function) => FunctionFactsAt(function.Start.Span.Offset);
+    private FunctionParameterFacts FunctionFactsOf(Lib.SyntaxNode function) => FunctionFactsAt(function.Span.Offset);
 
     // Row SC1 (commit 5b): the same, by the offset of the function's node, which a function of the library's tree gives.
     private FunctionParameterFacts FunctionFactsAt(int key)
