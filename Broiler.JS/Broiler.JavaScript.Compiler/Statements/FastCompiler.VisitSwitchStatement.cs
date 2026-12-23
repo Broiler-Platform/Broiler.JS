@@ -53,7 +53,7 @@ partial class FastCompiler
         // `switch (f = () => x, null) { case …: let x; }` captures the OUTER `x`.
         var discriminant = VisitExpression(switchTarget);
 
-        var switchLexicalScope = scope.Push(new FastFunctionScope(scope.Top));
+        var switchLexicalScope = scope.Push(new FunctionScope(scope.Top));
         CreateSwitchFunctionBindings(switchCases, switchLexicalScope);
         if (hoistingScope != null)
         {
@@ -323,7 +323,7 @@ partial class FastCompiler
     // the statements, whose order the bindings are made in. In eval code the
     // Annex B binding is made here too, as Block makes a block function's: EvalDeclarationInstantiation makes it at the
     // eval's entry, whether or not the switch comes to the declaration.
-    private void CreateSwitchFunctionBindings(Sequence<CaseUse> cases, FastFunctionScope switchScope)
+    private void CreateSwitchFunctionBindings(Sequence<CaseUse> cases, FunctionScope switchScope)
     {
         foreach (var @case in cases)
         {

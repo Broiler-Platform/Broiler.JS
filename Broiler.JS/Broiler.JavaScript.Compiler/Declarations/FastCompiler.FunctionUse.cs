@@ -59,10 +59,6 @@ partial class FastCompiler
         _ => throw NotLowered(owner, "Not a function"),
     };
 
-    // The bridged function, by which the compiler's scopes tell functions apart (until commit 10c).
-    private AstFunctionExpression ScopeFunctionOf(Lib.SyntaxNode owner)
-        => (AstFunctionExpression)sharedJoin.BridgedOf(owner) ?? throw NotLowered(owner, "The join holds no function");
-
     private FunctionUse FunctionUseOf(Lib.SyntaxNode owner)
     {
         if (FunctionOf(owner) is not Lib.FunctionNode function)

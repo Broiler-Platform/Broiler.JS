@@ -64,10 +64,10 @@ partial class FastCompiler
     private BExpression ForIn(in HeadUse head, Lib.Expression forInTarget, Func<BExpression> forInBody,
         IFastEnumerable<StringSpan>? headTdzNames, string? label)
     {
-        FastFunctionScope? tdzScope = null;
+        FunctionScope? tdzScope = null;
         if (headTdzNames != null)
         {
-            tdzScope = scope.Push(new FastFunctionScope(scope.Top));
+            tdzScope = scope.Push(new FunctionScope(scope.Top));
             var tdzNames = headTdzNames.GetFastEnumerator();
             while (tdzNames.MoveNext(out var name))
             {
@@ -156,10 +156,10 @@ partial class FastCompiler
     private BExpression ForOf(in HeadUse head, Lib.Expression forOfTarget, Func<BExpression> forOfBody, bool isAwait,
         IFastEnumerable<StringSpan>? headTdzNames, string? label)
     {
-        FastFunctionScope? tdzScope = null;
+        FunctionScope? tdzScope = null;
         if (headTdzNames != null)
         {
-            tdzScope = scope.Push(new FastFunctionScope(scope.Top));
+            tdzScope = scope.Push(new FunctionScope(scope.Top));
             var tdzNames = headTdzNames.GetFastEnumerator();
             while (tdzNames.MoveNext(out var name))
             {
@@ -394,7 +394,7 @@ partial class FastCompiler
         // bindings — silently replacing an outer `let x` and leaving its value
         // visible after the loop (test262 language/statements/for/scope-head-lex-open).
         var forScope = isLexicalHead
-            ? scope.Push(new FastFunctionScope(scope.Top))
+            ? scope.Push(new FunctionScope(scope.Top))
             : null;
         try
         {

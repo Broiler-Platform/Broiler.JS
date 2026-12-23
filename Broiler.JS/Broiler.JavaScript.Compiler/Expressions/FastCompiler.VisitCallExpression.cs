@@ -89,8 +89,8 @@ partial class FastCompiler
         // WithBaseObject). Only the `this` an ordinary call of a callee that is not %eval% receives changes; a direct
         // eval's own `this` (thisArg below) never does.
         var hasEvalReference = NameReferenceOf(identifier, out var evalReference);
-        FastFunctionScope.VariableScope evalWithObject = null;
-        FastFunctionScope.VariableScope evalCalleeValue = null;
+        FunctionScope.VariableScope evalWithObject = null;
+        FunctionScope.VariableScope evalCalleeValue = null;
         BExpression evalCalleeProbe = null;
         BExpression evalThis = null;
         BExpression evalCallee;
@@ -349,7 +349,7 @@ partial class FastCompiler
     {
         // check if there are pending member inits...
         var paramArray1 = ArgumentList(ArgumentsBuilder.This(scope.Top.ArgumentsExpression), arguments);
-        FastFunctionScope top = scope.Top;
+        FunctionScope top = scope.Top;
         var root = top.RootScope;
         // super(...) targets the superclass constructor, not the home-object prototype.
         var super = top.SuperConstructor ?? top.Super;
@@ -760,7 +760,7 @@ partial class FastCompiler
             // Rows DE1 and DE2 (commit 3d): the arrow body's declarations are the model's.
             if (s.IsFunctionScope
                 && IsArrowOf(s.Function)
-                && BodyDeclarationsOf(s.Function.Start.Span.Offset) is { } hoisted)
+                && BodyDeclarationsOf(s.Function.Span.Offset) is { } hoisted)
             {
                 var names = hoisted.GetFastEnumerator();
                 while (names.MoveNext(out var hoistedName))
@@ -774,7 +774,7 @@ partial class FastCompiler
         if (s?.Function is not { } owner)
             return 0;
 
-        var ownerOffset = owner.Start.Span.Offset;
+        var ownerOffset = owner.Span.Offset;
         var count = 0;
         foreach (var entry in facts.Entries)
         {
@@ -794,7 +794,7 @@ partial class FastCompiler
     // Walks out through arrow-function scopes (which inherit new.target from
     // their enclosing environment) to determine whether the position is inside
     // ordinary function code, where new.target is permitted.
-    private bool EnclosedByOrdinaryFunction(FastFunctionScope scope)
+    private bool EnclosedByOrdinaryFunction(FunctionScope scope)
     {
         for (var s = scope; s != null; s = s.Parent)
         {
@@ -821,7 +821,7 @@ partial class FastCompiler
 
     // The variables visible at a direct eval call, innermost first, but for a `var` of eval code that a catch parameter of its
     // caller hides: its cell is the parameter's, which the eval code's own scopes hold.
-    private IEnumerable<(FastFunctionScope.VariableScope Variable, FastFunctionScope Owner)> VariablesAroundDirectEval()
+    private IEnumerable<(FunctionScope.VariableScope Variable, FunctionScope Owner)> VariablesAroundDirectEval()
     {
         foreach (var (variable, owner) in scope.Top.GetVisibleVariablesAndScopes())
         {
@@ -832,7 +832,7 @@ partial class FastCompiler
 
     // The calling function's own variables that a catch parameter around the call hides. The eval code does not see them, but a
     // `var` or function it declares is one of them (B.3.4).
-    private IEnumerable<FastFunctionScope.VariableScope> VariablesHiddenByCatchParameters()
+    private IEnumerable<FunctionScope.VariableScope> VariablesHiddenByCatchParameters()
     {
         if (IsStrictMode || scope.Top.Function == null)
             yield break;
@@ -858,7 +858,7 @@ partial class FastCompiler
     private BExpression CaptureDirectEvalBindingPositions()
     {
         var isInsideWith = withBoundaries.Count > 0 || IsEvalCode;
-        var places = new Dictionary<FastFunctionScope, (int WithCount, int OutermostFunction)>();
+        var places = new Dictionary<FunctionScope, (int WithCount, int OutermostFunction)>();
         var boundaries = withBoundaries.ToArray();
         var withCount = 0;
         var outermostFunction = int.MaxValue;
@@ -868,7 +868,7 @@ partial class FastCompiler
                 withCount++;
 
             if (current.Function != null && current.IsFunctionScope)
-                outermostFunction = current.Function.Code.Offset;
+                outermostFunction = current.Function.Span.Offset;
 
             places[current] = (withCount, outermostFunction);
         }
@@ -881,7 +881,7 @@ partial class FastCompiler
             var isSearched = !IsProgramVariableFoundElsewhere(variable, owner);
             anySearched |= isSearched;
             positions.Add(BExpression.Constant(isSearched ? count : -1));
-            positions.Add(BExpression.Constant(owner.Function != null && !variable.IsLexical && !owner.IsFunctionNameScope ? owner.Function.Code.Offset : function));
+            positions.Add(BExpression.Constant(owner.Function != null && !variable.IsLexical && !owner.IsFunctionNameScope ? owner.Function.Span.Offset : function));
         }
 
         if (!anySearched && !isInsideWith && evalShadowBoundary == null)
@@ -900,7 +900,7 @@ partial class FastCompiler
     // environment's, and a `var` or function of sloppy eval code its caller's variable environment's. Eval code's other
     // variables, a module's, the names a host gives a program for arguments, and what blocks and classes declare are in no
     // such environment.
-    private bool IsProgramVariableFoundElsewhere(FastFunctionScope.VariableScope variable, FastFunctionScope owner)
+    private bool IsProgramVariableFoundElsewhere(FunctionScope.VariableScope variable, FunctionScope owner)
         => owner.IsProgramScope
             && !owner.IsFunctionNameScope
             && (isDirectEvalCompilation ? variable.IsDeletable : !isModuleCompilation && hostArgumentNames?.Contains(variable.Name) != true);

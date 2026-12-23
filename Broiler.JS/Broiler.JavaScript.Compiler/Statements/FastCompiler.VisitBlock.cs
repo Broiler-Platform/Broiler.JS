@@ -26,7 +26,7 @@ partial class FastCompiler
         HashSet<string> lexicalBindings, HashSet<string> blockFunctionNames, IReadOnlyList<Lib.Statement> statements)
     {
         var blockList = new Sequence<BExpression>(items.Count);
-        var scope = this.scope.Push(new FastFunctionScope(this.scope.Top));
+        var scope = this.scope.Push(new FunctionScope(this.scope.Top));
 
         // Annex B 3.3 (sloppy mode): consume the function-scope var bindings handed
         // down from CreateFunction for this function body block. Cleared immediately

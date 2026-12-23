@@ -93,12 +93,9 @@ partial class FastCompiler
     }
 
     /// <summary>One element of a class: a method, an accessor, the constructor, a field or a static block.</summary>
-    private readonly struct ElementUse(AstClassProperty scopeElement, Lib.SyntaxNode node, AstPropertyKind kind, bool isStatic, bool isAutoAccessor,
+    private readonly struct ElementUse(Lib.SyntaxNode node, AstPropertyKind kind, bool isStatic, bool isAutoAccessor,
         in PropertyKeyUse key, Lib.Expression value, Lib.SyntaxNode function, int start, int end)
     {
-        /// <summary>The bridged element, by which the class's scopes hold a field and its key (until commit 10c); null for a static block.</summary>
-        internal readonly AstClassProperty ScopeElement = scopeElement;
-
         internal readonly Lib.SyntaxNode Node = node;
 
         /// <summary><c>Init</c> for a static block, <c>Data</c> for a field.</summary>
@@ -159,14 +156,13 @@ partial class FastCompiler
 
     private ElementUse ElementUseOf(Lib.SyntaxNode element)
     {
-        var scopeElement = sharedJoin.BridgedOf(element) as AstClassProperty;
         return element switch
         {
-            Lib.MethodDefinition method => new ElementUse(scopeElement, method, KindOf(method), method.IsStatic, false, new PropertyKeyUse(this, method.Key),
+            Lib.MethodDefinition method => new ElementUse(method, KindOf(method), method.IsStatic, false, new PropertyKeyUse(this, method.Key),
                 null, method.Function, StartOf(method.Span, method.Decorators).Offset, EndOf(method.Function)),
-            Lib.FieldDefinition field => new ElementUse(scopeElement, field, AstPropertyKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
+            Lib.FieldDefinition field => new ElementUse(field, AstPropertyKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
                 field.Value, null, StartOf(field.Span, field.Decorators).Offset, EndOf(field.Value ?? field.Key)),
-            Lib.StaticBlock block => new ElementUse(scopeElement, block, AstPropertyKind.Init, true, false, default, null, block, block.Span.Offset, EndOf(block)),
+            Lib.StaticBlock block => new ElementUse(block, AstPropertyKind.Init, true, false, default, null, block, block.Span.Offset, EndOf(block)),
             _ => throw NotLowered(element, "Not an element of a class"),
         };
     }

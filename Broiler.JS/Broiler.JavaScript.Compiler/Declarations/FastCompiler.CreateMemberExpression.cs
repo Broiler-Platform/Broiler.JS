@@ -13,7 +13,7 @@ partial class FastCompiler
     /// the key is anything else (roadmap item 3-0).
     /// </summary>
     /// <remarks>
-    /// A numeric local's readable expression boxes its storage — <c>FastFunctionScope</c> says so
+    /// A numeric local's readable expression boxes its storage — <c>FunctionScope</c> says so
     /// where it builds it — so <c>a[i]</c> allocated a <c>JSNumber</c> purely to name a
     /// slot. Measured at ~32 B per indexed read, which is the whole cost of one.
     /// <para>

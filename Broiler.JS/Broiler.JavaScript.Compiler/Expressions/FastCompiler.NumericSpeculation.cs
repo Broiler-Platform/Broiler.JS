@@ -107,7 +107,7 @@ partial class FastCompiler
     /// for a <c>JSValue</c>, the tree boxed, and <c>AssignToSpeculativeVariable</c> unboxed again —
     /// 868 of 18.7 M boxes removed. This is that missing arm.
     /// </remarks>
-    private FastFunctionScope.VariableScope speculativeStoreTarget;
+    private FunctionScope.VariableScope speculativeStoreTarget;
 
     /// <summary>Whether the tree actually took <see cref="speculativeStoreTarget"/>'s store.</summary>
     /// <remarks>
@@ -128,7 +128,7 @@ partial class FastCompiler
     /// <c>NumericStoreResult</c> draws the same line for the same reason.
     /// </remarks>
     private BExpression TryCreateSpeculativeTreeStore(
-        FastFunctionScope.VariableScope variable,
+        FunctionScope.VariableScope variable,
         NumericUse right)
     {
         if (variable?.SpeculativeNumericFlag == null || right.Kind != NumericUseKind.Binary)
@@ -427,7 +427,7 @@ partial class FastCompiler
         ref int guarded,
         NumberBoxingConversionSite consumer,
         NumericLocalMiss miss,
-        FastFunctionScope.VariableScope storeTarget)
+        FunctionScope.VariableScope storeTarget)
     {
         var built = BuildOrderedTree(root, codeMayFollow: false, locals, body, ref guarded, out var refusal);
         if (built is not { } node)

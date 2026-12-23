@@ -21,7 +21,7 @@ partial class FastCompiler
     private readonly record struct BeyondWiths(
         int WithCount,
         int OutermostEvalFunction,
-        FastFunctionScope.VariableScope Binding,
+        FunctionScope.VariableScope Binding,
         bool IsShadowInsideWiths = false);
 
     // False where the run-time lookup has to resolve the name: no `with` lies between, nor, with orEvals, a direct eval's
@@ -59,7 +59,7 @@ partial class FastCompiler
             }
 
             if (current.IsEvalShadowBoundary)
-                outermostEvalFunction = current.Function.Code.Offset;
+                outermostEvalFunction = current.Function.Span.Offset;
         }
 
         return false;
@@ -89,7 +89,7 @@ partial class FastCompiler
         for (var current = scope.Top; orEvals && current != null && !ReferenceEquals(current, current.RootScope); current = current.Parent)
         {
             if (current.IsEvalShadowBoundary)
-                outermostEvalFunction = current.Function.Code.Offset;
+                outermostEvalFunction = current.Function.Span.Offset;
         }
 
         resolved = new BeyondWiths(facts.WithEntryCount, outermostEvalFunction, binding, IsShadowInsideWiths: !facts.InnermostIsWith);
@@ -102,10 +102,10 @@ partial class FastCompiler
     {
         private readonly FastCompiler compiler;
         private readonly BeyondWiths resolved;
-        private readonly FastFunctionScope.VariableScope evalVariable;
+        private readonly FunctionScope.VariableScope evalVariable;
 
         // Where the binding is a shadow, whether an eval had introduced its name when the reference was resolved.
-        private readonly FastFunctionScope.VariableScope isIntroduced;
+        private readonly FunctionScope.VariableScope isIntroduced;
         private readonly BExpression key;
 
         public WithReference(FastCompiler compiler, NameUse name, BeyondWiths resolved)
@@ -130,7 +130,7 @@ partial class FastCompiler
 
         public Sequence<BParameterExpression> Variables { get; }
 
-        public FastFunctionScope.VariableScope WithObject { get; }
+        public FunctionScope.VariableScope WithObject { get; }
 
         private BExpression HasWithObject => BExpression.NotEqual(WithObject.Expression, BExpression.Constant(null, typeof(JSObject)));
 
@@ -334,7 +334,7 @@ partial class FastCompiler
     // A `var`'s name in a pattern or a `for` head, with its default or without, is resolved before its value is read (ECMA-262
     // 8.6.2, 8.6.3, 14.7.5.6). Adds that step and gives the temporary that keeps its `with` object, which the code of a default
     // must not reuse, so it is not released; gives null where no `with` object can have the name.
-    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, PatternUse target)
+    private FunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, PatternUse target)
     {
         if (target.Kind == PatternKind.Default)
             target = PatternTargetOf(target);
@@ -345,7 +345,7 @@ partial class FastCompiler
         return target.Kind == PatternKind.Name ? ResolveVarTarget(steps, target.Name) : null;
     }
 
-    private FastFunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, NameUse id)
+    private FunctionScope.VariableScope ResolveVarTarget(Sequence<BExpression> steps, NameUse id)
     {
         // Outside a `with` only eval code's own var can name a property of one: that the code calling the eval stands in. In
         // one, a variable of a function inside the `with` is inner to its object.
@@ -362,7 +362,7 @@ partial class FastCompiler
     }
 
     // Stores a `var`'s value where its name was resolved to; the value is a temporary.
-    private BExpression StoreVar(FastFunctionScope.VariableScope withObject, BExpression key, FastFunctionScope.VariableScope variable, BExpression value)
+    private BExpression StoreVar(FunctionScope.VariableScope withObject, BExpression key, FunctionScope.VariableScope variable, BExpression value)
         => BExpression.Condition(
             BExpression.NotEqual(withObject.Expression, BExpression.Constant(null, typeof(JSObject))),
             JSContextBuilder.AssignWithObjectIdentifier(withObject.Expression, key, value, IsStrictMode),

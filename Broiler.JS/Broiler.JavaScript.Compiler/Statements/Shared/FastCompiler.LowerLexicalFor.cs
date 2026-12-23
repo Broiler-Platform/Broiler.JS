@@ -121,7 +121,7 @@ partial class FastCompiler
         var outer = updateCarriers;
         var carriers = new Dictionary<string, string>(System.StringComparer.Ordinal);
         var head = scope.Top;
-        var own = new FastFunctionScope.VariableScope[plan.Names.Length];
+        var own = new FunctionScope.VariableScope[plan.Names.Length];
         for (var i = 0; i < plan.Names.Length; i++)
         {
             carriers.TryAdd(plan.Names[i], plan.Carriers[i]);

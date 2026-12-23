@@ -17,12 +17,12 @@ partial class FastCompiler
     // Whether the fields are given nothing but primitive literals, or no value at all. Storing those in the object a class
     // without a superclass has just created runs no code that could tell whether the initializers have a frame, and a frame is
     // a good part of what constructing such an object costs. (A superclass can hand back a Proxy, whose traps can tell.)
-    private bool InitializersRunNoCode(IFastEnumerable<AstClassProperty> fields)
+    private bool InitializersRunNoCode(IFastEnumerable<Lib.SyntaxNode> fields)
     {
         var en = fields.GetFastEnumerator();
         while (en.MoveNext(out var field))
         {
-            var element = ElementOf(field);
+            var element = ElementUseOf(field);
             if (element.Value != null && !IsPrimitiveLiteral(element))
                 return false;
         }
@@ -176,11 +176,11 @@ partial class FastCompiler
         // rather than an outer one. `class x extends x {}` thus reads x in its TDZ
         // and throws a ReferenceError (its runtime assignment happens far below,
         // after the heritage has already run as the first emitted statement).
-        FastFunctionScope classNameScope = null;
-        FastFunctionScope.VariableScope innerNameVar = null;
+        FunctionScope classNameScope = null;
+        FunctionScope.VariableScope innerNameVar = null;
         if (@class.Name is { } declaredName)
         {
-            classNameScope = this.scope.Push(new FastFunctionScope(this.scope.Top));
+            classNameScope = this.scope.Push(new FunctionScope(this.scope.Top));
             // initialize: false → the binding starts in its temporal dead zone, so the
             // heritage reading it (`class x extends x {}`) throws a ReferenceError. Its
             // value is set further below once the class object exists.
@@ -251,12 +251,12 @@ partial class FastCompiler
 
         BExpression retValue = tempVar.Variable;
 
-        var memberInits = new Sequence<AstClassProperty>();
-        var computedMemberNames = new Dictionary<AstClassProperty, BExpression>();
+        var memberInits = new Sequence<Lib.SyntaxNode>();
+        var computedMemberNames = new Dictionary<Lib.SyntaxNode, BExpression>();
         // Public instance auto-accessors: maps the element to the class-scope variable
         // holding its minted private backing-field key, consumed by the constructor's
         // InitMembers to install the backing field.
-        var autoAccessorBackingKeys = new Dictionary<AstClassProperty, BExpression>();
+        var autoAccessorBackingKeys = new Dictionary<Lib.SyntaxNode, BExpression>();
         var classScopeVariables = new Sequence<BParameterExpression> { superVar, homeConstructorVar, homePrototypeVar };
         ElementUse? constructor = null;
 
@@ -391,7 +391,7 @@ partial class FastCompiler
                 // scope, and its try/finally would be invalid IL in value position (#912).
                 var needsRuntimeStrictScope = !mayContainSuspension && containsStore;
                 stmts.Add(needsRuntimeStrictScope ? WrapStatementInStrictMode(keyAssign) : keyAssign);
-                computedMemberNames[element.ScopeElement] = computedNameVar;
+                computedMemberNames[element.Node] = computedNameVar;
             }
 
             BExpression name;
@@ -420,7 +420,7 @@ partial class FastCompiler
                         stmts.Add(BExpression.Assign(autoAccessorBackingKey, JSObjectBuilder.MintPrivateName(backingLabel)));
 
                         var accessorName = element.Computed
-                            ? computedMemberNames[element.ScopeElement]
+                            ? computedMemberNames[element.Node]
                             : ValidateStaticPropertyName(element, GetClassElementName(element));
                         var nameLabel = AutoAccessorNameLabel(element);
                         var getterFx = JSObjectBuilder.CreateAutoAccessorGetter(autoAccessorBackingKey, nameLabel);
@@ -442,7 +442,7 @@ partial class FastCompiler
                     if (element.IsStatic)
                     {
                         name = element.Computed
-                            ? computedMemberNames[element.ScopeElement]
+                            ? computedMemberNames[element.Node]
                             : ValidateStaticPropertyName(element, GetClassElementName(element));
                         BExpression value;
                         if (element.Value == null)
@@ -507,14 +507,14 @@ partial class FastCompiler
                     // auto-accessor records its backing key so InitMembers installs the
                     // private backing field (not a public data property).
                     if (autoAccessorBackingKey != null)
-                        autoAccessorBackingKeys[element.ScopeElement] = autoAccessorBackingKey;
-                    memberInits.Add(element.ScopeElement);
+                        autoAccessorBackingKeys[element.Node] = autoAccessorBackingKey;
+                    memberInits.Add(element.Node);
                     break;
                 }
 
                 case AstPropertyKind.Get:
                     name = element.Computed
-                        ? computedMemberNames[element.ScopeElement]
+                        ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -540,7 +540,7 @@ partial class FastCompiler
 
                 case AstPropertyKind.Set:
                     name = element.Computed
-                        ? computedMemberNames[element.ScopeElement]
+                        ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -569,7 +569,7 @@ partial class FastCompiler
 
                 case AstPropertyKind.Method:
                     name = element.Computed
-                        ? computedMemberNames[element.ScopeElement]
+                        ? computedMemberNames[element.Node]
                         : ValidateStaticPropertyName(element, GetClassElementName(element));
                     if (element.IsStatic)
                     {
@@ -610,7 +610,7 @@ partial class FastCompiler
         // frame of its own as the initializers of a class without a written constructor run.
         BExpression CreateFieldInitializer()
         {
-            using var s = this.scope.Push(new FastFunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames));
+            using var s = this.scope.Push(new FunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames));
             s.PrivateInstanceElements = privateInstanceElements;
             s.AutoAccessorBackingKeys = autoAccessorBackingKeys;
             var inits = new Sequence<BExpression>();
@@ -665,7 +665,7 @@ partial class FastCompiler
                 // super.x in instance field initializers resolves against the home
                 // object's prototype (the superclass prototype), so give the synthetic
                 // default constructor scope that super binding.
-                using var s = this.scope.Push(new FastFunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames, thisIsUninitialized: hasSuperClass));
+                using var s = this.scope.Push(new FunctionScope(null, null, super: InstanceSuper(), memberInits: memberInits, directEvalPrivateNames: directEvalPrivateNames, computedMemberNames: computedMemberNames, thisIsUninitialized: hasSuperClass));
                 s.PrivateInstanceElements = privateInstanceElements;
                 s.AutoAccessorBackingKeys = autoAccessorBackingKeys;
                 var args = s.Arguments;
