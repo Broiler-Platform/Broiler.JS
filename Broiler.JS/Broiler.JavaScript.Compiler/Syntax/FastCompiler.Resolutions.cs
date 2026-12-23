@@ -102,7 +102,7 @@ partial class FastCompiler
     /// commit 3a; ParseProgram's third element): the reference and binding maps of the Dynamic answers, the holders (each
     /// function or arrow whose own <c>arguments</c> binding a block function's evaluation creates) by the offset of their
     /// node, each block function named <c>arguments</c>'s alias kind and holder by the offset of its node, and whether eval
-    /// code's own top level has such an alias. But for the join (<see cref="SharedJoin"/>), nothing here keeps a node, a scope
+    /// code's own top level has such an alias. Nothing here keeps a node, a scope
     /// or a declaration of the library.
     /// </summary>
     internal sealed class ParseResolutions
@@ -146,9 +146,6 @@ partial class FastCompiler
         // Inherited, directly or as a Dynamic answer's fallback (eval code's names its caller binds), so that a free
         // name's kind is the model's answer, never a reading of the goal.
         internal HashSet<string> InheritedNames { get; } = new(StringComparer.Ordinal);
-
-        // Row SC1 (commit 4a; answers 132a and 164a): the join of the library's tree and the program the bridge built from it.
-        internal SharedJoin SharedJoin { get; set; }
     }
 
     /// <summary>

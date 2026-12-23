@@ -68,7 +68,7 @@ partial class FastCompiler
     // stored in when it is evaluated, before the value; null for any other entry and for a constant index, which is read as it is.
     private FunctionScope.VariableScope TakeClassNameKey(in EntryUse entry)
     {
-        if (entry.Kind != AstPropertyKind.Data || !entry.Computed || !IsClassNamedByKey(entry.Value))
+        if (entry.Kind != MemberKind.Data || !entry.Computed || !IsClassNamedByKey(entry.Value))
             return null;
 
         if (entry.Key.IsUInt)
@@ -136,7 +136,7 @@ partial class FastCompiler
         // Row NE1 (commit 3f; answers 131a and 148a): for a data entry, whether the key's value names the entry's value
         // is the model's answer; a method, a getter and a setter have it always (DefineMethod names
         // them, which is no named evaluation).
-        if (keyIsLiteral || (entry.Kind == AstPropertyKind.Data && !(IsNamedEvaluation(entry.Value, out var byKey) && byKey)))
+        if (keyIsLiteral || (entry.Kind == MemberKind.Data && !(IsNamedEvaluation(entry.Value, out var byKey) && byKey)))
             return keyExp;
 
         var keyTemp = scope.Top.GetTempVariable(typeof(JSValue));
@@ -148,7 +148,7 @@ partial class FastCompiler
         // the two accessors' keys then interleave on one slot and the earlier accessor is
         // lost (test262 .../object/accessor-name-computed-yield-expr). A data key consumes
         // its temp inline in the Add call, so it can still be pooled.
-        if (entry.Kind is not (AstPropertyKind.Get or AstPropertyKind.Set))
+        if (entry.Kind is not (MemberKind.Get or MemberKind.Set))
             keyTemp.Dispose();
         return keyForName;
     }
@@ -196,11 +196,11 @@ partial class FastCompiler
                 var classKey = TakeClassNameKey(entry);
                 value = entry.Kind switch
                 {
-                    AstPropertyKind.Get =>
+                    MemberKind.Get =>
                         CreateFunction(entry.Function, inferredFunctionName: entry.Key.FunctionName("get"), createPrototype: false),
-                    AstPropertyKind.Set =>
+                    MemberKind.Set =>
                         CreateFunction(entry.Function, inferredFunctionName: entry.Key.FunctionName("set"), createPrototype: false),
-                    AstPropertyKind.Method =>
+                    MemberKind.Method =>
                         CreateFunction(entry.Function, createPrototype: false),
                     _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
                 };
@@ -228,20 +228,20 @@ partial class FastCompiler
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method
                     // always.
-                    if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
-                        || (entry.Kind is AstPropertyKind.Method))
+                    if ((entry.Kind == MemberKind.Data && IsNamedEvaluation(entry.Value, out _))
+                        || (entry.Kind is MemberKind.Method))
                     {
                         value = NameByKey(value, keyForName);
                     }
 
-                    if (entry.Kind == AstPropertyKind.Get)
+                    if (entry.Kind == MemberKind.Get)
                     {
                         value = PrepareAnonymousAccessorName(value, keyForName, isGetter: true);
                         elements.Add(JSObjectBuilder.AddGetter(keyExp, value));
                         continue;
                     }
 
-                    if (entry.Kind == AstPropertyKind.Set)
+                    if (entry.Kind == MemberKind.Set)
                     {
                         value = PrepareAnonymousAccessorName(value, keyForName, isGetter: false);
                         elements.Add(JSObjectBuilder.AddSetter(keyExp, value));
@@ -256,19 +256,19 @@ partial class FastCompiler
 
                     // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method
                     // always.
-                    if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
-                        || (entry.Kind is AstPropertyKind.Method))
+                    if ((entry.Kind == MemberKind.Data && IsNamedEvaluation(entry.Value, out _))
+                        || (entry.Kind is MemberKind.Method))
                     {
                         value = NameByKey(value, key);
                     }
 
                     switch (entry.Kind)
                     {
-                        case AstPropertyKind.Get:
+                        case MemberKind.Get:
                             elements.Add(JSObjectBuilder.AddGetter(key, value));
                         break;
 
-                    case AstPropertyKind.Set:
+                    case MemberKind.Set:
                         elements.Add(JSObjectBuilder.AddSetter(key, value));
                         break;
 
@@ -319,11 +319,11 @@ partial class FastCompiler
             var classKey = TakeClassNameKey(entry);
             BExpression value = entry.Kind switch
             {
-                AstPropertyKind.Get =>
+                MemberKind.Get =>
                     CreateFunction(entry.Function, super: MethodSuper(), inferredFunctionName: entry.Key.FunctionName("get"), createPrototype: false),
-                AstPropertyKind.Set =>
+                MemberKind.Set =>
                     CreateFunction(entry.Function, super: MethodSuper(), inferredFunctionName: entry.Key.FunctionName("set"), createPrototype: false),
-                AstPropertyKind.Method =>
+                MemberKind.Method =>
                     CreateFunction(entry.Function, super: MethodSuper(), createPrototype: false),
                 _ => entry.Shorthand is { } name ? VisitIdentifier(name, true) : VisitExpression(entry.Value)
             };
@@ -345,20 +345,20 @@ partial class FastCompiler
 
                 // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method
                 // always.
-                if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
-                    || (entry.Kind is AstPropertyKind.Method))
+                if ((entry.Kind == MemberKind.Data && IsNamedEvaluation(entry.Value, out _))
+                    || (entry.Kind is MemberKind.Method))
                 {
                     value = NameByKey(value, keyForName);
                 }
 
-                if (entry.Kind == AstPropertyKind.Get)
+                if (entry.Kind == MemberKind.Get)
                 {
                     value = PrepareAnonymousAccessorName(value, keyForName, isGetter: true);
                     statements.Add(JSObjectBuilder.AddGetter(temp.Variable, keyExp, value));
                     continue;
                 }
 
-                if (entry.Kind == AstPropertyKind.Set)
+                if (entry.Kind == MemberKind.Set)
                 {
                     value = PrepareAnonymousAccessorName(value, keyForName, isGetter: false);
                     statements.Add(JSObjectBuilder.AddSetter(temp.Variable, keyExp, value));
@@ -381,19 +381,19 @@ partial class FastCompiler
 
             // Row NE1 (commit 3f): a data entry is named where the model passes a name; a method
             // always.
-            if ((entry.Kind == AstPropertyKind.Data && IsNamedEvaluation(entry.Value, out _))
-                || (entry.Kind is AstPropertyKind.Method))
+            if ((entry.Kind == MemberKind.Data && IsNamedEvaluation(entry.Value, out _))
+                || (entry.Kind is MemberKind.Method))
             {
                 value = NameByKey(value, key);
             }
 
             switch (entry.Kind)
             {
-                case AstPropertyKind.Get:
+                case MemberKind.Get:
                     statements.Add(JSObjectBuilder.AddGetter(temp.Variable, key, value));
                     break;
 
-                case AstPropertyKind.Set:
+                case MemberKind.Set:
                     statements.Add(JSObjectBuilder.AddSetter(temp.Variable, key, value));
                     break;
 

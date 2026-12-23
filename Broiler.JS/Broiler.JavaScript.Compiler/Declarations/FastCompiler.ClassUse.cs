@@ -92,14 +92,26 @@ partial class FastCompiler
         }
     }
 
+    // What a member of a class or an object literal is. A field and a literal's plain property are Data; Init is a static block.
+    private enum MemberKind
+    {
+        Get,
+        Set,
+        Data,
+        Init,
+        Constructor,
+        Method,
+        None,
+    }
+
     /// <summary>One element of a class: a method, an accessor, the constructor, a field or a static block.</summary>
-    private readonly struct ElementUse(Lib.SyntaxNode node, AstPropertyKind kind, bool isStatic, bool isAutoAccessor,
+    private readonly struct ElementUse(Lib.SyntaxNode node, MemberKind kind, bool isStatic, bool isAutoAccessor,
         in PropertyKeyUse key, Lib.Expression value, Lib.SyntaxNode function, int start, int end)
     {
         internal readonly Lib.SyntaxNode Node = node;
 
         /// <summary><c>Init</c> for a static block, <c>Data</c> for a field.</summary>
-        internal readonly AstPropertyKind Kind = kind;
+        internal readonly MemberKind Kind = kind;
 
         internal readonly bool IsStatic = isStatic;
 
@@ -160,22 +172,22 @@ partial class FastCompiler
         {
             Lib.MethodDefinition method => new ElementUse(method, KindOf(method), method.IsStatic, false, new PropertyKeyUse(this, method.Key),
                 null, method.Function, StartOf(method.Span, method.Decorators).Offset, EndOf(method.Function)),
-            Lib.FieldDefinition field => new ElementUse(field, AstPropertyKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
+            Lib.FieldDefinition field => new ElementUse(field, MemberKind.Data, field.IsStatic, field.IsAccessor, new PropertyKeyUse(this, field.Key),
                 field.Value, null, StartOf(field.Span, field.Decorators).Offset, EndOf(field.Value ?? field.Key)),
-            Lib.StaticBlock block => new ElementUse(block, AstPropertyKind.Init, true, false, default, null, block, block.Span.Offset, EndOf(block)),
+            Lib.StaticBlock block => new ElementUse(block, MemberKind.Init, true, false, default, null, block, block.Span.Offset, EndOf(block)),
             _ => throw NotLowered(element, "Not an element of a class"),
         };
     }
 
     // A method's kind. The library names no constructor: it is the method that is not static whose name, a name or a string and
     // not in brackets, is `constructor`.
-    private static AstPropertyKind KindOf(Lib.MethodDefinition method) => method.MethodKind switch
+    private static MemberKind KindOf(Lib.MethodDefinition method) => method.MethodKind switch
     {
-        Lib.MethodKind.Get => AstPropertyKind.Get,
-        Lib.MethodKind.Set => AstPropertyKind.Set,
+        Lib.MethodKind.Get => MemberKind.Get,
+        Lib.MethodKind.Set => MemberKind.Set,
         _ => !method.IsStatic && method.Key is Lib.IdentifierName { Name: "constructor" } or Lib.StringLiteral { Value: "constructor" }
-            ? AstPropertyKind.Constructor
-            : AstPropertyKind.Method,
+            ? MemberKind.Constructor
+            : MemberKind.Method,
     };
 
     private static int EndOf(Lib.SyntaxNode node) => node.Span.Offset + node.Span.Length;

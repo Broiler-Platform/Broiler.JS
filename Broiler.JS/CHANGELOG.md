@@ -19,6 +19,9 @@ overrides go, with `VisitArguments`, a protected `VisitCallExpression`, the inhe
 replacement. The constructors, `Method`, `LoopScope`, `IsStrictMode` and the `KeyOfName` members stay. What code compiles to is
 unchanged.
 
+The compiler no longer builds the old tree at all, so a compile takes less time and memory. `FastParser` still gives that tree to
+its callers. `FastFunctionScope` is obsolete and is removed in version 1.0.0.
+
 The environment variable `BROILER_JS_SHARED_JOIN`, which chose between the two trees for a diagnosis, means nothing any more.
 
 ### A `with` object is not seen by the functions called inside it (2026-12-23)

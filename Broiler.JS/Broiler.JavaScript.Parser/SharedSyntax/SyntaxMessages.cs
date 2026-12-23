@@ -18,7 +18,7 @@ namespace Broiler.JavaScript.Parser.SharedSyntax;
 /// tests read for a redeclaration, and in a module "has already been declared" and "Duplicate
 /// export name", which the compiler's module checks gave; the old parser's texts for a unary operator before
 /// <c>**</c> and for an unexpected character with its code point; "Invalid attribute key", the import attribute this engine
-/// cannot honour (catalogue row EX0021), which the bridge refuses itself. Every other text differs from the old
+/// cannot honour (catalogue row EX0021), which the compiler and the bridge refuse themselves. Every other text differs from the old
 /// parser's where the old parser's differs from this table: class M of bundle <c>sjl-14-001</c>'s rule, listed in
 /// the generated message table the side-by-side run writes, and stated once in the changelog.
 /// </para>
