@@ -230,11 +230,9 @@ partial class FastCompiler
             || (scope.Top.RootScope.Function is { } evalRoot && !IsArrowOf(evalRoot)
                 && (parameterInitializerDepth > 0 || FunctionFactsOf(evalRoot).DirectEvalInParameters)))
             MaterializeArgumentsBinding();
-        var lexicalBindings = CaptureDirectEvalLexicalBindings();
         var capturedBindings = CaptureDirectEvalBindings();
         var capturedBindingPositions = CaptureDirectEvalBindingPositions();
         var capturedBindingLexicalNames = CaptureDirectEvalBindingLexicalNames();
-        var parameterBindings = CaptureDirectEvalParameterBindings();
         // Rows DE3, FF6 and PN1 (commit 1): the call's entry of the direct-eval map, by the callee's offset, gives the
         // eval code's requests the caller's records, the inherited flags and the visible private names the caller's
         // model gives (an empty list where no class holds the call), in place of the compiler's own private names.
@@ -396,7 +394,7 @@ partial class FastCompiler
             }
         }
 
-        BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), lexicalBindings, capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, parameterBindings, privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
+        BExpression directEvalCall = BExpression.Call(null, DirectEvalMethod, paramArray, evalCallee, thisArg, activationOwner, BExpression.Constant(IsStrictMode), BExpression.Constant(disallowArgumentsDeclaration), BExpression.Constant(null, typeof(string[])), capturedBindings, BExpression.Constant(null, typeof(JSVariable[])), capturedBindingLexicalNames, BExpression.Constant(null, typeof(string[])), privateNames, BExpression.Constant(allowSuperProperty), BExpression.Constant(allowSuperCall), BExpression.Constant(useActivationBinding), superValue, BExpression.Constant(inMemberInitializer), BExpression.Constant(rejectNewTarget), directEvalSuperConstructor, directEvalThisBinding, evalVarEnvNames, directEvalNewTarget, catchParameterNames, BExpression.Constant(directEvalDepth + 1), BExpression.Constant(inDerivedConstructor), callerScopes, inheritedContextArgument, capturedBindingPositions, directEvalFieldInitializer);
         if (argumentsLocal == null)
         {
             if (evalCalleeProbe == null)
@@ -1039,30 +1037,6 @@ partial class FastCompiler
             names.Add(BExpression.Constant(name));
 
         return BExpression.NewArrayInit(typeof(string), names);
-    }
-
-    private BExpression CaptureDirectEvalLexicalBindings()
-    {
-        var bindings = new Sequence<BExpression>();
-        // In non-strict mode a simple catch parameter does not conflict with a
-        // `var` of the same name in the direct eval body (Annex B.3.4).
-        foreach (var name in scope.Top.GetDirectEvalLexicalBindingNames(excludeSimpleCatchBindings: !IsStrictMode))
-            bindings.Add(BExpression.Constant(name));
-
-        return BExpression.NewArrayInit(typeof(string), bindings);
-    }
-
-    private BExpression CaptureDirectEvalParameterBindings()
-    {
-        var parameterBindings = scope.Top.CurrentDirectEvalParameterBindings;
-        if (parameterBindings == null || parameterBindings.Length == 0)
-            return BExpression.Constant(null, typeof(string[]));
-
-        var bindings = new Sequence<BExpression>(parameterBindings.Length);
-        foreach (var name in parameterBindings)
-            bindings.Add(BExpression.Constant(name));
-
-        return BExpression.NewArrayInit(typeof(string), bindings);
     }
 
     // The array of constants <paramref name="values"/> holds, as the compiled call passes it; null for null.

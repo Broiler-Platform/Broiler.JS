@@ -307,8 +307,6 @@ partial class FastCompiler
                     cs.CreateVariable(parameterName, null, true, initialize: false).IsParameter = true;
             }
 
-            var directEvalParameterBindings = CollectDirectEvalParameterBindings(function, parameterNames);
-
             BExpression fxName;
             BExpression localFxName;
             int nameOffset;
@@ -397,9 +395,7 @@ partial class FastCompiler
                 BExpression parameterInitializer = null;
                 if (parameter.Init != null)
                 {
-                    var previousDirectEvalParameterBindings = cs.CurrentDirectEvalParameterBindings;
                     var previousInParameterInitializer = cs.InParameterInitializer;
-                    cs.CurrentDirectEvalParameterBindings = directEvalParameterBindings;
                     cs.InParameterInitializer = true;
                     parameterInitializerDepth++;
                     try
@@ -410,7 +406,6 @@ partial class FastCompiler
                     {
                         parameterInitializerDepth--;
                         cs.InParameterInitializer = previousInParameterInitializer;
-                        cs.CurrentDirectEvalParameterBindings = previousDirectEvalParameterBindings;
                     }
 
                     // SingleNameBinding NamedEvaluation (§8.6.3 / IteratorBindingInitialization):
@@ -1091,40 +1086,6 @@ partial class FastCompiler
         var result = Scoped(environment, statements);
         environment.Dispose();
         return result;
-    }
-
-    private string[] CollectDirectEvalParameterBindings(in FunctionUse function, List<StringSpan> parameterNames)
-    {
-        var bindings = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var parameterName in parameterNames)
-            bindings.Add(parameterName.Value);
-
-        if (function.Bridged.Body is not AstBlock body)
-            return [.. bindings];
-
-        // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
-        if (!IsArrowOf(function.Bridged) && DeclarationsOf(body, function.Bridged) is { } hoisted)
-        {
-            var hoistedNames = hoisted.GetFastEnumerator();
-            while (hoistedNames.MoveNext(out var hoistedName))
-            {
-                if (hoistedName.Equals("arguments") || hoistedName.Equals("eval"))
-                    bindings.Add(hoistedName.Value);
-            }
-        }
-
-        // Row SC1 (commit 6a): the declarations above hold the body's lexical names too, but for a function the for-loop pass
-        // rebuilt, which has none and is read from the bridged tree.
-        if (function.Shared == null && !IsArrowOf(function.Bridged))
-        {
-            foreach (var lexicalBinding in CollectTopLevelLexicalBindings(body.Statements))
-            {
-                if (lexicalBinding is "arguments" or "eval")
-                    bindings.Add(lexicalBinding);
-            }
-        }
-
-        return [.. bindings];
     }
 
     // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the separate bindings' hand-over, each name with the
