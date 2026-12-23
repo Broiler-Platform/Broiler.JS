@@ -1,0 +1,36 @@
+Test run for /tmp/claude-0/s/423258248612/scratchpad/judge/judged-b97XkA/Broiler.JS/Broiler.JavaScript.Vectors.Tests/bin/Release/net10.0/Broiler.JavaScript.Vectors.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.19]   Discovering: Broiler.JavaScript.Vectors.Tests
+[xUnit.net 00:00:00.47]   Discovered:  Broiler.JavaScript.Vectors.Tests
+[xUnit.net 00:00:00.68]   Starting:    Broiler.JavaScript.Vectors.Tests
+111377 vectors in 4 evaluating process(es) (BROILER_VECTORS_WORKERS) in 15 min 32.1 s; the slowest, unicode/normalize-ceiling/0003, took 0.608 s of the 5 s limit; 18 vectors whose out is a status were skipped and given no line, library-level (SCHEMA.md section 4): regexp/budget/k-catastrophic/0001, regexp/budget/k-catastrophic/0002, regexp/budget/k-catastrophic/0003, regexp/budget/k-catastrophic/0004, regexp/budget/k-catastrophic/0005, regexp/budget/a-alternation/0001, regexp/budget/a-alternation/0002, regexp/budget/a-alternation/0003, regexp/budget/l-look-around/0001, regexp/budget/l-look-around/0002, regexp/budget/l-look-around/0003, regexp/budget/l-look-around/0004, regexp/budget/l-look-around/0005, regexp/budget/w-one-alternative/0001, regexp/budget/w-one-alternative/0002, regexp/budget/g-greedy-run/0001, regexp/budget/g-greedy-run/0002, regexp/budget/g-greedy-run/0003; 0 found no completion in the parallel pass and were run again alone.
+[xUnit.net 00:15:35.38]     Broiler.JavaScript.Vectors.Tests.EngineRunTests.Every_difference_from_the_corpus_is_classified [FAIL]
+[xUnit.net 00:15:35.38]       1 of 111377 vectors differ and nothing classifies them:
+[xUnit.net 00:15:35.38]       semantics/named-evaluation/ne1/0001: expected value: str:"g", rendered value: str:"f"
+[xUnit.net 00:15:35.38]       Stack Trace:
+[xUnit.net 00:15:35.39]         /tmp/claude-0/s/423258248612/scratchpad/judge/judged-b97XkA/Broiler.JS/Broiler.JavaScript.Vectors.Tests/EngineRunTests.cs(58,0): at Broiler.JavaScript.Vectors.Tests.EngineRunTests.Every_difference_from_the_corpus_is_classified()
+[xUnit.net 00:15:35.39]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:15:35.39]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:15:35.39]       Output:
+[xUnit.net 00:15:35.39]         111377 vectors in 4 evaluating process(es) (BROILER_VECTORS_WORKERS) in 15 min 32.1 s; the slowest, unicode/normalize-ceiling/0003, took 0.608 s of the 5 s limit; 18 vectors whose out is a status were skipped and given no line, library-level (SCHEMA.md section 4): regexp/budget/k-catastrophic/0001, regexp/budget/k-catastrophic/0002, regexp/budget/k-catastrophic/0003, regexp/budget/k-catastrophic/0004, regexp/budget/k-catastrophic/0005, regexp/budget/a-alternation/0001, regexp/budget/a-alternation/0002, regexp/budget/a-alternation/0003, regexp/budget/l-look-around/0001, regexp/budget/l-look-around/0002, regexp/budget/l-look-around/0003, regexp/budget/l-look-around/0004, regexp/budget/l-look-around/0005, regexp/budget/w-one-alternative/0001, regexp/budget/w-one-alternative/0002, regexp/budget/g-greedy-run/0001, regexp/budget/g-greedy-run/0002, regexp/budget/g-greedy-run/0003; 0 found no completion in the parallel pass and were run again alone.
+[xUnit.net 00:15:35.46]   Finished:    Broiler.JavaScript.Vectors.Tests (ID = 'b65c4e7b55397f7778bfdbb13d44ff0a41566a3032ed0e86ee57a033e04c9c0d')
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+  Failed Broiler.JavaScript.Vectors.Tests.EngineRunTests.Every_difference_from_the_corpus_is_classified [15 m 34 s]
+  Error Message:
+   1 of 111377 vectors differ and nothing classifies them:
+semantics/named-evaluation/ne1/0001: expected value: str:"g", rendered value: str:"f"
+  Stack Trace:
+     at Broiler.JavaScript.Vectors.Tests.EngineRunTests.Every_difference_from_the_corpus_is_classified() in /tmp/claude-0/s/423258248612/scratchpad/judge/judged-b97XkA/Broiler.JS/Broiler.JavaScript.Vectors.Tests/EngineRunTests.cs:line 58
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Standard Output Messages:
+ 111377 vectors in 4 evaluating process(es) (BROILER_VECTORS_WORKERS) in 15 min 32.1 s; the slowest, unicode/normalize-ceiling/0003, took 0.608 s of the 5 s limit; 18 vectors whose out is a status were skipped and given no line, library-level (SCHEMA.md section 4): regexp/budget/k-catastrophic/0001, regexp/budget/k-catastrophic/0002, regexp/budget/k-catastrophic/0003, regexp/budget/k-catastrophic/0004, regexp/budget/k-catastrophic/0005, regexp/budget/a-alternation/0001, regexp/budget/a-alternation/0002, regexp/budget/a-alternation/0003, regexp/budget/l-look-around/0001, regexp/budget/l-look-around/0002, regexp/budget/l-look-around/0003, regexp/budget/l-look-around/0004, regexp/budget/l-look-around/0005, regexp/budget/w-one-alternative/0001, regexp/budget/w-one-alternative/0002, regexp/budget/g-greedy-run/0001, regexp/budget/g-greedy-run/0002, regexp/budget/g-greedy-run/0003; 0 found no completion in the parallel pass and were run again alone.
+
+
+
+Test Run Failed.
+Total tests: 1
+     Failed: 1
+ Total time: 15.6036 Minutes
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
