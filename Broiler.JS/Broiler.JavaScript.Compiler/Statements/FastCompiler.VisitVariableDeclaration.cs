@@ -102,7 +102,7 @@ partial class FastCompiler
                             : null;
 
                         var initExpr = VisitConsumedBy(
-                            d.Init,
+                            UseOf(d.Init),
                             v.NumericStorage != null
                                 ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                                 : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,

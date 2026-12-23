@@ -2240,3 +2240,216 @@ compiler keeps its signature, and the types and members they add are private or 
 
 **Corrected in place by this commit.** The notes on commit 3f, on the close of the commit-3 series and on 4a to 4d name items
 as open that this commit took; each now says so.
+
+### SJL-15.5's commits 7a to 7c: their cut-over record (noted 2026-12-22)
+
+Commit 7, modules, `import()` and `import.meta`, was made as three commits, as the owner's answer 192a chose, after a fix of
+its own. This note is their cut-over record and the records commit after commit 7. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-7-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container, on one branch from the records commit after commit 6 as merged
+(`406089c1`):
+
+| Commit | What |
+|---|---|
+| `ac3c15e1` | A function's name written with an escape (answer 195a) |
+| `257aefab` | 7a: module items, the module prologue, `import()`, `import.meta`, the program's own lists |
+| `75c8190a` | 7b: the linker reads the model's module record (answer 194a) |
+| `51a9f249` | 7c: `import()` in eval code (answer 193a) |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives; the checks are made with a harness of the
+session's own, which is kept in no repository.
+
+**The checks.** (1) The lowered trees of 55,464 files, test262 at the pin without its fixture files and the parse conformance
+inputs, each as sloppy, strict and module code: 166,392 compiles. No join was dropped. The switch at `off` was not run over the
+corpus for 7b and 7c. A few nodes hold the path of the compiler's own source file, which differed between the builds; the
+compiles this moved were compared again without it. (2) 326 handmade modules, also with the switch unset. (3) 236 probes, small
+module graphs, each also run in node 22, with the switch unset, at `check` and at `off`. (4) test262, 3,157 tests, on the build
+before commit 7 and on 7c: module code, `import`, `export`, `import()`, `import.meta`, functions, identifiers, global code, and
+half of eval code, class decorators and `Function`. (5) The test projects, at 7c.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| The name | 19 compiles of 9 files at `check`, each with a function named with an escape | 9 | Not made |
+| 7a | None, at `check` and at `off` | None | 16 of 16 found by the trees |
+| 7b | None, compared with 7c | None | Not made. The old walk and the record gave the same lists for all 49,574 of the corpus and the handmade modules that compile |
+| 7c | None | 23 | Not made |
+
+test262: 2,736 pass and 421 fail on both builds, and no verdict differs. Most of the 421 are `import()` tests, which run in a
+script host that has no module loader, and tests of `import defer`, which the engine refuses. So test262 does not show 7c's move.
+
+The Integration, BuiltIns, Parser, Compiler, Architecture and Modules projects pass with 6,913, 3,769, 664, 1,586, 30 and 237
+tests; twelve of Integration's and 42 of Modules' are new.
+
+**The cost.** Over the 178 largest corpus files under 100 KB that compile as modules, compile time stayed within the variation
+between runs. The linker's analysis takes about 0.3 s more for the 178 (0.6 s before, 0.9 s after) and allocates 620 MB, not
+401 MB, since the model is built a second time for it: about 2% of the 14.7 s and the 9.4 GB their compiles take.
+
+**What they take.** 7a: the names an import declaration binds and the local names a module exports come from the model's module
+record; the program's lexical names, `*default*` among them, from its scope in the model; the functions it declares and
+whether it awaits at its top level from the library's tree (rows SC1, MR1 and MR2, answer 178a). The collector of the
+program's function names is deleted, since nothing read it. Module syntax outside a module, and an import name declared twice,
+are refused by the library at the parse, so the compiler's refusals of them are internal errors. 7b: `ModuleSourceAnalysis`
+copies its lists from the record, and the bridge's `ParseSharedTree`, which only its walk called, is deleted.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 195a: a function whose name holds an escape was named by the first characters of the script, as many as the name has.
+2. 193a: a module that eval code's `import()` was the first to load was compiled as eval code and refused. A module compile now
+   takes nothing of the running eval, which narrows answer 114a. `import.source()` and `import.defer()` in eval code load their
+   module now too, as they did elsewhere.
+
+**Recorded open.** Script and eval code find the module loader as a property `import` of the global object, which a program can
+see, replace or delete, and a `with` object's own `import` is called in its place (answer 196a: not this milestone's). The
+phase of `import.source()` and `import.defer()` is dropped, so both act as `import()`. A specifier in code made by `Function`
+or by an indirect eval resolves against the context's current path, not against the module that made the code.
+
+**What stays on the bridged tree, and where it goes.** Eval code's own paths, with the copy-out's scope walk there (commit 8).
+The numeric-local analyses, the loop planner, the tier-up test, deferred bodies, the free-name scan and the for-loop pass, with
+its walk of export declarations (commit 9). The function's identity in the compiler's scopes, the block the bridge makes for an
+`if` clause's function, the offset of a body's opening brace, and the bridged visitors with the join (commit 10).
+
+**The public surface.** The commits add, change or remove no public member of the packages.
+
+### SJL-15.5's commits 8a to 8e: their cut-over record (noted 2026-12-22)
+
+Commit 8, eval, was made as five commits, as the owner's answer 197a chose. This note is their cut-over record and the records
+commit after commit 8. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-8-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container, on five stacked branches from the records commit after commit 7:
+
+| Commit | What |
+|---|---|
+| `dc7fd0d2`, `77f11a54` | 8a: a direct eval's call, what is read of eval code before its compile, the `arguments` scan; then two rows of its tests, below |
+| `41f80e5e` | 8b: a logical assignment names no function it does not define (answer 198a) |
+| `5b059a49` | 8c: `arguments` in eval code among a function's parameters (answer 199a) |
+| `bece2a04` | 8d: a variable of a function's eval code that `delete` removed (answer 200a) |
+| `30a54ad3` | 8e: `Execute`'s two lists are no longer filled (answer 201a) |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives.
+
+**The checks.** (1) The lowered trees of the 55,464 files commit 7 names, in six modes: sloppy, strict and module code, and, for
+the first time, eval code, at global level, in a function and strict: 332,784 compiles. The comparison numbers some variables
+across a run, so a difference in one file could show in later ones; each file listed was compiled again on both builds. (2) 562
+probes, each also run in node 22, with the switch unset, at `check` and at `off`, which agree. (3) test262, 2,794 tests, on 7c and
+on 8e: eval code, Annex B's, `with`, `arguments`, `delete`, functions, assignment. (4) The six test projects, at 8e.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| 8a | None, at `check` and at `off`. A rule of the scan that could change no answer was removed after that run | None | 19 of 21 found. The other two can change no answer |
+| 8b | 21 files, each with a logical assignment | 43 | Not made |
+| 8c | 163 files, each with an `eval` | 28 | Not made |
+| 8d | 30,038 files, as eval code in a function alone | 36 | Not made |
+| 8e | 1,477 files, each with an `eval` | None | Not made |
+
+test262: 2,778 pass and 16 fail on both builds, and no verdict differs. Four tests ran out of time on 8e's build while the machine
+was overloaded, and pass when run again. The six projects pass, but for two rows of 8a's new tests, which expected what the probe
+harness prints; CI found them, and `77f11a54` corrects them.
+
+**The cost.** A direct eval costs what it did: over four kinds, short, long and with captured variables, the median ratio of 8e to 7c is 0.98 to 1.00 (8 runs of each). The design expected less. 8d slows a tight loop of plain `var` arithmetic in eval code by 5 to 8% (14 runs of each build in turn);
+three shorter runs showed 30%. A loop over an array and one over `let` variables show no difference. By answer 200a's limit this
+went back to the owner, who chose (answer 202a) to keep 8d as it is: only variables that a function's eval code declares pay, and
+without it valid code throws.
+
+**What they take.** 8a: a direct eval's call is lowered from the library's call, its records found by the callee's offset; the
+parse before the compile returns the library's tree, and the bridge builds nothing for it; the scan that decides whether eval code
+takes its caller's `arguments` reads the library's tree; the copy-out's scope walk that commit 6c kept for eval code is deleted.
+8e: the call passes null for `Execute`'s lexical and parameter lists, and what built them is deleted.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 198a: `x ??= (0, function () {})` named the function `x`, as did `||=` and `&&=`, in any code.
+2. 199a: eval code among a function's parameters did not find the function's `arguments`.
+3. 200a: after `delete`, a variable that a function's eval code had made threw when that code read it, and lost what it stored.
+
+**Closed.** 3e-09 and R-4-8: both give the specification's answer. **Recorded open.** A second script may declare a `let` that an
+earlier script declared.
+
+**What stays on the bridged tree, and where it goes.** As the note on commit 7 lists for commits 9 and 10; `Execute`'s signature and
+the public members of `FastFunctionScope` that 8e leaves unused go with commit 10.
+
+**The public surface.** The commits add, change or remove no public member of the packages.
+
+### SJL-15.5's commits 9a to 9h: their cut-over record (noted 2026-12-23)
+
+Commit 9, deferral, tiering and the for-loop pass, was made as seven commits, as the owner's answer 203a chose, and an
+eighth for two faults found on the way (answers 209a and 210a). This note is their
+cut-over record and the records commit after commit 9. The design is Broiler.VM's
+(`docs/javascript-shared-libraries/milestones/sjl-15-5-commit-9-design.md`), which holds every answer below with its question
+and the probes behind it.
+
+**How they were made.** In one session in a Linux container. 9a and 9b stand on `main` (`406089c1`), so that they can merge ahead of
+commits 7 and 8 (answers 204a and 205a); 9c stands on 8e with both merged in, and each later one on the one before it.
+
+| Commit | What |
+|---|---|
+| `16aa7979` | 9a: a numeric local is read before a later operand writes it (answer 204a) |
+| `4c9027d7` | 9b: a `let` loop's test and update see the iteration, and nothing of the body (answer 205a) |
+| `ea1d78cb` | 9c: a compound or logical assignment's right side is compiled once (answer 206a) |
+| `fc3a9b86` | 9d: a plan of each loop with variables of its own, from the library's tree |
+| `9b7d750c` | 9e: the numeric-local analyses, the loop planner and the tier-up test |
+| `156c3726` | 9f: the guarded numeric trees and the native operands |
+| `89d800b6`, `fbf3067f`, `47b0cd7b` | 9g: the loops; their tests; a name nothing reads, removed |
+| `33391056` | 9h: an assignment to a name found at run time stores once, and only where it assigns (answers 209a and 210a) |
+
+None was gated by the seven steps, for the reason the note on 4a to 4d gives.
+
+**The checks.** (1) The lowered trees of the 55,464 files commit 7 names, as sloppy and module code and as eval code in a function:
+166,392 compiles with the switch at `check`. 9c and 9g were compared at `off` too, and 9g unset with `off`, without the module code. The comparison renumbers the two kinds of
+variable a process-wide counter names. (2) 1,913 probes and 1,200 random programs over numeric locals, each also run in node 22
+but for 354: 9c's 340, compared with 8e since node departs from the specification there, and 14 made for the deliberate mistakes. (3) test262, 1,458 tests, on
+`main`, 9b, 8e and 9g: a part of the loops, `let`, `const`, `using`, assignment, arithmetic, generators, `with` and eval code.
+(4) The six test projects, at 9b and at 9g's tests (`fbf3067f`). `47b0cd7b` was compared by the trees of the 3,478 files with such a
+loop alone.
+
+| Commit | Trees moved | Probes moved | Deliberate mistakes |
+|---|---|---|---|
+| 9a | 8 files | 105, and 20 of the random programs | 3 of 3, one by its own tests alone |
+| 9b | None: no file has an eval in a `let` loop's update | 53, and 69 of the 75 added for it | Not made |
+| 9c | Not compared over the files | None of 340 | Not made |
+| 9d to 9g | None, at `check` and at `off`; unset and `off` alike | None | 9d 20 of 20; 9e 23 of 29; 9f and 9g 19 of 21. Of the eight others, six can change no answer and two change a counter alone |
+| 9h | Not compared over the files: it changes every plain assignment to a global name | 30 of 9c's 340, and 25 of the 193 added for it | Not made |
+
+test262: all pass on the four builds. The six projects pass at 9g's tests with 7,152 (Integration), 3,769 (BuiltIns), 664 (Parser), 1,619
+(Compiler), 30 (Architecture) and 237 (Modules). At 9h all six pass too, and 2,121 test262 tests, on assignment, `with`, global code,
+eval code and 9g's, give 9g's verdicts: 2,116 pass and 5 fail.
+
+**What the corpus did not show.** A destructuring update, `[i] = [i + 1]`, failed to compile in 9g's first form, over no file of the
+corpus; a probe found it. `LexicalLoopTests` holds 81 loops of every form since.
+
+**The cost.** 9a: loops whose code it changes are no slower (10 runs of each build in turn). Compile time over 100 large files, 9g
+against 8e, is 1% more at the median, within the 6 to 13% between runs of one build, and allocation is unchanged. Seventeen nested
+assignments to names found at run time took 8.4 s to compile, and thirty now compile at once.
+
+**What they take.** A loop is lowered from the library's loop and a plan that holds what the for-loop pass decided: the temporaries'
+names, whether the update moves into the iteration, whether the body keeps a block of its own and whether the copy back runs in a
+`finally`. An update beside the iteration is lowered as written, with each head name standing for its temporary (rows DE1, DE2 and SC1,
+answer 180a). The numeric tier reads an expression of either tree through one view and has one fixed point; it still tells names
+apart by their text, though the model could tell bindings apart. The pass runs only for the bridged fallback and, in `check` mode, over
+a second tree, with which the plans and the tier's answers are compared (answer 208a).
+
+**Where they depart from the design.** 9b takes more: the names a loop's body declares were also seen by an eval in the loop's test,
+and by a name in a declarator, a pattern's default or a `switch` case of a function in the test or the update. 9g makes the few
+statements a plan adds as bridged nodes, as every child is still entered by one.
+
+**The moves, each asked and taken, each to the specification's answer.**
+
+1. 204a: `x + (x = 5)` in a function gave 10 for `x = 1`, as did any numeric operator whose left side holds a numeric local that a
+   later operand, a call, a getter or a coercion changes.
+2. 205a: a direct eval in a `let` loop's update had the loop's first variables, so that `for (let i = 0; i < 3; eval("i++"))` never
+   ended.
+3. 209a: a logical assignment to a global, or to a name a `with` object holds, stored the value it had read where it does not
+   assign, so a setter ran and a read-only global threw in strict code.
+
+9h also compiles the right side of a plain `=` to such a name once (answer 210a), which moves no answer.
+
+**Recorded open.** A function called from inside a `with` finds the names of the `with` object, where it reads a global: with
+`h = () => String(1)`, `with ({ String: () => 'x' }) h()` gives `x`. It was so before commit 7. A function in a loop's head that reads a name the head declares later does not find it, beside the item on loop heads in the note on commit 6.
+
+**What stays on the bridged tree, and where it goes.** To commit 10: the deferral instruments, with deferred bodies and the free-name
+scan (answer 207a); the for-loop pass and the bridged analyses; the statements a plan adds; and what the note on commit 7 lists there.
+
+**The public surface.** The commits add, change or remove no public member of the packages.

@@ -158,11 +158,15 @@ partial class FastCompiler
             cs.CapturedByNestedFunctions = capturedNames;
             cs.CapturedByHoistedFunctions = hoistedCapturedNames;
             cs.HasNestedFunctions = hasNestedFunction;
+            // Rows SC1 and RS1 (commit 9e): the numeric tier reads the library's function, where the join pairs it.
+            var numericSource = new NumericSource(functionDeclaration, function.Shared, loopPlans);
+            if (SharedJoin.IsChecking && numericSource.Shared != null)
+                CheckNumericSource(numericSource, facts);
             // Only worth asking when the locals are scalar-replaceable at all: the analysis
             // assumes no closure can capture the binding and no eval/with can rename it.
             if (cs.CanScalarReplaceLocals)
             {
-                cs.NumericLocals = NumericLocalAnalysis.Analyze(functionDeclaration, out var numericMisses);
+                cs.NumericLocals = NumericLocalAnalysis.Analyze(numericSource, out var numericMisses);
                 cs.NumericLocalMisses = numericMisses;
             }
 
@@ -174,11 +178,11 @@ partial class FastCompiler
             // the analysis assumes no closure can capture the binding and no eval/with can rename
             // it — and the switch is read here so the OFF arm allocates nothing extra at all.
             if (cs.CanScalarReplaceLocals && (SpeculativeNumericLocals2.Enabled || ElementReadNumericLocals.Enabled || ParameterNumericLocals.Enabled || PropertyReadNumericLocals.Enabled || CallResultNumericLocals.Enabled))
-                cs.SpeculativeNumericLocals = NumericLocalAnalysis.AnalyzeSpeculative(functionDeclaration);
+                cs.SpeculativeNumericLocals = NumericLocalAnalysis.AnalyzeSpeculative(numericSource);
 
             if (SpeculativeNumericLocals.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordSpeculativeNumericCandidates(
-                    NumericLocalAnalysis.AnalyzeSpeculative(functionDeclaration).Count);
+                    NumericLocalAnalysis.AnalyzeSpeculative(numericSource).Count);
 
             // Item 3-9's population. The probe answers for the ENCLOSING scope chain and asks
             // about the binding rather than the spelling: `previousScope.GetVariable` resolves the
@@ -199,7 +203,7 @@ partial class FastCompiler
             if (ImportedOuterNumerics.Counting && cs.CanScalarReplaceLocals)
                 CompilerSpecializationDiagnostics.RecordImportedOuterNumericCandidates(
                     NumericLocalAnalysis.AnalyzeImportedOuter(
-                        functionDeclaration,
+                        numericSource,
                         name =>
                         {
                             if (previousScope?.GetVariable(name, true)?.NumericStorage == null)
@@ -307,14 +311,21 @@ partial class FastCompiler
                     cs.CreateVariable(parameterName, null, true, initialize: false).IsParameter = true;
             }
 
-            var directEvalParameterBindings = CollectDirectEvalParameterBindings(function, parameterNames);
-
             BExpression fxName;
             BExpression localFxName;
             int nameOffset;
             int nameLength;
 
-            if (function.Name is { } id)
+            if (function.Name is { } escaped && !ReferenceEquals(escaped.Name.Source, sourceText))
+            {
+                // Answer 195a: a name written with an escape is a string of its own, not a place in the script's text.
+                fxName = StringSpanBuilder.New(escaped.Name);
+                localFxName = StringSpanBuilder.New(escaped.Name);
+
+                nameOffset = 0;
+                nameLength = 0;
+            }
+            else if (function.Name is { } id)
             {
 
                 fxName = StringSpanBuilder.New(ScriptInfoBuilder.Code(scriptInfo), id.Name.Offset, id.Name.Length);
@@ -388,9 +399,7 @@ partial class FastCompiler
                 BExpression parameterInitializer = null;
                 if (parameter.Init != null)
                 {
-                    var previousDirectEvalParameterBindings = cs.CurrentDirectEvalParameterBindings;
                     var previousInParameterInitializer = cs.InParameterInitializer;
-                    cs.CurrentDirectEvalParameterBindings = directEvalParameterBindings;
                     cs.InParameterInitializer = true;
                     parameterInitializerDepth++;
                     try
@@ -401,7 +410,6 @@ partial class FastCompiler
                     {
                         parameterInitializerDepth--;
                         cs.InParameterInitializer = previousInParameterInitializer;
-                        cs.CurrentDirectEvalParameterBindings = previousDirectEvalParameterBindings;
                     }
 
                     // SingleNameBinding NamedEvaluation (§8.6.3 / IteratorBindingInitialization):
@@ -664,11 +672,11 @@ partial class FastCompiler
                     && !cs.HasNestedFunctions
                     && !cs.HasOuterFunctionCaptures
                     && withBoundaries.Count == 0
-                    && TieringRecompileContract.Admits(functionDeclaration, facts.ArgumentsNeeded))
+                    && TieringRecompileContract.Admits(numericSource, facts.ArgumentsNeeded))
                 {
                     jsf = JSFunctionBuilder.EnableTiering(
                         jsf,
-                        NumericLoopPlanner.TryCreate(functionDeclaration, facts.IsGenerator, facts.IsAsync),
+                        NumericLoopPlanner.TryCreate(numericSource, facts.IsGenerator, facts.IsAsync),
                         location,
                         firstReadSite,
                         PropertyInlineCacheSite.NextReadSite);
@@ -1082,40 +1090,6 @@ partial class FastCompiler
         var result = Scoped(environment, statements);
         environment.Dispose();
         return result;
-    }
-
-    private string[] CollectDirectEvalParameterBindings(in FunctionUse function, List<StringSpan> parameterNames)
-    {
-        var bindings = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var parameterName in parameterNames)
-            bindings.Add(parameterName.Value);
-
-        if (function.Bridged.Body is not AstBlock body)
-            return [.. bindings];
-
-        // Rows DE1 and DE2 (commit 3d): the body's declarations are the model's (DeclarationsOf).
-        if (!IsArrowOf(function.Bridged) && DeclarationsOf(body, function.Bridged) is { } hoisted)
-        {
-            var hoistedNames = hoisted.GetFastEnumerator();
-            while (hoistedNames.MoveNext(out var hoistedName))
-            {
-                if (hoistedName.Equals("arguments") || hoistedName.Equals("eval"))
-                    bindings.Add(hoistedName.Value);
-            }
-        }
-
-        // Row SC1 (commit 6a): the declarations above hold the body's lexical names too, but for a function the for-loop pass
-        // rebuilt, which has none and is read from the bridged tree.
-        if (function.Shared == null && !IsArrowOf(function.Bridged))
-        {
-            foreach (var lexicalBinding in CollectTopLevelLexicalBindings(body.Statements))
-            {
-                if (lexicalBinding is "arguments" or "eval")
-                    bindings.Add(lexicalBinding);
-            }
-        }
-
-        return [.. bindings];
     }
 
     // Rows FF4, DE2 and FF2 (commit 3c; reading (t), answer 134a): the separate bindings' hand-over, each name with the

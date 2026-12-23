@@ -61,14 +61,14 @@ partial class FastCompiler
             return lowered;
 
         return ForIn(forInStatement.Init, forInStatement.Init.Type == FastNodeType.VariableDeclaration, forInStatement.Target,
-            forInStatement.Body, forInStatement.HeadTdzNames, label);
+            () => VisitStatement(forInStatement.Body), forInStatement.HeadTdzNames, label);
     }
 
     // Row SC1 (commit 5c): the body of both paths, given the loop's head, target and body as bridged nodes, whether the head
     // is a declaration, and the names the head's dead zone holds while the target is evaluated (only the for-loop pass's).
     // From commit 5d a loop of the library's tree gives its head's target pattern too (a declarator's or the head's own),
     // which the destructuring engine reads; null for a bridged loop, whose head node gives it.
-    private BExpression ForIn(AstNode head, bool headIsDeclaration, AstExpression forInTarget, AstStatement forInBody,
+    private BExpression ForIn(AstNode head, bool headIsDeclaration, AstExpression forInTarget, Func<BExpression> forInBody,
         IFastEnumerable<StringSpan>? headTdzNames, string? label, PatternUse? headPattern = null)
     {
         FastFunctionScope? tdzScope = null;
@@ -148,7 +148,7 @@ partial class FastCompiler
         if (iterationValueVariable != null)
             pList.Add(iterationValueVariable);
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forInBody);
+        var body = forInBody();
         var bodyListItems = new Sequence<BExpression>
         {
             BExpression.IfThen(BExpression.Not(IElementEnumeratorBuilder.MoveNext(en, identifier)), BExpression.Goto(s.Break)),
@@ -180,11 +180,11 @@ partial class FastCompiler
             return lowered;
 
         return ForOf(forOfStatement.Init, forOfStatement.Init.Type == FastNodeType.VariableDeclaration, forOfStatement.Target,
-            forOfStatement.Body, forOfStatement.IsAwait, forOfStatement.HeadTdzNames, label);
+            () => VisitStatement(forOfStatement.Body), forOfStatement.IsAwait, forOfStatement.HeadTdzNames, label);
     }
 
     // Row SC1 (commit 5c): the body of both paths, as ForIn's, and whether the loop is a `for await`.
-    private BExpression ForOf(AstNode head, bool headIsDeclaration, AstExpression forOfTarget, AstStatement forOfBody, bool isAwait,
+    private BExpression ForOf(AstNode head, bool headIsDeclaration, AstExpression forOfTarget, Func<BExpression> forOfBody, bool isAwait,
         IFastEnumerable<StringSpan>? headTdzNames, string? label, PatternUse? headPattern = null)
     {
         FastFunctionScope? tdzScope = null;
@@ -235,7 +235,7 @@ partial class FastCompiler
         using var s = scope.Top.Loop.Push(new LoopScope(breakTarget, continueTarget, false, label) { CompletionVariable = completionVar });
         var en = BExpression.Variable(typeof(IElementEnumerator));
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forOfBody);
+        var body = forOfBody();
         var right = VisitExpression(forOfTarget);
         var enumerator = isAwait ? IElementEnumeratorBuilder.GetAsync(right) : IElementEnumeratorBuilder.Get(right);
 
@@ -469,24 +469,21 @@ partial class FastCompiler
             return lowered;
 
         var update = forStatement.Update;
-        return For(forStatement.Init, forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const },
-            forStatement.Test, update,
+        return For(() => Visit(forStatement.Init), forStatement.Init is AstVariableDeclaration { Kind: FastVariableKind.Let or FastVariableKind.Const },
+            forStatement.Test,
+            () => update is AstUnaryExpression { Operator: UnaryOperator.Increment or UnaryOperator.Decrement } counterUpdate
+                ? InternalVisitUpdateExpression(counterUpdate, discardResult: true)
+                : Visit(update),
             update is AstBinaryExpression updateAssignment
                 && updateAssignment.Operator > TokenTypes.BeginAssignTokens
                 && updateAssignment.Operator < TokenTypes.EndAssignTokens,
-            update is AstUnaryExpression { Operator: UnaryOperator.Increment or UnaryOperator.Decrement } counterUpdate
-                ? new CounterUpdate(counterUpdate, null)
-                : null,
-            forStatement.Body, label);
+            () => VisitStatement(forStatement.Body), label);
     }
-
-    // Row SC1 (commit 5c): an update clause that only increments or decrements, whose result is discarded, in either tree.
-    private sealed record CounterUpdate(AstUnaryExpression Bridged, Lib.UpdateExpression Shared);
 
     // Row SC1 (commit 5c): the body of both paths, given the loop's head, test, update and body as bridged nodes, whether the
     // head declares lexical bindings, whether the update is an assignment, and whether it is a counter's update.
-    private BExpression For(AstNode forInit, bool isLexicalHead, AstExpression forTest, AstExpression forUpdate,
-        bool updateIsAssignment, CounterUpdate counterUpdate, AstStatement forBody, string? label)
+    private BExpression For(Func<BExpression> forInit, bool isLexicalHead, AstExpression forTest, Func<BExpression>? forUpdate,
+        bool updateIsAssignment, Func<BExpression> forBody, string? label)
     {
         var breakTarget = BExpression.Label();
         var continueTarget = BExpression.Label();
@@ -506,7 +503,7 @@ partial class FastCompiler
         {
         // this will create a variable if needed...
         // desugar takes care of let so do not worry
-        BExpression init = Visit(forInit);
+        BExpression init = forInit();
         var innerBody = new Sequence<BExpression>();
 
         // The update clause's value is discarded, so an `i++` on a numeric local needs no
@@ -514,10 +511,7 @@ partial class FastCompiler
         // The same holds for an assignment update (`for (…; …; i = i + 1)` / `i += 1`): its
         // value is discarded, so a numeric local's store need not be boxed either.
         discardAssignmentResult = updateIsAssignment;
-        var update = counterUpdate == null ? Visit(forUpdate)
-            : counterUpdate.Shared is { } shared
-                ? Update(TargetOf(shared.Operand), shared.Operator == Lib.UpdateOperator.Increment, shared.IsPrefix, discardResult: true)
-                : InternalVisitUpdateExpression(counterUpdate.Bridged, discardResult: true);
+        var update = forUpdate?.Invoke();
         discardAssignmentResult = false;
         var test = Visit(forTest);
 
@@ -530,7 +524,7 @@ partial class FastCompiler
         using var completion = completionScopes.Push(completionVar);
         using var s = scope.Top.Loop.Push(new LoopScope(breakTarget, continueTarget, false, label) { CompletionVariable = completionVar });
         // The body's statements track their own values; its compiled value is not one (see TrackCompletion).
-        var body = VisitStatement(forBody);
+        var body = forBody();
 
         innerBody.Add(body);
         innerBody.Add(BExpression.Label(continueTarget));

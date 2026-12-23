@@ -12,7 +12,7 @@ namespace Broiler.JavaScript.Compiler;
 partial class FastCompiler
 {
     /// <summary>A scan, whose walk continues on a fresh stack where the tree is deep, as the bridged tree's walks do.</summary>
-    private abstract class SharedScan : SharedTreeWalk.Visitor
+    internal abstract class SharedScan : SharedTreeWalk.Visitor
     {
         private StackSegment segment;
 
@@ -171,6 +171,68 @@ partial class FastCompiler
             throw new InvalidOperationException("The scan of the shared tree misses a name or a hazard of the function at " + function.Span.Offset + ".");
     }
 
+    // In the join's check mode: the numeric tier answers alike of a function from either tree, with each name's reason and, where
+    // its switches are off too, each population it could speculate on.
+    private void CheckNumericSource(in NumericSource source, FunctionParameterFacts facts)
+    {
+        // The bridged tree's answer is of the function the for-loop pass prepared.
+        var bridged = new NumericSource(preparedFunctions[source.Shared.Span.Offset], null, null);
+        if (!NumericLocalAnalysis.SameAnswers(source, bridged)
+            || !NumericLoopPlanner.Same(NumericLoopPlanner.TryCreate(source, facts.IsGenerator, facts.IsAsync), NumericLoopPlanner.TryCreate(bridged, facts.IsGenerator, facts.IsAsync))
+            || TieringRecompileContract.Admits(source, false) != TieringRecompileContract.Admits(bridged, false))
+        {
+            throw new InvalidOperationException("The numeric tier reads the function at " + source.Shared.Span.Offset + " differently from the two trees.");
+        }
+    }
+
+    /// <summary>Every function of a bridged tree, by its offset.</summary>
+    private sealed class PreparedFunctions : Broiler.JavaScript.Ast.AstReduce
+    {
+        private readonly Dictionary<int, Broiler.JavaScript.Ast.Expressions.AstFunctionExpression> functions = [];
+
+        internal static Dictionary<int, Broiler.JavaScript.Ast.Expressions.AstFunctionExpression> Of(Broiler.JavaScript.Ast.AstNode tree)
+        {
+            var walk = new PreparedFunctions();
+            walk.Visit(tree);
+            return walk.functions;
+        }
+
+        protected override Broiler.JavaScript.Ast.AstNode VisitFunctionExpression(Broiler.JavaScript.Ast.Expressions.AstFunctionExpression function)
+        {
+            functions.TryAdd(function.Start.Span.Offset, function);
+            return base.VisitFunctionExpression(function);
+        }
+
+        protected override Broiler.JavaScript.Ast.VariableDeclarator VisitVariableDeclarator(Broiler.JavaScript.Ast.VariableDeclarator declarator)
+        {
+            Visit(declarator.Identifier);
+            Visit(declarator.Init);
+            return declarator;
+        }
+
+        protected override Broiler.JavaScript.Ast.ObjectProperty VisitObjectProperty(Broiler.JavaScript.Ast.ObjectProperty property)
+        {
+            Visit(property.Key);
+            Visit(property.Value);
+            Visit(property.Init);
+            return property;
+        }
+
+        protected override Broiler.JavaScript.Ast.Misc.Case VisitCase(Broiler.JavaScript.Ast.Misc.Case @case)
+        {
+            Visit(@case.Test);
+            foreach (var statement in @case.Statements)
+                Visit(statement);
+            return @case;
+        }
+
+        protected override Broiler.JavaScript.Ast.AstNode VisitTryStatement(Broiler.JavaScript.Ast.Statements.AstTryStatement tryStatement)
+        {
+            Visit(tryStatement.CatchParam);
+            return base.VisitTryStatement(tryStatement);
+        }
+    }
+
     /// <summary>The names a constructor binds anywhere in it, as BindingNameCollector collects them from the bridged tree.</summary>
     private sealed class BoundNameScan : SharedScan
     {
@@ -242,6 +304,107 @@ partial class FastCompiler
             if (!Found)
                 Children(node);
         }
+    }
+
+    /// <summary>
+    /// Whether eval code writes, updates, deletes or binds <c>arguments</c> outside its non-arrow functions (row RS2; commit
+    /// 8a): <see cref="EvalArgumentsWriteScan"/>'s rules over the shared tree, which that scan's remarks give.
+    /// </summary>
+    private sealed class ArgumentsWriteScan : SharedScan
+    {
+        private const string Arguments = "arguments";
+
+        public bool Found { get; private set; }
+
+        protected override void Enter(Lib.SyntaxNode node)
+        {
+            switch (node)
+            {
+                // A non-arrow function binds its own. A declaration's name is bound outside it, and an expression's inside.
+                case Lib.FunctionDeclaration declaration:
+                    Found |= declaration.Function.Name?.Name == Arguments;
+                    return;
+                case Lib.FunctionNode { IsArrow: false } or Lib.StaticBlock:
+                    return;
+                case Lib.BindingIdentifier { Name: Arguments }:
+                    Found = true;
+                    return;
+                case Lib.AssignmentExpression assignment:
+                    Found |= Names(assignment.Target);
+                    break;
+                case Lib.UpdateExpression update:
+                    Found |= Names(update.Operand);
+                    break;
+                case Lib.UnaryExpression { Operator: Lib.UnaryOperator.Delete } delete:
+                    Found |= Names(delete.Operand);
+                    break;
+                case Lib.ForInStatement { Left: not Lib.VariableDeclaration } loop:
+                    Found |= Names(loop.Left);
+                    break;
+                case Lib.ForOfStatement { Left: not Lib.VariableDeclaration } loop:
+                    Found |= Names(loop.Left);
+                    break;
+                case Lib.ObjectPattern pattern:
+                    Found |= Names(pattern);
+                    break;
+            }
+
+            if (!Found)
+                Children(node);
+        }
+
+        // Whether a target is the name or a pattern with a target that is, at any depth. A pattern's key of that name counts
+        // too, as the bridged scan counts it: it errs to the side of no plan. A member writes a property, not the binding.
+        private static bool Names(Lib.SyntaxNode target)
+        {
+            switch (target)
+            {
+                case Lib.Expression expression when WithoutParentheses(expression) is Lib.Identifier identifier:
+                    return identifier.Name == Arguments;
+                case Lib.BindingIdentifier identifier:
+                    return identifier.Name == Arguments;
+                case Lib.TargetPattern pattern:
+                    return Names(pattern.Target);
+                case Lib.AssignmentPattern assignment:
+                    return Names(assignment.Target);
+                case Lib.RestElement rest:
+                    return Names(rest.Argument);
+                case Lib.ArrayPattern array:
+                    foreach (var element in array.Elements)
+                    {
+                        if (element != null && Names(element))
+                            return true;
+                    }
+
+                    return false;
+                case Lib.ObjectPattern @object:
+                    foreach (var property in @object.Properties)
+                    {
+                        if (property is Lib.PatternProperty { Key: var key, Value: var value }
+                            ? key is Lib.IdentifierName { Name: Arguments } || Names(value)
+                            : Names(property))
+                            return true;
+                    }
+
+                    return false;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    private bool EvalCodeWritesArguments(Broiler.JavaScript.Ast.AstProgram program)
+    {
+        if (SharedProgramOf(program) is not { } shared)
+            return EvalArgumentsWriteScan.Finds(program, programDeclarations);
+
+        // Every declaration of the name is a node of the tree, so the program's list of declarations is not asked.
+        var scan = new ArgumentsWriteScan();
+        scan.Visit(shared);
+        if (SharedJoin.IsChecking && scan.Found != EvalArgumentsWriteScan.Finds(program, programDeclarations))
+            throw new InvalidOperationException("The scan of the shared tree for a write to eval code's `arguments` answers differently.");
+
+        return scan.Found;
     }
 
     /// <summary>

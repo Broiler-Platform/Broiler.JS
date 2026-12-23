@@ -35,22 +35,22 @@ partial class FastCompiler
                 ToJSValueExpression(Visit(binaryExpression.Right)));
         }
 
-        return Operation(binaryExpression, @operator, binaryExpression.Left, binaryExpression.Right);
+        return Operation(NumericUse.Of(binaryExpression));
     }
 
-    // A binary or a logical operation, its operator and operands read from either tree. `binaryExpression` is the operation's
-    // bridged node, which the guarded numeric trees are built from.
-    private BExpression Operation(AstBinaryExpression binaryExpression, TokenTypes @operator, AstExpression leftOperand, AstExpression rightOperand)
+    // A binary or a logical operation, its operator and operands read from either tree.
+    private BExpression Operation(NumericUse operation)
     {
+        var @operator = operation.Operator;
         // Item 3-1's guarded numeric tree, asked BEFORE either operand is visited: the decision is
         // made on the syntax, and a speculative compile whose result was discarded would leak what
         // the visit allocated. It answers null unless the whole tree is arithmetic over operands
         // the compiler cannot prove numeric — which is 99.25% of the arithmetic this engine runs.
-        if (TryCreateSpeculativeNumericTree(binaryExpression) is { } speculative)
+        if (TryCreateSpeculativeNumericTree(operation) is { } speculative)
             return speculative;
 
-        var (isLeftString, isLeftNumber, left) = ToNativeExpression(leftOperand);
-        var (isRightString, isRightNumber, right) = ToNativeExpression(rightOperand);
+        var (isLeftString, isLeftNumber, left) = ToNativeExpression(operation.Left);
+        var (isRightString, isRightNumber, right) = ToNativeExpression(operation.Right);
 
         // With both operands already native doubles the whole tree stays unboxed and only
         // its final value is boxed. Without this a numeric local would be RE-boxed for any
@@ -170,7 +170,7 @@ partial class FastCompiler
         }
         
         var be = BinaryOperation.Operation(ToJSValueExpression(left), ToJSValueExpression(right), @operator);
-        return be ?? throw new FastParseException(binaryExpression.Start, $"Undefined binary operation {@operator}");
+        return be ?? throw new FastParseException(NodeOf(operation).Start, $"Undefined binary operation {@operator}");
     }
 
     public static BExpression ToJSValueExpression(BExpression exp)
@@ -346,19 +346,15 @@ partial class FastCompiler
     private static BOperator ToBinaryOperator(TokenTypes @operator)
         => @operator == TokenTypes.Less ? BOperator.Less : BOperator.Greater;
 
-    public (bool isString, bool isNumber, BExpression exp) ToNativeExpression(AstExpression ast)
-    {
-        if (ast.Type == FastNodeType.Literal && ast is AstLiteral a)
-        {
-            switch (a.TokenType)
-            {
-                case TokenTypes.String:
-                    return (true, false, BExpression.Constant(a.StringValue));
+    public (bool isString, bool isNumber, BExpression exp) ToNativeExpression(AstExpression ast) => ToNativeExpression(UseOf(ast));
 
-                case TokenTypes.Number:
-                    return (false, true, BExpression.Constant(a.NumericValue));
-            }
-        }
+    private (bool isString, bool isNumber, BExpression exp) ToNativeExpression(NumericUse ast)
+    {
+        if (ast.Kind == NumericUseKind.Number)
+            return (false, true, BExpression.Constant(ast.Number));
+
+        if (ast.Kind == NumericUseKind.OtherLiteral && ast.StringValue is { } text)
+            return (true, false, BExpression.Constant(text));
 
         // A local the analysis proved numeric is already a raw double.
         if (TryGetNumericLocalStorage(ast, out var storage))
@@ -372,27 +368,27 @@ partial class FastCompiler
         // Decided on the SYNTAX first, deliberately. Compiling a subtree speculatively and
         // throwing the result away would leak whatever the visit allocated on the way —
         // an inline-cache site per discarded attempt, among other compile-time state.
-        if (ast is AstBinaryExpression nested && IsNativeNumericAst(nested))
+        if (ast.Kind == NumericUseKind.Binary && IsNativeNumeric(ast))
         {
-            var (_, _, nestedLeft) = ToNativeExpression(nested.Left);
-            var (_, _, nestedRight) = ToNativeExpression(nested.Right);
-            return (false, true, TryCreateNativeNumericValue(nested.Operator, nestedLeft, nestedRight));
+            var (_, _, nestedLeft) = ToNativeExpression(ast.Left);
+            var (_, _, nestedRight) = ToNativeExpression(ast.Right);
+            return (false, true, TryCreateNativeNumericValue(ast.Operator, nestedLeft, nestedRight));
         }
 
-        return (false, false, Visit(ast));
+        return (false, false, Visit(NodeOf(ast)));
     }
 
     /// <summary>
     /// Whether this expression compiles to an unboxed double without visiting it — a numeric
     /// literal, a numeric local, or a native arithmetic node over two of those.
     /// </summary>
-    private bool IsNativeNumericAst(AstExpression ast) => ast switch
+    private bool IsNativeNumeric(NumericUse ast) => ast.Kind switch
     {
-        AstLiteral { TokenType: TokenTypes.Number } => true,
-        AstIdentifier => TryGetNumericLocalStorage(ast, out _),
-        AstBinaryExpression binary => IsNativeNumericOperator(binary.Operator)
-            && IsNativeNumericAst(binary.Left)
-            && IsNativeNumericAst(binary.Right),
+        NumericUseKind.Number => true,
+        NumericUseKind.Name => TryGetNumericLocalStorage(ast, out _),
+        NumericUseKind.Binary => IsNativeNumericOperator(ast.Operator)
+            && IsNativeNumeric(ast.Left)
+            && IsNativeNumeric(ast.Right),
         _ => false,
     };
 
@@ -404,17 +400,17 @@ partial class FastCompiler
             or TokenTypes.LeftShift or TokenTypes.RightShift or TokenTypes.UnsignedRightShift);
 
     /// <summary>The raw double storage behind <paramref name="ast"/>, if it is a numeric local.</summary>
-    private bool TryGetNumericLocalStorage(AstExpression ast, out BExpression storage)
+    private bool TryGetNumericLocalStorage(NumericUse ast, out BExpression storage)
     {
         storage = null;
-        if (ast is not AstIdentifier identifier
+        if (ast.Kind != NumericUseKind.Name
             || withBoundaries.Count != 0
             || evalShadowBoundary != null)
         {
             return false;
         }
 
-        if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable?.NumericStorage == null)
+        if (!TryGetStaticIdentifierVariable(NameUseOf(ast), out var variable) || variable?.NumericStorage == null)
             return false;
 
         storage = variable.NumericStorage;

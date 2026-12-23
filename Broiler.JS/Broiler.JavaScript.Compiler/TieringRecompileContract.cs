@@ -62,16 +62,23 @@ namespace Broiler.JavaScript.Compiler;
 internal static class TieringRecompileContract
 {
     /// <summary>
-    /// Whether <paramref name="function"/> may be promoted by a source-text recompile.
+    /// Whether <paramref name="source"/> may be promoted by a source-text recompile.
     /// </summary>
     /// <param name="mentionsArguments">
     /// Whether the body names <c>arguments</c>, as already computed for scalar replacement.
     /// Its own conservative default is <c>true</c> ("did not look" reads as "may mention it"),
     /// which is the right default here too.
     /// </param>
-    public static bool Admits(AstFunctionExpression function, bool mentionsArguments)
+    public static bool Admits(in NumericSource source, bool mentionsArguments)
     {
-        if (function == null || mentionsArguments)
+        if (mentionsArguments)
+            return false;
+
+        if (source.Shared is Broiler.ECMAScript.Syntax.FunctionNode shared)
+            return shared.Name == null || !NumericLocalAnalysis.SharedNames.OfBody(shared).Contains(shared.Name.Name);
+
+        var function = source.Bridged;
+        if (function == null)
             return false;
 
         var name = function.Id?.Name.Value;

@@ -193,11 +193,9 @@ partial class FastCompiler
         if (target.Kind == TargetKind.Name)
         {
             var identifier = target.Name;
-            var shouldSuppressAnonymousFunctionName = target.IsParenthesized && IsAnonymousFunctionDefinition(right);
             // Row NE1 (commit 3f; answers 131a, 132a and 148a): the name the model's named evaluation passes the right
             // side of an `=` or a logical assignment to this identifier, through its parentheses; null for a compound
-            // operator, a parenthesised target and a right side that is no anonymous definition. The flag above stays
-            // only as the condition of the parenthesised logical target's clear.
+            // operator, a parenthesised target and a right side that is no anonymous definition.
             var namedEvaluationName = assignmentOperator is TokenTypes.Assign or TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce
                 ? NamedEvaluationNameOf(right)
                 : null;
@@ -280,7 +278,7 @@ partial class FastCompiler
                 // discarded in consecutive instructions — counted apart, because that is a seam
                 // to close rather than a tier to widen (item 3-1, `0106`).
                 var initExpr = VisitConsumedBy(
-                    right,
+                    UseOf(right),
                     variable.NumericStorage != null
                         ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                         : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
@@ -297,17 +295,17 @@ partial class FastCompiler
                 return NumericStoreResult(AssignToVariable(variable, initExpr), discardResult);
             }
 
-            // A parenthesized assignment target is not an IdentifierReference, so a
-            // short-circuit assignment (`||=` / `&&=` / `??=`) of an anonymous function
-            // must NOT name it (LogicalAssignment NamedEvaluation requires IsIdentifierRef
-            // of the LHS). The JSVariable setter would otherwise infer the variable's name,
-            // so clear the placeholder to "" as part of evaluating the RHS (which only runs
-            // when the assignment is actually performed). Plain `=` is handled above.
-            if (shouldSuppressAnonymousFunctionName
+            // Answer 198a (commit 8b): a short-circuit assignment (`||=` / `&&=` / `??=`) names its value only where the
+            // right side is an anonymous function definition and the target an unparenthesised name, as a plain `=` does.
+            // The JSVariable setter would otherwise infer the variable's name for any unnamed function, that of
+            // `x ??= (0, () => {})` among them, so clear the placeholder to "" as part of evaluating the RHS (which only
+            // runs when the assignment is actually performed). Plain `=` is handled above.
+            if (namedEvaluationName == null
+                && variable.NumericStorage == null
+                && MayBeUnnamedFunction(right)
                 && assignmentOperator is TokenTypes.AssignBooleanOr or TokenTypes.AssignBooleanAnd or TokenTypes.AssignCoalesce)
             {
-                var suppressedRight = BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
-                    Visit(right), BExpression.Constant(""), BExpression.Constant(false));
+                var suppressedRight = WithoutInferredName(Visit(right));
                 // Item 3-8a: the binding is not an assignable JSValue while its raw half is live,
                 // so the slot is materialized, written in place, and the halves resynchronized.
                 if (variable.SpeculativeNumericFlag != null)
@@ -374,7 +372,7 @@ partial class FastCompiler
         // assignable index reference. A compound assignment never reaches here — it returned
         // above, where the target has to stay assignable because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
+            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
         {
             return cachedStore;
         }
@@ -383,7 +381,7 @@ partial class FastCompiler
         // instead of boxing a JSNumber to name the slot. A plain assignment only — a compound
         // one has to keep an assignable target because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
+            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
         {
             return numericStore;
         }
@@ -397,11 +395,19 @@ partial class FastCompiler
                 : NumberBoxingConversionSite.GuardedTreeRootIntoProperty);
     }
 
+    // A value that a store must not name: an unnamed function keeps the empty name (answer 198a).
+    private static BExpression WithoutInferredName(BExpression value)
+        => BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod, value, BExpression.Constant(""), BExpression.Constant(false));
+
+    // Whether an expression's value can be a function no evaluation has named. A literal's, a unary operator's and a new
+    // array's or object's cannot.
+    private static bool MayBeUnnamedFunction(AstExpression expression) => expression is not
+        (AstLiteral or AstTemplateExpression or AstUnaryExpression or AstArrayExpression or AstObjectLiteral);
+
     // Compiles an assignment whose target is an EvalShadowVariable. Reads/writes use
     // GetValue/SetValue (the binding may forward to its outer binding), so the target
     // cannot be used as an ordinary assignable expression. Row NE1 (commit 3f; answers 131a and 148a):
-    // namedEvaluationName is the name the model's named evaluation passes the right side, or null; no clear is added
-    // for a parenthesised target of a logical operator here.
+    // namedEvaluationName is the name the model's named evaluation passes the right side, or null.
     private BExpression ShadowAssign(FastFunctionScope.VariableScope shadow, NameUse identifier, AstExpression right, TokenTypes assignmentOperator, string namedEvaluationName)
     {
         var target = shadow.Variable;
@@ -460,7 +466,7 @@ partial class FastCompiler
                     BExpression.Condition(
                         condition,
                         EvalShadowBuilder.SetCaptured(target, referenceTemp.Expression, namedEvaluationName == null
-                            ? Visit(right)
+                            ? WithoutInferredName(Visit(right))
                             : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
                                 Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true))),
                         currentTemp.Expression,
@@ -590,11 +596,8 @@ partial class FastCompiler
         }
 
         // Row NE1 (commit 3f; answers 131a and 148a): a logical assignment's right side, named explicitly where the
-        // model passes a name, in each of the two paths below.
-        BExpression NamedRight() => namedEvaluationName == null
-            ? Visit(right)
-            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
-                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
+        // model passes a name, and kept from a store's inference where it passes none.
+        var isLogical = assignmentOperator is TokenTypes.AssignBooleanAnd or TokenTypes.AssignBooleanOr or TokenTypes.AssignCoalesce;
 
         var key = KeyOfName(identifier.Name);
         using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
@@ -602,64 +605,105 @@ partial class FastCompiler
         // Taken before the right side is compiled, as it holds its value while that side runs.
         using var evalVariableTemp = MayNameDirectEvalVariable(identifier) ? scope.Top.GetTempVariable(typeof(JSVariable)) : null;
 
+        // The right side is compiled once, between a read and a store that each choose their route by whether a `with` object
+        // holds the name (commit 9c). A copy of it for each route doubled the code of every assignment nested in it.
+        var namedRight = namedEvaluationName == null
+            ? isLogical ? WithoutInferredName(Visit(right)) : Visit(right)
+            : BExpression.Call(null, PrepareAnonymousFunctionNameForDestructuringMethod,
+                Visit(right), BExpression.Constant(namedEvaluationName), BExpression.Constant(true));
+        var variables = new Sequence<BParameterExpression> { withObjectTemp.Variable, valueTemp.Variable };
+        var body = new Sequence<BExpression> { BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)) };
+        BExpression HasWithObject() => BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject)));
+
+        if (evalVariableTemp != null)
+        {
+            variables.Add(evalVariableTemp.Variable);
+            body.Add(BExpression.Assign(evalVariableTemp.Expression, BExpression.Condition(
+                HasWithObject(),
+                BExpression.Constant(null, typeof(JSVariable)),
+                JSContextBuilder.ResolveDirectEvalVariable(key),
+                typeof(JSVariable))));
+        }
+
         // §9.1.1.2.6 GetBindingValue re-probes HasProperty (step 2) before the Get (step 4),
         // so the compound-assignment read observes its own `has` after HasBinding's
         // @@unscopables `get` (test262 with/set-mutable-binding-idref-compound-assign-with-proxy-env).
-        var retainedWithReference = JSContextBuilder.GetWithObjectBindingValue(withObjectTemp.Expression, key, IsStrictMode);
-        var retainedWithAssignment = BExpression.Block(
-            valueTemp.Variable.AsSequence(),
-            BExpression.Assign(valueTemp.Expression, retainedWithReference),
-            BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-            JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode));
         // ResolveWithObject above already walked the with scopes; when it found no
         // binding, the read and the write resolve the remaining scopes directly. Re-running
         // the with-aware resolvers here would fire extra `has` traps on the binding object,
         // so a compound assignment observes a single HasBinding probe like the spec.
-        var dynamicAssignment = evalVariableTemp == null
-            ? BExpression.Block(
-                valueTemp.Variable.AsSequence(),
-                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-                JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode))
-            : BExpression.Block(
-                new Sequence<BParameterExpression> { valueTemp.Variable, evalVariableTemp.Variable },
-                BExpression.Assign(evalVariableTemp.Expression, JSContextBuilder.ResolveDirectEvalVariable(key)),
-                BExpression.Assign(valueTemp.Expression, JSContextBuilder.ResolveIdentifierWithoutWithScopes(key)),
-                BinaryOperation.Assign(valueTemp.Expression, NamedRight(), assignmentOperator),
-                JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode));
+        body.Add(BExpression.Assign(valueTemp.Expression, BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.GetWithObjectBindingValue(withObjectTemp.Expression, key, IsStrictMode),
+            JSContextBuilder.ResolveIdentifierWithoutWithScopes(key),
+            typeof(JSValue))));
+        var store = BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, valueTemp.Expression, IsStrictMode),
+            evalVariableTemp == null
+                ? JSContextBuilder.AssignIdentifierWithoutWith(key, valueTemp.Expression, IsStrictMode)
+                : JSContextBuilder.AssignResolvedIdentifier(key, evalVariableTemp.Expression, valueTemp.Expression, IsStrictMode),
+            typeof(JSValue));
+        if (!isLogical)
+        {
+            body.Add(BinaryOperation.Assign(valueTemp.Expression, namedRight, assignmentOperator));
+            body.Add(store);
+            return BExpression.Block(variables, body);
+        }
 
-        return BExpression.Block(
-            withObjectTemp.Variable.AsSequence(),
-            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
-            BExpression.Condition(
-                BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject))),
-                retainedWithAssignment,
-                dynamicAssignment,
-                typeof(JSValue)));
+        // A logical assignment that does not assign stores nothing: no setter runs, and a read-only name does not throw
+        // (ECMA-262 13.15.2; commit 9h).
+        var assigns = assignmentOperator switch
+        {
+            TokenTypes.AssignCoalesce => JSValueBuilder.IsNullOrUndefined(valueTemp.Expression),
+            TokenTypes.AssignBooleanAnd => JSValueBuilder.BooleanValue(valueTemp.Expression),
+            _ => BExpression.Not(JSValueBuilder.BooleanValue(valueTemp.Expression)),
+        };
+        body.Add(BExpression.Condition(
+            assigns,
+            BExpression.Block(BExpression.Assign(valueTemp.Expression, namedRight), store),
+            valueTemp.Expression,
+            typeof(JSValue)));
+
+        return BExpression.Block(variables, body);
     }
 
     private BExpression AssignIdentifier(NameUse identifier, BExpression value)
     {
         var key = KeyOfName(identifier.Name);
-        using var withObjectTemp = scope.Top.GetTempVariable(typeof(JSObject));
-        var retainedWithReference = JSValueBuilder.Index(withObjectTemp.Expression, key);
+        // Variables of this block's own and no pooled ones: the value is compiled already, so it may hold a pooled one it released,
+        // and the store reads these after it has run.
+        var withObject = BExpression.Parameter(typeof(JSObject), "#with");
+        var assigned = BExpression.Parameter(typeof(JSValue), "#assigned");
+        var evalVariable = MayNameDirectEvalVariable(identifier) ? BExpression.Parameter(typeof(JSVariable), "#evalVariable") : null;
+        BExpression HasWithObject() => BExpression.NotEqual(withObject, BExpression.Constant(null, typeof(JSObject)));
 
-        return BExpression.Block(
-            withObjectTemp.Variable.AsSequence(),
-            BExpression.Assign(withObjectTemp.Expression, JSContextBuilder.ResolveWithObject(key)),
-            BExpression.Condition(
-                BExpression.NotEqual(withObjectTemp.Expression, BExpression.Constant(null, typeof(JSObject))),
-                JSContextBuilder.AssignWithObjectIdentifier(withObjectTemp.Expression, key, value, IsStrictMode),
-                // The with-object lookup above resolved the target Reference BEFORE the
-                // RHS (value) runs. When it found no with-object property, write to the
-                // lexical/global binding directly: re-running the with resolution here
-                // would observe a property the RHS added to a with object and wrongly
-                // redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
-                // introduces the name, so what an earlier one introduced is resolved first too.
-                MayNameDirectEvalVariable(identifier)
-                    ? JSContextBuilder.AssignResolvedIdentifier(key, JSContextBuilder.ResolveDirectEvalVariable(key), value, IsStrictMode)
-                    : JSContextBuilder.AssignIdentifierWithoutWith(key, value, IsStrictMode),
-                typeof(JSValue)));
+        // The target Reference is resolved BEFORE the RHS (value) runs. Where that found no with-object property, the write goes
+        // to the lexical/global binding directly: re-running the with resolution after the value would observe a property the RHS
+        // added to a with object and wrongly redirect the write (S11.13.1_A6_T3). Nor does a direct eval in the RHS that
+        // introduces the name redirect it, so what an earlier one introduced is resolved first too. The value stands once,
+        // between the two (commit 9h): a copy of it for each route doubled the code of every assignment nested in it.
+        var variables = new Sequence<BParameterExpression> { withObject, assigned };
+        var body = new Sequence<BExpression> { BExpression.Assign(withObject, JSContextBuilder.ResolveWithObject(key)) };
+        if (evalVariable != null)
+        {
+            variables.Add(evalVariable);
+            body.Add(BExpression.Assign(evalVariable, BExpression.Condition(
+                HasWithObject(),
+                BExpression.Constant(null, typeof(JSVariable)),
+                JSContextBuilder.ResolveDirectEvalVariable(key),
+                typeof(JSVariable))));
+        }
+
+        body.Add(BExpression.Assign(assigned, value));
+        body.Add(BExpression.Condition(
+            HasWithObject(),
+            JSContextBuilder.AssignWithObjectIdentifier(withObject, key, assigned, IsStrictMode),
+            evalVariable == null
+                ? JSContextBuilder.AssignIdentifierWithoutWith(key, assigned, IsStrictMode)
+                : JSContextBuilder.AssignResolvedIdentifier(key, evalVariable, assigned, IsStrictMode),
+            typeof(JSValue)));
+        return BExpression.Block(variables, body);
     }
 
     // Whether a direct eval may have introduced the name somewhere between the reference and the binding it resolves to, with
@@ -729,7 +773,7 @@ partial class FastCompiler
 
         return BinaryOperation.Assign(
             exp,
-            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(right, consumer, miss) : Visit(right),
+            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(UseOf(right), consumer, miss) : Visit(right),
             assignmentOperator);
     }
 

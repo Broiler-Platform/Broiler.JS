@@ -41,6 +41,9 @@ partial class FastCompiler
 
     private BExpression LowerLabelled(Lib.LabelledStatement statement)
     {
+        if (TryLowerUsingLoop(statement, StatementPartnerOf(statement), out var usingLoop))
+            return usingLoop;
+
         var label = statement.Label.Name;
         var body = StatementPartnerOf(statement.Body);
         return statement.Body switch
@@ -66,8 +69,7 @@ partial class FastCompiler
         return nested.Body is Lib.ForStatement or Lib.ForOfStatement or Lib.ForInStatement or Lib.WhileStatement or Lib.DoWhileStatement;
     }
 
-    // The bridged node of a child statement. A statement the for-loop pass rebuilds is a new node, in no pair, so a
-    // statement this reaches is one the pass kept, and its children are as the bridge built them.
+    // The bridged node of a child statement.
     private AstStatement StatementPartnerOf(Lib.Statement node)
         => (AstStatement)sharedJoin.BridgedOf(node)
             ?? throw new InvalidOperationException("The join holds a statement and not its child of the kind " + node.Kind + ".");

@@ -326,6 +326,10 @@ public class JSVariable
     internal static Func<bool> IsStrictMode;
     internal static JSExceptionFactory NewReferenceErrorFactory;
 
+    // How a name is read and written where the variable a reference was compiled against is gone (RemovableValue).
+    internal static Func<StringSpan, bool, JSValue> ResolveRemovedVariable;
+    internal static Action<StringSpan, JSValue> AssignRemovedVariable;
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public JSVariable(JSValue v, string name)
     {
@@ -405,6 +409,37 @@ public class JSVariable
     }
 
     /// <summary>
+    /// The value of a variable that sloppy eval code declares in a function's variable environment, for that code's own
+    /// references (milestone SJL-15.5, commit 8d; answer 200a). Such a variable is deletable, and the code is compiled against
+    /// this cell: once <c>delete</c> has removed the variable, the name means what it means outside it, so a reference looks
+    /// it up again. Until then this is <see cref="Value"/>, by one test.
+    /// </summary>
+    internal JSValue RemovableValue
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _isInitialized && !_deleted ? _value : ReadRemoved(throwIfMissing: true);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        set
+        {
+            if (_isInitialized && !_deleted)
+                Value = value;
+            else
+                AssignRemoved(value);
+        }
+    }
+
+    /// <summary><see cref="RemovableValue"/> for <c>typeof</c>: undefined where nothing has the name.</summary>
+    internal JSValue RemovableValueOrUndefined => _isInitialized && !_deleted ? _value : ReadRemoved(throwIfMissing: false);
+
+    private protected virtual JSValue ReadRemoved(bool throwIfMissing)
+        => (ResolveRemovedVariable ?? throw new InvalidOperationException("JSVariable.ResolveRemovedVariable delegate is not initialized. Ensure the Engine assembly module initializer has run."))
+            (Name, throwIfMissing);
+
+    private protected virtual void AssignRemoved(JSValue value)
+        => (AssignRemovedVariable ?? throw new InvalidOperationException("JSVariable.AssignRemovedVariable delegate is not initialized. Ensure the Engine assembly module initializer has run."))
+            (Name, value);
+
+    /// <summary>
     /// A read of a global-object-backed binding that honours deletion. An eval-introduced global
     /// <c>var</c> is created configurable, so once <c>delete</c> removes the property the reference
     /// is unresolvable and the read owes a ReferenceError rather than the absent property's
@@ -434,4 +469,10 @@ public class JSVariable
     public JSVariable(Exception e, string name) : this(e is JSException je ? je.Error : JSException.From(e).Error, name) { }
 
     public static Expression ValueExpression(Expression exp) => Expression.Property(exp, _ValueProperty);
+
+    private static readonly PropertyInfo RemovableValueProperty = typeof(JSVariable).GetProperty(nameof(RemovableValue), BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly PropertyInfo RemovableValueOrUndefinedProperty = typeof(JSVariable).GetProperty(nameof(RemovableValueOrUndefined), BindingFlags.Instance | BindingFlags.NonPublic);
+
+    internal static Expression RemovableValueExpression(Expression exp, bool orUndefined = false)
+        => Expression.Property(exp, orUndefined ? RemovableValueOrUndefinedProperty : RemovableValueProperty);
 }

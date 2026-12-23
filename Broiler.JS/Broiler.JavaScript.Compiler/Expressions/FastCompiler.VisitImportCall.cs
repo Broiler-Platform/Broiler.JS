@@ -8,7 +8,16 @@ partial class FastCompiler
 {
     protected override BExpression VisitImportCall(AstImportCall node)
     {
-        var specifier = VisitExpression(node.Source);
+        if (TryLowerShared(node, out var lowered))
+            return lowered;
+
+        return ImportCall(node.Source, node.Options);
+    }
+
+    // Row SC1 (commit 7a): the body of both paths, given the bridged nodes of the specifier and of the options, or null.
+    private BExpression ImportCall(AstExpression source, AstExpression options)
+    {
+        var specifier = VisitExpression(source);
 
         // Resolve the host-provided `import` loader the way a bare identifier reference would:
         // inside a module it is the injected loader parameter; in a plain script it resolves to
@@ -20,8 +29,8 @@ partial class FastCompiler
         // import(specifier) → import(undefined-this, specifier). A second options argument, when
         // present, is evaluated (for its observable side effects) and forwarded; the loader
         // ignores any extra argument. The host import function returns a Promise.
-        var args = node.Options != null
-            ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, VisitExpression(node.Options))
+        var args = options != null
+            ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, VisitExpression(options))
             : ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier);
 
         return JSFunctionBuilder.InvokeFunction(importFn, args);

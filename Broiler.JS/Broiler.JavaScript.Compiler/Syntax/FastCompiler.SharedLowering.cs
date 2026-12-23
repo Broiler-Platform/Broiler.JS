@@ -8,7 +8,7 @@ using Lib = Broiler.ECMAScript.Syntax;
 
 namespace Broiler.JavaScript.Compiler;
 
-// Row SC1 (milestone SJL-15.5, commits 4a to 4d, 5a to 5e and from 6a; answers 132a, 164a, 171a and 183a): the expressions and the statements
+// Row SC1 (milestone SJL-15.5, commits 4a to 4d, 5a to 5e, 6a to 6f, 7a and 8a; answers 132a, 164a, 171a, 183a, 192a and 197a): the expressions and the statements
 // lowered from the shared library's tree. A visitor of the bridged tree asks here first; a node the join pairs, of a kind that
 // has moved, is lowered from the library's node, and any other by the visitor's own body, which stays for the families that
 // move later, for the `for` heads, for the nodes the for-loop pass makes or rebuilds and for a compile whose join was
@@ -40,12 +40,11 @@ partial class FastCompiler
         Lib.Identifier or Lib.ThisExpression => true,
         Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral or Lib.StringLiteral or Lib.RegularExpressionLiteral => true,
         Lib.TemplateLiteral template => IsCooked(template),
-        Lib.MetaProperty meta => meta.Meta.Name == "new" && meta.Property.Name == "target",
+        Lib.MetaProperty or Lib.ImportCall => true,
         Lib.UnaryExpression or Lib.UpdateExpression or Lib.BinaryExpression or Lib.LogicalExpression or Lib.PrivateInExpression => true,
         Lib.ConditionalExpression or Lib.SequenceExpression or Lib.AwaitExpression or Lib.YieldExpression => true,
         Lib.AssignmentExpression => true,
-        Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
-        Lib.CallExpression call => IsLoweredCall(call),
+        Lib.CallExpression or Lib.MemberExpression or Lib.NewExpression or Lib.ChainExpression or Lib.TaggedTemplateExpression or Lib.SuperExpression => true,
         Lib.ArrayLiteral or Lib.ObjectLiteral => true,
         _ => false,
     };
@@ -68,18 +67,16 @@ partial class FastCompiler
         return false;
     }
 
-    // Whether a statement's kind has moved (commits 5a to 5c, and 6a's and 6b's declarations). Like the expressions' test, it reads the library's node alone.
-    // A loop whose head declares lexical bindings stays with the for-loop pass until 5d.
+    // Whether a statement's kind has moved (commits 5a to 5c, 6a's and 6b's declarations, and 7a's module items). Like the expressions' test, it reads the library's node alone.
     private static bool IsLoweredShared(Lib.Statement node) => node switch
     {
-        Lib.ForStatement loop => !SharedJoin.IsLexicalHead(loop.Init),
-        Lib.ForInStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
-        Lib.ForOfStatement loop => !SharedJoin.IsLexicalHead(loop.Left),
+        Lib.ForStatement or Lib.ForInStatement or Lib.ForOfStatement => true,
         _ => node is Lib.ExpressionStatement or Lib.EmptyStatement
             or Lib.IfStatement or Lib.WhileStatement or Lib.DoWhileStatement or Lib.ReturnStatement or Lib.ThrowStatement
             or Lib.WithStatement or Lib.LabelledStatement or Lib.BreakStatement or Lib.ContinueStatement or Lib.DebuggerStatement
             or Lib.BlockStatement or Lib.SwitchStatement or Lib.TryStatement or Lib.VariableDeclaration or Lib.FunctionDeclaration
-            or Lib.ClassDeclaration,
+            or Lib.ClassDeclaration
+            or Lib.ImportDeclaration or Lib.ExportNamedDeclaration or Lib.ExportDefaultDeclaration or Lib.ExportAllDeclaration,
     };
 
     // A loop's label is handed down by the label above it, as the bridged visitors hand it down.
@@ -103,6 +100,9 @@ partial class FastCompiler
         Lib.VariableDeclaration statement => LowerVariableDeclaration(statement),
         Lib.FunctionDeclaration statement => LowerFunctionDeclaration(statement, bridged),
         Lib.ClassDeclaration statement => LowerClassDeclaration(statement, bridged),
+        Lib.ImportDeclaration or Lib.ExportAllDeclaration => BExpression.Empty,
+        Lib.ExportNamedDeclaration statement => LowerExport(statement, bridged),
+        Lib.ExportDefaultDeclaration statement => LowerExportDefault(statement, bridged),
         Lib.ForStatement statement => LowerFor(statement, (AstForStatement)bridged, label),
         Lib.ForInStatement statement => LowerForIn(statement, (AstForInStatement)bridged, label),
         Lib.ForOfStatement statement => LowerForOf(statement, (AstForOfStatement)bridged, label),
@@ -113,12 +113,13 @@ partial class FastCompiler
     {
         Lib.Identifier or Lib.ThisExpression => LowerIdentifier(node),
         Lib.TemplateLiteral template => LowerTemplate(template),
-        Lib.MetaProperty => LowerNewTarget(bridged.Start),
+        Lib.MetaProperty meta => meta.Meta.Name == "import" ? ImportMeta() : LowerNewTarget(bridged.Start),
+        Lib.ImportCall import => ImportCall(PartnerOf(import.Source), import.Options == null ? null : PartnerOf(import.Options)),
         Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral or Lib.StringLiteral or Lib.RegularExpressionLiteral => LowerLiteral(node),
         Lib.UnaryExpression unary => LowerUnary(unary),
         Lib.UpdateExpression update => LowerUpdate(update),
-        Lib.BinaryExpression binary => Operation((AstBinaryExpression)bridged, OperatorOf(binary.Operator), PartnerOf(binary.Left), PartnerOf(binary.Right)),
-        Lib.LogicalExpression logical => Operation((AstBinaryExpression)bridged, OperatorOf(logical.Operator), PartnerOf(logical.Left), PartnerOf(logical.Right)),
+        Lib.BinaryExpression binary => Operation(NumericUse.Of(binary)),
+        Lib.LogicalExpression logical => Operation(NumericUse.Of(logical)),
         Lib.PrivateInExpression privateIn => LowerPrivateIn(privateIn),
         Lib.ConditionalExpression conditional => LowerConditional(conditional),
         Lib.SequenceExpression sequence => LowerSequence(sequence),
@@ -152,7 +153,7 @@ partial class FastCompiler
     }
 
     // The bridged tree has no node for parentheses, so a child is tested and entered through the expression inside them.
-    private static Lib.Expression WithoutParentheses(Lib.Expression node)
+    internal static Lib.Expression WithoutParentheses(Lib.Expression node)
     {
         while (node is Lib.ParenthesizedExpression parenthesized)
             node = parenthesized.Expression;

@@ -10,26 +10,52 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
-### The scope of a CommonJS module (2026-12-22)
+### A logical assignment that does not assign stores nothing (2026-12-23)
 
-A CommonJS module is now compiled as the body of a function of `exports`, `require`, `module`, `__filename` and `__dirname`, as
-node compiles it, so what it declares at its top level is its own. It was compiled as a script: its `var`s and functions were
-properties of the global object and its `let`s, `const`s and classes global names, which every such module shared. With `c.cjs` and
-`e.cjs` each `var v = 5; exports.s = () => v;`, the second with `6`:
+`||=`, `&&=` and `??=` on a global, or on a name a `with` object holds, stored the value they had read where they should store
+nothing (ECMA-262 13.15.2). A setter ran, and in strict code a read-only global threw a `TypeError`.
 
 | Source | Was | Is |
 |---|---|---|
-| `[c.s(), e.s(), typeof globalThis.v].join()` | `6,6,number` | `5,6,undefined` |
-| `eval('var q = 1')` in a module, then `typeof globalThis.q` | `number` | `undefined` |
-| `arguments.length` in a module | `6` | `5` |
-| `return;` at a module's top level | a `SyntaxError` | ends the module |
-| `new.target` at a module's top level | a `SyntaxError` | `undefined` |
-| `let require` in a module | declared it | a `SyntaxError` |
+| `Object.defineProperty(globalThis, 'ro', { value: 1 }); (function () { 'use strict'; return ro \|\|= 2 })()` | a `TypeError` | `1` |
+| `with ({ get x() { return 1 }, set x(v) { ran = true } }) x \|\|= 2` | ran the setter | does not |
 
-A module that relied on another's `var` now has to `require` it, or read a property set on `globalThis`. A module that eval code's
-`require` is the first to load is no longer compiled as eval code. In a stack trace the frame of a module's top level is named
-`inline`, not `native`; its positions are the same. The specification has no CommonJS; `CommonJsScopeTests` covers these.
+No test262 path covers these; `LogicalAssignmentStoreTests` does.
 
+### A variable of eval code that `delete` removed (2026-12-22)
+
+A variable that sloppy eval code declares in a function can be deleted (ECMA-262 19.2.1.3), and the eval code's own references then
+mean the name outside it. They kept to the removed variable: `eval("var f = 1; delete f; typeof f")` threw a `ReferenceError` and
+gives `undefined`, a variable of an enclosing function was not found, and a store was lost. No test262 path covers it;
+`EvalVariableRemovedByDeleteTests` does.
+
+### `arguments` in a direct eval among a function's parameters (2026-12-22)
+
+A direct eval in a parameter's default, or in a pattern among the parameters, now sees the function's `arguments` object (ECMA-262
+10.2.11). `(function (a, b = eval('arguments[0]')) { return b })(3)` threw a `ReferenceError` and gives `3`, and `typeof arguments`
+there was `undefined`. No test262 path covers it; `ParameterEvalArgumentsTests` does.
+
+### The name a logical assignment gives a function (2026-12-22)
+
+`??=`, `||=` and `&&=` name the function they store only where the right side is an anonymous function definition and the target
+is an unparenthesised name (ECMA-262 13.15.2). They named any unnamed function after the variable: `x ??= (0, () => {})` gave a
+function named `x`, and gives one with the empty name. A parenthesised target was right but beside a direct eval. No test262
+path covers it; `LogicalAssignmentNameTests` does.
+
+### `import()` in eval code (2026-12-22)
+
+A module that eval code's `import()` is the first to load now loads (ECMA-262 13.3.10). It was compiled as eval code, because
+the eval was still running, and the promise was rejected with a `SyntaxError`, "Cannot use import or export outside a module".
+Direct, indirect and strict eval code did so, and a `Function` called in it. test262's
+`language/expressions/dynamic-import/usage-from-eval.js` has the form, but runs in the script host, which has no module loader;
+`ImportFromEvalCodeTests` covers it.
+
+### The name of a function written with an escape (2026-12-22)
+
+A function whose name holds a Unicode escape now has that name (ECMA-262 15.2.4, 12.7.1.2). It had the first characters of the
+script, as many as the name has: `function \u0061b() {} ab.name` gave `fu` and gives `ab`. It was so for declarations and
+expressions, plain, generator and async, in scripts, modules and eval code. No test262 path covers it; `EscapedFunctionNameTests`
+does.
 ### A direct eval in a loop's test or update sees the running iteration (2026-12-22)
 
 In a `for` loop whose head declares `let` variables, a direct eval in the update now reads and writes the variables of the
@@ -61,6 +87,26 @@ assignment, a call, a getter or a `valueOf`. It is so for every numeric operator
 | `x + { get p() { return f() } }.p` | `6` | `2` |
 
 No test262 path covers these; `NumericOperandOrderTests` does.
+
+### The scope of a CommonJS module (2026-12-22)
+
+A CommonJS module is now compiled as the body of a function of `exports`, `require`, `module`, `__filename` and `__dirname`, as
+node compiles it, so what it declares at its top level is its own. It was compiled as a script: its `var`s and functions were
+properties of the global object and its `let`s, `const`s and classes global names, which every such module shared. With `c.cjs` and
+`e.cjs` each `var v = 5; exports.s = () => v;`, the second with `6`:
+
+| Source | Was | Is |
+|---|---|---|
+| `[c.s(), e.s(), typeof globalThis.v].join()` | `6,6,number` | `5,6,undefined` |
+| `eval('var q = 1')` in a module, then `typeof globalThis.q` | `number` | `undefined` |
+| `arguments.length` in a module | `6` | `5` |
+| `return;` at a module's top level | a `SyntaxError` | ends the module |
+| `new.target` at a module's top level | a `SyntaxError` | `undefined` |
+| `let require` in a module | declared it | a `SyntaxError` |
+
+A module that relied on another's `var` now has to `require` it, or read a property set on `globalThis`. A module that eval code's
+`require` is the first to load is no longer compiled as eval code. In a stack trace the frame of a module's top level is named
+`inline`, not `native`; its positions are the same. The specification has no CommonJS; `CommonJsScopeTests` covers these.
 
 ### The names in a field initializer beside a written constructor (2026-12-21)
 

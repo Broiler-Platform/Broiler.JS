@@ -90,7 +90,7 @@ partial class FastCompiler
     private BExpression LowerAssignment(Lib.AssignmentExpression assignment)
         => VisitAssignmentExpression(TargetOf(assignment.Target), OperatorOf(assignment.Operator), PartnerOf(assignment.Value));
 
-    private static TokenTypes OperatorOf(Lib.AssignmentOperator @operator) => @operator switch
+    internal static TokenTypes OperatorOf(Lib.AssignmentOperator @operator) => @operator switch
     {
         Lib.AssignmentOperator.Assign => TokenTypes.Assign,
         Lib.AssignmentOperator.MultiplyAssign => TokenTypes.AssignMultiply,

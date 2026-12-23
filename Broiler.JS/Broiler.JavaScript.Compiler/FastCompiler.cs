@@ -136,6 +136,12 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
     // the nodes it rebuilt when it renamed a head's binding, by which the lowering reads their declarations.
     private readonly ForLoopPreparation.Record forLoopRecord = new();
 
+    // The plan of each loop with fresh variables for each iteration, by the library's loop, where the join holds the program.
+    private readonly System.Collections.Generic.Dictionary<Broiler.ECMAScript.Syntax.Statement, LoopPlan> loopPlans;
+
+    // In the join's check mode alone: each function, by its offset, of a tree the for-loop pass prepared.
+    private readonly System.Collections.Generic.Dictionary<int, AstFunctionExpression> preparedFunctions;
+
     // Row RS3 (milestone SJL-15.5, commit 3b; design-3b 3.0 and 3.1, correction-1 4.3): the constructor's argsList, the host's
     // argument names, kept in a field, since a deferred body's compile reuses this compiler after the constructor returns.
     private readonly IList<string> hostArgumentNames;
@@ -201,7 +207,9 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (wasAnonymous && AnonymousProgramDump.Enabled)
             AnonymousProgramDump.Write(location, code.Value);
         this.location = location;
-        var context = JSEngine.Current as JSContext;
+        // Commit 7c (answer 193a): a module that eval code's import() loads is compiled while that code runs, but is no part of
+        // it: it takes the Module goal and nothing of the eval's context. Every other compile then still does (answer 114a).
+        var context = isModuleCompilation ? null : JSEngine.Current as JSContext;
         isDirectEvalCompilation = context?.IsCompilingDirectEval ?? false;
         directEvalDepth = context?.DirectEvalCodeDepth ?? 0;
         isEvalCodeInsideWith = IsEvalCode && context.IsEvalCodeInsideWith;
@@ -278,16 +286,38 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         annexBEntryNames = MapAnnexBEntryNames(resolutions);
         annexBAliasKinds = resolutions.AnnexBAliasKinds;
         ifClauseFunctionOffsets = resolutions.IfClauseFunctions;
-        // The parser builds every loop as written; the for-loop pass rewrites the let/const/using
+        // Rows MR1 and SC1 (commit 7a): what the module prologue makes and publishes, from the model's module record.
+        moduleNames = isModuleCompilation ? ModuleNamesOf(model, jScript) : null;
+        // The parser builds every loop as written; for the bridged lowering the for-loop pass rewrites the let/const/using
         // heads into the shapes the rest of the compiler lowers, before the lowering reads the tree. Its
         // temporaries are named by the direct-eval depth this compilation is at (decision D22). From commit 3d (rows DE1 and
         // DE2) the pass also records, beside the tree it returns as before, its per-iteration blocks and the nodes it rebuilds,
         // by which the lowering reads their declarations from the model.
-        jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
+        // Rows DE1, DE2 and SC1 (commits 9d and 9g; answer 180a): where the join holds the program, the loops are lowered from the
+        // library's tree and a plan of each, and the pass does not run. It serves the bridged lowering alone, until commit 10. In
+        // the check mode it runs over a tree of its own, with which the plans and the numeric tier's answers are compared.
+        if (sharedJoin?.SharedOf(jScript) is Broiler.ECMAScript.Syntax.ProgramNode sharedProgram)
+        {
+            loopPlans = LoopPlanner.PlansOf(sharedProgram, directEvalDepth);
+            if (SharedJoin.IsChecking)
+            {
+                var (prepared, _, _) = evalContext != null
+                    ? ParseProgram(code, Broiler.ECMAScript.Syntax.ParseGoal.Eval, context.DirectEvalCodeIsStrict, topLevelAwait: false, evalContext)
+                    : ParseProgram(code, options.IsModule ? Broiler.ECMAScript.Syntax.ParseGoal.Module : Broiler.ECMAScript.Syntax.ParseGoal.Script, forcedStrict: false, options.AllowTopLevelAwait, null);
+                var record = new ForLoopPreparation.Record();
+                preparedFunctions = PreparedFunctions.Of(ForLoopPreparation.PrepareRecording(prepared, directEvalDepth, record));
+                CheckLoopPlans(loopPlans, record);
+            }
+        }
+        else
+        {
+            jScript = ForLoopPreparation.PrepareRecording(jScript, directEvalDepth, forLoopRecord);
+        }
+
         // Row RS2 (commit 3b; correction-2 2.3, correction-3 1 and correction-4 1): eval code that writes, updates, deletes or
         // binds `arguments` outside its non-arrow functions takes no inherited-arguments plan, so the whole program keeps
-        // commit 3a's route; read once over the prepared tree, before the prologue's local is made.
-        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalArgumentsWriteScan.Finds(jScript, programDeclarations);
+        // commit 3a's route; read once, before the prologue's local is made.
+        var evalProgramTakesArgumentsPlan = isDirectEvalCompilation && !EvalCodeWritesArguments(jScript);
         // Rows EE1, LB1, PN1, MR1, DE3 (commit 2): the compiler's own early-error checks are gone; the library reports
         // them at the parse, with the model on, since commit 1.
         var forcedStrict = isDirectEvalCompilation && (context?.DirectEvalCodeIsStrict ?? false);
@@ -298,7 +328,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
 
         // A module body is compiled as a resumable body (see the end of this constructor), so it
         // is suspendable exactly like a top-level-await program even when it has no `await`.
-        var isSuspendableProgram = jScript.IsAsync || isModuleCompilation;
+        var isSuspendableProgram = isModuleCompilation || HasTopLevelAwait(jScript);
 
         using var fx = scope.Push(new FastFunctionScope(pool, null, isAsync: isSuspendableProgram));
 
@@ -441,14 +471,10 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         if (argsList == null && !usesDirectEvalLocalVarEnvironment && !(isDirectEvalCompilation && isStrictProgram))
         {
             var seenGlobalFunctionNames = new HashSet<string>(StringComparer.Ordinal);
-            var topLevelStatements = jScript.Statements.GetFastEnumerator();
-            while (topLevelStatements.MoveNext(out var topLevelStatement))
+            foreach (var globalFunctionName in ProgramFunctionNames(jScript))
             {
-                if (topLevelStatement is AstExpressionStatement { Expression: AstFunctionExpression { IsStatement: true, Id: { } globalFunctionId } }
-                    && seenGlobalFunctionNames.Add(globalFunctionId.Name.Value))
-                {
-                    sList.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(globalFunctionId.Name)));
-                }
+                if (seenGlobalFunctionNames.Add(globalFunctionName.Value))
+                    sList.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(globalFunctionName)));
             }
         }
 
@@ -517,7 +543,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             return;
         }
 
-        if (jScript.IsAsync)
+        if (isSuspendableProgram)
         {
             var g = GeneratorRewriter.Rewrite("vm", script, fx.ReturnLabel, fx.Generator, replaceArgs: fx.Arguments, replaceStackItem: fx.StackItem,
                 replaceContext: fx.Context, replaceScriptInfo: scriptInfo);
@@ -974,14 +1000,14 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         // FunctionDeclaration with a VariableStatement would produce an
         // early error (e.g. name conflicts with a destructured CatchParameter
         // per B.3.5, or with an enclosing lexical binding).
-        // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. The top level of eval
-        // code asks the scopes too, which know the caller's bindings, and so does a function that is no block function, which
-        // the model gives no answer for.
+        // Row AB1 (commit 6c): the model's answer for this declaration, none where its name has no alias. In eval code too (commit 8a):
+        // the model has the caller's records. A function that is no block function asks the scopes, since the model gives no
+        // answer for it.
         var isBlockFunction = annexBAliasKinds.TryGetValue(declaration.Start.Span.Offset, out var aliasKind);
         if (isBlockFunction && aliasKind == ArgumentsAliasKind.None)
             return;
 
-        if ((!isBlockFunction || (isDirectEvalCompilation && scope.Top.Function == null)) && IsAnnexBHoistingBlocked(name))
+        if (!isBlockFunction && IsAnnexBHoistingBlocked(name))
             return;
 
         // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
@@ -996,7 +1022,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
             if (outerBinding != null && outerBinding != currentBinding)
-                statements.Add(BExpression.Assign(outerBinding.Expression, value));
+                statements.Add(BExpression.Assign(CellOf(outerBinding), value));
         }
 
         if (scope.Top.Function == null)
@@ -1005,7 +1031,7 @@ public partial class FastCompiler : AstMapVisitor<BExpression>
             {
                 var evalProgramBinding = GetOrCreateDirectEvalProgramBinding(name);
                 if (evalProgramBinding != null && evalProgramBinding != currentBinding)
-                    statements.Add(BExpression.Assign(evalProgramBinding.Expression, value));
+                    statements.Add(BExpression.Assign(CellOf(evalProgramBinding), value));
 
                 // The compile-time cell above is what reads inside this eval were compiled
                 // against; the store the spec asks for is varEnv.SetMutableBinding(F, funcObj,

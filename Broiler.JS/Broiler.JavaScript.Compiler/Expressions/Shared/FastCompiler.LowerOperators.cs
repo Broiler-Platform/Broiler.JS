@@ -126,7 +126,7 @@ partial class FastCompiler
     private BExpression LowerYield(Lib.YieldExpression @yield)
         => BExpression.Yield(@yield.Argument == null ? JSUndefinedBuilder.Value : VisitBridgedOf(@yield.Argument), @yield.IsDelegate);
 
-    private static TokenTypes OperatorOf(Lib.LogicalOperator @operator) => @operator switch
+    internal static TokenTypes OperatorOf(Lib.LogicalOperator @operator) => @operator switch
     {
         Lib.LogicalOperator.And => TokenTypes.BooleanAnd,
         Lib.LogicalOperator.Or => TokenTypes.BooleanOr,
@@ -134,7 +134,7 @@ partial class FastCompiler
         _ => throw new ArgumentOutOfRangeException(nameof(@operator), @operator, "Not a logical operator."),
     };
 
-    private static TokenTypes OperatorOf(Lib.BinaryOperator @operator) => @operator switch
+    internal static TokenTypes OperatorOf(Lib.BinaryOperator @operator) => @operator switch
     {
         Lib.BinaryOperator.Exponent => TokenTypes.Power,
         Lib.BinaryOperator.Multiply => TokenTypes.Multiply,

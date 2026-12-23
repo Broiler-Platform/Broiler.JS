@@ -219,9 +219,9 @@ partial class FastCompiler
     /// identifier's offset. Every <c>eval</c> identifier callee the compiler meets outside an optional chain is a model
     /// candidate, so a miss is an internal error, not a <see cref="Broiler.JavaScript.Ast.Misc.FastParseException"/>.
     /// </summary>
-    private DirectEvalEntry DirectEvalEntryFor(AstIdentifier callee)
+    private DirectEvalEntry DirectEvalEntryFor(NameUse callee)
     {
-        var key = callee.Start.Span.Offset;
+        var key = callee.Offset;
         if (directEvalCalls != null && directEvalCalls.TryGetValue(key, out var entry))
             return entry;
 
@@ -636,6 +636,10 @@ partial class FastCompiler
         internal Dictionary<int, HashSet<string>> BodyLexicalNames { get; } = new();
 
         internal Dictionary<int, HashSet<string>> BodyFunctionNames { get; } = new();
+
+        // Row SC1 (commit 7a; answer 178a): the program's lexical names, and a module's *default* where the default export is
+        // no function, which the prologue makes.
+        internal HashSet<string> ProgramLexicalNames { get; set; }
     }
 
     /// <summary>
@@ -684,6 +688,7 @@ partial class FastCompiler
                         throw new InvalidOperationException("A second program scope in one semantic model, or one on another node than the program: the program's declarations are read from its one scope.");
 
                     program = DeclaredNamesOf(scope, null, source);
+                    declarations.ProgramLexicalNames = NamesOf(scope, isFunction: false);
                     break;
 
                 case Sem.ScopeKind.Function:
@@ -777,7 +782,7 @@ partial class FastCompiler
         return list.Count == 0 ? Sequence<StringSpan>.Empty : list;
     }
 
-    // Row SC1 (commit 5b): the names a block's or switch's scope binds by a let, const, using or class declaration, or by a
+    // Row SC1 (commits 5b and 7a): the names a program's, block's or switch's scope binds by a let, const, using or class declaration, or by a
     // function declaration, as the lowering's walks of its statements collected them.
     private static HashSet<string> NamesOf(Sem.Scope scope, bool isFunction)
     {
@@ -786,7 +791,8 @@ partial class FastCompiler
         {
             var matches = isFunction
                 ? declaration.Kind == Sem.BindingKind.Function
-                : declaration.Kind is Sem.BindingKind.Let or Sem.BindingKind.Const or Sem.BindingKind.Using or Sem.BindingKind.AwaitUsing or Sem.BindingKind.Class;
+                : declaration.Kind is Sem.BindingKind.Let or Sem.BindingKind.Const or Sem.BindingKind.Using or Sem.BindingKind.AwaitUsing or Sem.BindingKind.Class
+                    || declaration is { Kind: Sem.BindingKind.ExportDefault, Node: Lib.ExportDefaultDeclaration { Declaration: not Lib.FunctionDeclaration } };
             if (matches)
                 names.Add(declaration.Name);
         }
