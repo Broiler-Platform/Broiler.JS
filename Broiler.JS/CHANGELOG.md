@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The name a logical assignment gives a function (2026-12-22)
+
+`??=`, `||=` and `&&=` name the function they store only where the right side is an anonymous function definition and the target
+is an unparenthesised name (ECMA-262 13.15.2). They named any unnamed function after the variable: `x ??= (0, () => {})` gave a
+function named `x`, and gives one with the empty name. A parenthesised target was right but beside a direct eval. No test262
+path covers it; `LogicalAssignmentNameTests` does.
+
 ### `import()` in eval code (2026-12-22)
 
 A module that eval code's `import()` is the first to load now loads (ECMA-262 13.3.10). It was compiled as eval code, because
