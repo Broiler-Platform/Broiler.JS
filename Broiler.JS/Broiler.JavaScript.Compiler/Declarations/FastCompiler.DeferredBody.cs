@@ -40,7 +40,7 @@ partial class FastCompiler
     /// A <c>with</c> boundary is refused rather than restored. <c>withBoundaries</c> is a mutable
     /// stack whose contents at the deferred body's own position cannot be recovered from its depth,
     /// and a body inside one resolves names dynamically anyway — the same reason
-    /// <see cref="FreeNameScan"/> reports such a body undeferrable.
+    /// <see cref="FunctionParameterFacts.DirectEvalOrWithWithin"/> makes such a body undeferrable.
     /// </para>
     /// </remarks>
     internal sealed class DeferredBodyContext

@@ -75,8 +75,8 @@ partial class FastCompiler
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only ever set by <see cref="VisitConsumedBy"/>, and only for a node that <em>is</em> an
-    /// <c>AstBinaryExpression</c> — the one shape that can reach the tree builder directly. That
+    /// Only ever set by <see cref="VisitConsumedBy"/>, and only for a node that <em>is</em>
+    /// a binary expression — the one shape that can reach the tree builder directly. That
     /// restriction is the whole safety argument: the field cannot survive into a nested visit,
     /// because it is never set for a node whose compilation would perform one. Without it,
     /// <c>a[i] = b + f(c * 2)</c> would attribute the inner tree inside the call argument to the

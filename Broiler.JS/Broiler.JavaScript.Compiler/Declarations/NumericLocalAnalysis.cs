@@ -365,7 +365,7 @@ internal sealed partial class NumericLocalAnalysis
         }
 
         // Already offered at function-body top level, which dominates this block. Leave it
-        // unconfined — Collector.VisitVariableDeclarator still records this declaration's
+        // unconfined — SharedCollector still records this declaration's
         // value, so a non-numeric one here still drops the name.
         if (candidates.Contains(name))
             return;

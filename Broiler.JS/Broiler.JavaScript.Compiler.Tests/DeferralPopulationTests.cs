@@ -84,9 +84,6 @@ public sealed class DeferralPopulationTests
     [Fact]
     public void TheSwitchIsOffByDefault()
     {
-        // It costs a FreeNameScan per compiled function, which 0101 measured as superlinear in
-        // nesting depth in exactly this per-function shape — affordable for a counter nobody ships,
-        // and not what a real implementation would do.
         Assert.False(DeferrableFunctions.Counting);
     }
 
@@ -231,7 +228,7 @@ public sealed class DeferralPopulationTests
         //
         // Both sites are Dynamic, not one. `inner` is dynamic because it contains the eval, and
         // `outer` because it contains `inner` — this fixture was written expecting 1 and the
-        // instrument said 2, which is FreeNameScan propagating Dynamic outward exactly as it
+        // instrument said 2, which is Dynamic propagating outward exactly as it
         // documents. The expectation was wrong and the propagation is the correct answer: `q` is
         // reachable from a body neither function names, so neither can be deferred.
         var p = Count("""
@@ -260,10 +257,23 @@ public sealed class DeferralPopulationTests
         Assert.Equal(1, p.Dynamic);
     }
 
+    [Theory]
+    // The same text twice: an arrow is handed the enclosing `this`, and a function has its own.
+    [InlineData("(function () { return () => this; })();", 1)]
+    [InlineData("(function () { return function () { return this; }; })();", 0)]
+    // An arrow inside the arrow takes it through both, which both are handed it; a function, a field's value and a static block inside do not.
+    [InlineData("(function () { return () => () => this; })();", 2)]
+    [InlineData("(function () { return () => { return function () { return this; }; }; })();", 0)]
+    [InlineData("(function () { return () => class { a = this; static { this; } }; })();", 0)]
+    [InlineData("(function () { return () => class { [this] = 1; }; })();", 1)]
+    [InlineData("({ m() { return () => super.x; } }).m();", 1)]
+    public void AnArrowsThisIsACapture(string source, int captures)
+        => Assert.Equal(captures, Count(source).Captures);
+
     [Fact]
     public void ADynamicBodyPoisonsTheFunctionsAboveItAndNotThoseBesideIt()
     {
-        // FreeNameScan propagates Dynamic to the parent, because an enclosing body cannot be
+        // Dynamic propagates to the parent, because an enclosing body cannot be
         // deferred either while something inside it can reach unnamed bindings. The sibling is the
         // control: without it a test asserting "two dynamic" cannot tell propagation from a blanket
         // refusal of everything in the program.

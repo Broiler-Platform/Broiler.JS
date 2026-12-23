@@ -20,7 +20,9 @@ replacement. The constructors, `Method`, `LoopScope`, `IsStrictMode` and the `Ke
 unchanged.
 
 The compiler no longer builds the old tree at all, so a compile takes less time and memory. `FastParser` still gives that tree to
-its callers. `FastFunctionScope` is obsolete and is removed in version 1.0.0.
+its callers. `FastFunctionScope` and `FreeNameScan` are obsolete and are removed in version 1.0.0.
+`FreeNameScan` answers from the shared library's semantic model: `this` is in none of its sets any more, and a name in a nested
+pattern's default or key is.
 
 The environment variable `BROILER_JS_SHARED_JOIN`, which chose between the two trees for a diagnosis, means nothing any more.
 

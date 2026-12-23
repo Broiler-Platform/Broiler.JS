@@ -297,7 +297,7 @@ public partial class FastCompiler
         // is suspendable exactly like a top-level-await program even when it has no `await`.
         var isSuspendableProgram = isModuleCompilation || tree.HasTopLevelAwait;
 
-        using var fx = scope.Push(new FunctionScope(pool, null, isAsync: isSuspendableProgram));
+        using var fx = scope.Push(new FunctionScope(null, isAsync: isSuspendableProgram));
 
         // Direct eval inside a method/initializer that has a [[HomeObject]] super:
         // expose that super to the eval body so super.x resolves. Capture the

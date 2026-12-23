@@ -5,19 +5,9 @@ using Broiler.JavaScript.Parser;
 
 namespace Broiler.JavaScript.Compiler.Tests;
 
-// The free-name walk item 1-1's remaining half needs: which names a function body references but
-// does not itself bind (docs/performance-roadmap.md item 1-1).
-//
-// The walk exists because a captured name's index in the enclosing lambda's `Box[]` is decided by
-// `LambdaRewriter` FROM THE TREE, and a deferred body has no tree. Its whole value is that it can
-// tell a free reference from a locally bound one — the existing `NestedFunctionScanner` collects
-// every identifier a nested function MENTIONS, which cannot distinguish `function (x) { return x; }`
-// from `function () { return x; }`, and boxing on a mention costs the enclosing function its
-// numeric tier for a name nobody captured.
-//
-// **So every fixture here is a pair or a negative.** A scanner that returned "every identifier"
-// would pass any test that only checks a free name is present; what these check is that the bound
-// ones are ABSENT.
+// FreeNameScan, the facade over the semantic model's free names (milestone SJL-15.5, commit 10e): which names a function references
+// but does not itself bind. Every fixture is a pair or a negative: a scanner that returned every identifier would pass a test that
+// only checks a free name is present, so these check that the bound ones are ABSENT.
 public sealed class FreeNameScanTests
 {
     private static (string[] Free, bool Dynamic) Scan(string source)
@@ -85,252 +75,6 @@ public sealed class FreeNameScanTests
             if (declarator.Init != null)
                 Visit(declarator.Init);
             return declarator;
-        }
-    }
-
-    [Theory]
-    [InlineData("var f = function (x) { return x; };")]
-    [InlineData("var f = function () { return x; };")]
-    [InlineData("var f = function () { { var x = 1; } return x; };")]
-    [InlineData("var f = function () { return function () { return outer; }; };")]
-    [InlineData("var f = function () { return function (outer) { return outer; }; };")]
-    [InlineData("var f = function (a) { return function () { return function () { return a + b; }; }; };")]
-    [InlineData("var f = function () { try { } catch (q) { } return e; };")]
-    [InlineData("var f = function ({ a, b = fallback }) { return a + b; };")]
-    [InlineData("var f = function (o) { return { a: 1, b: o.c }; };")]
-    [InlineData("var o = function () { f(); function f() { return z; } };")]
-    [InlineData("var f = function (a) { return function (b) { return function (c) { return a + b + c + d; }; }; };")]
-    public void TheOnePassFormAgreesWithAnIndependentOracle(string source)
-    {
-        // **The engine ships one pass; this is the naive definition it has to match.** The one-pass
-        // form composes — a function's free set is its own references plus its children's, minus
-        // what it binds — and that rule is exactly the kind of thing that is right on a flat
-        // program and wrong three levels down. The oracle here computes each function's set from
-        // scratch, so the two share no code and a defect cannot hide between them.
-        //
-        // It matters because the naive shape is what the FIRST measurement priced, and it cost
-        // **47.7% of Box2D's body tree construction against 5.8% on Closure** — superlinear in
-        // nesting depth, because scanning a function re-walks every function inside it. One pass
-        // is linear; it is only worth having if it gives the same answers.
-        var program = new FastParser(new FastTokenStream(new StringSpan(source))).ParseProgram();
-        var all = FreeNameScan.ForProgram(program);
-        Assert.NotEmpty(all);
-
-        foreach (var (function, onePass) in all)
-        {
-            Assert.Equal(
-                NaiveFreeNames(function).OrderBy(n => n, System.StringComparer.Ordinal),
-                onePass.Free.OrderBy(n => n, System.StringComparer.Ordinal));
-        }
-    }
-
-    /// <summary>
-    /// The definition, computed directly: every identifier the function's own code references,
-    /// plus every free name of each function nested in it, minus everything it binds.
-    /// </summary>
-    private static System.Collections.Generic.HashSet<string> NaiveFreeNames(AstFunctionExpression function)
-    {
-        var bound = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
-        var referenced = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
-
-        if (!function.IsArrowFunction)
-            bound.Add("arguments");
-        if (function.Id != null)
-            bound.Add(function.Id.Name.Value);
-
-        var parameters = function.Params.GetFastEnumerator();
-        while (parameters.MoveNext(out var parameter))
-            CollectBound(parameter.Identifier, bound, referenced);
-
-        // A `var` or function declaration anywhere in the body binds from function entry; a
-        // `let`/`const` binds only in its block, so the oracle collects the first eagerly and
-        // leaves the second to the walk. Same rules as the implementation, different structure —
-        // the structure is what is under test.
-        new NaiveHoister(bound).Visit(function.Body);
-        new NaiveCollector(bound, referenced).Visit(function.Body);
-        referenced.ExceptWith(bound);
-        return referenced;
-    }
-
-    private static void CollectBound(
-        Broiler.JavaScript.Ast.AstNode target,
-        System.Collections.Generic.HashSet<string> bound,
-        System.Collections.Generic.HashSet<string> referenced)
-    {
-        switch (target)
-        {
-            case Broiler.JavaScript.Ast.AstIdentifier id:
-                bound.Add(id.Name.Value);
-                return;
-            case Broiler.JavaScript.Ast.Patterns.AstArrayPattern array:
-                var elements = array.Elements.GetFastEnumerator();
-                while (elements.MoveNext(out var element))
-                    CollectBound(element, bound, referenced);
-                return;
-            case Broiler.JavaScript.Ast.Patterns.AstObjectPattern pattern:
-                var properties = pattern.Properties.GetFastEnumerator();
-                while (properties.MoveNext(out var property))
-                {
-                    CollectBound(property.Value ?? property.Key, bound, referenced);
-
-                    // `{ b = fallback }` carries the default in Init, not in a binary node, so a
-                    // pattern walker that only follows Value never sees it. The second oracle bug
-                    // this comparison found.
-                    if (property.Init != null && !ReferenceEquals(bound, referenced))
-                        new NaiveCollector(bound, referenced).Visit(property.Init);
-                }
-
-                return;
-            case AstBinaryExpression { Operator: Broiler.JavaScript.Ast.Misc.TokenTypes.Assign } withDefault:
-                // The target binds and the DEFAULT references — the oracle missed the second half
-                // on its first version, which is what a cross-check is for.
-                CollectBound(withDefault.Left, bound, referenced);
-                new NaiveCollector(bound, referenced).Visit(withDefault.Right);
-                return;
-            case AstUnaryExpression spread:
-                CollectBound(spread.Argument, bound, referenced);
-                return;
-        }
-    }
-
-    /// <summary>Binds this body's own `var`s and function declarations, not nested ones'.</summary>
-    private sealed class NaiveHoister(System.Collections.Generic.HashSet<string> bound)
-        : Broiler.JavaScript.Ast.AstReduce
-    {
-        protected override Broiler.JavaScript.Ast.AstNode VisitFunctionExpression(AstFunctionExpression nested)
-        {
-            if (nested.IsStatement && nested.Id != null)
-                bound.Add(nested.Id.Name.Value);
-
-            return nested;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitVariableDeclaration(
-            Broiler.JavaScript.Ast.AstVariableDeclaration declaration)
-        {
-            if (declaration.Kind != Broiler.JavaScript.Ast.FastVariableKind.Var)
-                return declaration;
-
-            var declarators = declaration.Declarators.GetFastEnumerator();
-            while (declarators.MoveNext(out var declarator))
-                CollectBound(declarator.Identifier, bound, bound);
-
-            return declaration;
-        }
-
-        protected override Broiler.JavaScript.Ast.Misc.Case VisitCase(Broiler.JavaScript.Ast.Misc.Case @case)
-        {
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-    }
-
-    private sealed class NaiveCollector(
-        System.Collections.Generic.HashSet<string> bound,
-        System.Collections.Generic.HashSet<string> referenced) : Broiler.JavaScript.Ast.AstReduce
-    {
-        protected override Broiler.JavaScript.Ast.AstNode VisitIdentifier(Broiler.JavaScript.Ast.AstIdentifier id)
-        {
-            referenced.Add(id.Name.Value);
-            return id;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitFunctionExpression(AstFunctionExpression nested)
-        {
-            // A nested function contributes its FREE names, not its identifiers, and its own name
-            // binds here when it is a declaration.
-            if (nested.IsStatement && nested.Id != null)
-                bound.Add(nested.Id.Name.Value);
-
-            foreach (var name in NaiveFreeNames(nested))
-                referenced.Add(name);
-
-            return nested;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitMemberExpression(
-            Broiler.JavaScript.Ast.Expressions.AstMemberExpression member)
-        {
-            Visit(member.Object);
-            if (member.Computed)
-                Visit(member.Property);
-            return member;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitObjectLiteral(Broiler.JavaScript.Ast.AstObjectLiteral literal)
-        {
-            var properties = literal.Properties.GetFastEnumerator();
-            while (properties.MoveNext(out var node))
-            {
-                if (node is not Broiler.JavaScript.Ast.AstClassProperty property)
-                {
-                    Visit(node);
-                    continue;
-                }
-
-                if (property.Computed || property.Init == null)
-                    Visit(property.Key);
-                if (property.Init != null)
-                    Visit(property.Init);
-            }
-
-            return literal;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitVariableDeclaration(
-            Broiler.JavaScript.Ast.AstVariableDeclaration declaration)
-        {
-            var declarators = declaration.Declarators.GetFastEnumerator();
-            while (declarators.MoveNext(out var declarator))
-            {
-                // `var` was bound by the hoist pass. A `let`/`const` binds in its own block, and
-                // the oracle does not model blocks — so it binds nothing here and the block-scoped
-                // cases are asserted by their own fixtures instead of by this comparison.
-                if (declaration.Kind == Broiler.JavaScript.Ast.FastVariableKind.Var)
-                    CollectBound(declarator.Identifier, bound, referenced);
-
-                if (declarator.Init != null)
-                    Visit(declarator.Init);
-            }
-
-            return declaration;
-        }
-
-        protected override Broiler.JavaScript.Ast.AstNode VisitTryStatement(
-            Broiler.JavaScript.Ast.Statements.AstTryStatement statement)
-        {
-            Visit(statement.Block);
-            if (statement.Catch != null)
-            {
-                if (statement.CatchParam != null)
-                    CollectBound(statement.CatchParam, bound, referenced);
-                Visit(statement.Catch);
-            }
-
-            if (statement.Finally != null)
-                Visit(statement.Finally);
-            return statement;
-        }
-
-        protected override Broiler.JavaScript.Ast.VariableDeclarator VisitVariableDeclarator(
-            Broiler.JavaScript.Ast.VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override Broiler.JavaScript.Ast.Misc.Case VisitCase(Broiler.JavaScript.Ast.Misc.Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
         }
     }
 
@@ -440,5 +184,30 @@ public sealed class FreeNameScanTests
     {
         Assert.Equal(["limit"], Scan("var f = function () { for (var i = 0; i < limit; i++) { } return i; };").Free);
         Assert.Equal(["items"], Scan("var f = function () { for (const it of items) { it; } };").Free);
+    }
+
+    [Fact]
+    public void ThisIsNoName()
+    {
+        // The walk this type once was reported `this` as a name of every function that uses it.
+        Assert.Equal(["x"], Scan("var f = () => { this; return x; };").Free);
+    }
+
+    [Fact]
+    public void AFunctionIsFoundWhateverGoalItsSourceWasParsedWith()
+    {
+        var program = new FastParser(new FastTokenStream(new StringSpan("import m from 'm'; var f = function () { return m; }; await f();"), null, FastParserOptions.Module)).ParseProgram();
+        Assert.Equal(["m"], FreeNameScan.Of(FindFirstFunction(program)).FreeInOrder);
+    }
+
+    [Fact]
+    public void AFunctionWhoseSourceIsNotFoundIsDynamic()
+    {
+        // A part of a source, which is no program from its start: nothing is claimed about the names.
+        var span = new StringSpan("}}} var f = function () { return x; };", 4, 34);
+        var program = new FastParser(new FastTokenStream(span)).ParseProgram();
+        var scan = FreeNameScan.Of(FindFirstFunction(program));
+        Assert.True(scan.Dynamic);
+        Assert.Empty(scan.Free);
     }
 }

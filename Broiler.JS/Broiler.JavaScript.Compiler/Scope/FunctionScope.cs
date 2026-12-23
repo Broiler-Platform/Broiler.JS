@@ -341,8 +341,6 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
 
     public BParameterExpression Arguments { get; }
 
-    public string[] CurrentDirectEvalParameterBindings { get; set; }
-
     public bool InParameterInitializer { get; set; }
 
     public string[] DirectEvalPrivateNames { get; }
@@ -350,8 +348,6 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
     public BParameterExpression Context { get; }
 
     public BParameterExpression StackItem { get; }
-
-    public bool IsRoot => Function == null;
 
     public LinkedStack<LoopScope> Loop;
 
@@ -488,7 +484,7 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
 
     public readonly FunctionScope RootScope;
 
-    public FunctionScope(FastPool pool, Lib.SyntaxNode fx, BExpression previousThis = null, BExpression super = null, bool isAsync = false,
+    public FunctionScope(Lib.SyntaxNode fx, BExpression previousThis = null, BExpression super = null, bool isAsync = false,
         IFastEnumerable<Lib.SyntaxNode> memberInits = null, FunctionScope previous = null, string[] directEvalPrivateNames = null,
         IReadOnlyDictionary<Lib.SyntaxNode, BExpression> computedMemberNames = null, bool thisIsUninitialized = false,
         BExpression previousNewTarget = null, bool isGeneratorFunction = false, bool isAsyncFunction = false)
@@ -645,48 +641,6 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
             }
 
             current = current.Parent;
-        }
-    }
-
-    public IEnumerable<string> GetDirectEvalLexicalBindingNames(bool excludeSimpleCatchBindings = false)
-    {
-        var scopes = new List<FunctionScope>();
-        var current = this;
-
-        while (current != null && current.Function == Function)
-        {
-            scopes.Add(current);
-            current = current.Parent;
-        }
-
-        var lastIncludedScope = Function == null
-            ? scopes.Count - 2
-            : scopes.Count - 1;
-
-        if (lastIncludedScope <= 0)
-            yield break;
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (int i = 0; i < lastIncludedScope; i++)
-        {
-            var variables = scopes[i].variableScopeList.AllValues;
-            while (variables.MoveNext(out var entry))
-            {
-                var variable = entry.Value;
-                if (!variable.IsLexical
-                    || variable.IsTemp
-                    || string.IsNullOrEmpty(variable.Name)
-                    // Per Annex B.3.4 a simple CatchParameter does not block a `var`
-                    // of the same name in non-strict direct eval, so it is excluded
-                    // from the conflict set there (strict mode still reports it).
-                    || (excludeSimpleCatchBindings && variable.IsSimpleCatchBinding)
-                    || !seen.Add(NormalizeVisibleName(variable.Name)))
-                {
-                    continue;
-                }
-
-                yield return variable.Name;
-            }
         }
     }
 

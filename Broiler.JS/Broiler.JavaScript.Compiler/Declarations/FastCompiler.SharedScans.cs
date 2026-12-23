@@ -118,6 +118,40 @@ partial class FastCompiler
         };
     }
 
+    /// <summary>
+    /// Whether an arrow uses the <c>this</c> around it, itself or in an arrow inside it; a <c>super</c> uses it too. Another
+    /// function, a field's value and a static block have a <c>this</c> of their own.
+    /// </summary>
+    private sealed class OuterThisScan : SharedScan
+    {
+        private bool found;
+
+        public static bool UsedBy(Lib.SyntaxNode arrow)
+        {
+            var scan = new OuterThisScan();
+            scan.Visit(arrow);
+            return scan.found;
+        }
+
+        protected override void Enter(Lib.SyntaxNode node)
+        {
+            switch (node)
+            {
+                case Lib.ThisExpression or Lib.SuperExpression:
+                    found = true;
+                    return;
+                case Lib.FunctionNode { IsArrow: false } or Lib.StaticBlock or Lib.Decorator:
+                    return;
+                case Lib.FieldDefinition field:
+                    Visit(field.Key);
+                    return;
+            }
+
+            if (!found)
+                Children(node);
+        }
+    }
+
     // TryPlanScalarReplacement for code that holds no direct eval and no `with`, of a function that does not suspend.
     //
     // A function declaration at the body's own top level exists from the function's entry, so what it captures can be read before the
