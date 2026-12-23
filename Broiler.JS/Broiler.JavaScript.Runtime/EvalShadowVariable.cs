@@ -87,6 +87,11 @@ public sealed class EvalShadowVariable : JSVariable
     // unowned shadow is not the binding being deleted, and whichever binding is gets found instead.
     public override void MarkDeleted() => Uninitialize();
 
+    // Eval code compiled against this shadow, whose variable it has deleted, means the binding outside it.
+    private protected override JSValue ReadRemoved(bool throwIfMissing) => throwIfMissing ? GetValueChecked() : GetValue();
+
+    private protected override void AssignRemoved(JSValue value) => SetValue(value);
+
     /// <summary>
     /// Deletes the variable a direct eval introduced that <paramref name="shadow"/> stands for, its own or that of a shadow
     /// further out; false where there is none, and the name is the binding outside them.

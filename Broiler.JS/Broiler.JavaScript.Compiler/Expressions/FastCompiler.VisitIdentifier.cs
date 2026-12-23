@@ -467,6 +467,15 @@ partial class FastCompiler
         return VisitIdentifierByResolution(identifier, throwIfMissing);
     }
 
+    // Whether a variable is one that sloppy eval code declares in a function's variable environment, whose reads and writes
+    // look the name up again once `delete` has removed it (commit 8d; answer 200a).
+    private static bool IsRemovableByDelete(FastFunctionScope.VariableScope variable)
+        => variable.Expression is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.RemovableValue) };
+
+    // The variable's own cell, removed or not, for a store that is no reference to its name.
+    private static BExpression CellOf(FastFunctionScope.VariableScope variable)
+        => IsRemovableByDelete(variable) ? JSVariable.ValueExpression(variable.Variable) : variable.Expression;
+
     // The resolution of a name the branches above leave (every name but `this`, a folded `undefined` and an `arguments`
     // the branch keeps; from commit 3e a Script's top-level `arguments` too): an eval shadow, the static binding, else the
     // run-time lookup.
@@ -486,7 +495,9 @@ partial class FastCompiler
             // A throwing read prefers the binding's dedicated read expression when it has one
             // (an eval-introduced global var, whose read must throw once deleted); `typeof` and the
             // write path keep the plain Expression.
-            return throwIfMissing && variable.ReadExpression != null ? variable.ReadExpression : variable.Expression;
+            return throwIfMissing
+                ? variable.ReadExpression ?? variable.Expression
+                : IsRemovableByDelete(variable) ? JSVariable.RemovableValueExpression(variable.Variable, orUndefined: true) : variable.Expression;
 
         return throwIfMissing
             // A strict reference resolving through an active `with` scope (a strict function nested
