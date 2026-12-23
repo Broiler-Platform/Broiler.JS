@@ -131,9 +131,10 @@ partial class FastCompiler
     /// </remarks>
     private BExpression TryCreateSpeculativeTreeStore(
         FastFunctionScope.VariableScope variable,
-        AstExpression right)
+        AstExpression value)
     {
-        if (variable?.SpeculativeNumericFlag == null || right is not AstBinaryExpression)
+        var right = UseOf(value);
+        if (variable?.SpeculativeNumericFlag == null || right.Kind != NumericUseKind.Binary)
             return null;
 
         var previousTarget = speculativeStoreTarget;
@@ -142,7 +143,7 @@ partial class FastCompiler
         speculativeStoreEmitted = false;
         try
         {
-            var compiled = Visit(right);
+            var compiled = Visit(value);
             return speculativeStoreEmitted ? compiled : null;
         }
         finally
@@ -157,7 +158,7 @@ partial class FastCompiler
     /// box.
     /// </summary>
     private BExpression VisitConsumedBy(
-        AstExpression node,
+        NumericUse node,
         NumberBoxingConversionSite consumer,
         NumericLocalMiss miss = NumericLocalMiss.Unknown)
     {
@@ -165,11 +166,11 @@ partial class FastCompiler
         // JSValue — the cost side of item 3-1's ratio, counted here because the read expression
         // itself is also the assignment target and cannot carry a counter. Only a bare identifier
         // qualifies: anything else is an expression whose own root is counted at its own site.
-        if (node is AstIdentifier consumed)
-            return CountConsumerRead(consumed, Visit(node));
+        if (node.Kind == NumericUseKind.Name)
+            return CountConsumerRead(node, Visit(NodeOf(node)));
 
-        if (node is not AstBinaryExpression)
-            return Visit(node);
+        if (node.Kind != NumericUseKind.Binary)
+            return Visit(NodeOf(node));
 
         var previousConsumer = pendingTreeConsumer;
         var previousMiss = pendingLocalMiss;
@@ -177,7 +178,7 @@ partial class FastCompiler
         pendingLocalMiss = miss;
         try
         {
-            return Visit(node);
+            return Visit(NodeOf(node));
         }
         finally
         {
@@ -187,12 +188,30 @@ partial class FastCompiler
     }
 
     /// <summary>Why the numeric tier refused <paramref name="name"/>, if it did.</summary>
+    // Row SC1 (commit 9f): an expression as the numeric tier reads it, from the library's node where the join pairs one.
+    private NumericUse UseOf(AstExpression node)
+        => sharedJoin?.SharedOf(node) is Broiler.ECMAScript.Syntax.Expression shared ? NumericUse.Of(shared) : NumericUse.Of(node);
+
+    // The bridged node by which a leaf is entered, so that the walk's stack guard measures it.
+    private AstExpression NodeOf(NumericUse use) => use.Bridged ?? PartnerOf(use.Shared);
+
+    private NameUse NameUseOf(NumericUse use)
+    {
+        if (use.Shared == null)
+            return (AstIdentifier)use.Bridged;
+
+        TryGetNameUse(use.Shared, out var name);
+        return name;
+    }
+
+    private static bool IsArithmetic(NumericUse node) => node.Kind == NumericUseKind.Binary && IsNativeNumericOperator(node.Operator);
+
     private NumericLocalMiss MissFor(string name)
         => scope.Top?.NumericLocalMisses is { } m && m.TryGetValue(name, out var miss)
             ? miss
             : NumericLocalMiss.Unknown;
 
-    private BExpression TryCreateSpeculativeNumericTree(AstBinaryExpression root)
+    private BExpression TryCreateSpeculativeNumericTree(NumericUse root)
     {
         if (!NumericSpeculation.Enabled)
             return null;
@@ -203,7 +222,7 @@ partial class FastCompiler
             return null;
 
         // Already one the all-native path handles without a guard.
-        if (IsNativeNumericAst(root))
+        if (IsNativeNumeric(root))
             return Refuse(NumericTreeRefusal.AlreadyNative);
 
         // A `with` or an eval shadow can turn any identifier into a property read, which is
@@ -235,7 +254,7 @@ partial class FastCompiler
                 return Refuse(NumericTreeRefusal.OrderUnsafe);
         }
 
-        var leaves = new List<AstExpression>();
+        var leaves = new List<NumericUse>();
         CollectLeaves(root, leaves);
 
         // A code-size bound, not a correctness one — and one the order-preserving form made bite,
@@ -246,7 +265,7 @@ partial class FastCompiler
         if (NumericTreeOrdering.Enabled)
             return CreateOrderedNumericTree(root);
 
-        var compiled = new Dictionary<AstExpression, SpeculativeLeaf>(leaves.Count);
+        var compiled = new Dictionary<object, SpeculativeLeaf>(leaves.Count, System.Collections.Generic.ReferenceEqualityComparer.Instance);
         var locals = new Sequence<BParameterExpression>();
         var body = new Sequence<BExpression>();
         var guarded = 0;
@@ -268,8 +287,8 @@ partial class FastCompiler
             {
                 // Already a raw double, and pure — a literal or a proven-numeric local — so it can
                 // be read in both arms without a temporary, unless a later leaf can write the local.
-                compiled[leaf] = new SpeculativeLeaf(
-                    leaf is AstIdentifier && AnyMayRunCode(leaves, index + 1)
+                compiled[leaf.Identity] = new SpeculativeLeaf(
+                    leaf.Kind == NumericUseKind.Name && AnyMayRunCode(leaves, index + 1)
                         ? SaveNumericLocal(expression, locals, body)
                         : expression,
                     null);
@@ -282,7 +301,7 @@ partial class FastCompiler
             var local = BExpression.Parameter(typeof(JSValue), "#spec" + guarded);
             locals.Add(local);
             body.Add(BExpression.Assign(local, expression));
-            compiled[leaf] = new SpeculativeLeaf(null, local);
+            compiled[leaf.Identity] = new SpeculativeLeaf(null, local);
             guarded++;
         }
 
@@ -301,7 +320,7 @@ partial class FastCompiler
         BExpression guard = null;
         foreach (var leaf in leaves)
         {
-            if (compiled[leaf].Local is not { } local)
+            if (compiled[leaf.Identity].Local is not { } local)
                 continue;
 
             var test = JSValueBuilder.IsNumber(local);
@@ -373,7 +392,7 @@ partial class FastCompiler
     /// were; what changes is only that the test no longer has to precede them.
     /// </para>
     /// </remarks>
-    private BExpression CreateOrderedNumericTree(AstBinaryExpression root)
+    private BExpression CreateOrderedNumericTree(NumericUse root)
     {
         var locals = new Sequence<BParameterExpression>();
         var body = new Sequence<BExpression>();
@@ -403,7 +422,7 @@ partial class FastCompiler
     }
 
     private BExpression BuildOrderedNumericTree(
-        AstBinaryExpression root,
+        NumericUse root,
         Sequence<BParameterExpression> locals,
         Sequence<BExpression> body,
         ref int guarded,
@@ -415,7 +434,7 @@ partial class FastCompiler
         if (built is not { } node)
             return Refuse(refusal);
 
-        // Nothing to test means the all-native path already had it, by a route IsNativeNumericAst
+        // Nothing to test means the all-native path already had it, by a route IsNativeNumeric
         // did not recognize.
         if (guarded == 0)
             return Refuse(NumericTreeRefusal.NothingToGuard);
@@ -480,7 +499,7 @@ partial class FastCompiler
         bool IsLeaf);
 
     private OrderedNode? BuildOrderedTree(
-        AstExpression node,
+        NumericUse node,
         bool codeMayFollow,
         Sequence<BParameterExpression> locals,
         Sequence<BExpression> body,
@@ -489,19 +508,19 @@ partial class FastCompiler
     {
         refusal = NumericTreeRefusal.Specialized;
 
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
+        if (IsArithmetic(node))
         {
             // Postorder, and it is the whole correctness argument: the left subtree's leaves are
             // emitted before the right subtree's, exactly as the reference emission evaluates them.
-            var left = BuildOrderedTree(binary.Left, codeMayFollow || MayRunCode(binary.Right), locals, body, ref guarded, out refusal);
+            var left = BuildOrderedTree(node.Left, codeMayFollow || MayRunCode(node.Right), locals, body, ref guarded, out refusal);
             if (left is not { } l)
                 return null;
 
-            var right = BuildOrderedTree(binary.Right, codeMayFollow, locals, body, ref guarded, out refusal);
+            var right = BuildOrderedTree(node.Right, codeMayFollow, locals, body, ref guarded, out refusal);
             if (right is not { } r)
                 return null;
 
-            var native = TryCreateNativeNumericValue(binary.Operator, l.Native, r.Native);
+            var native = TryCreateNativeNumericValue(node.Operator, l.Native, r.Native);
             if (native == null)
             {
                 refusal = NumericTreeRefusal.Unbuildable;
@@ -541,7 +560,7 @@ partial class FastCompiler
                     BExpression.Assign(boxed, BinaryOperation.Operation(
                         AsJSValue(l, NumberBoxingConversionSite.GuardedTreeOperand),
                         AsJSValue(r, NumberBoxingConversionSite.GuardedTreeOperand),
-                        binary.Operator)),
+                        node.Operator)),
                     BExpression.Constant(false)),
                 typeof(bool))));
 
@@ -568,8 +587,8 @@ partial class FastCompiler
         // generic arm has to re-materialize from the flag, which costs a box on exactly the arm
         // that was going to box anyway.
         if (NumericTreeOrdering.Enabled
-            && node is AstIdentifier speculativeName
-            && TryGetStaticIdentifierVariable(speculativeName, out var speculativeVariable)
+            && node.Kind == NumericUseKind.Name
+            && TryGetStaticIdentifierVariable(NameUseOf(node), out var speculativeVariable)
             && speculativeVariable?.SpeculativeNumericFlag != null)
         {
             var rawCopy = BExpression.Parameter(typeof(double), "#specnum" + guarded);
@@ -601,7 +620,7 @@ partial class FastCompiler
         {
             // A numeric local is read where its value is used, after the leaves that follow it have run. Where one of them,
             // or a coercion between them, can write the local, its value is saved here, at its own place in the order.
-            if (codeMayFollow && node is AstIdentifier)
+            if (codeMayFollow && node.Kind == NumericUseKind.Name)
                 expression = SaveNumericLocal(expression, locals, body);
 
             return new OrderedNode(expression, null, null, IsLeaf: true);
@@ -631,7 +650,7 @@ partial class FastCompiler
         return saved;
     }
 
-    private bool AnyMayRunCode(List<AstExpression> leaves, int from)
+    private bool AnyMayRunCode(List<NumericUse> leaves, int from)
     {
         for (var i = from; i < leaves.Count; i++)
         {
@@ -645,16 +664,16 @@ partial class FastCompiler
     // Whether evaluating this part of a tree can run code that writes a local. A literal and a binding of the function itself
     // cannot; an operator can where an operand is not proven numeric, through its coercion. Anything else may: a name from
     // outside the function can be a global accessor, even where a `var` declares it.
-    private bool MayRunCode(AstExpression node) => node switch
+    private bool MayRunCode(NumericUse node) => node.Kind switch
     {
-        AstLiteral => false,
-        AstIdentifier identifier => !IsBindingOfThisFunction(identifier),
-        AstBinaryExpression binary when IsNativeNumericOperator(binary.Operator)
-            => !IsNativeNumericAst(binary) || MayRunCode(binary.Left) || MayRunCode(binary.Right),
+        NumericUseKind.Number or NumericUseKind.OtherLiteral => false,
+        NumericUseKind.Name => !IsBindingOfThisFunction(NameUseOf(node)),
+        NumericUseKind.Binary when IsNativeNumericOperator(node.Operator)
+            => !IsNativeNumeric(node) || MayRunCode(node.Left) || MayRunCode(node.Right),
         _ => true,
     };
 
-    private bool IsBindingOfThisFunction(AstIdentifier identifier)
+    private bool IsBindingOfThisFunction(NameUse identifier)
     {
         if (!TryGetStaticIdentifierVariable(identifier, out var variable) || variable == null)
             return false;
@@ -693,12 +712,12 @@ partial class FastCompiler
     /// consumer's operand — an argument, a stored value, a returned value — never the node the
     /// assignment path writes through.
     /// </remarks>
-    private BExpression CountConsumerRead(AstIdentifier node, BExpression value)
+    private BExpression CountConsumerRead(NumericUse node, BExpression value)
     {
         if (!NumericLocalLeafReadCensus.Enabled || value.Type != typeof(JSValue))
             return value;
 
-        var miss = MissFor(node.Name.Value);
+        var miss = MissFor(node.Name);
         if (miss == NumericLocalMiss.Unknown)
             return value;
 
@@ -711,16 +730,16 @@ partial class FastCompiler
             [typeof(JSValue), typeof(int)])
         ?? throw new System.InvalidOperationException("NumericLocalLeafReadCensus.RecordConsumer not found");
 
-    private BExpression CountLeafRead(AstExpression node, BExpression expression)
+    private BExpression CountLeafRead(NumericUse node, BExpression expression)
     {
         if (!NumericLocalLeafReadCensus.Enabled
-            || node is not AstIdentifier name
+            || node.Kind != NumericUseKind.Name
             || expression.Type != typeof(JSValue))
         {
             return expression;
         }
 
-        var miss = MissFor(name.Name.Value);
+        var miss = MissFor(node.Name);
         if (miss == NumericLocalMiss.Unknown)
             return expression;
 
@@ -793,21 +812,21 @@ partial class FastCompiler
     /// Operators in the tree — the number of results, of which all but the root's are
     /// intermediates that the guarded form never boxes.
     /// </summary>
-    private int CountOperators(AstExpression node)
-        => node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator)
-            ? 1 + CountOperators(binary.Left) + CountOperators(binary.Right)
+    private int CountOperators(NumericUse node)
+        => IsArithmetic(node)
+            ? 1 + CountOperators(node.Left) + CountOperators(node.Right)
             : 0;
 
     /// <summary>
     /// Leaves that are already unboxed doubles, decided syntactically — each one is a box the
     /// ordinary emission mints to hand the value to a <c>JSValue</c> operator.
     /// </summary>
-    private int CountNativeLeaves(AstExpression node)
+    private int CountNativeLeaves(NumericUse node)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
-            return CountNativeLeaves(binary.Left) + CountNativeLeaves(binary.Right);
+        if (IsArithmetic(node))
+            return CountNativeLeaves(node.Left) + CountNativeLeaves(node.Right);
 
-        return IsNativeNumericAst(node) ? 1 : 0;
+        return IsNativeNumeric(node) ? 1 : 0;
     }
 
     /// <summary>
@@ -832,24 +851,24 @@ partial class FastCompiler
     /// flag, so this is zero and the eligibility rule is byte-for-byte the one the control arm had.
     /// </para>
     /// </remarks>
-    private int CountSpeculativeLeaves(AstExpression node)
+    private int CountSpeculativeLeaves(NumericUse node)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
-            return CountSpeculativeLeaves(binary.Left) + CountSpeculativeLeaves(binary.Right);
+        if (IsArithmetic(node))
+            return CountSpeculativeLeaves(node.Left) + CountSpeculativeLeaves(node.Right);
 
-        return node is AstIdentifier name
-            && TryGetStaticIdentifierVariable(name, out var variable)
+        return node.Kind == NumericUseKind.Name
+            && TryGetStaticIdentifierVariable(NameUseOf(node), out var variable)
             && variable?.SpeculativeNumericFlag != null
             ? 1
             : 0;
     }
 
-    private void CollectLeaves(AstExpression node, List<AstExpression> leaves)
+    private void CollectLeaves(NumericUse node, List<NumericUse> leaves)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
+        if (IsArithmetic(node))
         {
-            CollectLeaves(binary.Left, leaves);
-            CollectLeaves(binary.Right, leaves);
+            CollectLeaves(node.Left, leaves);
+            CollectLeaves(node.Right, leaves);
             return;
         }
 
@@ -866,14 +885,14 @@ partial class FastCompiler
     /// run, and hoisting it changes no order at all. Everything after one is being moved in front
     /// of a coercion, so it has to be a leaf that neither causes nor observes an effect.
     /// </remarks>
-    private bool HoistingIsOrderSafe(AstExpression node, ref bool seenCoercion)
+    private bool HoistingIsOrderSafe(NumericUse node, ref bool seenCoercion)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
+        if (IsArithmetic(node))
         {
-            if (!HoistingIsOrderSafe(binary.Left, ref seenCoercion))
+            if (!HoistingIsOrderSafe(node.Left, ref seenCoercion))
                 return false;
 
-            if (!HoistingIsOrderSafe(binary.Right, ref seenCoercion))
+            if (!HoistingIsOrderSafe(node.Right, ref seenCoercion))
                 return false;
 
             seenCoercion = true;
@@ -889,13 +908,13 @@ partial class FastCompiler
         return false;
     }
 
-    private static NumericTreeOrderBlocker ClassifyOrderBlocker(AstExpression node)
-        => node switch
+    private static NumericTreeOrderBlocker ClassifyOrderBlocker(NumericUse node)
+        => node.Kind switch
         {
-            AstMemberExpression { Computed: true } => NumericTreeOrderBlocker.ElementRead,
-            AstMemberExpression => NumericTreeOrderBlocker.PropertyRead,
-            AstCallExpression or AstNewExpression => NumericTreeOrderBlocker.CallResult,
-            AstIdentifier => NumericTreeOrderBlocker.OtherName,
+            NumericUseKind.Element => NumericTreeOrderBlocker.ElementRead,
+            NumericUseKind.Property => NumericTreeOrderBlocker.PropertyRead,
+            NumericUseKind.Call => NumericTreeOrderBlocker.CallResult,
+            NumericUseKind.Name => NumericTreeOrderBlocker.OtherName,
             _ => NumericTreeOrderBlocker.Other,
         };
 
@@ -911,23 +930,22 @@ partial class FastCompiler
     /// object property — is refused, because each of them can either run user code or throw, and
     /// either one is an order the reference emission fixes.
     /// </remarks>
-    private bool IsPureLeaf(AstExpression node)
-        => node is AstLiteral { TokenType: TokenTypes.Number }
-            || (node is AstIdentifier && TryGetNumericLocalStorage(node, out _));
+    private bool IsPureLeaf(NumericUse node)
+        => node.Kind == NumericUseKind.Number || TryGetNumericLocalStorage(node, out _);
 
-    private BExpression BuildNativeTree(AstExpression node, Dictionary<AstExpression, SpeculativeLeaf> compiled)
+    private BExpression BuildNativeTree(NumericUse node, Dictionary<object, SpeculativeLeaf> compiled)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
+        if (IsArithmetic(node))
         {
-            var left = BuildNativeTree(binary.Left, compiled);
-            var right = BuildNativeTree(binary.Right, compiled);
+            var left = BuildNativeTree(node.Left, compiled);
+            var right = BuildNativeTree(node.Right, compiled);
             if (left == null || right == null)
                 return null;
 
-            return TryCreateNativeNumericValue(binary.Operator, left, right);
+            return TryCreateNativeNumericValue(node.Operator, left, right);
         }
 
-        var leaf = compiled[node];
+        var leaf = compiled[node.Identity];
         return leaf.Local is { } local ? JSValueBuilder.DoubleValue(local) : leaf.Native;
     }
 
@@ -936,19 +954,19 @@ partial class FastCompiler
     /// over the leaf expressions — so a leaf is evaluated once and the failing arm still coerces
     /// in the order it always did.
     /// </summary>
-    private BExpression BuildGenericTree(AstExpression node, Dictionary<AstExpression, SpeculativeLeaf> compiled)
+    private BExpression BuildGenericTree(NumericUse node, Dictionary<object, SpeculativeLeaf> compiled)
     {
-        if (node is AstBinaryExpression binary && IsNativeNumericOperator(binary.Operator))
+        if (IsArithmetic(node))
         {
-            var left = BuildGenericTree(binary.Left, compiled);
-            var right = BuildGenericTree(binary.Right, compiled);
+            var left = BuildGenericTree(node.Left, compiled);
+            var right = BuildGenericTree(node.Right, compiled);
             if (left == null || right == null)
                 return null;
 
-            return BinaryOperation.Operation(left, right, binary.Operator);
+            return BinaryOperation.Operation(left, right, node.Operator);
         }
 
-        var leaf = compiled[node];
+        var leaf = compiled[node.Identity];
         return leaf.Local is { } local ? local : JSNumberBuilder.New(leaf.Native, NumberBoxingConversionSite.GuardedTreeOperand);
     }
 }

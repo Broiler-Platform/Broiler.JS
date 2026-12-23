@@ -278,7 +278,7 @@ partial class FastCompiler
                 // discarded in consecutive instructions — counted apart, because that is a seam
                 // to close rather than a tier to widen (item 3-1, `0106`).
                 var initExpr = VisitConsumedBy(
-                    right,
+                    UseOf(right),
                     variable.NumericStorage != null
                         ? NumberBoxingConversionSite.GuardedTreeRootIntoNumericLocal
                         : NumberBoxingConversionSite.GuardedTreeRootIntoLocal,
@@ -372,7 +372,7 @@ partial class FastCompiler
         // assignable index reference. A compound assignment never reaches here — it returned
         // above, where the target has to stay assignable because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
+            && TryCreateCachedMemberStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoProperty)) is { } cachedStore)
         {
             return cachedStore;
         }
@@ -381,7 +381,7 @@ partial class FastCompiler
         // instead of boxing a JSNumber to name the slot. A plain assignment only — a compound
         // one has to keep an assignable target because it is read as well as written.
         if (assignmentOperator == TokenTypes.Assign
-            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(right, NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
+            && TryCreateNumericIndexStore(simpleMember, () => VisitConsumedBy(UseOf(right), NumberBoxingConversionSite.GuardedTreeRootIntoElement)) is { } numericStore)
         {
             return numericStore;
         }
@@ -740,7 +740,7 @@ partial class FastCompiler
 
         return BinaryOperation.Assign(
             exp,
-            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(right, consumer, miss) : Visit(right),
+            assignmentOperator == TokenTypes.Assign ? VisitConsumedBy(UseOf(right), consumer, miss) : Visit(right),
             assignmentOperator);
     }
 
