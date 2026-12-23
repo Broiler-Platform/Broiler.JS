@@ -163,7 +163,7 @@ internal static class CompileScalingMetrics
             GC.Collect(2, GCCollectionMode.Forced, blocking: true);
 
             var stopwatch = Stopwatch.StartNew();
-            new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
+            SharedParse.Script(source);
             stopwatch.Stop();
             parse.Add(stopwatch.Elapsed.TotalMilliseconds);
 

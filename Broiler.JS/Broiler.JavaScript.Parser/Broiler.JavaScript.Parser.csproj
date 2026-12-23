@@ -34,8 +34,9 @@
     <InternalsVisibleTo Include="Broiler.JavaScript.Compiler" />
     <InternalsVisibleTo Include="Broiler.JavaScript.BuiltIns" />
     <InternalsVisibleTo Include="Broiler.JavaScript.Parser.Tests" />
-    <!-- The module analysis reads the shared tree through the bridge's request (window W2, decision D41). -->
+    <!-- The module analysis reads the shared tree, and the benchmarks time the parse a compile makes. -->
     <InternalsVisibleTo Include="Broiler.JavaScript.Modules" />
+    <InternalsVisibleTo Include="Broiler.JavaScript.Engine.Benchmarks" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Update="Microsoft.CodeAnalysis.BannedApiAnalyzers">

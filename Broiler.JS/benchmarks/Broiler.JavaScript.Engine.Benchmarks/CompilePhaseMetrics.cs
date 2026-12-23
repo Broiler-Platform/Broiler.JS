@@ -3,14 +3,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
-using Broiler.JavaScript.Ast;
-using Broiler.JavaScript.Ast.Expressions;
 using Broiler.JavaScript.Ast.Misc;
-using Broiler.JavaScript.Ast.Statements;
 using Broiler.JavaScript.ExpressionCompiler;
 using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.ExpressionCompiler.Runtime;
-using Broiler.JavaScript.Parser;
 using Broiler.JavaScript.Runtime;
 
 namespace Broiler.JavaScript.Engine.Benchmarks;
@@ -41,7 +37,8 @@ namespace Broiler.JavaScript.Engine.Benchmarks;
 /// function body replaced by <c>{}</c>):
 /// </para>
 /// <list type="bullet">
-/// <item><description><c>parse</c> — <c>FastParser.ParseProgram</c> alone.</description></item>
+/// <item><description><c>parse</c> — the shared library's parse with its semantic model
+/// (<see cref="SharedParse"/>), as the compiler makes it.</description></item>
 /// <item><description><c>tree</c> — the registered <see cref="IJSCompiler"/>, which parses and
 /// then builds the <c>BExpression</c> tree, minus the parse above.</description></item>
 /// <item><description><c>emitDeferred</c> — <c>CompileWithNestedLambdas</c> with item 1-1's
@@ -52,10 +49,10 @@ namespace Broiler.JavaScript.Engine.Benchmarks;
 /// <para>
 /// The derived row is <c>bodyTreeMs = treeFull - treeStub</c>: the tree construction that exists
 /// only because the bodies do, and therefore the gross prize of deferring tree construction.
-/// Against it sits <c>scanMs</c>, the charge-back — a deferred body still has to be walked for the
-/// names it references, because the enclosing lambda's creation site has to box those bindings
-/// before the body is compiled, and the walk is what the capture mechanism cannot avoid. It is
-/// measured rather than assumed, the same way <see cref="CompileProfileMetrics"/> charges the
+/// Against it sits <c>freeNamesMs</c>, the charge-back — the names a deferred body references have to be
+/// known, because the enclosing lambda's creation site has to box those bindings before the body is
+/// compiled. The semantic model holds them, so this is the time to read them for every function; the
+/// parse has made them. It is measured rather than assumed, the same way <see cref="CompileProfileMetrics"/> charges the
 /// early-error pre-parse back to the emission half.
 /// </para>
 /// </remarks>
@@ -83,9 +80,7 @@ internal static class CompilePhaseMetrics
 
             var full = Repeat(repetitions, () => Phases(corpus.Source, corpus.Name));
             var control = Repeat(repetitions, () => Phases(stub, corpus.Name + "-stub"));
-            var scan = Repeat(repetitions, () => new Split(0, 0, 0, 0, 0, ScanNames(corpus.Source), 0)).Scan;
-            // The same charge-back taken with the real resolver rather than an identifier count.
-            var freeScan = Repeat(repetitions, () => new Split(0, 0, 0, 0, 0, ScanFreeNames(corpus.Source), 0)).Scan;
+            var freeNames = Repeat(repetitions, () => new Split(0, 0, 0, 0, 0, ReadFreeNames(corpus.Source), 0)).FreeNames;
 
             var bodyTree = full.Tree - control.Tree;
             var bodyRewrite = full.Rewrite - control.Rewrite;
@@ -124,21 +119,17 @@ internal static class CompilePhaseMetrics
                 bodyEmitMs = Round(bodyEmit),
                 bodyTreeMs = Round(bodyTree),
                 bodyRewriteMs = Round(bodyRewrite),
-                scanMs = Round(scan),
-                // Item 1-1's remaining half, priced with the walk it actually needs: FreeNameScan
-                // per function, resolving each name against the enclosing scopes. scanMs is the
-                // identifier-count lower bound; this is the thing.
-                freeScanMs = Round(freeScan),
-                freeScanShareOfBodyTree = Share(freeScan, bodyTree),
+                freeNamesMs = Round(freeNames),
+                freeNamesShareOfBodyTree = Share(freeNames, bodyTree),
                 // The charge-back applied: a deferred body still needs its names collected.
-                captureCeilingMs = Round(bodyTree + bodyRewrite - scan),
-                captureCeilingShare = Share(bodyTree + bodyRewrite - scan, todayTotal),
+                captureCeilingMs = Round(bodyTree + bodyRewrite - freeNames),
+                captureCeilingShare = Share(bodyTree + bodyRewrite - freeNames, todayTotal),
             });
 
             Console.Error.WriteLine(
                 $"{corpus.Name,-18} parse={full.Parse,8:F1} tree={full.Tree,9:F1} "
                 + $"emit={full.EmitDeferred,8:F1} (eager {full.EmitEager,8:F1})  "
-                + $"rewrite={full.Rewrite,8:F1} bodyTree={bodyTree,8:F1} bodyRw={bodyRewrite,8:F1} scan={scan,6:F1} => ceiling={bodyTree + bodyRewrite - scan,9:F1} ms "
+                + $"rewrite={full.Rewrite,8:F1} bodyTree={bodyTree,8:F1} bodyRw={bodyRewrite,8:F1} freeNames={freeNames,6:F1} => ceiling={bodyTree + bodyRewrite - freeNames,9:F1} ms "
                 + $"of {todayTotal,9:F1} ms (end-to-end {full.EndToEnd,9:F1})");
         }
 
@@ -149,9 +140,9 @@ internal static class CompilePhaseMetrics
                 repetitions,
                 note = "todayMs = parseMs + treeMs + emitDeferredMs, the engine as it ships. "
                     + "bodyTreeMs = treeMs - treeStubMs, the tree construction that exists only "
-                    + "because the bodies do. captureCeilingMs = bodyTreeMs - scanMs, what item "
-                    + "1-1's remaining half could remove once the free-name walk it cannot defer "
-                    + "is charged back to it.",
+                    + "because the bodies do. captureCeilingMs = bodyTreeMs + bodyRewriteMs - freeNamesMs, what "
+                    + "item 1-1's remaining half could remove once the reading of the free names it "
+                    + "cannot defer is charged back to it.",
                 rows,
             },
             new JsonSerializerOptions { WriteIndented = true }));
@@ -162,7 +153,7 @@ internal static class CompilePhaseMetrics
     private static double Share(double part, double whole)
         => whole > 0 ? Math.Round(part / whole, 4) : 0d;
 
-    private readonly record struct Split(double Parse, double Tree, double Rewrite, double EmitDeferred, double EmitEager, double Scan, double EndToEnd);
+    private readonly record struct Split(double Parse, double Tree, double Rewrite, double EmitDeferred, double EmitEager, double FreeNames, double EndToEnd);
 
     /// <summary>
     /// Times one pass of each phase over <paramref name="source"/>.
@@ -211,7 +202,7 @@ internal static class CompilePhaseMetrics
         GC.Collect(2, GCCollectionMode.Forced, blocking: true);
 
         stopwatch.Restart();
-        new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
+        SharedParse.Script(source);
         stopwatch.Stop();
         var parse = stopwatch.Elapsed.TotalMilliseconds;
 
@@ -287,162 +278,34 @@ internal static class CompilePhaseMetrics
             Median(samples.Select(s => s.Rewrite)),
             Median(samples.Select(s => s.EmitDeferred)),
             Median(samples.Select(s => s.EmitEager)),
-            Median(samples.Select(s => s.Scan)),
+            Median(samples.Select(s => s.FreeNames)),
             Median(samples.Select(s => s.EndToEnd)));
     }
 
     /// <summary>
-    /// Parses, then walks every function body collecting the identifier names it mentions —
-    /// the charge-back against deferring tree construction.
+    /// Reads the names every function of the program references and does not bind from the semantic model, which item 1-1's
+    /// remaining half has to know eagerly: each deferred site needs its own set.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// A deferred body cannot be compiled later against nothing. The enclosing lambda's creation
-    /// site passes a <c>Box[]</c>, and which bindings are in it is decided while the enclosing
-    /// lambda is emitted — before the deferred body exists as a tree. So the names the body
-    /// mentions have to be known eagerly even if nothing else about it is, and the cheapest form
-    /// of knowing them is this walk. Reporting <c>bodyTree</c> without subtracting it would credit
-    /// the capture half with a saving it is forbidden from taking, which is the same error
-    /// <see cref="CompileProfileMetrics"/> avoids by charging back the early-error pre-parse.
-    /// </para>
-    /// <para>
-    /// It is a lower bound on the real mechanism and deliberately so: a real scanner also has to
-    /// resolve each name against the enclosing scopes and distinguish a free reference from a
-    /// locally bound one. Both are proportional to this walk, so it bounds the charge-back from
-    /// below and the ceiling from above — and if the ceiling is small even at the lower bound,
-    /// nothing further needs measuring.
-    /// </para>
-    /// </remarks>
-    private static double ScanNames(string source)
+    private static double ReadFreeNames(string source)
     {
-        var span = new StringSpan(source);
-        var program = new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
+        var model = SharedParse.Script(source);
 
         GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+        var functions = 0;
+        var names = 0;
         var stopwatch = Stopwatch.StartNew();
-        var scanner = new NameScanner();
-        scanner.Visit(program);
+        foreach (var facts in model.Functions)
+        {
+            functions++;
+            names += model.FreeNames(facts.Node).Count;
+        }
+
         stopwatch.Stop();
 
-        // Read so the walk cannot be optimized away, and so a scanner that collected nothing
-        // would be visible rather than fast.
-        if (scanner.Names.Count == 0 && source.Length > 1024)
-            throw new InvalidOperationException("Name scan collected nothing.");
+        // A read that found nothing would be fast and useless, so the reading is guarded.
+        if ((functions == 0 || names == 0) && source.Length > 1024)
+            throw new InvalidOperationException("No free names were found.");
 
         return stopwatch.Elapsed.TotalMilliseconds;
-    }
-
-    /// <summary>
-    /// The REAL scan: every function in the program walked for the names it references and does
-    /// not bind, which is what item 1-1's remaining half actually has to run eagerly.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <see cref="ScanNames"/> is the lower bound and says so — it counts identifiers and resolves
-    /// nothing. This runs <see cref="FreeNameScan"/> once per function, which is the unit the
-    /// deferral works in: each deferred site needs its own free-name set, so the cost is the sum
-    /// over functions and not one walk of the program. **That distinction is most of the gap
-    /// between the two numbers**, because a name inside three nested functions is walked by all
-    /// three.
-    /// </para>
-    /// <para>
-    /// Reported beside the bare walk rather than instead of it, so the difference between "a walk"
-    /// and "the walk this needs" is visible rather than asserted.
-    /// </para>
-    /// </remarks>
-    private static double ScanFreeNames(string source)
-    {
-        var span = new StringSpan(source);
-        var program = new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
-
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true);
-        var stopwatch = Stopwatch.StartNew();
-        var all = Broiler.JavaScript.Compiler.FreeNameScan.ForProgram(program);
-        stopwatch.Stop();
-
-        // A scan that resolved everything to bound would be fast and useless, so the reading is
-        // guarded the same way the bare walk's is.
-        if (all.Count == 0 && source.Length > 1024)
-            throw new InvalidOperationException("No functions found to scan.");
-
-        GC.KeepAlive(all);
-        return stopwatch.Elapsed.TotalMilliseconds;
-    }
-
-    /// <summary>Every function in the program, including nested ones.</summary>
-    private sealed class FunctionCollector(List<Broiler.JavaScript.Ast.Expressions.AstFunctionExpression> functions) : AstReduce
-    {
-        protected override AstNode VisitFunctionExpression(Broiler.JavaScript.Ast.Expressions.AstFunctionExpression function)
-        {
-            functions.Add(function);
-            return base.VisitFunctionExpression(function);
-        }
-
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
-    }
-
-    /// <summary>
-    /// Collects every identifier name in the program.
-    /// </summary>
-    /// <remarks>
-    /// The three container overrides are the ones <see cref="AstReduce"/> leaves as leaves for
-    /// its rewriting visitors, and their absence here would make the walk skip
-    /// <c>var f = function () {}</c> — the dominant spelling in jQuery — and so under-report the
-    /// charge-back. (§3.5: "a comment that says missing one here is a miscompile is a checklist".)
-    /// </remarks>
-    private sealed class NameScanner : AstReduce
-    {
-        public readonly HashSet<string> Names = new(StringComparer.Ordinal);
-
-        protected override AstNode VisitIdentifier(AstIdentifier identifier)
-        {
-            Names.Add(identifier.Name.Value);
-            return identifier;
-        }
-
-        protected override VariableDeclarator VisitVariableDeclarator(VariableDeclarator declarator)
-        {
-            Visit(declarator.Identifier);
-            if (declarator.Init != null)
-                Visit(declarator.Init);
-            return declarator;
-        }
-
-        protected override ObjectProperty VisitObjectProperty(ObjectProperty property)
-        {
-            if (property.Key != null)
-                Visit(property.Key);
-            if (property.Value != null)
-                Visit(property.Value);
-            if (property.Init != null)
-                Visit(property.Init);
-            return property;
-        }
-
-        protected override Case VisitCase(Case @case)
-        {
-            if (@case.Test != null)
-                Visit(@case.Test);
-            var statements = @case.Statements.GetFastEnumerator();
-            while (statements.MoveNext(out var statement))
-                Visit(statement);
-            return @case;
-        }
     }
 }

@@ -95,8 +95,7 @@ internal static class ProfileScenarios
         const string source = "function calculate(alpha, beta) { let total = alpha; for (let index = 0; index < beta; index++) total += index; return total; } calculate(1, 100);";
         for (var i = 0; i < iterations * 100; i++)
         {
-            var span = new StringSpan(source);
-            _ = new Broiler.JavaScript.Parser.FastParser(new FastTokenStream(in span)).ParseProgram();
+            _ = SharedParse.Script(source);
         }
     }
 
