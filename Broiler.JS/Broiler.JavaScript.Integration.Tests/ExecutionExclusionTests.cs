@@ -89,6 +89,43 @@ public sealed class ExecutionExclusionTests
     }
 
     [Fact]
+    public void ThreadsEnteringEvalAtOneMomentDoNotDisturbItsState()
+    {
+        // Eval keeps a record of the code it runs, and once did so before it took the lock. The window is a few instructions
+        // wide, so these evaluations do nothing but enter and leave. A race need not show: without the lock around the record,
+        // this fails in most runs, not in all.
+        for (var round = 0; round < 15; round++)
+        {
+            using var context = new JSContext();
+            using var start = new System.Threading.Barrier(4);
+            var errors = new System.Collections.Concurrent.ConcurrentQueue<System.Exception>();
+            var threads = new System.Threading.Thread[4];
+            for (var t = 0; t < threads.Length; t++)
+            {
+                threads[t] = new System.Threading.Thread(() =>
+                {
+                    start.SignalAndWait();
+                    try
+                    {
+                        for (var i = 0; i < 3000; i++)
+                            context.Eval("1");
+                    }
+                    catch (System.Exception e)
+                    {
+                        errors.Enqueue(e);
+                    }
+                });
+                threads[t].Start();
+            }
+
+            foreach (var thread in threads)
+                thread.Join();
+
+            Assert.Empty(errors);
+        }
+    }
+
+    [Fact]
     public async Task AHostCallIntoJavaScriptJoinsTheExclusionThroughEnterExecution()
     {
         // The contract itself. The engine cannot guard every route into JavaScript — invoking a

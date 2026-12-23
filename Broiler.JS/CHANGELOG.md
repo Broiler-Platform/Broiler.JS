@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Two threads can call `Eval` on one context (2026-12-23)
+
+`JSContext.Eval` changed the context's record of running code before it took the context's execution lock, so two threads that called
+it at one moment could damage the record, and one of them threw an `ArgumentOutOfRangeException`. It now changes it under the lock.
+The calls still take turns.
+
 ### A logical assignment that does not assign stores nothing (2026-12-23)
 
 `||=`, `&&=` and `??=` on a global, or on a name a `with` object holds, stored the value they had read where they should store

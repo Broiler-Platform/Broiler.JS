@@ -2628,19 +2628,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// evaluates it: it does not see the variables around a direct eval that is running, nor is it eval code.
     /// </remarks>
     public JSValue Eval(string code, string codeFilePath = null, JSValue @this = null)
-    {
-        using var evalSuspension = SuspendDirectEvals();
-        using var withSuspension = SuspendWithScopes();
-        globalCodeDepths.Add(Frames.Depth);
-        try
-        {
-            return Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
-        }
-        finally
-        {
-            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
-        }
-    }
+        => Evaluate(code, codeFilePath, @this, indirectEvalCode: false);
 
     /// <summary>
     /// Evaluates an indirect eval's code (milestone SJL-15.5, commit 1; V046, readings (h) and (n)): as <c>Eval</c> does,
@@ -2649,17 +2637,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// that holds it, and a compilation its code starts as it runs reads none.
     /// </summary>
     internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
-    {
-        globalCodeDepths.Add(Frames.Depth);
-        try
-        {
-            return Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
-        }
-        finally
-        {
-            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
-        }
-    }
+        => Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
 
     // Eval's body, shared with EvaluateIndirectEvalCode: the realm entry, the microtask execution scope, the compile with
     // the context's code cache and the debugger branch are one code; an indirect eval's code differs in its compile alone.
@@ -2670,6 +2648,23 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         // the way out of the OUTERMOST one rather than part-way through it. A nested Eval — a host
         // callback that evaluates more source while JavaScript is on the stack — must not drain.
         using var executionScope = microtasks.EnterExecution();
+        // Only from here on: the state below is the context's, so it belongs to the thread that holds the execution. An
+        // indirect eval's caller has suspended the evals and the scopes around it.
+        using var evalSuspension = indirectEvalCode ? null : SuspendDirectEvals();
+        using var withSuspension = indirectEvalCode ? null : SuspendWithScopes();
+        globalCodeDepths.Add(Frames.Depth);
+        try
+        {
+            return EvaluateGlobalCode(code, codeFilePath, @this, indirectEvalCode);
+        }
+        finally
+        {
+            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
+        }
+    }
+
+    private JSValue EvaluateGlobalCode(string code, string codeFilePath, JSValue @this, bool indirectEvalCode)
+    {
         @this ??= this;
         // A script without top-level await, under this context's options.
         if (Debugger == null)
