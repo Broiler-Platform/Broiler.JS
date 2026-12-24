@@ -40,7 +40,7 @@ public class JSPrimitiveObject : JSObject
     // are not held in the backing element store, so CopyDataProperties (object spread
     // and object rest) must enumerate them through [[OwnPropertyKeys]]/[[Get]] rather
     // than the fast direct-slot copy, which would observe an empty wrapper.
-    private protected override bool UseObservableSpreadCopy => value.IsString;
+    protected override bool UseObservableSpreadCopy => value.IsString;
 
     internal protected override bool HasOwnProperty(in PropertyKey key)
     {

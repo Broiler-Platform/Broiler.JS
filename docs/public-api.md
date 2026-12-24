@@ -99,6 +99,12 @@ row's second cell read "`0.1.0-preview.1`, the first version the stream will pub
 row's second cell began "`0.1.0-preview.1` published; `0.1.0-preview.2`, with the numerics area, the
 next", and its third cell ended at "`BigIntText` and `BigIntPolicy`".*
 
+## Public API changes, 2026-12-24 (properties an embedder supplies)
+
+| Member | Assembly | Disposition | What it does now |
+| --- | --- | --- | --- |
+| `JSObject.UseObservableSpreadCopy` | `Runtime` | protected; it was `private protected` | A class outside the engine can override it, as it can `GetAllKeys`, `GetOwnPropertyDescriptor` and `GetValue`. It returns true if those supply properties that are not in the property storage: object spread, object rest and `JSON.stringify` ask them then, where they read the storage before. Its overrides in `JSProxy`, `JSModuleNamespace` and `JSPrimitiveObject` are protected with it |
+
 ## Public API changes, 2026-12-23 (the engine leaves the bridge, milestone SJL-15.5, commit 11)
 
 | Member | Assembly | Disposition | What it does now |
