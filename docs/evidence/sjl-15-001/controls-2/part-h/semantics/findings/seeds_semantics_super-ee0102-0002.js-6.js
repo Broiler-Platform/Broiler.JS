@@ -1,0 +1,1 @@
+function* g(a = s=>uper.x) {}

@@ -1,0 +1,1 @@
+function* g(a = { m() { return super.constructor === Obj/ect; } }.m()) { yield a; } g().next().value
