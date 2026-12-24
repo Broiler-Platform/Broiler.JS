@@ -1,0 +1,18 @@
+kind	name	base	after
+new	Broiler.JavaScript.Compiler.Tests.CaptureLayoutTests.AClosureInALoopsHeadIsPredicted(source: "function outer() { for (const c = 0, o = { n: 0 };"···)	-	Passed
+new	Broiler.JavaScript.Compiler.Tests.CaptureLayoutTests.AClosureInALoopsHeadIsPredicted(source: "function outer() { for (let i = 0; (() => i)() < 2"···)	-	Passed
+new	Broiler.JavaScript.Compiler.Tests.CaptureLayoutTests.AClosureInALoopsHeadIsPredicted(source: "function outer() { var n = 0; for (using u = null;"···)	-	Passed
+new	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.AFunctionIsFoundWhateverGoalItsSourceWasParsedWith	-	Passed
+new	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.AFunctionWhoseSourceIsNotFoundIsDynamic	-	Passed
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function () { return function () { return "···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function () { return function (outer) { re"···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function () { return x; };")	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function () { try { } catch (q) { } return"···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function () { { var x = 1; } return x; };")	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function (a) { return function () { return"···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function (a) { return function (b) { retur"···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function (o) { return { a: 1, b: o.c }; };")	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function (x) { return x; };")	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var f = function ({ a, b = fallback }) { return a "···)	Passed	-
+gone	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.TheOnePassFormAgreesWithAnIndependentOracle(source: "var o = function () { f(); function f() { return z"···)	Passed	-
+new	Broiler.JavaScript.Compiler.Tests.FreeNameScanTests.ThisIsNoName	-	Passed

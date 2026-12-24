@@ -25,6 +25,29 @@ outside the arrow, in the function around it or, at a script's top level, in a g
 An arrow in strict code, a generator or async function declaration, and an ordinary function's body were right.
 test262: `test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js`. `ArrowFunctionDeclarationTests` covers it.
 
+### Early errors and variables from the shared semantic model (merged 2026-12-18 to 2026-12-22; entry written 2026-12-24, milestone SJL-15.5)
+
+The compiler parses through the shared syntax library and takes its early errors and its variables from the library's semantic model. These answers
+moved with it, each to the specification's:
+
+| Source | Was | Is |
+|---|---|---|
+| `for (this in {}) {}`, `for ((this) of []) {}` (row EE0054) | runs | a `SyntaxError` |
+| `class C { static { arguments; } }` (row EE0138) | runs | a `SyntaxError` |
+| `eval('({ m() { super(); } });')`, `eval('function f() { super.x; }')`, and `super` in any function of eval code that may not hold it | runs | a `SyntaxError` |
+| `eval("let x; eval('var x;')")` (row EA0007) | runs | a `SyntaxError` |
+| `async function f(a, a) {}`, `function* g(a, a) {}` in sloppy code | a `SyntaxError` | runs |
+| `function f() { var x = 1; (() => eval('var x = 2'))(); return x; } f()` (row FF5) | `2` | `1` |
+| `function f(a, b = function () { return a; }) { var a = 2; return a + ',' + b(); } f(1)` (row FF4) | `2,2` | `2,1` |
+| `export default class { static f = this.name }`, the field's value (row NE1) | `""` | `"default"` |
+
+`super` is also found wherever an object literal's method names it, so `async method() { var x = await super.method(); }` works. The messages of many syntax errors changed.
+test262: `test/language/statements/for-in/head-lhs-cover-non-asnmt-trgt.js`, `test/language/statements/for-in/head-lhs-non-asnmt-trgt.js`,
+`test/language/statements/for-of/head-lhs-cover-non-asnmt-trgt.js`, `test/language/statements/for-of/head-lhs-non-asnmt-trgt.js`,
+`test/language/statements/class/static-init-invalid-arguments.js`, `test/language/expressions/class/elements/class-name-static-initializer-default-export.js`,
+`test/language/expressions/object/method-definition/async-super-call-body.js`. The vectors are the 34 that
+`docs/evidence/sjl-15-001/comparison-2/part-e/listing.tsv` lists.
+
 ### An arrow's own `arguments` in a direct eval (2026-12-23)
 
 `{ function arguments() {} }` in the sloppy body of an arrow gives the arrow a variable of that name once the block runs (ECMA-262
