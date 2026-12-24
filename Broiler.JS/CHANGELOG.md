@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A copy of an object has the properties an embedder supplies (2026-12-24)
+
+A class derived from `JSObject` can supply properties that are not in the object's property storage, by overriding `GetAllKeys`,
+`GetOwnPropertyDescriptor` and `GetValue`; Broiler.JSeal's exotic objects do, `localStorage` among them. `Object.keys`, `Object.assign` and
+`for-in` saw such properties. Object spread, object rest and `JSON.stringify` read the storage and did not. A class now tells them with
+`protected override bool UseObservableSpreadCopy => true`, which only the engine's own assemblies could override. For an object `o` that
+supplies `a`:
+
+| Source | Was | Is, with the override |
+|---|---|---|
+| `JSON.stringify(o)` | `"{}"` | `"{\"a\":\"1\"}"` |
+| `({ ...o }).a` | `undefined` | `"1"` |
+| `(({ ...rest }) => rest.a)(o)` | `undefined` | `"1"` |
+
+Spread and rest of a String object lost its symbol properties, which CopyDataProperties copies (ECMA-262 7.3.25): with `s = Symbol()`,
+`w = new String("ab")` and `w[s] = 1`, `({ ...w })[s]` was `undefined` and is `1`. `EmbedderSuppliedPropertiesTests` covers both.
+
 ### A function declared in an arrow function's body stays in it (2026-12-23)
 
 A function declared at the top of an arrow function's body is a variable of the arrow alone (ECMA-262 10.2.11). In sloppy code it was also stored

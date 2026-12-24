@@ -277,5 +277,5 @@ public sealed class JSModuleNamespace : JSObject
     // Spread, Object.assign, JSON.stringify and a Proxy's ownKeys invariant read each property
     // through [[OwnPropertyKeys]], [[GetOwnProperty]] and [[Get]], never from the (empty)
     // property storage.
-    private protected override bool UseObservableSpreadCopy => true;
+    protected override bool UseObservableSpreadCopy => true;
 }
