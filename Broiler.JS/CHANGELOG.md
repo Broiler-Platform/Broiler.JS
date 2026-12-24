@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `split` with a regular expression that has no `Symbol.split` (2026-12-24)
+
+`String.prototype.split` splits at the separator's text where the separator has no `Symbol.split` method (ECMA-262 22.1.3.23). Where a `RegExp`'s was
+`undefined` or `null`, it still split at the expression's matches: with `delete RegExp.prototype[Symbol.split]`, `"bab".split(/a/)` was `["b", "b"]`
+and is `["bab"]`, and `"x/a/y".split(/a/)` is `["x", "y"]`. The public `JSRegExp.Split` is unchanged. No test262 path covers this. It is the second half of row
+M28 of Broiler.VM's correspondence for regular expressions.
+
 ### A function declared in an arrow function's body stays in it (2026-12-23)
 
 A function declared at the top of an arrow function's body is a variable of the arrow alone (ECMA-262 10.2.11). In sloppy code it was also stored

@@ -83,14 +83,11 @@ public class RegExpEngineConsistencyTests
     }
 
     [Fact]
-    public void LegacySplit_UsesTheRoutedEngine()
+    public void PublicSplit_UsesTheRoutedEngine()
     {
         // The whole string is one "ab"-long match, so nothing but the empty edges remain:
         // ["", ""]. The .NET span "a" left the trailing "b" behind: ["", "b"].
-        var result = Eval(@"
-            delete RegExp.prototype[Symbol.split];
-            JSON.stringify('ab'.split(/(?:a?b??)*/));
-        ");
+        var result = PublicSplit("(?:a?b??)*", "", "ab");
         Assert.Equal("[\"\",\"\"]", result);
     }
 
@@ -167,16 +164,35 @@ public class RegExpEngineConsistencyTests
     }
 
     [Fact]
-    public void LegacySplit_IgnoresTheStickyFlag_AsSymbolSplitDoes()
+    public void PublicSplit_IgnoresTheStickyFlag_AsSymbolSplitDoes()
     {
         // RegExp.prototype[@@split] builds its splitter sticky whatever the flags and tries every
-        // position, so y changes nothing there; the fallback split reads it the same way.
+        // position, so y changes nothing there; the public JSRegExp.Split reads it the same way.
         var viaSymbol = Eval("JSON.stringify('bab'.split(/a/y));");
-        var viaFallback = Eval(@"
-            delete RegExp.prototype[Symbol.split];
-            JSON.stringify('bab'.split(/a/y));
-        ");
         Assert.Equal("[\"b\",\"b\"]", viaSymbol);
-        Assert.Equal(viaSymbol, viaFallback);
+        Assert.Equal(viaSymbol, PublicSplit("a", "y", "bab"));
+    }
+
+    [Theory]
+    [InlineData("'bab'.split(/a/)", "[\"bab\"]")]
+    [InlineData("'bab'.split(/a/y)", "[\"bab\"]")]
+    [InlineData("'x/a/y'.split(/a/)", "[\"x\",\"y\"]")]
+    [InlineData("'x/a/gy'.split(/a/g)", "[\"x\",\"y\"]")]
+    [InlineData("'x/a/y/a/z'.split(/a/, 1)", "[\"x\"]")]
+    [InlineData("'x/a/y'.split(/a/, 0)", "[]")]
+    public void Split_WithoutSymbolSplit_SplitsAtTheRegExpsText(string source, string expected)
+    {
+        // ECMA-262 22.1.3.23: with no @@split method, the separator is ToString(separator) (row M28).
+        Assert.Equal(expected, Eval("delete RegExp.prototype[Symbol.split]; JSON.stringify(" + source + ");"));
+        Assert.Equal(expected, Eval("RegExp.prototype[Symbol.split] = null; JSON.stringify(" + source + ");"));
+        Assert.Equal("[\"a\",\"b\"]", Eval("var r = /-/; r[Symbol.split] = undefined; r.toString = () => '+'; JSON.stringify('a+b'.split(r));"));
+    }
+
+    private static string PublicSplit(string pattern, string flags, string input)
+    {
+        using var context = new JSContext();
+        var regExp = (JSRegExp)context.Eval($"new RegExp({System.Text.Json.JsonSerializer.Serialize(pattern)}, '{flags}')");
+        context["parts"] = regExp.Split(input);
+        return context.Eval("JSON.stringify(parts)").ToString();
     }
 }
