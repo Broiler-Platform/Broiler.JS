@@ -1,0 +1,27 @@
+  Determining projects to restore...
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Modules.Tests/Broiler.JavaScript.Modules.Tests.csproj (in 360 ms).
+  17 of 18 projects are up-to-date for restore.
+  Broiler.ECMAScript.Algorithms -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.ECMAScript/Broiler.ECMAScript.Algorithms/bin/Release/net10.0/Broiler.ECMAScript.Algorithms.dll
+  Broiler.JavaScript.Expressions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Expressions/bin/Release/net10.0/Broiler.JavaScript.Expressions.dll
+  Broiler.ECMAScript.Intl -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.ECMAScript/Broiler.ECMAScript.Intl/bin/Release/net10.0/Broiler.ECMAScript.Intl.dll
+  Broiler.ECMAScript.Frontend -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/bin/Release/net10.0/Broiler.ECMAScript.Frontend.dll
+  Broiler.JavaScript.Ast -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Ast/bin/Release/net10.0/Broiler.JavaScript.Ast.dll
+  Broiler.JavaScript.ExpressionCompiler -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.ExpressionCompiler/bin/Release/net10.0/Broiler.JavaScript.ExpressionCompiler.dll
+  Broiler.JavaScript.Parser -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Parser/bin/Release/net10.0/Broiler.JavaScript.Parser.dll
+  Broiler.JavaScript.Storage -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Storage/bin/Release/net10.0/Broiler.JavaScript.Storage.dll
+  Broiler.JavaScript.JSClassGenerator -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.JSClassGenerator/bin/Release/netstandard2.0/Broiler.JavaScript.JSClassGenerator.dll
+  Broiler.JavaScript.Runtime -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Runtime/bin/Release/net10.0/Broiler.JavaScript.Runtime.dll
+  Broiler.JavaScript.Engine -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Engine/bin/Release/net10.0/Broiler.JavaScript.Engine.dll
+  Broiler.JavaScript.LinqExpressions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.LinqExpressions/bin/Release/net10.0/Broiler.JavaScript.LinqExpressions.dll
+  Broiler.JavaScript.Extensions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Extensions/bin/Release/net10.0/Broiler.JavaScript.Extensions.dll
+  Broiler.JavaScript.Compiler -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Compiler/bin/Release/net10.0/Broiler.JavaScript.Compiler.dll
+  Broiler.JavaScript.BuiltIns -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.BuiltIns/bin/Release/net10.0/Broiler.JavaScript.BuiltIns.dll
+  Broiler.JavaScript.Globals -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Globals/bin/Release/net10.0/Broiler.JavaScript.Globals.dll
+  Broiler.JavaScript.Modules -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Modules/bin/Release/net10.0/Broiler.JavaScript.Modules.dll
+  Broiler.JavaScript.Modules.Tests -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Modules.Tests/bin/Release/net10.0/Broiler.JavaScript.Modules.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.31
