@@ -1,0 +1,1 @@
+function* g() { s*per.x; }

@@ -7,11 +7,22 @@ owner's answers, is Broiler.VM's `docs/javascript-shared-libraries/milestones/sj
 | | Commit |
 |---|---|
 | Base | `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d` |
-| After | `eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2` |
+| After, first | `eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2` |
+| After, second | The merge commit of the pull request from `claude/sjl-15-arrow-function-global`; its id goes here before the first run at it |
 
 **What every run keeps to.** It starts only after the change that files this page is merged. Every run is finished before any finding is acted on (the owner's
 answer to Q-R-3). Each finished run is committed and pushed before the next begins, unchanged, with its digests. A run that breaks off is kept, named as
 broken off, and taken again whole.
+
+## The second after commit (noted 2026-12-23, after the first runs)
+
+The first runs gave part A one regression, and [`decision-rule-revised-2026-12-23c.md`](decision-rule-revised-2026-12-23c.md) names a new after commit that holds its fix. Every
+after run and every control is taken again as this page says, with these changes:
+
+- `AFTER=<the second after commit>` is set for `run.sh`, and the test262 run's `commit` input is that commit;
+- the runs go to `after-2/` and `controls-2/`, and the comparison to `comparison-2/`. The base's runs are compared as they stand;
+- `attribute.py` takes `--after <the second after commit>`;
+- part J's collector takes `--after-commit <the second after commit>`.
 
 ## Parts that are not run again
 
@@ -105,7 +116,7 @@ Parts D and E have few enough differences to be read by hand.
 The owner's runs, on `win-x64-r7-5800x`, by the protocol in this bundle's [`README.md`](README.md) ("Part J's protocol, filed before any part J run"):
 
 ```sh
-python -X utf8 docs/evidence/sjl-15-001/collect-part-j.py --lane win-x64-r7-5800x --base-tree <base> --after-tree <after> --octane <octane> --out docs/evidence/sjl-15-001
+python -X utf8 docs/evidence/sjl-15-001/collect-part-j.py --lane win-x64-r7-5800x --base-tree <base> --after-tree <after> --after-commit <the second after commit> --octane <octane> --out docs/evidence/sjl-15-001
 ```
 
 The protocol does not name the column it reads. It is `endToEndMs` (the session's reading, filed before any part J run): the rule's quantity is "the time from

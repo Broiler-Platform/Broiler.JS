@@ -1,0 +1,12 @@
+same	var f = function (x) { return x; };	expected []	found []
+same	var f = function () { return x; };	expected [x]	found [x]
+same	var f = function () { { var x = 1; } return x; };	expected []	found []
+same	var f = function () { return function () { return outer; }; };	expected [outer] [outer]	found [outer] [outer]
+same	var f = function () { return function (outer) { return outer; }; };	expected [] []	found [] []
+same	var f = function (a) { return function () { return function () { return a + b; }; }; };	expected [b] [a b] [a b]	found [b] [a b] [a b]
+same	var f = function () { try { } catch (q) { } return e; };	expected [e]	found [e]
+same	var f = function ({ a, b = fallback }) { return a + b; };	expected [fallback]	found [fallback]
+same	var f = function (o) { return { a: 1, b: o.c }; };	expected []	found []
+same	var o = function () { f(); function f() { return z; } };	expected [z] [z]	found [z] [z]
+same	var f = function (a) { return function (b) { return function (c) { return a + b + c + d; }; }; };	expected [d] [a d] [a b d]	found [d] [a d] [a b d]
+11 sources, 0 differ

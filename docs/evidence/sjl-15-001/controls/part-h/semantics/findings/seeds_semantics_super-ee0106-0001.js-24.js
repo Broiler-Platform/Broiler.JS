@@ -1,0 +1,1 @@
+typeof ({ async *g() { yielduper.x; } }).g

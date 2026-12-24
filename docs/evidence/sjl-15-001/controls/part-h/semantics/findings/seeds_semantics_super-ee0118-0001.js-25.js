@@ -1,0 +1,1 @@
+var g = async function* () { return { m() { return superx; } }; }; typeof g
