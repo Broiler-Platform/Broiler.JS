@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A function declared in an arrow function's body stays in it (2026-12-23)
+
+A function declared at the top of an arrow function's body is a variable of the arrow alone (ECMA-262 10.2.11). In sloppy code it was also stored
+outside the arrow, in the function around it or, at a script's top level, in a global:
+
+| Source | Was | Is |
+|---|---|---|
+| `function f() { return 1 } (() => { function f() { return 2 } })(); f()` | `2` | `1` |
+| `(function (x) { (() => { function x() {} })(); return x })(1)` | the function | `1` |
+| `(() => { function f() {} })(); "f" in globalThis` | `true` | `false` |
+| `(function () { (() => { function arguments() {} })(); return typeof arguments })()` | `"function"` | `"object"` |
+
+An arrow in strict code, a generator or async function declaration, and an ordinary function's body were right.
+test262: `test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js`. `ArrowFunctionDeclarationTests` covers it.
+
 ### An arrow's own `arguments` in a direct eval (2026-12-23)
 
 `{ function arguments() {} }` in the sloppy body of an arrow gives the arrow a variable of that name once the block runs (ECMA-262

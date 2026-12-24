@@ -979,6 +979,11 @@ public partial class FastCompiler
             parent = parent.Parent;
         }
 
+        // An arrow function shares the root scope of the code around it, whose bindings are not its own. A function declared at the
+        // top of its body has its binding there already, and a block function's was made in the body's scope.
+        if (scope.Top.RootScope.Function != scope.Top.Function)
+            return null;
+
         if (scope.Top.RootScope.TryGetOwnVariable(name, out var rootVariable))
             return rootVariable;
 
