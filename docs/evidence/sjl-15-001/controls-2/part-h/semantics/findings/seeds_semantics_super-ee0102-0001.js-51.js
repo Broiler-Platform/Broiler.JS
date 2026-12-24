@@ -1,0 +1,1 @@
+function* g(a = { m() { return super.const== ructor === Object; } }.m()) { yield a; } g().next().value

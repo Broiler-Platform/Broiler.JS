@@ -30,6 +30,7 @@ default branch on 2026-11-17.
 | [`decision-rule-revised-2026-12-23c.md`](decision-rule-revised-2026-12-23c.md) | The rule's twelfth revision, written after the first judged runs were seen: a second after commit, with the fix of part A's one regression *(row added 2026-12-23)* |
 | [`judged-runs.md`](judged-runs.md), with [`tools/judged-runs/`](tools/judged-runs/run.sh), [`tools/attribute/`](tools/attribute/attribute.py), [`tools/part-d/`](tools/part-d/Program.cs), [`controls-edits/`](controls-edits/README.md) and [`collect-part-j.py`](collect-part-j.py) | How the judged runs are taken, and their tools, filed before the first *(row added 2026-12-23)* |
 | [`comparison/`](comparison/README.md), with `base/`, `after/` and `controls/` | The judged runs of parts A, C, D, E, H and I, taken 2026-12-23, and their comparison: one regression at part A, and nothing declared yet *(row added 2026-12-23)* |
+| [`comparison-2/`](comparison-2/README.md), with `after-2/` and `controls-2/` | The judged runs at the second after commit, taken 2026-12-24, and their comparison: parts A, C, D, E, H and I read met; part J is not run *(row added 2026-12-24)* |
 | [`admissions/`](admissions/README.md) | The dated texts that admitted moved answers at commits 3a, 3b and 3e *(row added 2026-12-23)* |
 | [`inputs/closure-suites.txt`](inputs/closure-suites.txt) | Part D's population, the closure-sensitive suites, each test class with its file's digest at `6fda6ca4` and how it entered the list |
 | [`dispositions.md`](dispositions.md) | SJL-15.5's deletion list member by member, and the disposition of every public type it empties (SJL-D-25), this engine's half of X6 |
@@ -2599,3 +2600,10 @@ the sample of 1,500 lowered trees had not.
 
 **SJL-15.5 is complete with this commit.** What follows is the judged runs of the rule, whose commits
 [`decision-rule-revised-2026-12-23.md`](decision-rule-revised-2026-12-23.md) names, and SJL-15.6.
+
+### The exit reading of SJL-15 (noted 2026-12-24)
+
+The owner confirmed the reading of SJL-15's eleven clauses on 2026-12-24 (answer 228a). It is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`. This
+bundle's clauses are read met: 1 and 2 on part F and 3 on part G, at `159fd811`; 10 on part I and 11 on part A, at `2e1c8ea9`. Clauses 10 and 11 are read on weaker evidence, since the
+rule's revision that names that commit was written after the first runs were seen, and clause 11 also because the changelog entry for the corrections of commits 1 to 3 and 6 was
+written after the runs. Parts B, C, D, E and H are read met too. Part J is not run; no clause waits for it.

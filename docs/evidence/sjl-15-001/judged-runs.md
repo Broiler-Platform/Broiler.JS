@@ -8,7 +8,7 @@ owner's answers, is Broiler.VM's `docs/javascript-shared-libraries/milestones/sj
 |---|---|
 | Base | `18345e2b1dfc08a4d6ed91c8bd1c130a15fc783d` |
 | After, first | `eaf3b12e60d3f448b0d7e8e9d8a41a59abf26ee2` |
-| After, second | The merge commit of the pull request from `claude/sjl-15-arrow-function-global`; its id goes here before the first run at it |
+| After, second | `2e1c8ea9c66755170876636c436607248f0029fb`, the merge of Broiler-Platform/Broiler.JS#1242 from `claude/sjl-15-arrow-function-global` *(id written before the first run at it)* |
 
 **What every run keeps to.** It starts only after the change that files this page is merged. Every run is finished before any finding is acted on (the owner's
 answer to Q-R-3). Each finished run is committed and pushed before the next begins, unchanged, with its digests. A run that breaks off is kept, named as

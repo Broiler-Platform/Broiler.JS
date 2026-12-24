@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="07f0e25b-9965-47ee-934f-5f67fe28a540" name="@vm 2026-12-24 07:31:53" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-24T07:31:53.4145146+00:00" queuing="2026-12-24T07:31:53.4145147+00:00" start="2026-12-24T07:31:51.9938458+00:00" finish="2026-12-24T07:31:53.4213297+00:00" />
+  <TestSettings name="default" id="3eb7f8d0-4e87-45ab-9557-be69c7b764f7">
+    <Deployment runDeploymentRoot="_vm_2026-12-24_07_31_53" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="f3aa99d6-3b5d-4da1-8bff-a1f2fd27c652" testId="84555d13-a2fc-7b0c-8f26-d469d240e456" testName="Broiler.JavaScript.Portable.Tests.BytecodeClosureIsEmitFreeTests.PortableCompiler_ReferenceClosure_ContainsNoEmitter" computerName="vm" duration="00:00:00.0140000" startTime="2026-12-24T07:31:53.2378043+00:00" endTime="2026-12-24T07:31:53.2648698+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f3aa99d6-3b5d-4da1-8bff-a1f2fd27c652" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Broiler.JavaScript.Portable.Tests.BytecodeClosureIsEmitFreeTests.PortableCompiler_ReferenceClosure_ContainsNoEmitter" storage="/tmp/claude-0/s/423258248612/scratchpad/judge/judged-yg0r4f/broiler.js/broiler.javascript.portable.tests/bin/release/net10.0/broiler.javascript.portable.tests.dll" id="84555d13-a2fc-7b0c-8f26-d469d240e456">
+      <Execution id="f3aa99d6-3b5d-4da1-8bff-a1f2fd27c652" />
+      <TestMethod codeBase="/tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable.Tests/bin/Release/net10.0/Broiler.JavaScript.Portable.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Broiler.JavaScript.Portable.Tests.BytecodeClosureIsEmitFreeTests" name="PortableCompiler_ReferenceClosure_ContainsNoEmitter" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="84555d13-a2fc-7b0c-8f26-d469d240e456" executionId="f3aa99d6-3b5d-4da1-8bff-a1f2fd27c652" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.19]   Discovering: Broiler.JavaScript.Portable.Tests
+[xUnit.net 00:00:00.41]   Discovered:  Broiler.JavaScript.Portable.Tests
+[xUnit.net 00:00:00.61]   Starting:    Broiler.JavaScript.Portable.Tests
+[xUnit.net 00:00:00.79]   Finished:    Broiler.JavaScript.Portable.Tests (ID = 'f7ca77572eda48fdeb22f004cdadbcd44ef0a6ee32dfe55400d06d6ec48acd4e')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="vm" outcome="Warning" timestamp="2026-12-24T07:31:53.3488090+00:00">
+        <Text>Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -25,25 +25,23 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 
 | # | Item | Waits on | Done when |
 |---|---|---|---|
-| 1 | **SJL-15's judged runs**: the base and after runs of bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s rule, parts A to I, at the commits its revision of 2026-12-23 names. SJL-15.5 is done | Nothing | Each part is read |
+| 1 | **SJL-15, part J**: the compile measurement of bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s rule. Arm B is `18345e2b`, arms A and A-again `2e1c8ea9`, with [`collect-part-j.py`](../evidence/sjl-15-001/collect-part-j.py). The rule's other parts are [read met](../evidence/sjl-15-001/comparison-2/README.md) | A lane session | Part J is read. It is no gate clause |
 | 2 | **SJL-14, part I**: the parse measurement. Arm B is `69a8a13b`, arms A and A-again `83a9bd82`, with [`collect-part-i.py`](../evidence/sjl-14-001/collect-part-i.py) | A lane session | Part I is read, and clause 6 with it |
 | 3 | **SJL-11.5, part B**: the regular-expression measurement. Arm B is `5429c406`, arm A the merge `b2b226cd` with its own `Program.cs` | A lane session | Part B is read. It is no gate clause |
 | 4 | **SJL-7, part B**: the Unicode measurement, on the code then current | A lane session | JSD-0031's fifth reason is answered for this engine |
 | 5 | **SJL-11.6**: the reading of clauses 4 to 7, and the exit reading | Broiler.VM's SJL-11.4 for the exit reading | Every clause is read |
 | 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
-| 7 | **SJL-15.6**: the judgement and the exit reading, and part J on the lane | 1 | Every clause is read |
+| 7 | **SJL-15.6**: done 2026-12-24. The exit reading is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`, and reads every clause met | Nothing | Done |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
 
 The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision D-js-last-model-commit) has ended with it.
 
 ### Small follow-ups
 
-- **Row M28.** `String.prototype.split`'s fallback ignores the `y` flag when a RegExp's `@@split` is `undefined` or
-  `null`. No milestone owns it.
-- **Thai** under `usage: "search"` reports `ignorePunctuation` as `false`.
-- **`BannedSymbols.HostCulture.txt`'s header** still names a path SJL-17 removed.
-- **The Intl design document** owes a note on row T37.
-- **An architecture test** is to hold the globalization rules to every product project.
+- **Row M28**, `String.prototype.split` where a RegExp's `@@split` is `undefined` or `null`, and **`BannedSymbols.HostCulture.txt`'s header**: done on the
+  branch `claude/split-without-symbol-split`, not merged.
+- *(Closed 2026-12-24.)* **Thai** under `usage: "search"` reports `ignorePunctuation` as `false`, as the pinned reference does. **The Intl design document**
+  explains row T37 in two places. **An architecture test**, `HostCultureTests`, holds every product project to the globalization rules.
 - **The host collation provider** does not apply `numeric` or `caseFirst`. It is recorded as out of scope, not as a
   defect.
 - **`LibraryRunTests`**, as SJL-17.5 revised it, waits for the owner's acknowledgement.

@@ -27,6 +27,13 @@ supplies `a`:
 Spread and rest of a String object lost its symbol properties, which CopyDataProperties copies (ECMA-262 7.3.25): with `s = Symbol()`,
 `w = new String("ab")` and `w[s] = 1`, `({ ...w })[s]` was `undefined` and is `1`. `EmbedderSuppliedPropertiesTests` covers both.
 
+### `split` with a regular expression that has no `Symbol.split` (2026-12-24)
+
+`String.prototype.split` splits at the separator's text where the separator has no `Symbol.split` method (ECMA-262 22.1.3.23). Where a `RegExp`'s was
+`undefined` or `null`, it still split at the expression's matches: with `delete RegExp.prototype[Symbol.split]`, `"bab".split(/a/)` was `["b", "b"]`
+and is `["bab"]`, and `"x/a/y".split(/a/)` is `["x", "y"]`. The public `JSRegExp.Split` is unchanged. No test262 path covers this. It is the second half of row
+M28 of Broiler.VM's correspondence for regular expressions.
+
 ### A function declared in an arrow function's body stays in it (2026-12-23)
 
 A function declared at the top of an arrow function's body is a variable of the arrow alone (ECMA-262 10.2.11). In sloppy code it was also stored
@@ -41,6 +48,29 @@ outside the arrow, in the function around it or, at a script's top level, in a g
 
 An arrow in strict code, a generator or async function declaration, and an ordinary function's body were right.
 test262: `test/staging/sm/eval/redeclared-arguments-in-param-expression-eval.js`. `ArrowFunctionDeclarationTests` covers it.
+
+### Early errors and variables from the shared semantic model (merged 2026-12-18 to 2026-12-22; entry written 2026-12-24, milestone SJL-15.5)
+
+The compiler parses through the shared syntax library and takes its early errors and its variables from the library's semantic model. These answers
+moved with it, each to the specification's:
+
+| Source | Was | Is |
+|---|---|---|
+| `for (this in {}) {}`, `for ((this) of []) {}` (row EE0054) | runs | a `SyntaxError` |
+| `class C { static { arguments; } }` (row EE0138) | runs | a `SyntaxError` |
+| `eval('({ m() { super(); } });')`, `eval('function f() { super.x; }')`, and `super` in any function of eval code that may not hold it | runs | a `SyntaxError` |
+| `eval("let x; eval('var x;')")` (row EA0007) | runs | a `SyntaxError` |
+| `async function f(a, a) {}`, `function* g(a, a) {}` in sloppy code | a `SyntaxError` | runs |
+| `function f() { var x = 1; (() => eval('var x = 2'))(); return x; } f()` (row FF5) | `2` | `1` |
+| `function f(a, b = function () { return a; }) { var a = 2; return a + ',' + b(); } f(1)` (row FF4) | `2,2` | `2,1` |
+| `export default class { static f = this.name }`, the field's value (row NE1) | `""` | `"default"` |
+
+`super` is also found wherever an object literal's method names it, so `async method() { var x = await super.method(); }` works. The messages of many syntax errors changed.
+test262: `test/language/statements/for-in/head-lhs-cover-non-asnmt-trgt.js`, `test/language/statements/for-in/head-lhs-non-asnmt-trgt.js`,
+`test/language/statements/for-of/head-lhs-cover-non-asnmt-trgt.js`, `test/language/statements/for-of/head-lhs-non-asnmt-trgt.js`,
+`test/language/statements/class/static-init-invalid-arguments.js`, `test/language/expressions/class/elements/class-name-static-initializer-default-export.js`,
+`test/language/expressions/object/method-definition/async-super-call-body.js`. The vectors are the 34 that
+`docs/evidence/sjl-15-001/comparison-2/part-e/listing.tsv` lists.
 
 ### An arrow's own `arguments` in a direct eval (2026-12-23)
 

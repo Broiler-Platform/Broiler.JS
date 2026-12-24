@@ -1,0 +1,1 @@
+var g = async function* (a = { m() { return usper.x; } }.m()) {}; typeof g
