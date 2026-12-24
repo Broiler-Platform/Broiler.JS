@@ -12,8 +12,7 @@ public class JSPrimitiveObject : JSObject
     public JSPrimitiveObject(JSPrimitive value) : base(GetCurrentObjectPrototype?.Invoke())
     {
         this.value = value;
-        value.ResolvePrototype();
-        prototypeChain = value.prototypeChain;
+        prototypeChain = value.ResolvePrototype();
     }
 
     public override string ToString() => CoerceOwnOverrides(preferString: true).ToString();
@@ -225,9 +224,7 @@ public class JSPrimitiveObject : JSObject
 
     public override IElementEnumerator GetAllKeys(bool showEnumerableOnly = true, bool inherited = true)
     {
-        ((JSPrimitive)value).ResolvePrototype();
-
-        prototypeChain = value.prototypeChain;
+        prototypeChain = ((JSPrimitive)value).ResolvePrototype();
 
         if (!value.IsString)
             return base.GetAllKeys(showEnumerableOnly, inherited);

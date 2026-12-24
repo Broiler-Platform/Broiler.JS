@@ -10,6 +10,27 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A closed realm is let go of (2026-12-24)
+
+A `JSContext` that was disposed, and that nothing refers to any more, stayed in memory for as long as the process ran, with everything that its scripts
+had, once one of them had run any of these. Something that the process keeps referred to the realm:
+
+| What a script did | What kept the realm |
+|---|---|
+| made a property with `o.a = 1`, or read one off a prototype, such as a method | the inline cache of that place in the code |
+| took an iterator of an array, a `Map`, a `Set` or a string, as `for (x of [1])`, `[a, b] = [1, 2]` and `Promise.all([])` do | the prototypes of iterators |
+| called `matchAll()` | the prototype of its iterators |
+| used a tagged template | the template objects |
+| read a property of a symbol, a boolean or a small number, as in `Symbol().description` or `(5).toFixed()` | the value, which held the prototype it had used last |
+
+Nothing of this refers to a realm now. `ClosedRealmTests` covers it.
+
+Two answers change with it. The strings of a tagged template belong to the realm that runs it (ECMA-262 13.2.8.4 GetTemplateObject): where realms share
+compiled code (`UseProcessSharedCodeCache`), `strings instanceof Array` was `false` in all but the first. And an index is looked up on the prototype of a
+number, a boolean, a symbol or a `BigInt` like any other name: with `Number.prototype[0] = "a"`, `(5)[0]` was `undefined` and is `"a"`.
+
+For a type that derives from `JSPrimitive`: `ResolvePrototype()` returns the prototype of the current realm, and no longer stores it in the value.
+
 ### `split` with a regular expression that has no `Symbol.split` (2026-12-24)
 
 `String.prototype.split` splits at the separator's text where the separator has no `Symbol.split` method (ECMA-262 22.1.3.23). Where a `RegExp`'s was

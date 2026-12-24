@@ -115,7 +115,7 @@ public partial class JSObject : JSValue
     private List<uint> symbolOrder;
     private ObjectShape objectShape = ObjectShape.Empty;
     private JSValue[] shapeSlots = Array.Empty<JSValue>();
-    private long? uid;
+    private long uid;
 
     private bool isUsedAsPrototype;
     private static long indexedPrototypeVersion;
@@ -615,7 +615,9 @@ public partial class JSObject : JSValue
     }
 
     private static long NextID = 0;
-    internal long UniqueID => uid ??= Interlocked.Increment(ref NextID);
+
+    /// <summary>A number that no other object has, given when it is first asked for. Never 0.</summary>
+    internal long UniqueID => uid != 0 ? uid : uid = Interlocked.Increment(ref NextID);
 
     public override bool BooleanValue => true;
 

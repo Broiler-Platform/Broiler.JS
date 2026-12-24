@@ -213,6 +213,59 @@ public class PropertyShapeCacheTests
     }
 
     [Fact]
+    public void AMethodTwoPrototypesUp_IsCached()
+    {
+        var (result, stats) = Measure("""
+            var A = function () {}, B = function () { this.x = 0; };
+            A.prototype.m = function () { return 1; };
+            B.prototype = Object.create(A.prototype);
+            var b = new B(), s = 0;
+            for (var i = 0; i < 300; i++) s += b.m();
+            s;
+            """);
+
+        Assert.Equal("300", result);
+        Assert.True(stats.CacheHits >= 299, $"expected hits, got {stats.CacheHits}/{stats.CacheMisses}");
+    }
+
+    [Fact]
+    public void TwoReceiversSharingAShape_OneWithAMethodOfItsClass_StayDistinct()
+    {
+        // Both have the base two links up, with its method in the same slot. Only the immediate
+        // prototype tells them apart, and each gets an entry of its own.
+        var (result, stats) = Measure("""
+            var A = function () {}, B = function () { this.x = 0; }, C = function () { this.x = 0; };
+            A.prototype.m = function () { return 1; };
+            B.prototype = Object.create(A.prototype);
+            C.prototype = Object.create(A.prototype);
+            C.prototype.m = function () { return 10; };
+            var b = new B(), c = new C(), s = 0;
+            function call(o) { return o.m(); }
+            for (var i = 0; i < 300; i++) s += call(b) + call(c);
+            s;
+            """);
+
+        Assert.Equal("3300", result);
+        Assert.True(stats.CacheHits >= 598, $"expected hits, got {stats.CacheHits}/{stats.CacheMisses}");
+    }
+
+    [Fact]
+    public void AMethodAddedInBetweenAfterWarmUp_IsObserved()
+        // The base still has the method in the slot that was cached, but it is shadowed now.
+        => Assert.Equal("1,1,2,2,1", Eval("""
+            class A { m() { return 1; } }
+            class B extends A { constructor() { super(); this.x = 0; } }
+            var b = new B(), seen = [];
+            function call() { seen.push(b.m()); }
+            call(); call();
+            B.prototype.m = function () { return 2; };
+            call(); call();
+            delete B.prototype.m;
+            call();
+            seen.join();
+            """));
+
+    [Fact]
     public void AnInheritedAccessorIsNotSlotCached()
     {
         // The prototype is linked by `__proto__` in the literal rather than by

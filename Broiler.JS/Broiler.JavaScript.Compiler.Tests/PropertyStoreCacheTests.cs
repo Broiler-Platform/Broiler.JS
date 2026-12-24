@@ -978,6 +978,17 @@ public class PropertyStoreCacheTests
     }
 
     [Fact]
+    public void ReceiversMadeBeforeTheFirstWrite_DoNotShareATransition()
+        // As above, but with both prototypes in use before the site has its entry. There, the
+        // second one's coming into use retired the entry, so its guard was never asked.
+        => Assert.Equal("1,0,0,1|2", Eval("""
+            var taken = 0, plain = {}, trapped = { set x(v) { taken++; } };
+            var made = [plain, trapped, trapped, plain].map(function (p) { return Object.create(p); });
+            function add(o) { o.x = 1; return Object.keys(o).length; }
+            made.map(add).join() + '|' + taken;
+            """));
+
+    [Fact]
     public void SwappingTheReceiversPrototypeAfterWarmUp_IsObserved()
         => Assert.Equal("true|false|200", Eval("""
             var taken = 0;

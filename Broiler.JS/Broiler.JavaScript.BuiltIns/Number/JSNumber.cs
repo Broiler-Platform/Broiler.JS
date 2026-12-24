@@ -129,16 +129,10 @@ public sealed partial class JSNumber : JSPrimitive
     /// numbers a program creates, and every one of them was a fresh 24-byte allocation.
     /// </summary>
     /// <remarks>
-    /// Per-<em>thread</em>, and that is load-bearing rather than incidental. A
-    /// <see cref="JSPrimitive"/> has one piece of mutable state — the
-    /// <c>prototypeChain</c> scratch field that <c>ResolvePrototype</c> fills in from the
-    /// CURRENT realm immediately before every read of it. Sharing an instance between
-    /// realms on one thread is therefore fine: the field is re-derived each time, never
-    /// consulted stale. Sharing one between *threads* is not, because the write and the read
-    /// can interleave and hand one thread the other realm's prototype. A thread-local table
-    /// removes that interleaving by construction, and leaves a cached number exactly as
-    /// exposed as an ordinary freshly allocated one — no more, since every object this
-    /// engine allocates carries the same single-threaded-per-context contract.
+    /// Per-<em>thread</em>, so that the table is filled without synchronization. The realms of
+    /// a thread share its numbers: a <see cref="JSPrimitive"/> looks its prototype up in the
+    /// CURRENT realm for every access and keeps none, so a cached number neither answers for
+    /// another realm nor holds one in memory after it is closed.
     /// </remarks>
     [ThreadStatic]
     private static JSNumber[] smallNumbers;

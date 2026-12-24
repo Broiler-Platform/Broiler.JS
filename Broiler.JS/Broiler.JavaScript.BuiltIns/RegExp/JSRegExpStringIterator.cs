@@ -1,5 +1,4 @@
-using System.Collections.Concurrent;
-using System.Globalization;
+using System.Runtime.CompilerServices;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.BuiltIns.Function;
@@ -12,9 +11,10 @@ internal sealed class JSRegExpStringIterator : JSObject
 {
     // %RegExpStringIteratorPrototype% inherits from %IteratorPrototype%. That
     // intrinsic is realm-specific, so cache one prototype per realm (keyed by the
-    // realm's %IteratorPrototype% identity) rather than a single process-global
-    // object, mirroring how JSGenerator builds its iterator prototypes.
-    private static readonly ConcurrentDictionary<string, JSObject> Prototypes = new();
+    // realm's %IteratorPrototype%, or by the realm itself where it has none) rather
+    // than a single process-global object, mirroring how JSGenerator builds its
+    // iterator prototypes. Weak, so that a realm goes when it is closed.
+    private static readonly ConditionalWeakTable<JSObject, JSObject> Prototypes = [];
 
     private readonly JSValue regexp;
     private readonly JSValue input;
@@ -36,9 +36,12 @@ internal sealed class JSRegExpStringIterator : JSObject
 
     private static JSObject GetPrototype()
     {
-        var iteratorPrototype = GetIteratorPrototype();
-        var key = iteratorPrototype == null ? string.Empty : iteratorPrototype.UniqueID.ToString(CultureInfo.InvariantCulture);
-        return Prototypes.GetOrAdd(key, _ => CreateIteratorPrototype(iteratorPrototype));
+        if (GetIteratorPrototype() is { } iteratorPrototype)
+            return Prototypes.GetValue(iteratorPrototype, CreateIteratorPrototype);
+
+        return JSEngine.Current is JSObject realm
+            ? Prototypes.GetValue(realm, static _ => CreateIteratorPrototype(null))
+            : CreateIteratorPrototype(null);
     }
 
     private static JSObject CreateIteratorPrototype(JSObject iteratorPrototype)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Broiler.JavaScript.Storage;
 using System;
 
@@ -455,11 +456,14 @@ public partial class JSObject
         return @object;
     }
 
-    private static readonly ConcurrentDictionary<int, JSValue> _templateObjectCache = new();
+    // §13.2.8.4 GetTemplateObject: each realm's [[TemplateMap]], by the %Array.prototype% that its template objects inherit
+    // from. Weak, because the table outlives the realms.
+    private static readonly ConditionalWeakTable<JSObject, ConcurrentDictionary<int, JSValue>> _templateObjectCache = [];
 
     internal static JSValue GetOrCreateTemplateObject(int cacheKey, JSObject templateArray)
     {
-        return _templateObjectCache.GetOrAdd(cacheKey, _ => FreezeObject(templateArray));
+        var templateMap = _templateObjectCache.GetValue(templateArray.PrototypeChainObject, static _ => new());
+        return templateMap.GetOrAdd(cacheKey, static (_, template) => FreezeObject(template), templateArray);
     }
 
     [JSExport("fromEntries")]

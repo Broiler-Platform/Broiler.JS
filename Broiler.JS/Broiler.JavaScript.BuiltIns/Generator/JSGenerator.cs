@@ -5,7 +5,6 @@ using Broiler.JavaScript.ExpressionCompiler;
 using Broiler.JavaScript.Runtime;
 using System;
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Broiler.JavaScript.BuiltIns.Function;
@@ -20,7 +19,11 @@ public partial class JSGenerator : JSObject, IJSGenerator
 {
     private const string ArrayIteratorName = "Array Iterator";
     private static readonly KeyString IteratorKey = KeyStrings.GetOrCreate("Iterator");
-    private static readonly ConcurrentDictionary<string, JSObject> IteratorPrototypes = new(StringComparer.Ordinal);
+
+    // Each realm's iterator prototypes by name (%ArrayIteratorPrototype% is "Array Iterator"), by what the realm is known by:
+    // its %Iterator.prototype%, or the realm itself where it has none. Weak, because the table outlives the realms and a
+    // prototype leads to everything that its realm has.
+    private static readonly ConditionalWeakTable<JSObject, ConcurrentDictionary<string, JSObject>> IteratorPrototypes = [];
 
     // Each realm's %ArrayIteratorPrototype% and the `next` it was created with, by the realm's %Iterator.prototype%.
     private static readonly ConditionalWeakTable<JSObject, Tuple<JSObject, JSValue>> ArrayIteratorPrototypes = [];
@@ -49,12 +52,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
         this.name = name;
 
         if (name.EndsWith("Iterator", StringComparison.Ordinal))
-        {
-            var iteratorPrototype = GetIteratorPrototype();
-            BasePrototypeObject = iteratorPrototype == null
-                ? IteratorPrototypes.GetOrAdd(name, CreateIteratorPrototype)
-                : IteratorPrototypes.GetOrAdd(string.Create(CultureInfo.InvariantCulture, $"{name}:{iteratorPrototype.UniqueID}"), _ => CreateIteratorPrototype(name, iteratorPrototype));
-        }
+            BasePrototypeObject = GetIteratorPrototype(name);
     }
 
     public JSGenerator(ClrGeneratorV2 g) : this()
@@ -89,8 +87,14 @@ public partial class JSGenerator : JSObject, IJSGenerator
         return next.IsValue && ReferenceEquals(next.value, created.Item2);
     }
 
-    private static JSObject CreateIteratorPrototype(string name)
-        => CreateIteratorPrototype(name, null);
+    // The current realm's prototype of the iterators of that name.
+    private static JSObject GetIteratorPrototype(string name)
+    {
+        var iteratorPrototype = GetIteratorPrototype();
+        return (iteratorPrototype ?? JSEngine.Current as JSObject) is { } realm
+            ? IteratorPrototypes.GetValue(realm, static _ => new(StringComparer.Ordinal)).GetOrAdd(name, CreateIteratorPrototype, iteratorPrototype)
+            : CreateIteratorPrototype(name, null);
+    }
 
     private static JSObject CreateIteratorPrototype(string name, JSObject prototypeBase)
     {

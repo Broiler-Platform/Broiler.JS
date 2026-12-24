@@ -4,14 +4,25 @@ namespace Broiler.JavaScript.Runtime;
 
 /// <summary>
 /// JSPrimitive class does not hold prototype, prototype is only resolved from
-/// current context when requested first time
+/// current context when requested
 /// 
 /// Boolean, Number, Integer are derived from JSPrimitive
 /// </summary>
 public abstract class JSPrimitive: JSValue
 {
-    internal protected void ResolvePrototype() { 
-        BasePrototypeObject = GetPrototype();
+    /// <summary>The wrapper prototype that the current realm has for this value, or null.</summary>
+    /// <remarks>
+    /// Resolved anew for every lookup and never kept in the value. The process shares its symbols, booleans and
+    /// small numbers between all realms, so a prototype kept in one of them would answer for the wrong realm, and
+    /// would hold its own realm in memory after that was closed: a symbol for as long as the process runs.
+    /// </remarks>
+    internal protected IJSPrototype ResolvePrototype()
+    {
+        if (GetPrototype() is not JSObject prototype)
+            return null;
+
+        prototype.MarkUsedAsPrototype();
+        return prototype.PrototypeObject;
     }
 
     protected abstract JSValue GetPrototype();
@@ -27,17 +38,7 @@ public abstract class JSPrimitive: JSValue
     }
 
     public override JSValue this[IJSSymbol symbol] {
-        get
-        {
-            ResolvePrototype();
-            if (prototypeChain == null)
-                return UndefinedValue;
-            // OrdinaryGet with the primitive as the receiver: walk the wrapper prototype
-            // chain through each object's [[Get]] (rather than flattening it into a single
-            // internal-property lookup) so an inherited accessor's getter — and a Proxy in
-            // the chain — is invoked with this primitive as its this/receiver value.
-            return GetValue(symbol, this);
-        }
+        get => GetValue(symbol, this);
         set
         {
             if (!SetValue(symbol, value, this, IsStrictModeEnabled?.Invoke() == true))
@@ -47,23 +48,8 @@ public abstract class JSPrimitive: JSValue
 
     public override JSValue this[KeyString name]
     {
-        get
-        {
-            // A private member access on a primitive is a brand-check TypeError:
-            // ToObject would create a fresh wrapper that has no private fields.
-            if (JSObject.IsPrivateName(in name))
-                JSObject.ThrowMissingPrivateMember(in name, reading: true);
-
-            ResolvePrototype();
-            if (prototypeChain == null)
-                return UndefinedValue;
-            // OrdinaryGet with the primitive as the receiver: walk the wrapper prototype
-            // chain through each object's [[Get]] (rather than flattening it into a single
-            // internal-property lookup) so an inherited accessor's getter — and a Proxy in
-            // the chain — is invoked with this primitive as its this/receiver value. A
-            // subclass override (e.g. JSString's own "length"/index) still takes precedence.
-            return GetValue(name, this);
-        }
+        // A subclass override (e.g. JSString's own "length"/index) takes precedence.
+        get => GetValue(name, this);
         set
         {
             if (!SetValue(name, value, this, IsStrictModeEnabled?.Invoke() == true))
@@ -71,75 +57,43 @@ public abstract class JSPrimitive: JSValue
         }
     }
 
-    // OrdinarySet on a primitive: resolve the (lazy) wrapper prototype first, then
-    // let the base walk the chain for an inherited accessor's setter (invoked with
-    // this primitive as the receiver). A data property — or no property — cannot be
-    // created on a primitive, so base returns false and the indexer setters above
-    // fall back to the no-op (non-strict) / strict-throw behaviour.
+    // OrdinarySet on a primitive: walk the wrapper prototype chain for an inherited
+    // accessor's setter (invoked with this primitive as the receiver) or an exotic [[Set]].
+    // A data property — or no property — cannot be created on a primitive, so this returns
+    // false and the indexer setters above fall back to the no-op (non-strict) /
+    // strict-throw behaviour.
     internal protected override bool SetValue(KeyString key, JSValue value, JSValue receiver, bool throwError = true)
-    {
-        ResolvePrototype();
-        return base.SetValue(key, value, receiver, throwError);
-    }
+        => ResolvePrototype()?.Object is JSObject prototype && prototype.SetValue(key, value, receiver ?? this, throwError);
 
     internal protected override bool SetValue(IJSSymbol key, JSValue value, JSValue receiver, bool throwError = true)
-    {
-        ResolvePrototype();
-        return base.SetValue(key, value, receiver, throwError);
-    }
+        => ResolvePrototype()?.Object is JSObject prototype && prototype.SetValue(key, value, receiver ?? this, throwError);
 
     public override bool SetValue(uint key, JSValue value, JSValue receiver, bool throwError = true)
-    {
-        ResolvePrototype();
-        return base.SetValue(key, value, receiver, throwError);
-    }
+        => ResolvePrototype()?.Object is JSObject prototype && prototype.SetValue(key, value, receiver ?? this, throwError);
 
-    public override IElementEnumerator GetAllKeys(bool showEnumerableOnly = true, bool inherited = true)
-    {
-        ResolvePrototype();
-        return base.GetAllKeys(showEnumerableOnly, inherited);
-    }
-
-    // Dynamic (non-constant-folded) property reads route through the
-    // GetValue(key, receiver) virtuals rather than the indexers above, so the
-    // primitive's prototype must be resolved here too. Without this, the first
-    // dynamic string-key or symbol-key read on a freshly-boxed primitive
-    // (e.g. ""[Symbol.iterator], "abc"[someVar]) saw a null prototypeChain and
-    // returned undefined.
+    // OrdinaryGet with the primitive as the receiver: walk the wrapper prototype chain
+    // through each object's [[Get]] (rather than flattening it into a single
+    // internal-property lookup) so an inherited accessor's getter — and a Proxy in the
+    // chain — is invoked with this primitive as its this/receiver value.
     internal protected override JSValue GetValue(KeyString key, JSValue receiver, bool throwError = true)
     {
+        // A private member access on a primitive is a brand-check TypeError:
+        // ToObject would create a fresh wrapper that has no private fields.
         if (JSObject.IsPrivateName(in key))
             JSObject.ThrowMissingPrivateMember(in key, reading: true);
 
-        ResolvePrototype();
-        return base.GetValue(key, receiver, throwError);
+        return ResolvePrototype()?.Object.GetValue(key, receiver ?? this, throwError) ?? UndefinedValue;
     }
 
     internal protected override JSValue GetValue(IJSSymbol key, JSValue receiver, bool throwError = true)
-    {
-        ResolvePrototype();
-        return base.GetValue(key, receiver, throwError);
-    }
+        => ResolvePrototype()?.Object.GetValue(key, receiver ?? this, throwError) ?? UndefinedValue;
 
-    // Re-resolved on every call, like every other member here. Resolving only when the
-    // field was still null made the FIRST realm to look a method up on a given primitive
-    // own it permanently: the eight process-wide JSNumber singletons (Zero, One, NaN, the
-    // infinities …) are handed straight to script, so a method looked up on `0` in one
-    // realm was served from that realm's Number.prototype in every other one afterwards.
-    // Every other member treats prototypeChain as a scratch field refilled before each
-    // read; this one treated it as a cache, and it is the only reason a shared primitive
-    // instance could observe the wrong realm at all.
-    internal override JSFunctionDelegate GetMethod(in KeyString key)
-    {
-        ResolvePrototype();
-        return prototypeChain?.GetMethod(key);
-    }
+    public override JSValue GetValue(uint key, JSValue receiver, bool throwError = true)
+        => ResolvePrototype()?.Object.GetValue(key, receiver ?? this, throwError) ?? UndefinedValue;
 
-    public override JSValue GetPrototypeOf()
-    {
-        ResolvePrototype();
-        return base.GetPrototypeOf();
-    }
+    internal override JSFunctionDelegate GetMethod(in KeyString key) => ResolvePrototype()?.GetMethod(key);
+
+    public override JSValue GetPrototypeOf() => ResolvePrototype()?.Object ?? NullValue;
 
     // Iterating a primitive (e.g. `[...true]`, `yield* 0`, `new Map(0)`) follows
     // the same @@iterator protocol as objects: the method is looked up on the

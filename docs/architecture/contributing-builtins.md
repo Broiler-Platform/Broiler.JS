@@ -76,6 +76,15 @@ Do not add a new static delegate when an existing manifest, registry, interface,
 factory contract expresses the dependency. Do not depend on module-initializer order;
 initializers must be safe when assemblies load in a different order.
 
+### Static tables
+
+A static table outlives every realm, so what is in it must not lead to one: any object of a
+realm leads to all of it, and the realm stays in memory after it was closed. Key a cache of
+objects by one of the realm's own, such as the prototype that they inherit from, in a
+`ConditionalWeakTable`, as `JSGenerator.IteratorPrototypes` does, or keep something that is no
+object, as the inline caches keep a prototype's `UniqueID`. `ClosedRealmTests` runs a script in
+a dozen realms, closes them, and counts those that stay: add a case for a new table.
+
 ## Tests
 
 Add the narrowest tests that prove the algorithm and its observable metadata:

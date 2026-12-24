@@ -12,9 +12,7 @@ namespace Broiler.JavaScript.BuiltIns.Tests;
 // is `== 0` under IEEE but distinguishable through Object.is and 1/x, so it must not
 // collapse onto the cached zero, and nothing outside the cached range may be captured by
 // accident. The realm side: a JSPrimitive resolves its wrapper prototype from the CURRENT
-// realm into a scratch field, so a reused instance must still see the realm doing the
-// asking — which is why the cache is per-thread and why GetMethod had to stop treating that
-// field as a cache.
+// realm for every access, so a reused instance must still see the realm doing the asking.
 public class SmallNumberCacheTests
 {
     private static void Load() => RuntimeHelpers.RunClassConstructor(typeof(Clr.DefaultClrInterop).TypeHandle);

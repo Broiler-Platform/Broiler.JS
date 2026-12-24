@@ -346,6 +346,18 @@ public static class PropertyInlineCacheSite
     }
 
     /// <summary>
+    /// What an entry of either cache knows a receiver's immediate prototype by: that object's
+    /// number, which no other object ever has, or 0 for a receiver that has none.
+    /// </summary>
+    /// <remarks>
+    /// <b>An entry refers to no object, only to numbers and to shapes, which belong to the
+    /// process.</b> <see cref="SiteTable{TCache}"/> is static and never lets go of a cache, so an
+    /// object in an entry, and through it everything its realm has, stayed in memory after the
+    /// realm was closed: one <c>o.a = 1</c> in a page kept the whole page.
+    /// </remarks>
+    private static long PrototypeIdOf(JSObject receiver) => receiver.PrototypeChainObject?.UniqueID ?? 0;
+
+    /// <summary>
     /// Growable side table of per-emission-site caches, indexed by a compact integer the
     /// compiler embeds as a constant. One table per cache type, so read and write sites are
     /// numbered independently.
@@ -509,7 +521,7 @@ public static class PropertyInlineCacheSite
                             return;
                         }
                     }
-                    else if (ReferenceEquals(receiver.PrototypeChainObject, entry.ReceiverPrototype)
+                    else if (PrototypeIdOf(receiver) == entry.ReceiverPrototypeId
                         && entry.PrototypeVersion == JSObject.PrototypeMutationVersion
                         && receiver.TryCreateShapeSlot(entry.FromShape, entry.ToShape, entry.Slot, in property, value))
                     {
@@ -630,7 +642,7 @@ public static class PropertyInlineCacheSite
         /// prototype chain supplied the key: a setter there has to run, and an inherited
         /// non-writable data property has to reject the write. So the chain is walked once here
         /// and required to be free of the key, and two guards keep that answer true at every
-        /// later hit — the receiver still pointing at the same prototype, by reference, and the
+        /// later hit — the receiver still pointing at the same prototype, by its number, and the
         /// global prototype-mutation version, which any addition to any object used as a
         /// prototype publishes. Those are the same two the read cache's prototype form uses, and
         /// they are only affordable because 2-0 stopped `new` from advancing the version once
@@ -676,7 +688,7 @@ public static class PropertyInlineCacheSite
                 slot,
                 fromShape,
                 toShape,
-                receiver.PrototypeChainObject,
+                PrototypeIdOf(receiver),
                 JSObject.PrototypeMutationVersion);
         }
 
@@ -703,7 +715,7 @@ public static class PropertyInlineCacheSite
         /// <see cref="ShapeId"/>. A <em>transition</em> entry creates it instead: the receiver
         /// presents <see cref="FromShape"/>, which does not carry the key, and the write moves
         /// it to <see cref="ToShape"/> — guarded additionally by
-        /// <see cref="ReceiverPrototype"/> identity and <see cref="PrototypeVersion"/>, since a
+        /// <see cref="ReceiverPrototypeId"/> and <see cref="PrototypeVersion"/>, since a
         /// creation is only correct while the chain supplies nothing for the key.
         /// </para>
         /// </summary>
@@ -720,7 +732,7 @@ public static class PropertyInlineCacheSite
             int Slot,
             ObjectShape FromShape = null,
             ObjectShape ToShape = null,
-            JSObject ReceiverPrototype = null,
+            long ReceiverPrototypeId = 0,
             long PrototypeVersion = 0);
     }
 
@@ -748,10 +760,10 @@ public static class PropertyInlineCacheSite
         /// <c>==</c> rather than <c>&gt;=</c>, so the fill path never recovered either.
         /// </para>
         /// <para>
-        /// <b>Tearing was the quieter and worse half.</b> <see cref="Entry.Holder"/> discriminates
+        /// <b>Tearing was the quieter and worse half.</b> <see cref="Entry.HolderDepth"/> discriminates
         /// an own slot from a prototype slot, and a prototype entry's <see cref="Entry.ShapeId"/> is
         /// the RECEIVER's while its <see cref="Entry.Slot"/> is the HOLDER's - so a reader that saw
-        /// the old null <c>Holder</c> beside those two ran the own arm, matched the receiver's shape
+        /// the old depth of 0 beside those two ran the own arm, matched the receiver's shape
         /// id by construction, and returned whatever sat in another property's slot.
         /// <see cref="JSObject.TryReadShapeSlot"/> deliberately does not re-derive the key, so
         /// nothing downstream could catch it.
@@ -800,7 +812,7 @@ public static class PropertyInlineCacheSite
                     if (entry.Key != wanted)
                         continue;
 
-                    if (entry.Holder == null)
+                    if (entry.HolderDepth == 0)
                     {
                         if (receiver.TryReadShapeSlot(entry.ShapeId, entry.Slot, out var own))
                         {
@@ -809,12 +821,21 @@ public static class PropertyInlineCacheSite
                         }
                     }
                     else if (receiver.CurrentShapeId == entry.ShapeId
-                        && ReferenceEquals(receiver.PrototypeChainObject, entry.ReceiverPrototype)
-                        && entry.PrototypeVersion == JSObject.PrototypeMutationVersion
-                        && entry.Holder.TryReadShapeSlot(entry.HolderShapeId, entry.Slot, out var inherited))
+                        && receiver.PrototypeChainObject is { } holder
+                        && holder.UniqueID == entry.ReceiverPrototypeId
+                        && entry.PrototypeVersion == JSObject.PrototypeMutationVersion)
                     {
-                        PropertyOptimizationDiagnostics.RecordCacheHit(inherited);
-                        return inherited;
+                        // No chain has changed since the entry was made, so the holder is as many
+                        // links up as it was then.
+                        for (var depth = entry.HolderDepth; depth > 1 && holder != null; depth--)
+                            holder = holder.PrototypeChainObject;
+
+                        if (holder != null
+                            && holder.TryReadShapeSlot(entry.HolderShapeId, entry.Slot, out var inherited))
+                        {
+                            PropertyOptimizationDiagnostics.RecordCacheHit(inherited);
+                            return inherited;
+                        }
                     }
                 }
             }
@@ -874,7 +895,7 @@ public static class PropertyInlineCacheSite
         {
             if (receiver.TryGetShapeSlot(in property, out var shapeId, out var slot))
             {
-                entry = new Entry(property.Key, shapeId, slot, null, null, 0, 0);
+                entry = new Entry(property.Key, shapeId, slot, 0, 0, 0, 0);
                 return true;
             }
 
@@ -883,8 +904,8 @@ public static class PropertyInlineCacheSite
             // Three things have to hold at read time, and each gets its own guard:
             //  * nothing on the receiver shadows the key — its shape id, since a shape-mode
             //    object's tracked keys are exactly its own named properties;
-            //  * the receiver still points at the same prototype — a reference compare,
-            //    because two receivers can share a shape id and yet have been created with
+            //  * the receiver still points at the same prototype — a compare of that object's
+            //    number, because two receivers can share a shape id and yet have been created with
             //    different prototypes (`Object.create(a).v=1` vs `Object.create(b).v=1`
             //    reach the same shape), which no mutation counter would ever catch;
             //  * nothing along the chain moved — the global prototype version, which both
@@ -904,7 +925,8 @@ public static class PropertyInlineCacheSite
             // Walked through the raw chain link rather than the virtual GetPrototypeOf, which
             // would fire a Proxy's getPrototypeOf trap — a visible side effect that must not
             // happen just because a cache is warming up.
-            for (var holder = receiverPrototype; holder != null; holder = holder.PrototypeChainObject)
+            var depth = 1;
+            for (var holder = receiverPrototype; holder != null; holder = holder.PrototypeChainObject, depth++)
             {
                 // Only a plain object resolves by slot read. An exotic or proxied holder has
                 // its own [[Get]], so stop rather than reason about what it would return.
@@ -913,7 +935,7 @@ public static class PropertyInlineCacheSite
 
                 if (holder.TryGetShapeSlot(in property, out var holderShapeId, out var holderSlot))
                 {
-                    entry = new Entry(property.Key, receiverShapeId, holderSlot, holder, receiverPrototype, holderShapeId, version);
+                    entry = new Entry(property.Key, receiverShapeId, holderSlot, depth, receiverPrototype.UniqueID, holderShapeId, version);
                     return true;
                 }
 
@@ -932,7 +954,7 @@ public static class PropertyInlineCacheSite
 
         /// <summary>
         /// Publishes a new entry array carrying <paramref name="entryToAdd"/>, replacing an entry
-        /// that describes the same (key, shape, holder) or appending one.
+        /// that describes the same (key, shape, prototype) or appending one.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -959,32 +981,22 @@ public static class PropertyInlineCacheSite
                 ref readonly var existing = ref snapshot[i];
                 if (existing.Key != entryToAdd.Key
                     || existing.ShapeId != entryToAdd.ShapeId
-                    || !ReferenceEquals(existing.Holder, entryToAdd.Holder))
+                    || existing.ReceiverPrototypeId != entryToAdd.ReceiverPrototypeId)
                 {
                     continue;
                 }
 
                 PropertyOptimizationDiagnostics.RecordMissEntryAlreadyPresent();
 
-                // REFRESH, do not decline. ShapeId and Holder identify the entry, but they are not
-                // what a hit checks: the prototype version, the receiver's prototype identity, and
-                // the holder's shape and slot are all guards too, and any of them can go stale while
+                // REFRESH, do not decline. ShapeId and ReceiverPrototypeId identify the entry, but they
+                // are not all that a hit checks: the prototype version, and where the holder is and its
+                // shape and slot are guards too, and any of them can go stale while
                 // these two stay equal. Returning here left the stale entry in place with no way
                 // back - the site could never re-describe it, so it missed on this receiver for the
                 // rest of the process. entryToAdd was just built from the live receiver, so it is by
                 // construction the correct replacement.
-                //
-                // Compared field by field with ReferenceEquals rather than through the record
-                // struct's synthesized Equals, which routes reference fields through
-                // EqualityComparer<JSObject>.Default - a virtual call, and one whose answer would
-                // depend on JSValue's equality surface rather than on identity.
-                if (existing.Slot == entryToAdd.Slot
-                    && ReferenceEquals(existing.ReceiverPrototype, entryToAdd.ReceiverPrototype)
-                    && existing.HolderShapeId == entryToAdd.HolderShapeId
-                    && existing.PrototypeVersion == entryToAdd.PrototypeVersion)
-                {
+                if (existing == entryToAdd)
                     return;
-                }
 
                 var refreshed = new Entry[snapshot.Length];
                 Array.Copy(snapshot, refreshed, snapshot.Length);
@@ -1027,11 +1039,13 @@ public static class PropertyInlineCacheSite
         }
 
         /// <summary>
-        /// An own-slot entry has a null <see cref="Holder"/> and reads <see cref="Slot"/> off
+        /// An own-slot entry has a <see cref="HolderDepth"/> of 0 and reads <see cref="Slot"/> off
         /// the receiver, guarded by <see cref="ShapeId"/> alone. A prototype entry reads
-        /// <see cref="Slot"/> off <see cref="Holder"/>, guarded by the receiver's
-        /// <see cref="ShapeId"/>, its <see cref="ReceiverPrototype"/> identity, and
-        /// <see cref="PrototypeVersion"/>.
+        /// <see cref="Slot"/> off the object that many links up the receiver's chain, 1 being its
+        /// immediate prototype, guarded by the receiver's <see cref="ShapeId"/>, its
+        /// <see cref="ReceiverPrototypeId"/>, <see cref="PrototypeVersion"/> and
+        /// <see cref="HolderShapeId"/>. It has no reference to either object: see
+        /// <see cref="PrototypeIdOf"/>.
         /// <para>
         /// <see cref="Key"/> is carried per entry, not once per cache, so that an entry and the key
         /// it was built for are published by the same reference store. A hit validates by shape id
@@ -1042,15 +1056,14 @@ public static class PropertyInlineCacheSite
         /// </para>
         /// </summary>
         /// <remarks>
-        /// Still 40 bytes: two references 16, the long 8, and four 4-byte fields 16. The uint lands
-        /// in what was padding after <see cref="HolderShapeId"/>, so the array does not grow.
+        /// Still 40 bytes: the two longs 16, five 4-byte fields 20, and 4 of padding.
         /// </remarks>
         private readonly record struct Entry(
             uint Key,
             int ShapeId,
             int Slot,
-            JSObject Holder,
-            JSObject ReceiverPrototype,
+            int HolderDepth,
+            long ReceiverPrototypeId,
             int HolderShapeId,
             long PrototypeVersion);
     }
