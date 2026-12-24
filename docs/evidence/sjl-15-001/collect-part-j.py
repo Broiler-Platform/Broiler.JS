@@ -186,12 +186,12 @@ class PartJCollector:
 
     @staticmethod
     def outcome(result: subprocess.CompletedProcess, report: dict | None, workload: str) -> str:
-        # Accepted when the harness printed the workload's row; refused otherwise, by the exception type its standard
-        # error names first, or by its exit code when it names none.
+        # Accepted when the harness printed the workload's row; refused otherwise, by the exception type and message its
+        # standard error names first, or by its exit code when it names none.
         if PartJCollector.row(report, workload) is not None:
             return "accepted"
-        match = re.search(r"\b([A-Z]\w*(?:\.[A-Z]\w*)*Exception)\b", result.stderr + result.stdout)
-        return f"refused: {match.group(1)}" if match else f"refused: exit {result.returncode}"
+        match = re.search(r"\b([A-Z]\w*(?:\.[A-Z]\w*)*Exception\b[^\r\n]*)", result.stderr + result.stdout)
+        return "refused: " + match.group(1).replace("\t", " ") if match else f"refused: exit {result.returncode}"
 
     @staticmethod
     def row(report: dict | None, workload: str) -> dict | None:
