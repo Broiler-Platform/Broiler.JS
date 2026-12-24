@@ -1,0 +1,1 @@
+ y = 1;export default function* g() {} export const y = 1;

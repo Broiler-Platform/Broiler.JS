@@ -1,0 +1,1 @@
+va= async function* (a = class extends Object { constructor() { super(); } }) {}; typeof g

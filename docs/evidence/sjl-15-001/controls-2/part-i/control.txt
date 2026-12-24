@@ -1,0 +1,5 @@
+# Part I's controls: ContainsRestrictedBinding declared again in DirectEvalSupport.cs, and the bridge called from FastCompiler.Parse.cs.
+   [FINDING] Broiler.JS/Broiler.JavaScript.Compiler/DirectEvalSupport.cs:629: private static bool ContainsRestrictedBinding(string text) => false;
+   [FINDING] Broiler.JS/Broiler.JavaScript.Compiler/Syntax/FastCompiler.Parse.cs:108: private static object Bridged(BridgeRequest request) => Broiler.JavaScript.Parser.Bridge.SharedSyntaxBridge.Request(default, request);
+-- both reported: True
+-- put back: 0 finding(s) left

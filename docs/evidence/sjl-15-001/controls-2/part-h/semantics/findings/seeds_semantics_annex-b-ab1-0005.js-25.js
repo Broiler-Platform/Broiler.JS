@@ -1,0 +1,1 @@
+function f() { { function *rguments() {} } return typeof arguments; } f()

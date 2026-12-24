@@ -1,0 +1,17 @@
+  Determining projects to restore...
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable/Broiler.JavaScript.Portable.csproj (in 253 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable.Compiler/Broiler.JavaScript.Portable.Compiler.csproj (in 253 ms).
+  Restored /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable.Tests/Broiler.JavaScript.Portable.Tests.csproj (in 340 ms).
+  3 of 6 projects are up-to-date for restore.
+  Broiler.ECMAScript.Algorithms -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.ECMAScript/Broiler.ECMAScript.Algorithms/bin/Release/net10.0/Broiler.ECMAScript.Algorithms.dll
+  Broiler.ECMAScript.Frontend -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.ECMAScript/Broiler.ECMAScript.Frontend/bin/Release/net10.0/Broiler.ECMAScript.Frontend.dll
+  Broiler.JavaScript.Expressions -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Expressions/bin/Release/net10.0/Broiler.JavaScript.Expressions.dll
+  Broiler.JavaScript.Portable -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable/bin/Release/net10.0/Broiler.JavaScript.Portable.dll
+  Broiler.JavaScript.Portable.Compiler -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable.Compiler/bin/Release/net10.0/Broiler.JavaScript.Portable.Compiler.dll
+  Broiler.JavaScript.Portable.Tests -> /tmp/claude-0/s/423258248612/scratchpad/judge/judged-Yg0r4F/Broiler.JS/Broiler.JavaScript.Portable.Tests/bin/Release/net10.0/Broiler.JavaScript.Portable.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.15

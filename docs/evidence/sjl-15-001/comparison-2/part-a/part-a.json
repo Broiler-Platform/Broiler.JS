@@ -1,0 +1,357 @@
+{
+  "admitted": 0,
+  "afterCommit": "",
+  "allChangesAdmitted": false,
+  "baseCommit": "",
+  "changed": [
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/expressions/class/elements/class-name-static-initializer-default-export.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/expressions/object/method-definition/async-super-call-body.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/expressions/object/method-definition/async-super-call-body.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-array-literal.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-func-expression.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-identifier.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-literal-number.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-literal-string.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-nested.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-new-expr.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-null.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-obj-literal.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-regexp.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-template-literal.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "module",
+      "path": "test/language/module-code/top-level-await/syntax/for-await-expr-this.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/class/static-init-invalid-arguments.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-func-decl-dstr-array-elem-init-simple-no-strict.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-func-decl-dstr-array-elem-init-simple-no-strict.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-func-decl-dstr-obj-id-init-simple-no-strict.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-func-decl-dstr-obj-id-init-simple-no-strict.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-array-elem-init-simple-no-strict.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-array-elem-init-simple-no-strict.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-array-elem-target-simple-no-strict.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-array-elem-target-simple-no-strict.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-obj-id-init-simple-no-strict.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-await-of/async-gen-decl-dstr-obj-id-init-simple-no-strict.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-in/head-lhs-cover-non-asnmt-trgt.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-in/head-lhs-non-asnmt-trgt.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-of/head-lhs-cover-non-asnmt-trgt.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/for-of/head-lhs-non-asnmt-trgt.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-async-function.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-async-function.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-async-generator.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-async-generator.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-generator.js",
+      "variant": "original",
+      "verdict": "unclassified"
+    },
+    {
+      "after": "passed",
+      "base": "failed",
+      "hostMode": "script",
+      "path": "test/language/statements/switch/scope-lex-generator.js",
+      "variant": "terser",
+      "verdict": "unclassified"
+    }
+  ],
+  "regressions": 0,
+  "replacedByRerun": {
+    "after": [
+      {
+        "before": "timedOut",
+        "path": "test/staging/sm/regress/regress-1507322-deep-weakmap.js",
+        "rerun": "timedOut",
+        "rerunReport": "docs/evidence/sjl-15-001/after-2/part-a/rerun-timeouts.json",
+        "variant": "original"
+      },
+      {
+        "before": "timedOut",
+        "path": "test/staging/sm/regress/regress-1507322-deep-weakmap.js",
+        "rerun": "timedOut",
+        "rerunReport": "docs/evidence/sjl-15-001/after-2/part-a/rerun-timeouts.json",
+        "variant": "terser"
+      }
+    ],
+    "base": [
+      {
+        "before": "timedOut",
+        "path": "test/staging/sm/regress/regress-1507322-deep-weakmap.js",
+        "rerun": "timedOut",
+        "rerunReport": "docs/evidence/sjl-15-001/base/part-a/rerun-timeouts.json",
+        "variant": "original"
+      },
+      {
+        "before": "timedOut",
+        "path": "test/staging/sm/regress/regress-1507322-deep-weakmap.js",
+        "rerun": "timedOut",
+        "rerunReport": "docs/evidence/sjl-15-001/base/part-a/rerun-timeouts.json",
+        "variant": "terser"
+      }
+    ]
+  },
+  "rows": 106058,
+  "suiteRef": "ccaac100ff49d81e9ff47a75ff4c60e0bd3f262e",
+  "unclassified": 36,
+  "uncomparedFields": {
+    "dotnetVersion": {
+      "after": "11.0.100",
+      "base": "11.0.100"
+    },
+    "maxWorkers": {
+      "after": 4,
+      "base": 4
+    },
+    "runnerArch": {
+      "after": "X64",
+      "base": "X64"
+    },
+    "runnerOs": {
+      "after": "Linux",
+      "base": "Linux"
+    },
+    "shardCount": {
+      "after": 8,
+      "base": 8
+    }
+  },
+  "unusedClassifications": []
+}
