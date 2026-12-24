@@ -2600,3 +2600,10 @@ the sample of 1,500 lowered trees had not.
 
 **SJL-15.5 is complete with this commit.** What follows is the judged runs of the rule, whose commits
 [`decision-rule-revised-2026-12-23.md`](decision-rule-revised-2026-12-23.md) names, and SJL-15.6.
+
+### The exit reading of SJL-15 (noted 2026-12-24)
+
+The owner confirmed the reading of SJL-15's eleven clauses on 2026-12-24 (answer 228a). It is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`. This
+bundle's clauses are read met: 1 and 2 on part F and 3 on part G, at `159fd811`; 10 on part I and 11 on part A, at `2e1c8ea9`. Clauses 10 and 11 are read on weaker evidence, since the
+rule's revision that names that commit was written after the first runs were seen, and clause 11 also because the changelog entry for the corrections of commits 1 to 3 and 6 was
+written after the runs. Parts B, C, D, E and H are read met too. Part J is not run; no clause waits for it.

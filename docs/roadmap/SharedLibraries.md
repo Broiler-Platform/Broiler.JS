@@ -31,7 +31,7 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 | 4 | **SJL-7, part B**: the Unicode measurement, on the code then current | A lane session | JSD-0031's fifth reason is answered for this engine |
 | 5 | **SJL-11.6**: the reading of clauses 4 to 7, and the exit reading | Broiler.VM's SJL-11.4 for the exit reading | Every clause is read |
 | 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
-| 7 | **SJL-15.6**: the judgement and the exit reading, drafted in Broiler.VM as `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading-draft.md` | The owner's confirmation of the draft | Every clause is read |
+| 7 | **SJL-15.6**: done 2026-12-24. The exit reading is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`, and reads every clause met | Nothing | Done |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
 
 The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision D-js-last-model-commit) has ended with it.

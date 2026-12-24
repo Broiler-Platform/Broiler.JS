@@ -128,7 +128,9 @@ with an accountable maintainer in the generated item index.
    2026-10-12, at the programme's milestone SJL-0, under decision SJL-D-1 of 2026-10-11.)*
    *(Noted 2026-12-23, at SJL-15.5.)* The IL compiler now takes its parse, early errors, bindings, scopes, hoisting and
    free names from the shared frontend, and its own copies are deleted. Whether the invariant is closed is read with
-   SJL-15's gate, at SJL-15.6.
+   SJL-15's gate, at SJL-15.6. *(Closed 2026-12-24, at SJL-15.6.)* The exit reading of SJL-15, which the owner confirmed that day, reads its clauses met. The
+   invariant is closed for parsing, early errors, binding, hoisting, scope and free-name analysis, here and in Broiler.VM's JavaScript profile. Lowering is
+   not shared between the engines: each has its own, by SJL-15's scope.
 4. **Dynamic code is an explicit composition boundary.** A Broiler.VM language profile is
    not a deployment composition. Only a JavaScript composition that includes the IL back end
    may transitively reach `System.Reflection.Emit`; NativeAOT compositions cannot discover
