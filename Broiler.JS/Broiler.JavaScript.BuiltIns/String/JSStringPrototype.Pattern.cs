@@ -260,12 +260,7 @@ public partial class JSString
         if (!limit.IsUndefined)
             limitMax = limit.UIntValue;
 
-        if (_separator is JSRegExp jSRegExp)
-        {
-            if (limitMax == 0)
-                return CreateArray();
-            return jSRegExp.Split(@this, limitMax);
-        }
+        // A RegExp whose @@split is undefined or null is a separator like any other here: its text (step 7).
 
         // Coerce the string-separator BEFORE the lim==0 / undefined shortcuts. A
         // truly undefined separator skips this step (spec step 9 takes over and

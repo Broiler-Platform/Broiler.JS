@@ -6,7 +6,8 @@
 # only the kept paths the ruling names may use one, each with "#pragma warning disable RS0030" and its reason in place.
 # A method is named with its parameters, overload by overload: the analyzer bans no overload a name without them gives.
 # The kept paths: the default-locale provider (decision D7), the host-culture provider (decision D6), SJL-D-17's .NET
-# format strings of toLocaleString and its legacy Date.parse, and Intl.Collator's comparison until milestone SJL-17.
+# format strings of toLocaleString and its legacy Date.parse, and the host collation provider, which compares for
+# the locales the shared collator has no data for (HostCollationProvider; milestone SJL-17).
 
 P:System.Globalization.CultureInfo.CurrentCulture; the host's culture: name CultureInfo.InvariantCulture, or read the culture through the Intl providers
 P:System.Globalization.CultureInfo.CurrentUICulture; the host's culture: name CultureInfo.InvariantCulture, or read the culture through the Intl providers
