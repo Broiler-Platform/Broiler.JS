@@ -2146,3 +2146,8 @@ says.
 | Exclusion | What | Why |
 |---|---|---|
 | - | - | - |
+
+## The end of the bundle
+
+*(Added 2026-12-27.)* **Part I is not taken**, by the owner's choice of that day, and clause 6 of the milestone, which it served, is withdrawn (Broiler.VM's decision SJL-D-23, answer 245a). It is read neither met nor not
+met. [`manifest.json`](manifest.json) closes the bundle: it names every other file in it by its SHA-256.

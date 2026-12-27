@@ -1,7 +1,7 @@
 # How the shared JavaScript libraries are maintained
 
-**A draft of 2026-12-27, for milestone SJL-16.4 (Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-16-close-out.md`). For the owner to confirm at the close-out.** It
-collects rules that are already in force; where it and a linked record differ, the record holds. One point is open: the security contact.
+**Written 2026-12-27, for milestone SJL-16.4** (Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-16-close-out.md`). It collects rules that are already in force; where it and a linked record differ, the
+record holds.
 
 ## Who owns what
 
@@ -44,8 +44,10 @@ and the release that ends it. Behaviour only one engine needs becomes a paramete
 
 ## Security
 
-**Open: no repository names a contact for reports.** None of Broiler.JS, Broiler.VM, Broiler.RegEx and Broiler.Unicode has a `SECURITY.md`, and Broiler.VM's release gate already lists that as a blocker.
-The owner decides where reports go. Whatever that is, a fix to a library both engines ship is released in both together.
+**A vulnerability is reported privately through GitHub**, in any of the four repositories, as each one's `SECURITY.md` says ([this one's](../../SECURITY.md)). The owner decided so on 2026-12-27.
+
+1. The report goes to the library's home, whichever repository received it. The fix follows the steps of "A defect" above, in the private advisory until it is published.
+2. A fix to a library both engines ship is released in both together, and the advisory names every affected package.
 
 The libraries read untrusted text. So work that grows with the input is charged to the caller's meter, recursion is bounded, and a crash found by fuzzing becomes a vector.
 
