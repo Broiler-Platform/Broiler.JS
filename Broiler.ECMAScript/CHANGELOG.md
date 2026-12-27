@@ -28,6 +28,10 @@ the same bytes as before.
 
 ### Observable changes
 
+- **A positive currency amount no longer takes a minus sign** in Arabic, Swiss German, Hebrew, Norwegian and Dutch, whose
+  patterns state their own minus sign: Dutch wrote five euros as `€ -5,00`. The formatter read that pattern's sign the wrong
+  way round. A plus and an approximately sign now stand in the minus sign's place, `€ +5,00`. English and German have no such
+  pattern, so Broiler.VM's answers do not move.
 - **A unit's pattern without a place for the number is the whole text** (rows N5d and U15). Arabic's "an hour" and Hebrew's
   "two minutes" name the number in the word; the formatter dropped the word and wrote `1` or `2`. It is one part, a `unit`,
   and the sign gives way with the digits. An end of a range keeps its digits.

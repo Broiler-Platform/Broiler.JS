@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A positive currency amount has no minus sign (2026-12-27)
+
+`Intl.NumberFormat` wrote a minus sign before every currency amount without a sign of its own, positive or zero, in the
+locales whose CLDR pattern states a minus sign: `ar`, `de-CH`, `he`, `nb`, `nl` and `no`, with the locales that take their
+data from them. It has done so since the shared Intl library (SJL-9.5). Negative amounts were right.
+
+| Source | Was | Is |
+|---|---|---|
+| `new Intl.NumberFormat("nl", {style: "currency", currency: "EUR"}).format(5)` | `€ -5,00` | `€ 5,00` |
+| the same with `signDisplay: "always"` | `+€ 5,00` | `€ +5,00` |
+| the same, `formatRange(3, 5)` | `€ -3,00-5,00` | `€ 3,00-5,00` |
+
+Each answer is now the reference's (ICU 78.3). The shared vectors asked these locales for negative amounts alone, so no run
+showed it.
+
 ### Arabic and Hebrew unit words, and currencies in a locale's own digits (2026-12-27)
 
 Two corrections of the shared Intl library. Each answer is now the reference's (ICU 78.3).

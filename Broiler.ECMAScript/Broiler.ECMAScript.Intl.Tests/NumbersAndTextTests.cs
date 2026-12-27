@@ -200,6 +200,36 @@ public sealed class NumbersAndTextTests
     public void N3c_A_currency_takes_the_numbering_system_s_own_pattern(string locale, string system, CurrencySign sign, string expected) =>
         Assert.Equal(expected, Formatter(locale, NumberStyle.Currency, "EUR", sign: sign, numberingSystem: system).Format(N(-1234.5)));
 
+    /// <summary>
+    /// A negative pattern that states its minus sign is for a negative number, and gives its place to a plus or an approximately
+    /// sign; a positive number without a sign takes the positive pattern. Every answer is the reference's (ICU 78.3).
+    /// </summary>
+    [Theory]
+    [InlineData("nl", SignDisplay.Auto, 5, "\u20ac\u00a05,00")]
+    [InlineData("nl", SignDisplay.Auto, 0, "\u20ac\u00a00,00")]
+    [InlineData("nl", SignDisplay.Auto, -5, "\u20ac\u00a0-5,00")]
+    [InlineData("nl", SignDisplay.Never, -5, "\u20ac\u00a05,00")]
+    [InlineData("nl", SignDisplay.Always, 5, "\u20ac\u00a0+5,00")]
+    [InlineData("nl", SignDisplay.ExceptZero, 0, "\u20ac\u00a00,00")]
+    [InlineData("de-CH", SignDisplay.Auto, 5, "EUR\u00a05.00")]
+    [InlineData("de-CH", SignDisplay.Always, 5, "EUR+5.00")]
+    [InlineData("nb", SignDisplay.Auto, 5, "5,00\u00a0\u20ac")]
+    [InlineData("he", SignDisplay.Auto, 5, "\u200f5.00\u00a0\u200f\u20ac")]
+    [InlineData("he", SignDisplay.Auto, -5, "\u200f\u200e-5.00\u00a0\u200f\u20ac")]
+    [InlineData("ar", SignDisplay.Auto, 5, "\u200f5.00\u00a0\u20ac")]
+    [InlineData("ar", SignDisplay.Always, 5, "\u200f\u200e+5.00\u00a0\u20ac")]
+    public void N3_A_pattern_s_own_minus_sign_is_for_a_negative_number(string locale, SignDisplay display, double value, string expected) =>
+        Assert.Equal(expected, Formatter(locale, NumberStyle.Currency, "EUR", signDisplay: display).Format(N(value)));
+
+    [Fact]
+    public void N9_A_range_writes_no_sign_its_numbers_do_not_have()
+    {
+        var nl = Formatter("nl", NumberStyle.Currency, "EUR");
+        Assert.Equal("\u20ac\u00a03,00-5,00", Range(nl, 3, 5));
+        Assert.Equal("\u20ac\u00a0~3,00", Range(nl, 3, 3));
+        Assert.Equal("\u200f~3.00\u00a0\u20ac", Range(Formatter("ar", NumberStyle.Currency, "EUR"), 3, 3));
+    }
+
     [Fact]
     public void N6_Compact_notation_takes_its_exponent_after_rounding_over_the_exact_value()
     {

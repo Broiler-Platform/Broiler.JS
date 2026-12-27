@@ -45,6 +45,12 @@ internal static class NumberTextSection
     /// <summary>The row label of a difference Broiler.VM's reading of the data removes.</summary>
     internal const string DataRow = "C5 data (D5, D13, D21)";
 
+    /// <summary>The row label of a sign the library writes as ICU does and the pinned copy does not.</summary>
+    internal const string SignRow = "N3 a pattern's own minus sign";
+
+    /// <summary>The languages of Broiler.JS's list whose currency pattern states a minus sign of its own.</summary>
+    private static readonly string[] OwnMinusSign = ["ar", "de-CH", "he", "nb", "nl", "no"];
+
     private const string ReadingMark = " (Broiler.VM's reading: ";
 
     internal static IEnumerable<Section> Run(Embedding embedding, SeededRandom random, int scale, IReadOnlyCollection<string>? only)
@@ -68,14 +74,35 @@ internal static class NumberTextSection
     }
 
     /// <summary>
-    /// The one row of sub-area (c): a difference the library's answer under Broiler.VM's reading of the data removes, written
-    /// into the input, so that the row covers it only when that answer is Broiler.VM's. Any other difference stays unclassified.
+    /// The first row of sub-area (c): a difference the library's answer under Broiler.VM's reading of the data removes, written
+    /// into the input, so that the row covers it only when that answer is Broiler.VM's. The second (added 2026-12-27) is a
+    /// correction of the library: the pinned copy uses a negative pattern that states its minus sign for a positive number too,
+    /// so the row covers a currency of a language with such a pattern whose copy's answer has a sign, where both answers write the
+    /// same digits for the same charge. Broiler.VM's own languages have no such pattern. Any other difference stays unclassified.
     /// </summary>
     internal static IEnumerable<KnownDifference> Known()
     {
         foreach (var section in new[] { "N1", "N2", "N3", "S1", "S2", "S3" })
             yield return new KnownDifference(section, DataRow, static (input, vm, _) => input.EndsWith(ReadingMark + Quote(vm) + ")", StringComparison.Ordinal));
+
+        foreach (var section in new[] { "N1", "N2" })
+            yield return new KnownDifference(section, SignRow, static (input, vm, _) => IsOwnMinusSign(input, Quote(vm)));
     }
+
+    /// <summary>Whether a difference is <see cref="SignRow"/>'s, by the input with the library's answer under Broiler.VM's reading in it.</summary>
+    private static bool IsOwnMinusSign(string input, string vm)
+    {
+        var mark = input.LastIndexOf(ReadingMark, StringComparison.Ordinal);
+        return mark >= 0 && input.Contains("{style:\"currency\"", StringComparison.Ordinal) &&
+            OwnMinusSign.Any(language => input.Contains(" \"" + language, StringComparison.Ordinal)) &&
+            (vm.Contains("minusSign:", StringComparison.Ordinal) || vm.Contains("approximatelySign:", StringComparison.Ordinal)) &&
+            Numbers(input[(mark + ReadingMark.Length)..^1]).SequenceEqual(Numbers(vm));
+    }
+
+    /// <summary>An answer's digits, separators and charge, without its signs, literals and currency.</summary>
+    private static IEnumerable<string> Numbers(string quoted) =>
+        quoted.Trim('"').Replace(" charge ", "|charge:", StringComparison.Ordinal).Split('|')
+            .Where(static part => part.Split(':')[0] is "integer" or "group" or "decimal" or "fraction" or "infinity" or "nan" or "charge");
 
     /// <summary>Compares one input, and on a difference writes the library's answer under Broiler.VM's reading into it.</summary>
     private static void Compare(Section section, string input, Func<string> vm, Func<Reading, string> library)

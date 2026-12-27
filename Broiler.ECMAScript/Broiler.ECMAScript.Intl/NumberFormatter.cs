@@ -1110,13 +1110,16 @@ public sealed class NumberFormatter
     /// One affix as ICU's patternInfoToStringBuilder writes it: the positive or negative subpattern's tokens, with the sign, a
     /// plus sign or the approximately sign at the sign's place.
     /// </summary>
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=6263F2
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=5A1EAF
     // Hairs-Human:        PENDING
     private List<Segment> Affix(NumberPattern pattern, bool patternIsCompact, NumberPattern? joined, bool isPrefix, int signType, bool approximately, out bool currencyAtNumber)
     {
         var plusReplacesMinus = signType == 1 && !pattern.PositiveHasPlus;
+        // THE NEGATIVE SUBPATTERN IS A NEGATIVE NUMBER'S, or lends the place of its own minus sign to a plus or an approximately
+        // sign, as ICU reads it (corrected 2026-12-27: the last condition was `!plusReplacesMinus && !approximately`, so a
+        // positive number took a minus sign where the locale's pattern states one: ar, de-CH, he, nb, nl and no).
         var useNegative = pattern.NegativePrefix is not null &&
-            (signType == 2 || (pattern.NegativeHasMinus && !plusReplacesMinus && !approximately));
+            (signType == 2 || (pattern.NegativeHasMinus && (plusReplacesMinus || approximately)));
 
         var tokens = new List<(AffixToken Token, bool Compact)>();
 
