@@ -1061,6 +1061,9 @@ shared changelog. The paragraph is left as written.)*
 
 ### Regular expressions move to Broiler.Regex (2026-11-17, milestone SJL-11.5, on branch `sjl-11-5`, not merged)
 
+*(Noted 2026-12-27.)* **Broiler.VM names the same Broiler.Regex, `0.1.0-preview.6`, since 2026-12-24, and the two repositories move to another version together**
+(Broiler.VM's JSD-0090). A process that holds both engines loads one copy of the library, and a `0.1` preview does not say when its surface breaks.
+
 Every regular expression, with or without `u` or `v`, is compiled and matched by Broiler.Regex, `0.1.0-preview.6`,
 the version `Directory.Packages.props` pins since Broiler-Platform/Broiler.JS#1119. The `RegExp` constructor and
 `RegExp.prototype.compile` compile through Broiler.Regex's `Compile`, its flags through `RegexFlagsText`, and every

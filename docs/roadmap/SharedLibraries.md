@@ -29,7 +29,7 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 | 2 | **SJL-14, part I**: the parse measurement. Arm B is `69a8a13b`, arms A and A-again `83a9bd82`, with [`collect-part-i.py`](../evidence/sjl-14-001/collect-part-i.py) | A lane session | Part I is read, and clause 6 with it |
 | 3 | **SJL-11.5, part B**: the regular-expression measurement. Arm B is `5429c406`, arm A the merge `b2b226cd` with its own `Program.cs` | A lane session | Part B is read. It is no gate clause |
 | 4 | **SJL-7, part B**: the Unicode measurement, on the code then current | A lane session | JSD-0031's fifth reason is answered for this engine |
-| 5 | **SJL-11.6**: the reading of clauses 4 to 7, and the exit reading | Broiler.VM's SJL-11.4 for the exit reading | Every clause is read |
+| 5 | **SJL-11.6**: [the exit reading](https://github.com/Broiler-Platform/Broiler.VM/blob/main/docs/javascript-shared-libraries/milestones/sjl-11-6-exit-reading.md) is in Broiler.VM and reads every clause met | The owner's confirmation | Every clause is read |
 | 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
 | 7 | **SJL-15.6**: done 2026-12-24. The exit reading is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`, and reads every clause met | Nothing | Done |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
@@ -38,8 +38,8 @@ The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision
 
 ### Small follow-ups
 
-- **Row M28**, `String.prototype.split` where a RegExp's `@@split` is `undefined` or `null`, and **`BannedSymbols.HostCulture.txt`'s header**: done on the
-  branch `claude/split-without-symbol-split`, not merged.
+- *(Closed 2026-12-24.)* **Row M28**, `String.prototype.split` where a RegExp's `@@split` is `undefined` or `null`, and **`BannedSymbols.HostCulture.txt`'s header**: merged as
+  Broiler-Platform/Broiler.JS#1246.
 - *(Closed 2026-12-24.)* **Thai** under `usage: "search"` reports `ignorePunctuation` as `false`, as the pinned reference does. **The Intl design document**
   explains row T37 in two places. **An architecture test**, `HostCultureTests`, holds every product project to the globalization rules.
 - **The host collation provider** does not apply `numeric` or `caseFirst`. It is recorded as out of scope, not as a
