@@ -72,8 +72,8 @@ partial class FastCompiler
 
 
     // Wrap a (value-discarding) statement so it executes inside a runtime strict-mode
-    // scope. Used for a computed ClassElementName assignment: class code is strict, so
-    // the key expression's member stores etc. must observe the live runtime strict flag.
+    // scope. Used for a computed ClassElementName assignment and for the superclass's: class code is
+    // strict, so the expression's member stores etc. must observe the live runtime strict flag.
     private static BExpression WrapStatementInStrictMode(BExpression statement)
     {
         var strictScope = BExpression.Parameter(typeof(IDisposable), "#strictScope");
@@ -95,12 +95,12 @@ partial class FastCompiler
     // IIFE store in the key (also sloppy-compiled, also runtime-gated) keeps the scope.
     // Whether the key suspends the function around it is asked beside it, `await` and `yield` in a class's superclass and own
     // computed keys in the key among them.
-    private static (bool MaySuspend, bool Stores) ScanComputedKey(in ElementUse element)
+    private static (bool MaySuspend, bool Stores) ScanForStores(Lib.SyntaxNode expression)
     {
         var suspension = new SuspensionScan();
-        suspension.Visit(element.Key.Node);
+        suspension.Visit(expression);
         var store = new StoreScan();
-        store.Visit(element.Key.Node);
+        store.Visit(expression);
         return (suspension.Found, store.Found);
     }
 
@@ -206,9 +206,14 @@ partial class FastCompiler
         // need to save super..
         // create a super variable...
         BExpression superExp;
+        var strictHeritage = false;
         if (hasSuperClass)
         {
             superExp = VisitExpression(@class.Heritage);
+
+            // The superclass's expression is class code, so it is strict as a computed key is, and under the same two conditions.
+            var (maySuspend, stores) = ScanForStores(@class.Heritage);
+            strictHeritage = !maySuspend && stores;
         }
         else
         {
@@ -235,7 +240,7 @@ partial class FastCompiler
 
         var stmts = new Sequence<BExpression>(@class.Elements.Count)
         {
-            BExpression.Assign(superVar, superExp),
+            strictHeritage ? WrapStatementInStrictMode(BExpression.Assign(superVar, superExp)) : BExpression.Assign(superVar, superExp),
             // ClassDefinitionEvaluation reads the superclass's "prototype" exactly once
             // (protoParent), which the JSClass constructor does when the class object is
             // built. The previous extra read here re-invoked a `prototype` getter on the
@@ -387,7 +392,7 @@ partial class FastCompiler
                 // key (it would disrupt the generator/async state machine); a computed key
                 // can only contain those when the enclosing function is a generator/async,
                 // so skip the runtime wrap there (the compile-time strict flag still applies).
-                var (mayContainSuspension, containsStore) = ScanComputedKey(element);
+                var (mayContainSuspension, containsStore) = ScanForStores(element.Key.Node);
                 // Only wrap in the runtime strict-mode scope when the key actually has an
                 // inline store whose throw is strict-gated (#867). A store-free key needs no
                 // scope, and its try/finally would be invalid IL in value position (#912).

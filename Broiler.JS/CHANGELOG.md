@@ -10,7 +10,17 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
-Nothing yet.
+### A class's superclass expression is strict mode code (2026-12-27)
+
+ECMA-262 11.2.2 makes every part of a class strict. In a sloppy function a store or a `delete` that fails inside the
+expression after `extends` was silent; it throws a `TypeError`, as it already did in a computed key.
+
+| Source, in a sloppy function | Was | Is |
+| --- | --- | --- |
+| `class A extends (Object.freeze({ a: 1 }).a = 2, Object) { }` | no error | `TypeError` |
+| `class A extends (delete Object.prototype, Object) { }` | no error | `TypeError` |
+
+Not changed: where the expression, or a computed key, itself holds a `yield` or an `await`, such a store is still silent.
 
 ## 0.1.0-preview.11 (2026-12-27)
 
