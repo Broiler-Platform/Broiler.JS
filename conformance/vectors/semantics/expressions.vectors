@@ -126,3 +126,135 @@ prov: spec:es2026@0248456c#sec-for-in-and-for-of-statements-static-semantics-ear
 script: eval('for (this in {}) ;')
 note: catalogue row EE0054; correspondence row EE1: refused, this as a for-in statement's target, in eval code a direct eval at a Script's top level evaluates, which is parsed as a Script
 since: 43
+
+id: semantics/expressions/ic7/0001
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A extends (z.a = 2, Object) {} })(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A extends (z.a = 2, Object) {} })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to a frozen property in the superclass expression throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0002
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { [z.a = 2]() {} } })(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { [z.a = 2]() {} } })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to a frozen property in a method's computed key throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0003
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { static [z.a = 2] = 1; } })(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { static [z.a = 2] = 1; } })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to a frozen property in a static field's computed key throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0004
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { get [z.b = 'x']() { return 1; } } })(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A { get [z.b = 'x']() { return 1; } } })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write that would add a property to a frozen object in a getter's computed key throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0005
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A extends (delete z.a, Object) {} })(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-delete-operator-runtime-semantics-evaluation
+script: var z = Object.freeze({ a: 1 }); var r = 'ran'; try { (function () { class A extends (delete z.a, Object) {} })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a delete that fails in the superclass expression throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0006
+area: semantics
+op: ScriptEvaluation
+in: str:"var r = 'ran'; try { (function () { class A { [undeclared = 'x']() {} } })(); } catch (e) { r = e.name; } r"
+out: value: str:"ReferenceError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var r = 'ran'; try { (function () { class A { [undeclared = 'x']() {} } })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to an unresolvable name in a computed key throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0007
+area: semantics
+op: DirectEval
+in: str:"var r = 'ran'; try { (function () { class A { [eval('var public = 1')]() {} } })(); } catch (e) { r = e.name; } r"
+out: value: str:"SyntaxError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-performeval
+script: var r = 'ran'; try { (function () { class A { [eval('var public = 1')]() {} } })(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, the eval code of a direct eval in a computed key is strict, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0008
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var g = (function* () { class A extends (yield 1, z.a = 2, Object) {} })(); g.next(); var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var g = (function* () { class A extends (yield 1, z.a = 2, Object) {} })(); g.next(); var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to a frozen property after a yield in the superclass expression throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0009
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); var g = (function* () { class A { [(yield 1, z.a = 2)]() {} } })(); g.next(); var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); var g = (function* () { class A { [(yield 1, z.a = 2)]() {} } })(); g.next(); var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r
+note: correspondence row IC7: accepted, a write to a frozen property after a yield in a computed key throws, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0010
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); function f() { class A { ['x']() {} } z.a = 2; return 'sloppy'; } f()"
+out: value: str:"sloppy"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); function f() { class A { ['x']() {} } z.a = 2; return 'sloppy'; } f()
+note: correspondence row IC7: accepted, a write to a frozen property after the class is ignored, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0011
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); function f() { try { class A extends (z.a = 2, Object) {} } catch (e) { z.a = 3; return e.name; } } f()"
+out: value: str:"TypeError"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); function f() { try { class A extends (z.a = 2, Object) {} } catch (e) { z.a = 3; return e.name; } } f()
+note: correspondence row IC7: accepted, a write to a frozen property in the handler of what the superclass expression threw is ignored, in a class in a sloppy function
+since: 49
+
+id: semantics/expressions/ic7/0012
+area: semantics
+op: ScriptEvaluation
+in: str:"var z = Object.freeze({ a: 1 }); function s() { z.a = 2; return Object; } function f() { class A extends s() {} return 'sloppy'; } f()"
+out: value: str:"sloppy"
+class: normative
+prov: spec:es2026@0248456c#sec-strict-mode-code spec:es2026@0248456c#sec-runtime-semantics-classdefinitionevaluation spec:es2026@0248456c#sec-putvalue
+script: var z = Object.freeze({ a: 1 }); function s() { z.a = 2; return Object; } function f() { class A extends s() {} return 'sloppy'; } f()
+note: correspondence row IC7: accepted, a sloppy function the superclass expression calls stays sloppy, in a class in a sloppy function
+since: 49

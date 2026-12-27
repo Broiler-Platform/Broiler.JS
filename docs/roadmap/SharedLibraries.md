@@ -42,7 +42,7 @@ The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision
   Broiler-Platform/Broiler.JS#1246.
 - *(Closed 2026-12-24.)* **Thai** under `usage: "search"` reports `ignorePunctuation` as `false`, as the pinned reference does. **The Intl design document**
   explains row T37 in two places. **An architecture test**, `HostCultureTests`, holds every product project to the globalization rules.
-- **Corpus revision 46** (2026-12-27) retires 319 divergence fields that no longer hold. Revision 47 retires row T28's two, which the engine now answers. Revision 48 retires 11 more, which two corrections of the shared Intl library answer. **What still
+- **Corpus revision 46** (2026-12-27) retires 319 divergence fields that no longer hold. Revision 47 retires row T28's two, which the engine now answers. Revision 48 retires 11 more, which two corrections of the shared Intl library answer. Revision 49 adds 12 vectors of class code's strictness, which both engines match. **What still
   differs in Broiler.JS** is 29 vectors, each classified:
   - **Two answers for the owner:** the hour cycle of `ja` with `hour12: true` (1, row T10); and the Hebrew list's `ו-` before a word that is not Hebrew (3, row S1b).
   - **Not defects:** the `m` suffix (2, decision SJL-D-17); `af` and `lt` durations (2, decision D34); CLDR's own data where the reference's differs (7, rows N3c, S1b and P3); and a host

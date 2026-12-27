@@ -21,6 +21,9 @@ public partial class FastCompiler
     private static readonly MethodInfo EnterStrictModeDisposableMethod = typeof(JSEngine)
         .InternalMethod("EnterStrictModeDisposable", typeof(bool))
         ?? throw new InvalidOperationException("JSEngine.EnterStrictModeDisposable(bool) not found");
+    private static readonly MethodInfo SetStrictModeMethod = typeof(JSEngine)
+        .InternalMethod("SetStrictMode", typeof(bool))
+        ?? throw new InvalidOperationException("JSEngine.SetStrictMode(bool) not found");
     private static readonly MethodInfo DisposeMethod = typeof(IDisposable)
         .GetMethod(nameof(IDisposable.Dispose))
         ?? throw new InvalidOperationException("IDisposable.Dispose() not found");
