@@ -638,10 +638,8 @@ python3 docs/evidence/sjl-7-001/collect.py --tree <a clean checkout of a34b1f78>
 
 **The lane's collector, added 2026-12-27, before any run on a controlled lane.** [`collect-lane.py`](collect-lane.py)
 takes part B again on a recorded lane, into a folder of its own; the void run stays as it is. Arm B is the rule's
-commit. It proposes `6563786e` as arm A, the merge that moved this engine onto Broiler.Unicode `0.1.0-preview.5`, the
-first code with the faster algorithms. There the three benchmark files the protocol uses are still the rule commit's,
-byte for byte. At today's code `Program.cs` is not: the rule's own does not build there since SJL-11.5. The arm differs
-from the rule's cut-over, so it needs the owner's answer and a dated revision before a run. Its check passes on both
+commit. Arm A is `4b8e7bcd`, the code current on 2026-12-27, by the owner's answer of that day, which
+[`decision-rule-revised-2026-12-27.md`](decision-rule-revised-2026-12-27.md) records. Its check passes on both
 arms in a container, and one repetition ran to its end there with the rule's commit in both arms.
 
 ## 12. What this bundle does not claim
