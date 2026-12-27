@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   44
-// Annotated:        44/44
+// Relevant units:   48
+// Annotated:        48/48
 // Exempt:           0
-// Human-reviewed:   0/44
+// Human-reviewed:   0/48
 // IP risk:          Low
 // Security risk:    High
 // Criteria:         3/3
 // Resource impact:  8/10 max
-// Unverified:       44
+// Unverified:       48
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -493,9 +493,10 @@ public static partial class CldrTableGenerator
     /// Each main-data locale's number data for <c>latn</c>, its JSON flattened to dotted keys; its duration
     /// patterns; and with <see cref="IntlNumberingSymbols.EveryNumberingSystem"/> its other numbering systems'
     /// symbols - those its <c>numbers.json</c> carries, and those CLDR's <c>common/main</c> XML states on its
-    /// parent chain (<see cref="OwnSymbols"/>), root's own for <c>und</c>.
+    /// parent chain (<see cref="OwnSymbols"/>), root's own for <c>und</c> - and the currency patterns it states for them
+    /// (<see cref="OwnCurrencyPatterns"/>).
     /// </summary>
-    // Hairs-AI:           Origin=Ported; Spec=JSD-0082 D11 D21 D34 number data via Broiler.VM CldrTableGenerator; IP=Low; Security=Low; Resources=4; Fingerprint=A229DB
+    // Hairs-AI:           Origin=Ported; Spec=JSD-0082 D11 D21 D34 number data via Broiler.VM CldrTableGenerator; IP=Low; Security=Low; Resources=4; Fingerprint=9BD597
     // Hairs-Human:        PENDING
     private static IEnumerable<string> NumberLocales(Archive archive, ImmutableArray<string> languages, IntlNumberingSymbols symbols)
     {
@@ -539,6 +540,7 @@ public static partial class CldrTableGenerator
             if (symbols == IntlNumberingSymbols.EveryNumberingSystem)
             {
                 lines.AddRange(OwnSymbols(archive, language, numbers, parents));
+                lines.AddRange(OwnCurrencyPatterns(archive, language, parents));
             }
 
             // THE DURATION PATTERNS, which say whether a digital duration writes its hours with two
@@ -570,9 +572,65 @@ public static partial class CldrTableGenerator
     /// does not state carries no line under the locale: its value is <c>und</c>'s line, root's, or where root
     /// aliases the system to <c>latn</c>, the locale's <c>latn</c> symbol.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=JSD-0082 D21 numbering-system symbols through the parent chain; IP=Low; Security=Medium; Resources=3; Fingerprint=088AE8
+    // Hairs-AI:           Origin=AI; Spec=JSD-0082 D21 numbering-system symbols through the parent chain; IP=Low; Security=Medium; Resources=3; Fingerprint=9B6875
     // Hairs-Human:        PENDING
     private static IEnumerable<string> OwnSymbols(Archive archive, string language, JsonElement numbers, FrozenDictionary<string, string> parents)
+    {
+        var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var tag in Chain(language, parents))
+        {
+            foreach (var (system, name, value) in StatedSymbols(archive, tag))
+            {
+                if (!numbers.TryGetProperty("symbols-numberSystem-" + system, out _))
+                {
+                    values.TryAdd(system + "." + name, value);
+                }
+            }
+        }
+
+        return values.Select(pair => language + "|symbols@" + pair.Key + "|" + Escape(pair.Value));
+    }
+
+    /// <summary>
+    /// A locale's own standard and accounting currency patterns for each numbering system other than <c>latn</c> that
+    /// CLDR's <c>common/main</c> XML states on its parent chain below root (row N3c of Broiler.VM's JSD-0082), as
+    /// <c>currency@&lt;system&gt;.standard</c> and <c>currency@&lt;system&gt;.accounting</c> lines, the first up the chain;
+    /// for <c>und</c>, root's own. Where the chain states a system's standard pattern and no accounting one, and root states
+    /// that system's accounting pattern as its standard one, the locale's standard pattern is both. A pattern with no line
+    /// under the locale is <c>und</c>'s, or where root aliases the system to <c>latn</c>, the locale's <c>latn</c> one.
+    /// Compact patterns and spacing are not carried: CLDR 48.2.0 states none that differ from <c>latn</c>'s.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=UTS 35 Part 3 currencyFormats by numbering system, multiple and lateral inheritance, row N3c; IP=Low; Security=Medium; Resources=3; Fingerprint=C46560
+    // Hairs-Human:        PENDING
+    private static IEnumerable<string> OwnCurrencyPatterns(Archive archive, string language, FrozenDictionary<string, string> parents)
+    {
+        var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var tag in Chain(language, parents))
+        {
+            foreach (var (system, kind, value) in StatedCurrencyPatterns(archive, tag))
+            {
+                values.TryAdd(system + "." + kind, value);
+            }
+        }
+
+        // ROOT'S ACCOUNTING PATTERN OF A SYSTEM IT STATES IS AN ALIAS OF ITS STANDARD ONE, read again from the locale.
+        foreach (var (system, kind, _) in StatedCurrencyPatterns(archive, "root"))
+        {
+            if (kind == "standard" && values.TryGetValue(system + ".standard", out var standard))
+            {
+                values.TryAdd(system + ".accounting", standard);
+            }
+        }
+
+        return values.Select(pair => language + "|currency@" + pair.Key + "|" + Escape(pair.Value));
+    }
+
+    /// <summary>The CLDR locales a language's values are read from: itself, then its parents down to but not including root; for <c>und</c>, root.</summary>
+    // Hairs-AI:           Origin=AI; Spec=UTS 35 parent locales for JSD-0082 D21; IP=Low; Security=Low; Resources=1; Fingerprint=8942D6
+    // Hairs-Human:        PENDING
+    private static List<string> Chain(string language, FrozenDictionary<string, string> parents)
     {
         var chain = new List<string>();
 
@@ -593,20 +651,7 @@ public static partial class CldrTableGenerator
             }
         }
 
-        var values = new SortedDictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var tag in chain)
-        {
-            foreach (var (system, name, value) in StatedSymbols(archive, tag))
-            {
-                if (!numbers.TryGetProperty("symbols-numberSystem-" + system, out _))
-                {
-                    values.TryAdd(system + "." + name, value);
-                }
-            }
-        }
-
-        return values.Select(pair => language + "|symbols@" + pair.Key + "|" + Escape(pair.Value));
+        return chain;
     }
 
     /// <summary>A CLDR locale's parent: the one <c>parentLocales.json</c> names, else the tag less its last subtag, else root.</summary>
@@ -631,17 +676,11 @@ public static partial class CldrTableGenerator
     /// files carry. Root's alias of a system to the locale's <c>latn</c> symbols states nothing; an alias anywhere
     /// else is refused, as nothing here resolves one.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=JSD-0082 D21 numbering-system symbols from CLDR XML; IP=Low; Security=Medium; Resources=3; Fingerprint=AF9C71
+    // Hairs-AI:           Origin=AI; Spec=JSD-0082 D21 numbering-system symbols from CLDR XML; IP=Low; Security=Medium; Resources=3; Fingerprint=7C738E
     // Hairs-Human:        PENDING
     private static IEnumerable<(string System, string Name, string Value)> StatedSymbols(Archive archive, string tag)
     {
-        var path = Root + "common/main/" + tag.Replace('-', '_') + ".xml";
-        XDocument document;
-
-        using (var reader = XmlReader.Create(new MemoryStream(archive.Bytes(path)), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore }))
-        {
-            document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-        }
+        var (path, document) = MainXml(archive, tag);
 
         foreach (var system in document.Root!.Elements("numbers").Elements("symbols"))
         {
@@ -668,6 +707,59 @@ public static partial class CldrTableGenerator
                     (string?)symbol.Attribute("draft") is not ("unconfirmed" or "provisional"))
                 {
                     yield return (name, symbol.Name.LocalName, symbol.Value);
+                }
+            }
+        }
+    }
+
+    /// <summary>A CLDR locale's <c>common/main/&lt;locale&gt;.xml</c>, and its path in the archive.</summary>
+    // Hairs-AI:           Origin=AI; Spec=JSD-0082 D21 numbering-system symbols from CLDR XML; IP=Low; Security=Medium; Resources=2; Fingerprint=BBEEC3
+    // Hairs-Human:        PENDING
+    private static (string Path, XDocument Document) MainXml(Archive archive, string tag)
+    {
+        var path = Root + "common/main/" + tag.Replace('-', '_') + ".xml";
+        using var reader = XmlReader.Create(new MemoryStream(archive.Bytes(path)), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
+        return (path, XDocument.Load(reader, LoadOptions.PreserveWhitespace));
+    }
+
+    /// <summary>
+    /// The standard and accounting currency patterns one CLDR locale's XML states for each numbering system other than
+    /// <c>latn</c>, less the inheritance marker, an <c>alt</c> form and a value below draft <c>contributed</c>, as
+    /// <see cref="StatedSymbols"/> reads the symbols. Root's aliases state nothing here; one anywhere else is refused.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=UTS 35 Part 3 currencyFormats by numbering system, row N3c; IP=Low; Security=Medium; Resources=3; Fingerprint=5084A4
+    // Hairs-Human:        PENDING
+    private static IEnumerable<(string System, string Kind, string Value)> StatedCurrencyPatterns(Archive archive, string tag)
+    {
+        var (path, document) = MainXml(archive, tag);
+
+        foreach (var system in document.Root!.Elements("numbers").Elements("currencyFormats"))
+        {
+            var name = (string?)system.Attribute("numberSystem");
+
+            if (name is null || name == "latn")
+            {
+                continue;
+            }
+
+            var lengths = system.Elements("currencyFormatLength").Where(static length => length.Attribute("type") is null).ToList();
+
+            if (tag != "root" && (system.Elements("alias").Any() || lengths.Elements("currencyFormat").Elements("alias").Any()))
+            {
+                throw new InvalidDataException(path + " aliases the " + name + " currency patterns, and only root's aliases are read");
+            }
+
+            foreach (var format in lengths.Elements("currencyFormat"))
+            {
+                var kind = (string?)format.Attribute("type") ?? "standard";
+
+                foreach (var pattern in format.Elements("pattern"))
+                {
+                    if (kind is "standard" or "accounting" && pattern.Attribute("alt") is null && pattern.Attribute("type") is null &&
+                        pattern.Value != InheritanceMarker && (string?)pattern.Attribute("draft") is not ("unconfirmed" or "provisional"))
+                    {
+                        yield return (name, kind, pattern.Value);
+                    }
                 }
             }
         }

@@ -10,6 +10,35 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A positive currency amount has no minus sign (2026-12-27)
+
+`Intl.NumberFormat` wrote a minus sign before every currency amount without a sign of its own, positive or zero, in the
+locales whose CLDR pattern states a minus sign: `ar`, `de-CH`, `he`, `nb`, `nl` and `no`, with the locales that take their
+data from them. It has done so since the shared Intl library (SJL-9.5). Negative amounts were right.
+
+| Source | Was | Is |
+|---|---|---|
+| `new Intl.NumberFormat("nl", {style: "currency", currency: "EUR"}).format(5)` | `€ -5,00` | `€ 5,00` |
+| the same with `signDisplay: "always"` | `+€ 5,00` | `€ +5,00` |
+| the same, `formatRange(3, 5)` | `€ -3,00-5,00` | `€ 3,00-5,00` |
+
+Each answer is now the reference's (ICU 78.3). The shared vectors asked these locales for negative amounts alone, so no run
+showed it.
+
+### Arabic and Hebrew unit words, and currencies in a locale's own digits (2026-12-27)
+
+Two corrections of the shared Intl library. Each answer is now the reference's (ICU 78.3).
+
+| Source | Was | Is |
+|---|---|---|
+| `new Intl.NumberFormat("ar", {style: "unit", unit: "hour", unitDisplay: "long"}).format(1)` | `"1"` | `"ساعة"` |
+| `new Intl.DurationFormat("he", {style: "long"}).format({minutes: 2})` | `"2"` | `"שתי דקות"` |
+| `new Intl.NumberFormat("fa", {style: "currency", currency: "EUR"}).format(5)` | `€`, a no-break space, `۵٫۰۰` | `€۵٫۰۰` |
+
+The first two are rows N5d and U15, the third row N3c, which also moves `ar-EG` and a locale with `-u-nu-arab`. Of the
+"Answers that still differ from the corpus's expectation" below, the 11 vectors of these rows but `en-150`'s and `en-DK`'s
+and row U14's now match.
+
 ### The raw text of a tagged template keeps its braces (2026-12-27)
 
 The raw text of a piece is everything between its delimiters (ECMA-262 12.9.6.2, TRV). Where it began with `}`, every leading `}` was lost:

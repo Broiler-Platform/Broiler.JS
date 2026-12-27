@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   48
-// Annotated:        48/48
-// Exempt:           46
-// Human-reviewed:   0/48
+// Relevant units:   49
+// Annotated:        49/49
+// Exempt:           47
+// Human-reviewed:   0/49
 // IP risk:          Low
 // Security risk:    High
 // Criteria:         7/7
 // Resource impact:  3/10 max
-// Unverified:       48
+// Unverified:       49
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -102,6 +102,9 @@ public sealed class NumberFormatter
         internal int InnerLength { get; set; }
 
         internal int OuterLength { get; set; }
+
+        /// <summary>A unit's pattern that holds no <c>{0}</c>, which stands for the number and its name (rows N5d and U15), or nothing.</summary>
+        internal string? Whole { get; set; }
 
         /// <summary>Whether the prefix ends, and the suffix starts, with a currency that spacing applies to.</summary>
         internal bool PrefixSpacing { get; set; }
@@ -391,7 +394,7 @@ public sealed class NumberFormatter
         return IntlStatus.Completed;
     }
 
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=High; Resources=2; Fingerprint=C33169
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=High; Resources=2; Fingerprint=DBEF06
     // Hairs-Falsified-If: a range collapses so that two different ranges write the same String, or its charges differ from each end formatted once and then each end again where the two differ, or the start alone again where they are the same
     // Hairs-Human:        PENDING
     private List<NumberPart> RangeParts(IntlDecimal x, IntlDecimal y, WorkCharge? charge)
@@ -406,8 +409,8 @@ public sealed class NumberFormatter
             return Flatten(shared);
         }
 
-        var first = Build(x, approximately: false, charge);
-        var second = Build(y, approximately: false, charge);
+        var first = Build(x, approximately: false, charge, inRange: true);
+        var second = Build(y, approximately: false, charge, inRange: true);
 
         var collapseOuter = string.Equals(OuterKey(first), OuterKey(second), StringComparison.Ordinal);
         var collapseMiddle = collapseOuter &&
@@ -438,6 +441,11 @@ public sealed class NumberFormatter
         {
             outer = new Built();
             AddOuter(outer, plurals.SelectRange(first.Plural, second.Plural), first.Finite && second.Finite);
+
+            if (outer.Whole is { } whole)
+            {
+                return Flatten([(new Segment("unit", whole), "shared")]);
+            }
         }
 
         if (outer is not null)
@@ -656,10 +664,10 @@ public sealed class NumberFormatter
     // ---- building one number ----------------------------------------------------------------------------------------------
 
     /// <summary>PartitionNumberPattern, layered.</summary>
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=High; Resources=2; Fingerprint=4887DE
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=High; Resources=2; Fingerprint=0F5E07
     // Hairs-Falsified-If: a number's String or parts differ from PartitionNumberPattern's over the locale's CLDR patterns and symbols, or a charge moves
     // Hairs-Human:        PENDING
-    private Built Build(IntlDecimal x, bool approximately, WorkCharge? charge)
+    private Built Build(IntlDecimal x, bool approximately, WorkCharge? charge, bool inRange = false)
     {
         var built = new Built();
         var exponent = 0;
@@ -785,11 +793,24 @@ public sealed class NumberFormatter
 
         // THE OUTER LAYER: a unit's or a currency's name.
         AddOuter(built, built.Plural, built.Finite);
+
+        // A UNIT'S PATTERN WITHOUT {0} IS THE WHOLE TEXT (rows N5d and U15): Arabic's one hour and Hebrew's two minutes name
+        // the number in the word, and the digits, their sign and their spacing give way to it, as ICU writes it. An end of a
+        // range keeps its digits: there the name is the range's.
+        if (built.Whole is { } whole && !inRange)
+        {
+            built.MiddlePrefix.Clear();
+            built.MiddleSuffix.Clear();
+            built.Core.Clear();
+            built.Core.Add(new Segment("unit", whole));
+            built.PrefixSpacing = built.SuffixSpacing = built.CoreIsDigits = false;
+        }
+
         return built;
     }
 
     /// <summary>The outer layer for a plural: a unit's pattern, or a currency's name in its pattern (rows N4 and N5).</summary>
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=8DCF23
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=1DE5CA
     // Hairs-Human:        PENDING
     private void AddOuter(Built built, string plural, bool finite)
     {
@@ -828,6 +849,12 @@ public sealed class NumberFormatter
 
         if (at < 0)
         {
+            if (name is null)
+            {
+                built.Whole = pattern;
+                built.OuterLength = CodePoints(pattern);
+            }
+
             return;
         }
 
@@ -964,17 +991,40 @@ public sealed class NumberFormatter
     }
 
     /// <summary>The style's pattern.</summary>
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Low; Resources=1; Fingerprint=E609E2
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Low; Resources=1; Fingerprint=3838C5
     // Hairs-Human:        PENDING
     private string MainPattern() => Style switch
     {
         NumberStyle.Percent => Value("percent.standard") ?? "#,##0%",
         NumberStyle.Unit when Unit == "percent" => Value("percent.standard") ?? "#,##0%",
         NumberStyle.Currency when CurrencyDisplay == Intl.CurrencyDisplay.Name => Value("decimal.standard") ?? "#,##0.###",
-        NumberStyle.Currency => (CurrencySign == Intl.CurrencySign.Accounting ? Value("currency.accounting") : null) ??
-            Value("currency.standard") ?? "\u00a4#,##0.00",
+        NumberStyle.Currency => (CurrencySign == Intl.CurrencySign.Accounting ? CurrencyPattern("accounting") : null) ??
+            CurrencyPattern("standard") ?? "\u00a4#,##0.00",
         _ => Value("decimal.standard") ?? "#,##0.###",
     };
+
+    /// <summary>
+    /// The locale's standard or accounting currency pattern in the numbering system (row N3c), read as <see cref="Symbol"/>
+    /// reads a symbol: a system other than <c>latn</c> has its own at the data locale, then at root, where the data carries
+    /// it, and every system then the data locale's <c>latn</c> one. So <c>ar-EG</c> and <c>fa</c> write CLDR's pattern for
+    /// their own digits.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=UTS 35 Part 3 currencyFormats by numbering system for ECMA-402 sec-partitionnumberpattern row N3c; IP=Low; Security=Medium; Resources=1; Fingerprint=B6D496
+    // Hairs-Human:        PENDING
+    private string? CurrencyPattern(string kind)
+    {
+        if (NumberingSystem != "latn")
+        {
+            var own = "currency@" + NumberingSystem + "." + kind;
+
+            if ((data.NumberValue(dataLocale, own) ?? data.NumberValue("und", own)) is { } stated)
+            {
+                return stated;
+            }
+        }
+
+        return Value("currency." + kind);
+    }
 
     /// <summary>The compact pattern for a magnitude and a plural, or nothing where the locale does not compact it.</summary>
     // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Low; Resources=1; Fingerprint=5D034D
@@ -1060,13 +1110,16 @@ public sealed class NumberFormatter
     /// One affix as ICU's patternInfoToStringBuilder writes it: the positive or negative subpattern's tokens, with the sign, a
     /// plus sign or the approximately sign at the sign's place.
     /// </summary>
-    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=6263F2
+    // Hairs-AI:           Origin=Ported; Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter; IP=Low; Security=Medium; Resources=2; Fingerprint=5A1EAF
     // Hairs-Human:        PENDING
     private List<Segment> Affix(NumberPattern pattern, bool patternIsCompact, NumberPattern? joined, bool isPrefix, int signType, bool approximately, out bool currencyAtNumber)
     {
         var plusReplacesMinus = signType == 1 && !pattern.PositiveHasPlus;
+        // THE NEGATIVE SUBPATTERN IS A NEGATIVE NUMBER'S, or lends the place of its own minus sign to a plus or an approximately
+        // sign, as ICU reads it (corrected 2026-12-27: the last condition was `!plusReplacesMinus && !approximately`, so a
+        // positive number took a minus sign where the locale's pattern states one: ar, de-CH, he, nb, nl and no).
         var useNegative = pattern.NegativePrefix is not null &&
-            (signType == 2 || (pattern.NegativeHasMinus && !plusReplacesMinus && !approximately));
+            (signType == 2 || (pattern.NegativeHasMinus && (plusReplacesMinus || approximately)));
 
         var tokens = new List<(AffixToken Token, bool Compact)>();
 

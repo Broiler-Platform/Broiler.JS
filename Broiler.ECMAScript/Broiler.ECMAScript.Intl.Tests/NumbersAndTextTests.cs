@@ -156,6 +156,80 @@ public sealed class NumbersAndTextTests
         Assert.Equal(["integer", "unit"], Formatter("en", NumberStyle.Unit, unit: "percent").FormatToParts(N(50)).Select(static p => p.Type));
     }
 
+    /// <summary>
+    /// A unit's pattern without <c>{0}</c> is the whole text, the sign with it, and one part, a <c>unit</c>; an end of a range
+    /// keeps its digits and the range takes its own plural's name. Every answer is the reference's (ICU 78.3).
+    /// </summary>
+    [Fact]
+    public void N5d_A_unit_pattern_without_a_place_for_the_number_is_the_whole_text()
+    {
+        var hour = Formatter("ar", NumberStyle.Unit, unit: "hour", unitDisplay: UnitDisplay.Long);
+        const string One = "\u0633\u0627\u0639\u0629";
+        const string Two = "\u0633\u0627\u0639\u062a\u0627\u0646";
+        Assert.Equal(One, hour.Format(N(1)));
+        Assert.Equal(One, hour.Format(N(-1)));
+        Assert.Equal(Two, hour.Format(N(2)));
+        Assert.Equal([("unit", One)], hour.FormatToParts(N(1)).Select(static p => (p.Type, p.Value)));
+        Assert.Equal("1.5 " + One, hour.Format(N(1.5)));
+        Assert.Equal(One, Formatter("ar", NumberStyle.Unit, unit: "hour", unitDisplay: UnitDisplay.Long, signDisplay: SignDisplay.Always).Format(N(1)));
+        Assert.Equal(One, Formatter("ar", NumberStyle.Unit, unit: "hour", unitDisplay: UnitDisplay.Long, notation: NumberNotation.Scientific).Format(N(1)));
+
+        // A pair whose numerator's name has no place for the number.
+        Assert.Equal(One + " \u0641\u064a \u0627\u0644\u062b\u0627\u0646\u064a\u0629", Formatter("ar", NumberStyle.Unit, unit: "hour-per-second", unitDisplay: UnitDisplay.Long).Format(N(1)));
+
+        var minute = Formatter("he", NumberStyle.Unit, unit: "minute", unitDisplay: UnitDisplay.Long);
+        Assert.Equal("\u05e9\u05ea\u05d9 \u05d3\u05e7\u05d5\u05ea", minute.Format(N(-2)));
+        Assert.Equal("1 \u05d3\u05e7\u05d4", minute.Format(N(1)));
+
+        Assert.Equal("1\u20132 " + One, Range(hour, 1, 2));
+        Assert.Equal("1\u20133 \u0633\u0627\u0639\u0627\u062a", Range(hour, 1, 3));
+        Assert.Equal(One, Range(hour, 1, 1));
+        Assert.Equal("1\u20132 \u05d3\u05e7\u05d5\u05ea", Range(minute, 1, 2));
+    }
+
+    /// <summary>A currency takes the numbering system's own pattern: the locale's, then root's, then the latn one. Every answer is the reference's (ICU 78.3).</summary>
+    [Theory]
+    [InlineData("ar-EG", "arab", CurrencySign.Standard, "\u061c-\u200f\u0661\u066c\u0662\u0663\u0664\u066b\u0665\u0660\u00a0\u20ac")]
+    [InlineData("ar-EG", "arab", CurrencySign.Accounting, "\u061c-\u200f\u0661\u066c\u0662\u0663\u0664\u066b\u0665\u0660\u00a0\u20ac")]
+    [InlineData("fa", "arabext", CurrencySign.Standard, "\u200e\u2212\u200e\u20ac\u06f1\u066c\u06f2\u06f3\u06f4\u066b\u06f5\u06f0")]
+    [InlineData("fa", "arabext", CurrencySign.Accounting, "\u200e(\u20ac\u00a0\u06f1\u066c\u06f2\u06f3\u06f4\u066b\u06f5\u06f0)")]
+    [InlineData("fa", "latn", CurrencySign.Standard, "\u200e\u2212\u200e\u20ac\u00a01,234.50")]
+    [InlineData("en", "arab", CurrencySign.Accounting, "\u061c-\u0661\u066c\u0662\u0663\u0664\u066b\u0665\u0660\u00a0\u20ac")]
+    [InlineData("en", "arabext", CurrencySign.Accounting, "(\u20ac\u06f1\u066c\u06f2\u06f3\u06f4\u066b\u06f5\u06f0)")]
+    [InlineData("nb", "thai", CurrencySign.Accounting, "\u2212\u20ac\u00a0\u0e51\u00a0\u0e52\u0e53\u0e54,\u0e55\u0e50")]
+    public void N3c_A_currency_takes_the_numbering_system_s_own_pattern(string locale, string system, CurrencySign sign, string expected) =>
+        Assert.Equal(expected, Formatter(locale, NumberStyle.Currency, "EUR", sign: sign, numberingSystem: system).Format(N(-1234.5)));
+
+    /// <summary>
+    /// A negative pattern that states its minus sign is for a negative number, and gives its place to a plus or an approximately
+    /// sign; a positive number without a sign takes the positive pattern. Every answer is the reference's (ICU 78.3).
+    /// </summary>
+    [Theory]
+    [InlineData("nl", SignDisplay.Auto, 5, "\u20ac\u00a05,00")]
+    [InlineData("nl", SignDisplay.Auto, 0, "\u20ac\u00a00,00")]
+    [InlineData("nl", SignDisplay.Auto, -5, "\u20ac\u00a0-5,00")]
+    [InlineData("nl", SignDisplay.Never, -5, "\u20ac\u00a05,00")]
+    [InlineData("nl", SignDisplay.Always, 5, "\u20ac\u00a0+5,00")]
+    [InlineData("nl", SignDisplay.ExceptZero, 0, "\u20ac\u00a00,00")]
+    [InlineData("de-CH", SignDisplay.Auto, 5, "EUR\u00a05.00")]
+    [InlineData("de-CH", SignDisplay.Always, 5, "EUR+5.00")]
+    [InlineData("nb", SignDisplay.Auto, 5, "5,00\u00a0\u20ac")]
+    [InlineData("he", SignDisplay.Auto, 5, "\u200f5.00\u00a0\u200f\u20ac")]
+    [InlineData("he", SignDisplay.Auto, -5, "\u200f\u200e-5.00\u00a0\u200f\u20ac")]
+    [InlineData("ar", SignDisplay.Auto, 5, "\u200f5.00\u00a0\u20ac")]
+    [InlineData("ar", SignDisplay.Always, 5, "\u200f\u200e+5.00\u00a0\u20ac")]
+    public void N3_A_pattern_s_own_minus_sign_is_for_a_negative_number(string locale, SignDisplay display, double value, string expected) =>
+        Assert.Equal(expected, Formatter(locale, NumberStyle.Currency, "EUR", signDisplay: display).Format(N(value)));
+
+    [Fact]
+    public void N9_A_range_writes_no_sign_its_numbers_do_not_have()
+    {
+        var nl = Formatter("nl", NumberStyle.Currency, "EUR");
+        Assert.Equal("\u20ac\u00a03,00-5,00", Range(nl, 3, 5));
+        Assert.Equal("\u20ac\u00a0~3,00", Range(nl, 3, 3));
+        Assert.Equal("\u200f~3.00\u00a0\u20ac", Range(Formatter("ar", NumberStyle.Currency, "EUR"), 3, 3));
+    }
+
     [Fact]
     public void N6_Compact_notation_takes_its_exponent_after_rounding_over_the_exact_value()
     {

@@ -107,7 +107,8 @@ public enum IntlTable
     /// <summary>
     /// Each language's number data: <c>language</c>, a dotted <c>key</c>, <c>value</c>. The symbols of a numbering system
     /// other than <c>latn</c> are keys <c>symbols@&lt;system&gt;.&lt;name&gt;</c> in an embedding that carries them
-    /// (decision D21).
+    /// (decision D21), and its own currency patterns <c>currency@&lt;system&gt;.standard</c> and
+    /// <c>currency@&lt;system&gt;.accounting</c> (row N3c).
     /// </summary>
     NumberLocales = 8,
 

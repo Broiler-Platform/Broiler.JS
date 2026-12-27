@@ -369,6 +369,8 @@ ar-EG|currency.standard-alphaNextToNumber|\u200F#,##0.00\u00A0\u00A4;\u200F-#,##
 ar-EG|currency.standard-noCurrency|\u200F#,##0.00;\u200F-#,##0.00
 ar-EG|currency.standard|\u200F#,##0.00\u00A0\u00A4;\u200F-#,##0.00\u00A0\u00A4
 ar-EG|currency.unitPattern-count-other|{0} {1}
+ar-EG|currency@arab.accounting|\u200F#,##0.00\u00A0\u00A4
+ar-EG|currency@arab.standard|\u200F#,##0.00\u00A0\u00A4
 ar-EG|decimal.long.decimalFormat.1000-count-few|0 \u0622\u0644\u0627\u0641
 ar-EG|decimal.long.decimalFormat.1000-count-many|0 \u0623\u0644\u0641
 ar-EG|decimal.long.decimalFormat.1000-count-one|0 \u0623\u0644\u0641
@@ -602,6 +604,8 @@ ar|currency.standard-alphaNextToNumber|\u200F#,##0.00\u00A0\u00A4;\u200F-#,##0.0
 ar|currency.standard-noCurrency|\u200F#,##0.00;\u200F-#,##0.00
 ar|currency.standard|\u200F#,##0.00\u00A0\u00A4;\u200F-#,##0.00\u00A0\u00A4
 ar|currency.unitPattern-count-other|{0} {1}
+ar|currency@arab.accounting|\u200F#,##0.00\u00A0\u00A4
+ar|currency@arab.standard|\u200F#,##0.00\u00A0\u00A4
 ar|decimal.long.decimalFormat.1000-count-few|0 \u0622\u0644\u0627\u0641
 ar|decimal.long.decimalFormat.1000-count-many|0 \u0623\u0644\u0641
 ar|decimal.long.decimalFormat.1000-count-one|0 \u0623\u0644\u0641
@@ -3029,6 +3033,9 @@ fa|currency.standard-alphaNextToNumber|\u200E\u00A4\u00A0#,##0.00
 fa|currency.standard-noCurrency|\u200E#,##0.00
 fa|currency.standard|\u200E\u00A4\u00A0#,##0.00
 fa|currency.unitPattern-count-other|{0} {1}
+fa|currency@arab.accounting|\u200E\u00A4#,##0.00
+fa|currency@arab.standard|\u200E\u00A4#,##0.00
+fa|currency@arabext.standard|\u200E\u00A4#,##0.00
 fa|decimal.long.decimalFormat.1000-count-one|0 \u0647\u0632\u0627\u0631
 fa|decimal.long.decimalFormat.1000-count-other|0 \u0647\u0632\u0627\u0631
 fa|decimal.long.decimalFormat.10000-count-one|00 \u0647\u0632\u0627\u0631
@@ -4779,6 +4786,88 @@ nb|currency.standard-alphaNextToNumber|#,##0.00\u00A0\u00A4
 nb|currency.standard-noCurrency|#,##0.00
 nb|currency.standard|#,##0.00\u00A0\u00A4;-#,##0.00\u00A0\u00A4
 nb|currency.unitPattern-count-other|{0} {1}
+nb|currency@arab.accounting|\u00A4\u00A0#,##0.00
+nb|currency@arab.standard|\u00A4\u00A0#,##0.00
+nb|currency@arabext.accounting|\u00A4\u00A0#,##0.00
+nb|currency@arabext.standard|\u00A4\u00A0#,##0.00
+nb|currency@bali.accounting|\u00A4\u00A0#,##0.00
+nb|currency@bali.standard|\u00A4\u00A0#,##0.00
+nb|currency@beng.accounting|\u00A4\u00A0#,##0.00
+nb|currency@beng.standard|\u00A4\u00A0#,##0.00
+nb|currency@brah.accounting|\u00A4\u00A0#,##0.00
+nb|currency@brah.standard|\u00A4\u00A0#,##0.00
+nb|currency@cakm.accounting|\u00A4\u00A0#,##0.00
+nb|currency@cakm.standard|\u00A4\u00A0#,##0.00
+nb|currency@cham.accounting|\u00A4\u00A0#,##0.00
+nb|currency@cham.standard|\u00A4\u00A0#,##0.00
+nb|currency@deva.accounting|\u00A4\u00A0#,##0.00
+nb|currency@deva.standard|\u00A4\u00A0#,##0.00
+nb|currency@fullwide.accounting|\u00A4\u00A0#,##0.00
+nb|currency@fullwide.standard|\u00A4\u00A0#,##0.00
+nb|currency@gujr.accounting|\u00A4\u00A0#,##0.00
+nb|currency@gujr.standard|\u00A4\u00A0#,##0.00
+nb|currency@guru.accounting|\u00A4\u00A0#,##0.00
+nb|currency@guru.standard|\u00A4\u00A0#,##0.00
+nb|currency@hanidec.accounting|\u00A4\u00A0#,##0.00
+nb|currency@hanidec.standard|\u00A4\u00A0#,##0.00
+nb|currency@java.accounting|\u00A4\u00A0#,##0.00
+nb|currency@java.standard|\u00A4\u00A0#,##0.00
+nb|currency@kali.accounting|\u00A4\u00A0#,##0.00
+nb|currency@kali.standard|\u00A4\u00A0#,##0.00
+nb|currency@khmr.accounting|\u00A4\u00A0#,##0.00
+nb|currency@khmr.standard|\u00A4\u00A0#,##0.00
+nb|currency@knda.accounting|\u00A4\u00A0#,##0.00
+nb|currency@knda.standard|\u00A4\u00A0#,##0.00
+nb|currency@lana.accounting|\u00A4\u00A0#,##0.00
+nb|currency@lana.standard|\u00A4\u00A0#,##0.00
+nb|currency@lanatham.accounting|\u00A4\u00A0#,##0.00
+nb|currency@lanatham.standard|\u00A4\u00A0#,##0.00
+nb|currency@laoo.accounting|\u00A4\u00A0#,##0.00
+nb|currency@laoo.standard|\u00A4\u00A0#,##0.00
+nb|currency@lepc.accounting|\u00A4\u00A0#,##0.00
+nb|currency@lepc.standard|\u00A4\u00A0#,##0.00
+nb|currency@limb.accounting|\u00A4\u00A0#,##0.00
+nb|currency@limb.standard|\u00A4\u00A0#,##0.00
+nb|currency@mlym.accounting|\u00A4\u00A0#,##0.00
+nb|currency@mlym.standard|\u00A4\u00A0#,##0.00
+nb|currency@mong.accounting|\u00A4\u00A0#,##0.00
+nb|currency@mong.standard|\u00A4\u00A0#,##0.00
+nb|currency@mtei.accounting|\u00A4\u00A0#,##0.00
+nb|currency@mtei.standard|\u00A4\u00A0#,##0.00
+nb|currency@mymr.accounting|\u00A4\u00A0#,##0.00
+nb|currency@mymr.standard|\u00A4\u00A0#,##0.00
+nb|currency@mymrshan.accounting|\u00A4\u00A0#,##0.00
+nb|currency@mymrshan.standard|\u00A4\u00A0#,##0.00
+nb|currency@nkoo.accounting|\u00A4\u00A0#,##0.00
+nb|currency@nkoo.standard|\u00A4\u00A0#,##0.00
+nb|currency@olck.accounting|\u00A4\u00A0#,##0.00
+nb|currency@olck.standard|\u00A4\u00A0#,##0.00
+nb|currency@orya.accounting|\u00A4\u00A0#,##0.00
+nb|currency@orya.standard|\u00A4\u00A0#,##0.00
+nb|currency@osma.accounting|\u00A4\u00A0#,##0.00
+nb|currency@osma.standard|\u00A4\u00A0#,##0.00
+nb|currency@saur.accounting|\u00A4\u00A0#,##0.00
+nb|currency@saur.standard|\u00A4\u00A0#,##0.00
+nb|currency@shrd.accounting|\u00A4\u00A0#,##0.00
+nb|currency@shrd.standard|\u00A4\u00A0#,##0.00
+nb|currency@sora.accounting|\u00A4\u00A0#,##0.00
+nb|currency@sora.standard|\u00A4\u00A0#,##0.00
+nb|currency@sund.accounting|\u00A4\u00A0#,##0.00
+nb|currency@sund.standard|\u00A4\u00A0#,##0.00
+nb|currency@takr.accounting|\u00A4\u00A0#,##0.00
+nb|currency@takr.standard|\u00A4\u00A0#,##0.00
+nb|currency@talu.accounting|\u00A4\u00A0#,##0.00
+nb|currency@talu.standard|\u00A4\u00A0#,##0.00
+nb|currency@tamldec.accounting|\u00A4\u00A0#,##0.00
+nb|currency@tamldec.standard|\u00A4\u00A0#,##0.00
+nb|currency@telu.accounting|\u00A4\u00A0#,##0.00
+nb|currency@telu.standard|\u00A4\u00A0#,##0.00
+nb|currency@thai.accounting|\u00A4\u00A0#,##0.00
+nb|currency@thai.standard|\u00A4\u00A0#,##0.00
+nb|currency@tibt.accounting|\u00A4\u00A0#,##0.00
+nb|currency@tibt.standard|\u00A4\u00A0#,##0.00
+nb|currency@vaii.accounting|\u00A4\u00A0#,##0.00
+nb|currency@vaii.standard|\u00A4\u00A0#,##0.00
 nb|decimal.long.decimalFormat.1000-count-one|0 tusen
 nb|decimal.long.decimalFormat.1000-count-other|0 tusen
 nb|decimal.long.decimalFormat.10000-count-one|00 tusen
@@ -5108,6 +5197,88 @@ no|currency.standard-alphaNextToNumber|#,##0.00\u00A0\u00A4
 no|currency.standard-noCurrency|#,##0.00
 no|currency.standard|#,##0.00\u00A0\u00A4;-#,##0.00\u00A0\u00A4
 no|currency.unitPattern-count-other|{0} {1}
+no|currency@arab.accounting|\u00A4\u00A0#,##0.00
+no|currency@arab.standard|\u00A4\u00A0#,##0.00
+no|currency@arabext.accounting|\u00A4\u00A0#,##0.00
+no|currency@arabext.standard|\u00A4\u00A0#,##0.00
+no|currency@bali.accounting|\u00A4\u00A0#,##0.00
+no|currency@bali.standard|\u00A4\u00A0#,##0.00
+no|currency@beng.accounting|\u00A4\u00A0#,##0.00
+no|currency@beng.standard|\u00A4\u00A0#,##0.00
+no|currency@brah.accounting|\u00A4\u00A0#,##0.00
+no|currency@brah.standard|\u00A4\u00A0#,##0.00
+no|currency@cakm.accounting|\u00A4\u00A0#,##0.00
+no|currency@cakm.standard|\u00A4\u00A0#,##0.00
+no|currency@cham.accounting|\u00A4\u00A0#,##0.00
+no|currency@cham.standard|\u00A4\u00A0#,##0.00
+no|currency@deva.accounting|\u00A4\u00A0#,##0.00
+no|currency@deva.standard|\u00A4\u00A0#,##0.00
+no|currency@fullwide.accounting|\u00A4\u00A0#,##0.00
+no|currency@fullwide.standard|\u00A4\u00A0#,##0.00
+no|currency@gujr.accounting|\u00A4\u00A0#,##0.00
+no|currency@gujr.standard|\u00A4\u00A0#,##0.00
+no|currency@guru.accounting|\u00A4\u00A0#,##0.00
+no|currency@guru.standard|\u00A4\u00A0#,##0.00
+no|currency@hanidec.accounting|\u00A4\u00A0#,##0.00
+no|currency@hanidec.standard|\u00A4\u00A0#,##0.00
+no|currency@java.accounting|\u00A4\u00A0#,##0.00
+no|currency@java.standard|\u00A4\u00A0#,##0.00
+no|currency@kali.accounting|\u00A4\u00A0#,##0.00
+no|currency@kali.standard|\u00A4\u00A0#,##0.00
+no|currency@khmr.accounting|\u00A4\u00A0#,##0.00
+no|currency@khmr.standard|\u00A4\u00A0#,##0.00
+no|currency@knda.accounting|\u00A4\u00A0#,##0.00
+no|currency@knda.standard|\u00A4\u00A0#,##0.00
+no|currency@lana.accounting|\u00A4\u00A0#,##0.00
+no|currency@lana.standard|\u00A4\u00A0#,##0.00
+no|currency@lanatham.accounting|\u00A4\u00A0#,##0.00
+no|currency@lanatham.standard|\u00A4\u00A0#,##0.00
+no|currency@laoo.accounting|\u00A4\u00A0#,##0.00
+no|currency@laoo.standard|\u00A4\u00A0#,##0.00
+no|currency@lepc.accounting|\u00A4\u00A0#,##0.00
+no|currency@lepc.standard|\u00A4\u00A0#,##0.00
+no|currency@limb.accounting|\u00A4\u00A0#,##0.00
+no|currency@limb.standard|\u00A4\u00A0#,##0.00
+no|currency@mlym.accounting|\u00A4\u00A0#,##0.00
+no|currency@mlym.standard|\u00A4\u00A0#,##0.00
+no|currency@mong.accounting|\u00A4\u00A0#,##0.00
+no|currency@mong.standard|\u00A4\u00A0#,##0.00
+no|currency@mtei.accounting|\u00A4\u00A0#,##0.00
+no|currency@mtei.standard|\u00A4\u00A0#,##0.00
+no|currency@mymr.accounting|\u00A4\u00A0#,##0.00
+no|currency@mymr.standard|\u00A4\u00A0#,##0.00
+no|currency@mymrshan.accounting|\u00A4\u00A0#,##0.00
+no|currency@mymrshan.standard|\u00A4\u00A0#,##0.00
+no|currency@nkoo.accounting|\u00A4\u00A0#,##0.00
+no|currency@nkoo.standard|\u00A4\u00A0#,##0.00
+no|currency@olck.accounting|\u00A4\u00A0#,##0.00
+no|currency@olck.standard|\u00A4\u00A0#,##0.00
+no|currency@orya.accounting|\u00A4\u00A0#,##0.00
+no|currency@orya.standard|\u00A4\u00A0#,##0.00
+no|currency@osma.accounting|\u00A4\u00A0#,##0.00
+no|currency@osma.standard|\u00A4\u00A0#,##0.00
+no|currency@saur.accounting|\u00A4\u00A0#,##0.00
+no|currency@saur.standard|\u00A4\u00A0#,##0.00
+no|currency@shrd.accounting|\u00A4\u00A0#,##0.00
+no|currency@shrd.standard|\u00A4\u00A0#,##0.00
+no|currency@sora.accounting|\u00A4\u00A0#,##0.00
+no|currency@sora.standard|\u00A4\u00A0#,##0.00
+no|currency@sund.accounting|\u00A4\u00A0#,##0.00
+no|currency@sund.standard|\u00A4\u00A0#,##0.00
+no|currency@takr.accounting|\u00A4\u00A0#,##0.00
+no|currency@takr.standard|\u00A4\u00A0#,##0.00
+no|currency@talu.accounting|\u00A4\u00A0#,##0.00
+no|currency@talu.standard|\u00A4\u00A0#,##0.00
+no|currency@tamldec.accounting|\u00A4\u00A0#,##0.00
+no|currency@tamldec.standard|\u00A4\u00A0#,##0.00
+no|currency@telu.accounting|\u00A4\u00A0#,##0.00
+no|currency@telu.standard|\u00A4\u00A0#,##0.00
+no|currency@thai.accounting|\u00A4\u00A0#,##0.00
+no|currency@thai.standard|\u00A4\u00A0#,##0.00
+no|currency@tibt.accounting|\u00A4\u00A0#,##0.00
+no|currency@tibt.standard|\u00A4\u00A0#,##0.00
+no|currency@vaii.accounting|\u00A4\u00A0#,##0.00
+no|currency@vaii.standard|\u00A4\u00A0#,##0.00
 no|decimal.long.decimalFormat.1000-count-one|0 tusen
 no|decimal.long.decimalFormat.1000-count-other|0 tusen
 no|decimal.long.decimalFormat.10000-count-one|00 tusen
@@ -7123,6 +7294,8 @@ und|currency.standard-alphaNextToNumber|\u00A4\u00A0#,##0.00
 und|currency.standard-noCurrency|#,##0.00
 und|currency.standard|\u00A4\u00A0#,##0.00
 und|currency.unitPattern-count-other|{0} {1}
+und|currency@arab.accounting|#,##0.00\u00A0\u00A4
+und|currency@arab.standard|#,##0.00\u00A0\u00A4
 und|decimal.long.decimalFormat.1000-count-other|0K
 und|decimal.long.decimalFormat.10000-count-other|00K
 und|decimal.long.decimalFormat.100000-count-other|000K
@@ -7696,6 +7869,8 @@ zh-Hans-SG|currency.standard-alphaNextToNumber|\u00A4\u00A0#,##0.00
 zh-Hans-SG|currency.standard-noCurrency|#,##0.00
 zh-Hans-SG|currency.standard|\u00A4#,##0.00
 zh-Hans-SG|currency.unitPattern-count-other|{0} {1}
+zh-Hans-SG|currency@arab.accounting|\u00A4#,##0.00
+zh-Hans-SG|currency@arab.standard|\u00A4#,##0.00
 zh-Hans-SG|decimal.long.decimalFormat.1000-count-other|0
 zh-Hans-SG|decimal.long.decimalFormat.10000-count-other|0\u4E07
 zh-Hans-SG|decimal.long.decimalFormat.100000-count-other|00\u4E07
@@ -7795,6 +7970,8 @@ zh-Hans|currency.standard-alphaNextToNumber|\u00A4\u00A0#,##0.00
 zh-Hans|currency.standard-noCurrency|#,##0.00
 zh-Hans|currency.standard|\u00A4#,##0.00
 zh-Hans|currency.unitPattern-count-other|{0}{1}
+zh-Hans|currency@arab.accounting|\u00A4#,##0.00
+zh-Hans|currency@arab.standard|\u00A4#,##0.00
 zh-Hans|decimal.long.decimalFormat.1000-count-other|0
 zh-Hans|decimal.long.decimalFormat.10000-count-other|0\u4E07
 zh-Hans|decimal.long.decimalFormat.100000-count-other|00\u4E07
@@ -7997,6 +8174,8 @@ zh|currency.standard-alphaNextToNumber|\u00A4\u00A0#,##0.00
 zh|currency.standard-noCurrency|#,##0.00
 zh|currency.standard|\u00A4#,##0.00
 zh|currency.unitPattern-count-other|{0}{1}
+zh|currency@arab.accounting|\u00A4#,##0.00
+zh|currency@arab.standard|\u00A4#,##0.00
 zh|decimal.long.decimalFormat.1000-count-other|0
 zh|decimal.long.decimalFormat.10000-count-other|0\u4E07
 zh|decimal.long.decimalFormat.100000-count-other|00\u4E07
