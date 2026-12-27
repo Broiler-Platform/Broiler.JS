@@ -42,10 +42,13 @@
        Broiler.ECMAScript/ equals the tag's but for this file's suffix and comment and CHANGELOG.md; from it the
        engine's packages depend on the shared packages at 0.1.0-preview.13, Broiler.JavaScript.Parser's and
        Broiler.JavaScript.Portable.Compiler's on Broiler.ECMAScript.Frontend among them. The suffix is a floor: the next
-       dispatch resolves preview.14 whether it reads preview.12 or preview.13.) -->
+       dispatch resolves preview.14 whether it reads preview.12 or preview.13.)
+       (Noted 2026-12-27: Publish shared libraries, run 52142389741, published 0.1.0-preview.14 from 95f792a4 (tag
+       ecmascript-v0.1.0-preview.14), with three corrections of the Intl library. The suffix names it, so the engine's packages
+       depend on the shared packages at that version.) -->
   <PropertyGroup>
     <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview.13</VersionSuffix>
+    <VersionSuffix>preview.14</VersionSuffix>
   </PropertyGroup>
 
   <PropertyGroup>

@@ -33,7 +33,7 @@ bundles' raw run output was pruned the same day; [the evidence index](../evidenc
 | **SJL-17**, collation | 1 to 5 read met. [`sjl-17-001`](../evidence/sjl-17-001/README.md) | Nothing |
 | **SJL-16**, close-out | Not started | After every other item |
 
-The shared stream is at `0.1.0-preview.13`, and the conformance corpus at revision 45.
+The shared stream is at `0.1.0-preview.14`, and the conformance corpus at revision 48.
 
 ## Decision records
 
