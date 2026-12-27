@@ -29,7 +29,7 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 | 2 | **SJL-14, part I**: the parse measurement. Arm B is `69a8a13b`, arms A and A-again `83a9bd82`, with [`collect-part-i.py`](../evidence/sjl-14-001/collect-part-i.py) | A lane session | Part I is read, and clause 6 with it |
 | 3 | **SJL-11.5, part B**: the regular-expression measurement. Arm B is `5429c406`, arm A the merge `b2b226cd` with its own `Program.cs` | A lane session | Part B is read. It is no gate clause |
 | 4 | **SJL-7, part B**: the Unicode measurement, on the code then current | A lane session | JSD-0031's fifth reason is answered for this engine |
-| 5 | **SJL-11.6**: [the exit reading](https://github.com/Broiler-Platform/Broiler.VM/blob/main/docs/javascript-shared-libraries/milestones/sjl-11-6-exit-reading.md) is in Broiler.VM and reads every clause met | The owner's confirmation | Every clause is read |
+| 5 | **SJL-11.6**: [the exit reading](https://github.com/Broiler-Platform/Broiler.VM/blob/main/docs/javascript-shared-libraries/milestones/sjl-11-6-exit-reading.md) is in Broiler.VM and reads every clause met, confirmed by the owner on 2026-12-27 | Nothing | Done |
 | 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
 | 7 | **SJL-15.6**: done 2026-12-24. The exit reading is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`, and reads every clause met | Nothing | Done |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
@@ -181,7 +181,7 @@ The decisions that still bind:
 |---|---|
 | D61 | A divergence field a cut-over answers is retired by the next corpus revision, followed by Broiler.VM's pin move |
 | D64, second half | Class T, an error now raised earlier, is listed by row before any run |
-| D65 | No package edge from `Broiler.ECMAScript.Frontend` to Broiler.Regex until both engines have moved onto it. It is taken again after SJL-11.4 |
+| D65 | No package edge from `Broiler.ECMAScript.Frontend` to Broiler.Regex until both engines have moved onto it. It is taken again after SJL-11.4. *(Taken 2026-12-27, Broiler.VM's answer 242a: no edge)* |
 | D-measure | Part J, the compiler's measurement, is a rule part and no gate clause |
 | D-js-dispositions | Every public type SJL-15.5 empties is obsolete, with the removal version `1.0.0`, by bundle [`sjl-15-001`](../evidence/sjl-15-001/README.md)'s `dispositions.md`. *(Noted 2026-12-23.)* Two things that file does not list: `FastCompiler` stays and loses its base class `AstMapVisitor<BExpression>` (answer 213a), and four overloads of `ListOfExpressionsExtensions` that take a `FastPool.Scope` are obsolete with the same removal version. [`public-api.md`](../public-api.md) has both |
 
