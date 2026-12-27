@@ -30,7 +30,7 @@ In the order to do it. The lane is `win-x64-r7-5800x`
 | 3 | **SJL-11.5, part B**: the regular-expression measurement. Arm B is `5429c406`, arm A the merge `b2b226cd` with its own `Program.cs`, with [`collect-lane.py`](../evidence/sjl-11-001/collect-lane.py) | A lane session | Part B is read. It is no gate clause |
 | 4 | **SJL-7, part B**: the Unicode measurement, taken again. Arm B is `3916bd2b`, arm A `4b8e7bcd`, the code current on 2026-12-27 ([the rule's revision](../evidence/sjl-7-001/decision-rule-revised-2026-12-27.md)), with [`collect-lane.py`](../evidence/sjl-7-001/collect-lane.py) | A lane session | JSD-0031's fifth reason is answered for this engine |
 | 5 | **SJL-11.6**: [the exit reading](https://github.com/Broiler-Platform/Broiler.VM/blob/main/docs/javascript-shared-libraries/milestones/sjl-11-6-exit-reading.md) is in Broiler.VM and reads every clause met, confirmed by the owner on 2026-12-27 | Nothing | Done |
-| 6 | **SJL-14.6**: the bundle's `manifest.json`, the reading of clauses 1 to 6, and the exit reading | 2 | Every clause is read |
+| 6 | **SJL-14.6**: [the exit reading](https://github.com/Broiler-Platform/Broiler.VM/blob/main/docs/javascript-shared-libraries/milestones/sjl-14-6-exit-reading.md) is in Broiler.VM and reads clauses 1 to 5 met, confirmed by the owner on 2026-12-27. Clause 6 and the bundle's `manifest.json` are left | 2 | Every clause is read |
 | 7 | **SJL-15.6**: done 2026-12-24. The exit reading is Broiler.VM's `docs/javascript-shared-libraries/milestones/sjl-15-6-exit-reading.md`, and reads every clause met | Nothing | Done |
 | 8 | **SJL-16**: this repository's part of the close-out | 5, 6 and 7 | The sweep finds no surviving deleted member, and the reference arms are retired |
 
