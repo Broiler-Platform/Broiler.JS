@@ -65,14 +65,14 @@
 # field stays a divergence vector, and syntax/lexical/t7/0001 stays impl-defined.
 
 reason js-t18: row T18: the `m` suffix; Broiler.JS answers `1m` and `08m` accepted (a Decimal); engine policy (the lexer-extension parameter, SJL-D-17, JSD-0083 decision D17), which decision D25 keeps a divergence field; this engine's record is decision SJL-D-17 of docs/roadmap/SharedLibraries.md: the extension stays in Broiler.JS, as a parameter of the shared lexer
-reason js-t28: row T28: the raw strings of a tagged template; Broiler.JS answers with every leading `}` of a segment dropped (`"1x2y"` for `${1}}}x${2}}y`, `"a1"` for `}}a${1}`); a correction of Broiler.JS (K3) (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
 
 broiler-js js-t18 syntax/lexical/m-suffix/0001
 broiler-js js-t18 syntax/lexical/m-suffix/0002
-broiler-js js-t28 syntax/lexical/templates/0015
-broiler-js js-t28 syntax/lexical/templates/0016
 
 # Revision 46, 2026-12-27: retires 51 of Broiler.JS (every line but 4) with the reasons no line uses any more. Each
 # vector matches in its engine's run at revision 45, the run noting that the divergence no longer holds. The lines and
 # reasons are in docs/evidence/corpus-revision-46/retired-divergences-revision-46.tsv, and the runs are named in
 # conformance/vectors/REVISIONS.md. A heading above that held only retired lines is left as written.
+
+# Revision 47, 2026-12-27: retires the 2 lines of row T28 with their reason: Broiler.JS keeps every brace of a tagged
+# template's raw text. They are in docs/evidence/corpus-revision-47/retired-divergences-revision-47.tsv.

@@ -42,11 +42,10 @@ The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision
   Broiler-Platform/Broiler.JS#1246.
 - *(Closed 2026-12-24.)* **Thai** under `usage: "search"` reports `ignorePunctuation` as `false`, as the pinned reference does. **The Intl design document**
   explains row T37 in two places. **An architecture test**, `HostCultureTests`, holds every product project to the globalization rules.
-- **Corpus revision 46** (2026-12-27) retires 319 divergence fields that no longer hold. **What still differs in Broiler.JS** is 42 vectors, each classified:
+- **Corpus revision 46** (2026-12-27) retires 319 divergence fields that no longer hold. Revision 47 retires row T28's two, which the engine now answers. **What still differs in Broiler.JS** is 40 vectors, each classified:
   - **Two gaps of the shared Intl library, which no milestone answers:** a unit pattern without `{0}` is dropped, so `ar`'s "an hour" is written `1` (8 vectors, rows N5d and U15); and
     a currency pattern is always the `latn` system's, which is wrong for `ar-EG` and `fa` (3, row N3c).
-  - **Three answers for the owner:** the hour cycle of `ja` with `hour12: true` (1, row T10); the Hebrew list's `ו-` before a word that is not Hebrew (3, row S1b); and the raw text of
-    a tagged template that begins with a right brace, `` String.raw`}a` ``, which the owner's answer 168a kept and which is a plain fix now (2, row T28).
+  - **Two answers for the owner:** the hour cycle of `ja` with `hour12: true` (1, row T10); and the Hebrew list's `ו-` before a word that is not Hebrew (3, row S1b).
   - **Not defects:** the `m` suffix (2, decision SJL-D-17); `af` and `lt` durations (2, decision D34); CLDR's own data where the reference's differs (7, rows N3c, S1b and P3); and a host
     without a locale's culture (14).
 - **The host collation provider** does not apply `numeric` or `caseFirst`. It is recorded as out of scope, not as a

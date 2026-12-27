@@ -10,6 +10,17 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The raw text of a tagged template keeps its braces (2026-12-27)
+
+The raw text of a piece is everything between its delimiters (ECMA-262 12.9.6.2, TRV). Where it began with `}`, every leading `}` was lost:
+
+| Source | Was | Is |
+|---|---|---|
+| `` String.raw`}a` `` | `"a"` | `"}a"` |
+| `` String.raw`${1}}}x` `` | `"1x"` | `"1}}x"` |
+
+The cooked text was right, and so are untagged templates. Vectors `syntax/lexical/templates/0015` and `0016`, row T28; no test262 path covers it.
+
 ### `split` with a regular expression that has no `Symbol.split` (2026-12-24)
 
 `String.prototype.split` splits at the separator's text where the separator has no `Symbol.split` method (ECMA-262 22.1.3.23). Where a `RegExp`'s was
@@ -949,7 +960,7 @@ shared changelog. The paragraph is left as written.)*
 - **K2**: the digit lookahead after `?.` and `.` reads an ASCII digit only.
   - T19 (Broiler.JS): The decimal-digit lookahead after ?. and . reads an ASCII digit only; at the base, char.IsDigit admits non-ASCII digits (.U+0663 read as a number the library refuses).
 - **K3**: a tagged template's raw segments are not trimmed.
-  - T28 (Broiler.JS): The raw strings of a tagged template keep every character; at the base, the tagged-template path trims a raw segment (}}x read as x).
+  - T28 (Broiler.JS): The raw strings of a tagged template keep every character; at the base, the tagged-template path trims a raw segment (}}x read as x). *(Corrected 2026-12-27: this held of the parser alone. The compiler went on trimming until the entry of 2026-12-27 above.)*
 - **K4**: line terminators in the lexer move to the library, the same in outcome.
   - T2 (Broiler.JS): Line terminators in the lexer (LF, CR, LS, PS; CRLF one); at the base, the same in outcome; the scanner's eight lines and CharExtensions.IsLineTerminator move to the library.
 - **K5**: an invalid regular-expression literal is refused, not read as division (JSD-0081's row S9; the division fallback is deleted).

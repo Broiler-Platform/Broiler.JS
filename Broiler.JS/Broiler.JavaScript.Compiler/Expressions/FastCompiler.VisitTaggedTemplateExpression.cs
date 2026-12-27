@@ -46,11 +46,9 @@ partial class FastCompiler
     // delimiters included; `cookedText` is its cooked value, or null where an escape in it is invalid.
     private void AddTemplatePiece(string r, string cookedText, Sequence<BElementInit> parts, Sequence<BExpression> raw, ref int rawHash)
     {
-        if (r.StartsWith("`", StringComparison.Ordinal))
+        // One delimiter stands before the text: the template's "`", or the "}" that ends a substitution. A brace after it is text.
+        if (r.StartsWith('`') || r.StartsWith('}'))
             r = r.Substring(1);
-
-        if (r.StartsWith("}", StringComparison.Ordinal))
-            r = r.TrimStart('}');
 
         if (r.EndsWith("${", StringComparison.Ordinal))
             r = r.Substring(0, r.Length - 2);

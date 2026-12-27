@@ -1,0 +1,7 @@
+# The divergence fields corpus revision 47 retires, by its row in conformance/vectors/REVISIONS.md.
+file	engine	reason	vector
+syntax-divergences.txt	broiler-js	js-t28	syntax/lexical/templates/0015
+syntax-divergences.txt	broiler-js	js-t28	syntax/lexical/templates/0016
+#
+# The retired reason, as revision 46 gave it:
+# syntax-divergences.txt js-t28: row T28: the raw strings of a tagged template; Broiler.JS answers with every leading `}` of a segment dropped (`"1x2y"` for `${1}}}x${2}}y`, `"a1"` for `}}a${1}`); a correction of Broiler.JS (K3) (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)

@@ -1323,8 +1323,7 @@ area: syntax
 op: ParseScript
 in: str:"String.raw`${1}}}x`"
 out: value: str:"1}}x"
-class: divergence
-divergence.broiler-js: row T28: the raw strings of a tagged template; Broiler.JS answers with every leading `}` of a segment dropped (`"1x2y"` for `${1}}}x${2}}y`, `"a1"` for `}}a${1}`); a correction of Broiler.JS (K3) (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-static-semantics-trv
 script: String.raw`${1}}}x`
 note: correspondence row T28: accepted, braces after a substitution are raw template text
@@ -1335,8 +1334,7 @@ area: syntax
 op: ParseScript
 in: str:"String.raw`}}a${1}`"
 out: value: str:"}}a1"
-class: divergence
-divergence.broiler-js: row T28: the raw strings of a tagged template; Broiler.JS answers with every leading `}` of a segment dropped (`"1x2y"` for `${1}}}x${2}}y`, `"a1"` for `}}a${1}`); a correction of Broiler.JS (K3) (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-static-semantics-trv
 script: String.raw`}}a${1}`
 note: correspondence row T28: accepted, braces at a template's start are raw template text
