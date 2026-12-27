@@ -24,9 +24,8 @@ that text.
 measurement as there will be much more refactorings" (Broiler.VM's decision SJL-D-23, answer 245a). SJL-14's clause 6 is withdrawn with part I. None of the four was read met, so no document may say what they would
 have shown. Their rules and collectors stay in the bundles.
 
-| # | Item | Waits on | Done when |
-|---|---|---|---|
-| 1 | **SJL-16**: this repository's part of the close-out. The maintenance guide is written, and Broiler.VM's sweep finds no surviving deleted member | Broiler.VM's SJL-4, clause 9, for the gate | The reference arms are retired, and this plan is in its final state |
+**This is the plan's final state** (2026-12-27, milestone SJL-16). Every area is live in this engine, and nothing is left to build here. The reference arms, the test-only copies of both engines' old code, retired that day
+and are in git at `0f149d8d`. The [maintenance guide](../../Broiler.ECMAScript/docs/maintenance.md) says how the libraries are kept from here. Independent review is still owed, and nothing is accepted without it.
 
 The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision D-js-last-model-commit) has ended with it.
 
@@ -79,8 +78,8 @@ plan is the Broiler.JS record of the part each one asks of this repository:
 | **SJL-D-9** fork policy | Fixes to a shared area flow through the shared library, in both directions. Engine code does not flow between the engines, and neither engine is the other's upstream. Evidence does not transfer. A shared library is never patched inside an engine: an engine pins back, or carries a dated adapter workaround naming the upstream defect and the release that removes it |
 | **SJL-D-14 (a), (i)** regular expressions | Broiler.JS moves onto the fixed `Broiler.Regex` at SJL-11, and its .NET translator retires only after Broiler.Regex implements duplicate named groups |
 | **SJL-D-16 (a)** observable corrections | A difference where a shared library follows the specification and this engine did not is a correction, listed by name in the changelog and admitted by the area's rule; a per-difference decision only for a difference with a known dependent consumer |
-| **SJL-D-17** non-standard extensions | `Decimal` and `m` literals, `Number.prototype.clz`, `String.prototype.contains`, the .NET format-string extension to `toLocaleString`, and the SpiderMonkey-style date heuristics with the culture-dependent legacy `Date.parse` **stay in Broiler.JS**. Where one needs a shared primitive, a parameter of a shared operation provides it, such as a lexer flag that admits the `m` suffix |
-| **SJL-D-18** no unification | Whole-runtime unification is **not planned**: `JSValue` and Broiler.VM's `JsValue` stay as they are, and so do objects, frames, dispatch, back ends, budgets and hosting. SJL-16 confirms it, or reopens it only on new evidence |
+| **SJL-D-17** non-standard extensions | `Decimal` and `m` literals, `Number.prototype.clz`, `String.prototype.contains`, the .NET format-string extension to `toLocaleString`, and the SpiderMonkey-style date heuristics with the culture-dependent legacy `Date.parse` **stay in Broiler.JS**. Where one needs a shared primitive, a parameter of a shared operation provides it, such as a lexer flag that admits the `m` suffix **Confirmed by the owner on 2026-12-27**, at SJL-16 (answer 246a) |
+| **SJL-D-18** no unification | Whole-runtime unification is **not planned**: `JSValue` and Broiler.VM's `JsValue` stay as they are, and so do objects, frames, dispatch, back ends, budgets and hosting. **Confirmed by the owner on 2026-12-27**, at SJL-16 (answer 246a): no new evidence came up |
 | **SJL-D-23 (a)** the pilot | The programme continues past the SJL-3 pilot, a choice taken before the pilot ran. SJL-3's criteria are its exit clauses and stop nothing else |
 
 Decisions an area applies are in the table of the next section. SJL-D-7, SJL-D-8 and SJL-D-13 are Broiler.VM's alone.

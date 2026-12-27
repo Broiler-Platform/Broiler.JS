@@ -15,8 +15,8 @@ comparisons. **All of it is in git at commit `a7367d0e`.**
 | Every `retired-divergences*.tsv` | `scripts/conformance/*-divergences.txt` and the corpus's revision log name them |
 | `sjl-11-001/inputs/`, `sjl-13-001/inputs/` | `RegExpBenchmarks`, `LimitsTests` and the fuzz seeds read them |
 | `sjl-12-001/tools/`, `catalogue/` and `corpus/`; `sjl-13-001/tools/` and `classification/` | Later bundles' tools build on them, and so do `scripts/frontend/` and `scripts/compliance/` |
-| `sjl-14-001/`'s tools, inputs, corrections and lane collector | Part I is still to be taken |
-| `sjl-15-001/`, but for the runs at nine superseded model commits | SJL-15.5 and SJL-15.6 are in progress |
+| `sjl-14-001/`'s tools, inputs, corrections and lane collector | They are the records. Part I was dropped on 2026-12-27 |
+| `sjl-15-001/`, but for the runs at nine superseded model commits | They are the records of the cut-over |
 | `lanes/` | The controlled lane's record, which every lane measurement hashes |
 
 To read one pruned file, or to put a whole bundle back beside what is kept:

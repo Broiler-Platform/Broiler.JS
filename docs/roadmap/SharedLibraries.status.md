@@ -18,7 +18,7 @@ bundles' raw run output was pruned the same day; [the evidence index](../evidenc
 | **SJL-1**, conformance vectors | 1 to 3 and half of 6 met. [`sjl-1-001`](../evidence/sjl-1-001/README.md) | Nothing |
 | **SJL-2**, the shared folder | 7 to 10 met. [`sjl-2-001`](../evidence/sjl-2-001/README.md) | Nothing |
 | **SJL-3**, number conversion | 1 to 7 and half of 14 met; clause 7's measurement was read met on the lane. [`sjl-3-001`](../evidence/sjl-3-001/README.md) | Nothing. Broiler.VM's clause 13 is withdrawn |
-| **SJL-4**, numerics | 1 to 7 met, clause 5 on weaker evidence. [`sjl-4-001`](../evidence/sjl-4-001/README.md) | Nothing |
+| **SJL-4**, numerics | 1 to 7 met, clause 5 on weaker evidence. [`sjl-4-001`](../evidence/sjl-4-001/README.md) | Nothing. Broiler.VM's clause 9 is withdrawn |
 | **SJL-5**, text | 1 to 5 met. [`sjl-5-001`](../evidence/sjl-5-001/README.md) | Nothing |
 | **SJL-6**, Date | 1 to 5 met. [`sjl-6-001`](../evidence/sjl-6-001/README.md) | Nothing |
 | **SJL-7**, Unicode | 5 to 8 met. Part B, the measurement, is void and not taken again. [`sjl-7-001`](../evidence/sjl-7-001/README.md) | Nothing |
@@ -31,7 +31,7 @@ bundles' raw run output was pruned the same day; [the evidence index](../evidenc
 | **SJL-14**, this engine's syntax | **1 to 5 read met** (2026-12-27, confirmed by the owner), 2 and 3 on weaker evidence; **6 is withdrawn** (2026-12-27), never met. The cut-over is merged as `83a9bd82`; parts A, D, J and K met on weaker evidence, E to H met, **C not met, which is no clause, and I never taken**. [`sjl-14-001`](../evidence/sjl-14-001/README.md) | Nothing |
 | **SJL-15**, static semantics | **1 to 3, 10 and 11 read met** (2026-12-24, confirmed by the owner), 10 and 11 on weaker evidence. The model is done: part B met at each model commit, parts F and G at `159fd811`. The cut-over is done, commits 1 to 11, and parts A, C, D, E, H and I read met at `2e1c8ea9`. [`sjl-15-001`](../evidence/sjl-15-001/README.md) | Nothing. Part J is dropped |
 | **SJL-17**, collation | 1 to 5 read met. [`sjl-17-001`](../evidence/sjl-17-001/README.md) | Nothing |
-| **SJL-16**, close-out | Prepared | The reference arms, and the plan's final state |
+| **SJL-16**, close-out | This repository's part is done (2026-12-27): the plan pair is in its final state, the maintenance guide is filed, and the reference arms are retired. Broiler.VM's bundle `sjl-16-001` holds the sweep | Nothing |
 
 The shared stream is at `0.1.0-preview.14`, and the conformance corpus at revision 49.
 

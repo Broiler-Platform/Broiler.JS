@@ -113,26 +113,11 @@ contain three pieces of third-party code and one set of public-domain formulas, 
 - `Broiler.ECMAScript.Conformance` (not packed) holds the conformance corpus's reader, validator and
   runners, written for the programme. The corpus it reads, `conformance/vectors/`, takes its expected
   values from ECMA-262 and from an exact reference computation in this repository, not from code.
-- `Broiler.ECMAScript.Algorithms.Tests` (not packed) holds the reference arms of bundle
-  `docs/evidence/sjl-3-001`: test-only copies of both engines' number code as it was before their
-  cut-overs, under `ReferenceArms/`, never referenced outside that project and retired at milestone
-  SJL-16. Arm J is this engine's code, derived in part from Yantra JS as above. Its
-  `JSNumberPrototype.DecimalToArbitrarySystem` is a **Stack Overflow answer** its comment links
-  (question 923771), Copyright 2012 Pavel Vladov, under the Creative Commons Attribution-ShareAlike 3.0
-  licence. Since milestone SJL-3.5 that copy is the only one in this repository: the engine's own
-  method forwards to the shared library. The project also holds, under `ReferenceArms/Numerics/`, the
-  reference arms of bundle `docs/evidence/sjl-4-001`: test-only copies of both engines' numerics code
-  at their SJL-3 merges, held and retired the same way. Arm J is this engine's code, as above; arm V is
-  Broiler.VM's, under the same licence and by the same contributors. Arm J's `SumPrecise` says it
-  ports the reference algorithm of the TC39 `Math.sumPrecise` proposal
-  ([github.com/tc39/proposal-math-sum](https://github.com/tc39/proposal-math-sum)), Shewchuk's exact
-  addition as CPython's `math.fsum` uses it; since milestone SJL-4.5 that copy is the only one in this
-  repository (see the engine's section below), and the shared library's `PreciseSum` is written from
-  the clause, not from that code. Neither arm copies fdlibm. The project also holds, under
-  `ReferenceArms/Text/` and `ReferenceArms/Date/`, the reference arms of bundles `docs/evidence/sjl-5-001` and
-  `docs/evidence/sjl-6-001`: test-only copies of both engines' text and Date code before their cut-overs, held
-  and retired the same way; arm J is this engine's code and arm V Broiler.VM's, as above, and the Date arms'
-  civil copies implement Hinnant's formulas, above. Its time-zone and calendar tests (milestone SJL-8.3)
+- `Broiler.ECMAScript.Algorithms.Tests` (not packed) held, until 2026-12-27, the reference arms of bundles `sjl-3-001` to
+  `sjl-6-001`: test-only copies of both engines' code before their cut-overs. They retired at milestone SJL-16 and are in git at
+  `0f149d8d`, with this file's notes on them. Two origins left this repository with them: a **Stack Overflow answer** (question
+  923771, Copyright 2012 Pavel Vladov, Creative Commons Attribution-ShareAlike 3.0) in `DecimalToArbitrarySystem`, and a port of
+  the TC39 `Math.sumPrecise` proposal's reference algorithm. Its time-zone and calendar tests (milestone SJL-8.3)
   read the data home's generated tables from disk, under the time data section below, and hold no copy of
   them. Its Temporal tests (milestone SJL-10.3) hold, under `Temporal/Correspondence/`, byte-for-byte copies of
   thirty of Broiler.VM's answer files of correspondence `sjl-10-001` (ten for the calendar rows, twenty for the
@@ -369,8 +354,8 @@ vectors reproduce none of ICU's code and no CLDR file, and no project builds, pa
   `EcmaDateParser`, written from the specification and from Broiler.VM's implementation, and this
   engine's own fallback between its two dialects. That fallback, `DateParser` (`Broiler.JavaScript.Runtime`),
   keeps the format lists the deleted method read, other than its lists of the Date Time String Format;
-  whether they derive from Jint was never recorded. The test-only arm J of the Date area's reference arms
-  keeps a copy of the deleted code until SJL-16.
+  whether they derive from Jint was never recorded. The test-only copy of the
+  deleted code retired on 2026-12-27.
 
 - `CharExtensions` (`Broiler.JavaScript.Parser`) held, until milestone SJL-7.5, two tables of the code points
   Unicode 17.0.0 adds to ID_Start and ID_Continue, which its comment said were taken from test262's
