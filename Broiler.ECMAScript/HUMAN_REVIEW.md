@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `hairs.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 3151 relevant units. `dotnet tool run hairs -- assurance check --root Broiler.ECMAScript --release`
+> **Status: PENDING.** Human-reviewed: 0 of 3156 relevant units. `dotnet tool run hairs -- assurance check --root Broiler.ECMAScript --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 171 |
-| Code units | 4989 |
-| Relevant | 3151 |
-| Exempt | 1838 |
-| Assessed | 3151 of 3151 (100%) |
-| Human reviewed | 0 of 3151 (0%) |
-| Unverified | 3151 |
+| Code units | 4995 |
+| Relevant | 3156 |
+| Exempt | 1839 |
+| Assessed | 3156 of 3156 (100%) |
+| Human reviewed | 0 of 3156 (0%) |
+| Unverified | 3156 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 3151 |
+| HUMAN_PENDING | 3156 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 1838 |
+| EXEMPT | 1839 |
 
 ## 5. Aliases In The Tree
 
@@ -199,7 +199,7 @@ relevant units in a state that blocks a release.
 | `Broiler.ECMAScript.Frontend/Tokenizer.cs` | 77 | 57 | 20 | 57 | Low | High | 15/15 |
 | `Broiler.ECMAScript.Generation/Intl/CldrTableGenerator.Collation.cs` | 45 | 40 | 5 | 40 | Low | High | 3/3 |
 | `Broiler.ECMAScript.Generation/Intl/CldrTableGenerator.Dates.cs` | 13 | 13 | 0 | 13 | Low | Medium | 0/0 |
-| `Broiler.ECMAScript.Generation/Intl/CldrTableGenerator.cs` | 44 | 44 | 0 | 44 | Low | High | 3/3 |
+| `Broiler.ECMAScript.Generation/Intl/CldrTableGenerator.cs` | 48 | 48 | 0 | 48 | Low | High | 3/3 |
 | `Broiler.ECMAScript.Generation/Intl/CldrUcd.cs` | 30 | 25 | 5 | 25 | Low | High | 2/2 |
 | `Broiler.ECMAScript.Generation/Intl/IntlCldrPin.cs` | 17 | 13 | 4 | 13 | Low | High | 7/7 |
 | `Broiler.ECMAScript.Generation/Intl/IntlDataVersions.cs` | 5 | 5 | 0 | 5 | Low | Low | 0/0 |
@@ -247,7 +247,7 @@ relevant units in a state that blocks a release.
 | `Broiler.ECMAScript.Intl/LocaleRecord.cs` | 25 | 12 | 13 | 12 | Low | High | 1/1 |
 | `Broiler.ECMAScript.Intl/LocaleTag.cs` | 44 | 31 | 13 | 31 | Low | High | 3/3 |
 | `Broiler.ECMAScript.Intl/NumberFormatOptions.cs` | 36 | 7 | 29 | 7 | Low | Low | 0/0 |
-| `Broiler.ECMAScript.Intl/NumberFormatter.cs` | 94 | 48 | 46 | 48 | Low | High | 7/7 |
+| `Broiler.ECMAScript.Intl/NumberFormatter.cs` | 96 | 49 | 47 | 49 | Low | High | 7/7 |
 | `Broiler.ECMAScript.Intl/NumericFormat.cs` | 9 | 9 | 0 | 9 | Low | High | 1/1 |
 | `Broiler.ECMAScript.Intl/PluralEngine.cs` | 26 | 18 | 8 | 18 | Low | High | 2/2 |
 | `Broiler.ECMAScript.Intl/PluralRulesRecord.cs` | 16 | 8 | 8 | 8 | Low | High | 1/1 |
@@ -706,9 +706,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a canonical tag canonicalizes to anything but itself, or an alias the CLDR data names survives canonicalization
 - `Broiler.ECMAScript.Intl.LocaleTag.CanonicalType(ILocaleData, string, string)` in `Broiler.ECMAScript.Intl/LocaleTag.cs` - Security=High, Spec=ECMA-402 sec-iswellformedlanguagetag sec-canonicalizeunicodelocaleid, UTS35 Annex C via Broiler.VM JsLocaleTag, `4D5433`, PENDING
   - Falsified if: a subdivision alias whose replacement is a region is written other than as the region in lower case followed by zzzz (row L9), or a type CLDR's BCP 47 data replaces is kept
-- `Broiler.ECMAScript.Intl.NumberFormatter.RangeParts(IntlDecimal, IntlDecimal, WorkCharge?)` in `Broiler.ECMAScript.Intl/NumberFormatter.cs` - Security=High, Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter, `C33169`, PENDING
+- `Broiler.ECMAScript.Intl.NumberFormatter.RangeParts(IntlDecimal, IntlDecimal, WorkCharge?)` in `Broiler.ECMAScript.Intl/NumberFormatter.cs` - Security=High, Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter, `DBEF06`, PENDING
   - Falsified if: a range collapses so that two different ranges write the same String, or its charges differ from each end formatted once and then each end again where the two differ, or the start alone again where they are the same
-- `Broiler.ECMAScript.Intl.NumberFormatter.Build(IntlDecimal, bool, WorkCharge?)` in `Broiler.ECMAScript.Intl/NumberFormatter.cs` - Security=High, Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter, `4887DE`, PENDING
+- `Broiler.ECMAScript.Intl.NumberFormatter.Build(IntlDecimal, bool, WorkCharge?, bool)` in `Broiler.ECMAScript.Intl/NumberFormatter.cs` - Security=High, Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter, `0F5E07`, PENDING
   - Falsified if: a number's String or parts differ from PartitionNumberPattern's over the locale's CLDR patterns and symbols, or a charge moves
 - `Broiler.ECMAScript.Intl.NumberFormatter.UnitPattern(string, UnitDisplay, string)` in `Broiler.ECMAScript.Intl/NumberFormatter.cs` - Security=High, Spec=ECMA-402 sec-partitionnumberpattern sec-partitionnumberrangepattern sec-computeexponent sec-collapsenumberrange via Broiler.VM JsNumberFormatter, `3ED6B0`, PENDING
   - Falsified if: a unit's pattern is not CLDR's for the width and plural, or a compound is composed otherwise than per-unit then compound pattern
@@ -758,5 +758,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-1848 of the 3151 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+1853 of the 3156 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

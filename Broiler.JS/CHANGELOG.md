@@ -26,6 +26,45 @@ supplies `a`:
 
 Spread and rest of a String object lost its symbol properties, which CopyDataProperties copies (ECMA-262 7.3.25): with `s = Symbol()`,
 `w = new String("ab")` and `w[s] = 1`, `({ ...w })[s]` was `undefined` and is `1`. `EmbedderSuppliedPropertiesTests` covers both.
+### A positive currency amount has no minus sign (2026-12-27)
+
+`Intl.NumberFormat` wrote a minus sign before every currency amount without a sign of its own, positive or zero, in the
+locales whose CLDR pattern states a minus sign: `ar`, `de-CH`, `he`, `nb`, `nl` and `no`, with the locales that take their
+data from them. It has done so since the shared Intl library (SJL-9.5). Negative amounts were right.
+
+| Source | Was | Is |
+|---|---|---|
+| `new Intl.NumberFormat("nl", {style: "currency", currency: "EUR"}).format(5)` | `€ -5,00` | `€ 5,00` |
+| the same with `signDisplay: "always"` | `+€ 5,00` | `€ +5,00` |
+| the same, `formatRange(3, 5)` | `€ -3,00-5,00` | `€ 3,00-5,00` |
+
+Each answer is now the reference's (ICU 78.3). The shared vectors asked these locales for negative amounts alone, so no run
+showed it.
+
+### Arabic and Hebrew unit words, and currencies in a locale's own digits (2026-12-27)
+
+Two corrections of the shared Intl library. Each answer is now the reference's (ICU 78.3).
+
+| Source | Was | Is |
+|---|---|---|
+| `new Intl.NumberFormat("ar", {style: "unit", unit: "hour", unitDisplay: "long"}).format(1)` | `"1"` | `"ساعة"` |
+| `new Intl.DurationFormat("he", {style: "long"}).format({minutes: 2})` | `"2"` | `"שתי דקות"` |
+| `new Intl.NumberFormat("fa", {style: "currency", currency: "EUR"}).format(5)` | `€`, a no-break space, `۵٫۰۰` | `€۵٫۰۰` |
+
+The first two are rows N5d and U15, the third row N3c, which also moves `ar-EG` and a locale with `-u-nu-arab`. Of the
+"Answers that still differ from the corpus's expectation" below, the 11 vectors of these rows but `en-150`'s and `en-DK`'s
+and row U14's now match.
+
+### The raw text of a tagged template keeps its braces (2026-12-27)
+
+The raw text of a piece is everything between its delimiters (ECMA-262 12.9.6.2, TRV). Where it began with `}`, every leading `}` was lost:
+
+| Source | Was | Is |
+|---|---|---|
+| `` String.raw`}a` `` | `"a"` | `"}a"` |
+| `` String.raw`${1}}}x` `` | `"1x"` | `"1}}x"` |
+
+The cooked text was right, and so are untagged templates. Vectors `syntax/lexical/templates/0015` and `0016`, row T28; no test262 path covers it.
 
 ### `split` with a regular expression that has no `Symbol.split` (2026-12-24)
 
@@ -966,7 +1005,7 @@ shared changelog. The paragraph is left as written.)*
 - **K2**: the digit lookahead after `?.` and `.` reads an ASCII digit only.
   - T19 (Broiler.JS): The decimal-digit lookahead after ?. and . reads an ASCII digit only; at the base, char.IsDigit admits non-ASCII digits (.U+0663 read as a number the library refuses).
 - **K3**: a tagged template's raw segments are not trimmed.
-  - T28 (Broiler.JS): The raw strings of a tagged template keep every character; at the base, the tagged-template path trims a raw segment (}}x read as x).
+  - T28 (Broiler.JS): The raw strings of a tagged template keep every character; at the base, the tagged-template path trims a raw segment (}}x read as x). *(Corrected 2026-12-27: this held of the parser alone. The compiler went on trimming until the entry of 2026-12-27 above.)*
 - **K4**: line terminators in the lexer move to the library, the same in outcome.
   - T2 (Broiler.JS): Line terminators in the lexer (LF, CR, LS, PS; CRLF one); at the base, the same in outcome; the scanner's eight lines and CharExtensions.IsLineTerminator move to the library.
 - **K5**: an invalid regular-expression literal is refused, not read as division (JSD-0081's row S9; the division fallback is deleted).
@@ -1077,6 +1116,9 @@ shared changelog. The paragraph is left as written.)*
     test262: `test/language/statements/class/static-init-scope-var-close.js`, `test/language/statements/class/static-init-scope-var-open.js`, `test/language/expressions/class/decorator/syntax/class-valid/decorator-member-expr-private-identifier.js`.
 
 ### Regular expressions move to Broiler.Regex (2026-11-17, milestone SJL-11.5, on branch `sjl-11-5`, not merged)
+
+*(Noted 2026-12-27.)* **Broiler.VM names the same Broiler.Regex, `0.1.0-preview.6`, since 2026-12-24, and the two repositories move to another version together**
+(Broiler.VM's JSD-0090). A process that holds both engines loads one copy of the library, and a `0.1` preview does not say when its surface breaks.
 
 Every regular expression, with or without `u` or `v`, is compiled and matched by Broiler.Regex, `0.1.0-preview.6`,
 the version `Directory.Packages.props` pins since Broiler-Platform/Broiler.JS#1119. The `RegExp` constructor and

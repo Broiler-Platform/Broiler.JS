@@ -142,6 +142,9 @@ translator, the routing and the .NET `Regex` field retire, judged by bundle
 [`sjl-11-001`](../evidence/sjl-11-001/decision-rule.md)'s rule rather than by the integration gate above. **The
 section closes at SJL-11.5.**)*
 
+*(Closed 2026-12-27.)* **This section is closed.** SJL-11.5 merged on 2026-11-19 as `b2b226cd`: every pattern is compiled and matched by
+Broiler.Regex, and the .NET translator, the routing and the .NET `Regex` field are gone. The text above is history.
+
 ## 4. Performance and deployment evidence
 
 The phase 0-5 optimization campaign is complete for the work it scoped (storage layouts,

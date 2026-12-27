@@ -184,7 +184,22 @@ public sealed class DifferentialCheckTests
         Assert.All(sections, static s => Assert.True(s.Compared > 500, s.Name + " compared almost nothing"));
         Assert.All(sections.Where(static s => s.Name.EndsWith("(broiler-vm)", StringComparison.Ordinal)), static s => Assert.Equal(0, s.Classified));
         var rows = sections.SelectMany(static s => s.ClassifiedByRow.Keys).Distinct().ToList();
-        Assert.Equal([NumberTextSection.DataRow], rows);
+        Assert.Equal([NumberTextSection.DataRow, NumberTextSection.SignRow], rows);
+    }
+
+    /// <summary>The sign row covers a currency's sign alone: other digits, another charge, another style or another language stay unclassified.</summary>
+    [Theory]
+    [InlineData("nl", "{style:\"currency\",currency:\"EUR\"}", "minusSign:-|integer:5 charge 1", true)]
+    [InlineData("nl", "{style:\"currency\",currency:\"EUR\"}", "minusSign:-|integer:6 charge 1", false)]
+    [InlineData("nl", "{style:\"currency\",currency:\"EUR\"}", "minusSign:-|integer:5 charge 2", false)]
+    [InlineData("nl", "{style:\"currency\",currency:\"EUR\"}", "literal:x|integer:5 charge 1", false)]
+    [InlineData("nl", "{style:\"percent\"}", "minusSign:-|integer:5 charge 1", false)]
+    [InlineData("fr", "{style:\"currency\",currency:\"EUR\"}", "minusSign:-|integer:5 charge 1", false)]
+    public void The_sign_row_covers_a_currency_s_sign_alone(string locale, string options, string vm, bool covered)
+    {
+        const string Library = "integer:5 charge 1";
+        var input = "format \"" + locale + "\" " + options + " 5 (Broiler.VM's reading: \"" + Library + "\")";
+        Assert.Equal(covered, NumberTextSection.Known().Where(static k => k.Row == NumberTextSection.SignRow).Any(k => k.Covers(input, vm, Library)));
     }
 
     /// <summary>

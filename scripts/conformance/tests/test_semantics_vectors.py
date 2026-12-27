@@ -172,6 +172,28 @@ class GeneratorTests(unittest.TestCase):
             produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
         self.assertEqual(revision_44, produced)
 
+    def test_with_revision_45_s_divergences_it_writes_revision_45_byte_for_byte(self) -> None:
+        # The same convention for revision 46, which retires lines of the divergences file and changes no vector the
+        # generator builds: revision 45's files, each by its SHA-256, from a copy of revision 45's divergences file.
+        divergences = Path(__file__).resolve().parent / "semantics-divergences-revision-45.txt"
+        self.assertEqual("20c59b7542581fd7b908b3e141e2fcf0a0474bf289ee202ca9dd1a0119c9422c",
+                         hashlib.sha256(divergences.read_bytes()).hexdigest())
+        revision_45 = {
+            "annex-b": "88d6f61e10720f75ea62da628619cd358a9f853ee34f665585b37300346ce5b6",
+            "arguments": "b4d627782a5f18c558af75716a9203cc2f25fdf70022f510424dd778b7e4fedf",
+            "expressions": "477795a8d00d40e3893206cae9cd31eebc87eedfbae2826e72d63ace6844a71d",
+            "jumps": "12cc8b4f9a53161977829b2073ba5ffaeb99723c69f135dca717130a6a45ed93",
+            "named-evaluation": "e9a16243430851c79ad94e894d39e90442660ff4bb2638f757487957c24217c5",
+            "private-names": "9776c18397f2014016e44d2fa67599f93a94b63434e8ebe54a36e12728167d5a",
+            "scopes": "2aa290c733558e0f1df3e081cf7d90f2a74473eb3c701490bf8a3893a362472b",
+            "super": "80bcb22549c1c5b84a467ded13a469c0391c7107c5c415cbcc82a4c4da15616a",
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            generator.write_files(generator.identifiers(generator.build()), Path(scratch),
+                                  generator.read_divergences(divergences))
+            produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
+        self.assertEqual(revision_45, produced)
+
     def test_every_semantics_row_is_covered_or_named_with_its_reason(self) -> None:
         cases = generator.build()
         rows = generator.semantics_rows()

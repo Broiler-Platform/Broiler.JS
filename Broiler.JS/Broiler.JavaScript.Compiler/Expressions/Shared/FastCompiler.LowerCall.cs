@@ -52,8 +52,7 @@ partial class FastCompiler
         var rawHash = unchecked((int)2166136261);
         for (var i = 0; i < quasi.Quasis.Count; i++)
         {
-            // A piece's raw text is the source over it, trimmed, not the
-            // library's raw value: the two differ where a piece begins with `}` (the divergence answer 168a keeps).
+            // A piece's raw text is the source over it without its delimiters (AddTemplatePiece).
             var piece = quasi.Quasis[i];
             AddTemplatePiece(Written(piece).Value, piece.Cooked, parts, raw, ref rawHash);
             if (i < quasi.Expressions.Count)

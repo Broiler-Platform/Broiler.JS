@@ -2010,7 +2010,8 @@ a nullish read's message quotes is taken from the library's spans as the bridged
 **The template raw text, kept.** A tagged template's raw text is the source over each piece, trimmed as before, and not
 the library's raw value: a piece that begins with `}` loses every leading `}`, so `` String.raw`}a` `` gives `"a"` where
 the specification gives `"}a"` (R-4-9). As the owner's answer 168a chose ("Keep and record (Recommended)"), it is a
-known difference, recorded here; a later design may propose its fix, asked then. A tagged template's strings object
+known difference, recorded here; a later design may propose its fix, asked then. *(Noted 2026-12-27: asked and answered,
+"Fix the String.raw defect as recommended". The compiler now takes one delimiter from each end.)* A tagged template's strings object
 stays keyed by its first piece's offset.
 
 **Where the open items go.** As the owner's answer 166a chose ("Place as drafted (Recommended)"): to commit 5, the

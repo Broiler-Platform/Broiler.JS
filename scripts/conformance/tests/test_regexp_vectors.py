@@ -149,8 +149,14 @@ class CommittedFileTests(unittest.TestCase):
         self.assertGreater(cited, 0.9 * len(all_records()))
 
     def test_divergence_fields_are_the_classified_differences_and_every_class_has_its_fields(self) -> None:
+        # Revision 46 retired the area's last line, so an empty answer is right. Until then this asked for one difference
+        # at least, so that an absent or misread file could not pass; the file and the reader are asked for that now.
+        self.assertTrue(generator.DIVERGENCES.is_file())
+        with tempfile.TemporaryDirectory() as scratch:
+            sample = Path(scratch) / "sample.txt"
+            sample.write_text("reason k: row S1: text\nbroiler-js k regexp/syntax/none/0001\n", encoding="utf-8")
+            self.assertEqual({"regexp/syntax/none/0001": {"broiler-js": "row S1: text"}}, generator.read_divergences(sample))
         classified = generator.read_divergences(generator.DIVERGENCES)
-        self.assertTrue(classified)
         ids = {r["id"] for r in all_records()}
         self.assertEqual(set(), set(classified) - ids)
         for record in all_records():

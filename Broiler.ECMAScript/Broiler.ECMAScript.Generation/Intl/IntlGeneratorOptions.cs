@@ -38,7 +38,8 @@ public enum IntlNumberingSymbols
     /// <c>numbers.json</c> leaves out; and for <c>und</c>, root's own from <c>common/main/root.xml</c>
     /// (<c>arab</c> and <c>arabext</c>), which the <c>cldr-json</c> package's root file leaves out. A symbol no
     /// locale on the parent chain states is root's, under <c>und</c>, or where root aliases the system, the
-    /// locale's <c>latn</c> symbol.
+    /// locale's <c>latn</c> symbol. And each system's own standard and accounting currency patterns, as
+    /// <c>currency@&lt;system&gt;.standard</c> and <c>currency@&lt;system&gt;.accounting</c> keys, read the same way.
     /// </summary>
     EveryNumberingSystem = 1,
 }

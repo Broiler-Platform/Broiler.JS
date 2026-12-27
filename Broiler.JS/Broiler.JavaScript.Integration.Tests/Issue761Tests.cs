@@ -185,6 +185,24 @@ public class Issue761Tests
             "((s, val) => [s.raw[0], String(s[0]), val, s[1], s.raw[1]].join('|'))" +
             "`\\u{10FFFFF}${'inner'}right`"));
 
+    // A piece's raw text is what stands between its delimiters: one "`" or "}" before it, one "${" or "`" after it. Braces of
+    // the text itself stay (row T28 of Broiler.VM's correspondence for the syntax, ECMA-262's TRV).
+    [Theory]
+    [InlineData("String.raw`}a`", "}a")]
+    [InlineData("String.raw`}}a${1}`", "}}a1")]
+    [InlineData("String.raw`${1}}}x`", "1}}x")]
+    [InlineData("String.raw`${1}}}x${2}}y`", "1}}x2}y")]
+    [InlineData("String.raw`${1}}`", "1}")]
+    [InlineData("String.raw`${1}`", "1")]
+    [InlineData("String.raw`}`", "}")]
+    [InlineData("String.raw``", "")]
+    [InlineData("String.raw`a\\`b`", "a\\`b")]
+    [InlineData("String.raw`\\${`", "\\${")]
+    [InlineData("(s => s.raw.join('|') + ' ' + s.join('|'))`}${1}}}${2}{}`", "}|}}|{} }|}}|{}")]
+    [InlineData("(s => s.raw[0] + s[0])`}\r\n}`", "}\n}}\n}")]
+    public void TaggedTemplateRawKeepsItsBraces(string source, string expected)
+        => Assert.Equal(expected, Eval(source));
+
     [Fact]
     public void TaggedTemplateValidEscapesStillCook()
         => Assert.Equal("10,A,A,0", Eval(
