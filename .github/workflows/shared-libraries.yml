@@ -55,7 +55,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.4xx'
       # Rule SL7 runs the corpus generator.
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -110,7 +110,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.4xx'
       - name: Publish with Native AOT
         run: |
           set -o pipefail
@@ -182,7 +182,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.4xx'
       - name: Restore the pinned Hairs.Cli from nuget.org
         run: dotnet tool restore --configfile NuGet.config
       - name: Check the shared folder against its generated artefacts
@@ -199,7 +199,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.4xx'
       - name: Set up Python
         uses: actions/setup-python@v6
         with:

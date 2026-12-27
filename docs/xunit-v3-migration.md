@@ -7,9 +7,9 @@ Date: 2026-10-29.
 All 19 test projects in the engine and shared ECMAScript libraries use
 `xunit.v3` 4.0.2, with `xunit.runner.visualstudio` 4.0.1 and
 `Microsoft.NET.Test.Sdk` 18.11.0. Test assemblies are executables, as required
-by xUnit v3. The vector worker and reference-arm comparison retain their custom
-entry points, and delegate ordinary test invocations to the xUnit executable
-runner.
+by xUnit v3. The vector worker retains its custom entry point, and delegates
+ordinary test invocations to the xUnit executable runner. (So did the
+reference-arm comparison, until it retired on 2026-12-27.)
 
 The repository keeps its existing VSTest-based `dotnet test`, filters, TRX and
 coverage contract. `IsTestingPlatformApplication=false` is set for all test

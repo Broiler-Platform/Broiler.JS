@@ -9,7 +9,7 @@
 //    (MIT) resolver. JSNumberPrototype.cs kept a Stack Overflow answer (CC BY-SA 3.0) in
 //    DecimalToArbitrarySystem until the shared libraries' milestone SJL-3.5 (2026-10-12) replaced
 //    that body with a call to Broiler.ECMAScript.Algorithms; the file is now the import's alone.
-//    The answer's only copy is now the test-only reference arm J (THIRD_PARTY_NOTICES.md).
+//    The answer's last copy, a test-only one, was deleted on 2026-12-27 (THIRD_PARTY_NOTICES.md).
 //  - Every other entry is a file that exists since the Yantra JS import (commits 87dced06 and
 //    08fa43d6, followed through later renames and the ExpressionCompiler split). It names the
 //    upstream as LICENSE's NOTICE and THIRD_PARTY_NOTICES.md do. Files added later carry the
