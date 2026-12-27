@@ -348,7 +348,9 @@ public class SemanticsAdapterTests
     /// acceptance alone. The only group answered is <c>lb1</c> (D-js-adapter-groups). The vectors of EA0006 are listed
     /// apart: they are a row's, which the rule's part F names as a row only a run reaches and D-js-semantic-rows leaves out
     /// of the table, not a group's. The <c>pn1</c> and <c>ne1</c> assertions above fold into this one.
-    /// <i>(Added 2026-11-27, at SJL-15.2 stage 8.)</i>
+    /// <i>(Added 2026-11-27, at SJL-15.2 stage 8.)</i> <c>ic7</c>, class code's strictness, is left by corpus revision 49
+    /// itself: the model says that the code is strict, and that a store or a delete in it then throws is the engine's.
+    /// <i>(Added 2026-12-27.)</i>
     /// </summary>
     [Fact]
     public void The_unanswered_groups_are_each_left_by_a_decision_and_EA0006_s_vectors_apart()
@@ -359,6 +361,7 @@ public class SemanticsAdapterTests
             ["ff3"] = "D-js-environment-vectors",
             ["ff4"] = "D-js-environment-vectors",
             ["ff5"] = "D-js-environment-vectors",
+            ["ic7"] = "corpus revision 49: whether a store fails is the engine's execution",
             ["ne1"] = "D-js-named-evaluation-vectors",
             ["pn1"] = "D-js-adapter-visible-names",
             ["rs2"] = "D-js-environment-vectors",

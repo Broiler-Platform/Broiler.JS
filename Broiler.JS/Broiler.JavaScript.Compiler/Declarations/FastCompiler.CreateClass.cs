@@ -83,6 +83,28 @@ partial class FastCompiler
             BExpression.TryFinally(statement, BExpression.Call(strictScope, DisposeMethod)));
     }
 
+    // Adds a statement that evaluates a class's superclass expression or a computed key, `expression`, under strict rules.
+    // A store in it needs the runtime strict flag. Where the expression may suspend, a scope's try region cannot span the
+    // suspension, so the flag is set and unset around it instead, and the generator carries it across (JSEngine.SetStrictMode).
+    private static void AddClassCode(Sequence<BExpression> statements, BExpression statement, Lib.SyntaxNode expression, bool inStrictCode)
+    {
+        var (maySuspend, stores) = ScanForStores(expression);
+        if (!stores || (maySuspend && inStrictCode))
+        {
+            statements.Add(statement);
+        }
+        else if (!maySuspend)
+        {
+            statements.Add(WrapStatementInStrictMode(statement));
+        }
+        else
+        {
+            statements.Add(BExpression.Call(null, SetStrictModeMethod, BExpression.Constant(true)));
+            statements.Add(statement);
+            statements.Add(BExpression.Call(null, SetStrictModeMethod, BExpression.Constant(false)));
+        }
+    }
+
     // Whether a computed ClassElementName expression contains a store whose throw-on-
     // failure is gated by the LIVE runtime strict flag — an assignment, an update
     // (`++`/`--`) or a `delete`. These are compiled with the surrounding (sloppy)
@@ -160,7 +182,7 @@ partial class FastCompiler
         IsStrictMode = true;
         try
         {
-            return CreateStrictClass(node, isDeclaration);
+            return CreateStrictClass(node, isDeclaration, inStrictCode: previousStrictMode);
         }
         finally
         {
@@ -168,7 +190,7 @@ partial class FastCompiler
         }
     }
 
-    private BExpression CreateStrictClass(Lib.ClassNode node, bool isDeclaration)
+    private BExpression CreateStrictClass(Lib.ClassNode node, bool isDeclaration, bool inStrictCode)
     {
         var @class = ClassUseOf(node, isDeclaration);
         // Row NE1 (commit 6f; answer 185a): the name an anonymous class's named evaluation passes it, at every site.
@@ -206,14 +228,9 @@ partial class FastCompiler
         // need to save super..
         // create a super variable...
         BExpression superExp;
-        var strictHeritage = false;
         if (hasSuperClass)
         {
             superExp = VisitExpression(@class.Heritage);
-
-            // The superclass's expression is class code, so it is strict as a computed key is, and under the same two conditions.
-            var (maySuspend, stores) = ScanForStores(@class.Heritage);
-            strictHeritage = !maySuspend && stores;
         }
         else
         {
@@ -238,23 +255,25 @@ partial class FastCompiler
         BExpression StaticSuper() => JSValueBuilder.SuperPrototypeOf(JSVariable.ValueExpression(homeConstructorVar));
         BExpression InstanceSuper() => JSValueBuilder.SuperPrototypeOf(JSVariable.ValueExpression(homePrototypeVar));
 
-        var stmts = new Sequence<BExpression>(@class.Elements.Count)
-        {
-            strictHeritage ? WrapStatementInStrictMode(BExpression.Assign(superVar, superExp)) : BExpression.Assign(superVar, superExp),
-            // ClassDefinitionEvaluation reads the superclass's "prototype" exactly once
-            // (protoParent), which the JSClass constructor does when the class object is
-            // built. The previous extra read here re-invoked a `prototype` getter on the
-            // heritage (test262: class/definition/prototype-getter expects `calls === 1`),
-            // so it is dropped; super property access resolves the home object's CURRENT
-            // [[Prototype]] dynamically and never needed this cached value.
-            // Allocate the (empty) home-object boxes before any member function object is
-            // created, so the methods capture these stable references. The JSVariable
-            // names are EMPTY: a named binding would re-run NamedEvaluation when the
-            // class object is stored into it, renaming an anonymous `class {}` to the
-            // holder's name instead of its binding's.
-            BExpression.Assign(homeConstructorVar, JSVariableBuilder.New("")),
-            BExpression.Assign(homePrototypeVar, JSVariableBuilder.New(""))
-        };
+        var stmts = new Sequence<BExpression>(@class.Elements.Count);
+        if (hasSuperClass)
+            AddClassCode(stmts, BExpression.Assign(superVar, superExp), @class.Heritage, inStrictCode);
+        else
+            stmts.Add(BExpression.Assign(superVar, superExp));
+
+        // ClassDefinitionEvaluation reads the superclass's "prototype" exactly once
+        // (protoParent), which the JSClass constructor does when the class object is
+        // built. The previous extra read here re-invoked a `prototype` getter on the
+        // heritage (test262: class/definition/prototype-getter expects `calls === 1`),
+        // so it is dropped; super property access resolves the home object's CURRENT
+        // [[Prototype]] dynamically and never needed this cached value.
+        // Allocate the (empty) home-object boxes before any member function object is
+        // created, so the methods capture these stable references. The JSVariable
+        // names are EMPTY: a named binding would re-run NamedEvaluation when the
+        // class object is stored into it, renaming an anonymous `class {}` to the
+        // holder's name instead of its binding's.
+        stmts.Add(BExpression.Assign(homeConstructorVar, JSVariableBuilder.New("")));
+        stmts.Add(BExpression.Assign(homePrototypeVar, JSVariableBuilder.New("")));
 
         BExpression retValue = tempVar.Variable;
 
@@ -387,17 +406,9 @@ partial class FastCompiler
                 classScopeVariables.Add(computedNameVar);
                 var keyAssign = BExpression.Assign(computedNameVar, ValidateStaticPropertyName(element, GetClassElementName(element)));
                 // The computed key evaluates as strict-mode code at runtime too, so a store
-                // inside it (e.g. to a non-extensible object) throws. The runtime strict
-                // scope is a try/finally, which must not wrap a `yield`/`await` inside the
-                // key (it would disrupt the generator/async state machine); a computed key
-                // can only contain those when the enclosing function is a generator/async,
-                // so skip the runtime wrap there (the compile-time strict flag still applies).
-                var (mayContainSuspension, containsStore) = ScanForStores(element.Key.Node);
-                // Only wrap in the runtime strict-mode scope when the key actually has an
-                // inline store whose throw is strict-gated (#867). A store-free key needs no
-                // scope, and its try/finally would be invalid IL in value position (#912).
-                var needsRuntimeStrictScope = !mayContainSuspension && containsStore;
-                stmts.Add(needsRuntimeStrictScope ? WrapStatementInStrictMode(keyAssign) : keyAssign);
+                // inside it (e.g. to a non-extensible object) throws (#867). A store-free key
+                // needs no scope, and its try/finally would be invalid IL in value position (#912).
+                AddClassCode(stmts, keyAssign, element.Key.Node, inStrictCode);
                 computedMemberNames[element.Node] = computedNameVar;
             }
 

@@ -64,6 +64,10 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
     // inside a strict generator/async body throws as it must (§10.1.11 sink, ordinary [[Set]]).
     private readonly bool strict = strict;
 
+    // The strictness the body was suspended under: its own, or strict inside a class's superclass expression or computed
+    // key in a sloppy body, which JSEngine.SetStrictMode marks.
+    private bool suspendedStrict = strict;
+
     public FrameToken StackItem;
 
     // The generator function, or an async function's inner one, whose body this runs.
@@ -194,10 +198,12 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
         // Run this body step under the function's own strict-mode flag (see `strict`). A
         // suspension at `yield`/`await` returns out of here and disposes the scope, so the
         // consumer's code between steps keeps its own strictness; the next step re-enters.
-        using var strictScope = JSEngine.EnterStrictMode(strict);
+        var consumerStrict = JSEngine.IsStrictMode;
+        JSEngine.SetStrictMode(suspendedStrict);
         try
         {
             NextCore(next, out value, out done);
+            suspendedStrict = JSEngine.IsStrictMode;
         }
         catch (GeneratorReturnCompletion grc)
         {
@@ -208,6 +214,10 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
             // this only catches one that is thrown anyway.
             done = true;
             value = grc.Value ?? JSUndefined.Value;
+        }
+        finally
+        {
+            JSEngine.SetStrictMode(consumerStrict);
         }
     }
 
@@ -567,6 +577,9 @@ public class ClrGeneratorV2(JSValue generator, JSGeneratorDelegateV2 @delegate, 
     // blocks would otherwise be skipped.
     private GeneratorState UnwindException(Exception ex, JSValue lastValue)
     {
+        // A handler of this body lies outside every part of a class that shares its frame.
+        JSEngine.SetStrictMode(strict);
+
         while (true)
         {
             var root = Root;
