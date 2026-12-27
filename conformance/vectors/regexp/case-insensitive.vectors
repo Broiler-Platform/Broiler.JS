@@ -10,8 +10,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"[a-z]" str:"i" str:"\u212A"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2 (as widened 2026-11-01, owner's decision D-widen): Kelvin U+212A against [a-z] or k without u, by the i flag or by (?i:), and the Ohm sign U+2126 against [U+03C9] or [U+03A9] under i without u; Broiler.JS answers true: .NET's casing under RegexOptions.IgnoreCase (BuiltIns/RegExp/JSRegExp.cs, ParseFlags), where Canonicalize's toUppercase leaves each sign itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex, when the translator retires
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-compilecharacterclass spec:es2026@0248456c#sec-compiletocharset spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("[a-z]", "i").test("\u212a")
 note: correspondence row M2: Canonicalize without u is toUppercase, which leaves U+212A and maps U+017F to S, kept only within ASCII; under u and v it is simple case folding
@@ -649,8 +648,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"\u1F80" str:"i" str:"\u1F88"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2b: U+1F80 against U+1F88 under i without u, as a character and in a class; Broiler.JS answers true: .NET's simple case mapping under IgnoreCase, where U+1F80's upper case is two code points and Canonicalize leaves each itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("\u1f80", "i").test("\u1f88")
 note: correspondence row M2b: an upper case of more than one code point canonicalizes a code unit to itself without u
@@ -661,8 +659,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"\u1F88" str:"i" str:"\u1F80"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2b: U+1F80 against U+1F88 under i without u, as a character and in a class; Broiler.JS answers true: .NET's simple case mapping under IgnoreCase, where U+1F80's upper case is two code points and Canonicalize leaves each itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("\u1f88", "i").test("\u1f80")
 note: correspondence row M2b: an upper case of more than one code point canonicalizes a code unit to itself without u
@@ -684,8 +681,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"[\u1F80]" str:"i" str:"\u1F88"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2b: U+1F80 against U+1F88 under i without u, as a character and in a class; Broiler.JS answers true: .NET's simple case mapping under IgnoreCase, where U+1F80's upper case is two code points and Canonicalize leaves each itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-compilecharacterclass spec:es2026@0248456c#sec-compiletocharset spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("[\u1f80]", "i").test("\u1f88")
 note: correspondence row M2b: an upper case of more than one code point canonicalizes a code unit to itself without u
@@ -1004,8 +1000,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"[\u03C9]" str:"i" str:"\u2126"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2 (as widened 2026-11-01, owner's decision D-widen): Kelvin U+212A against [a-z] or k without u, by the i flag or by (?i:), and the Ohm sign U+2126 against [U+03C9] or [U+03A9] under i without u; Broiler.JS answers true: .NET's casing under RegexOptions.IgnoreCase (BuiltIns/RegExp/JSRegExp.cs, ParseFlags), where Canonicalize's toUppercase leaves each sign itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex, when the translator retires
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-compilecharacterclass spec:es2026@0248456c#sec-compiletocharset spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("[\u03c9]", "i").test("\u2126")
 note: correspondence rows M2c, M2: Canonicalize's two branches
@@ -1016,8 +1011,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"[\u03A9]" str:"i" str:"\u2126"
 out: value: bool:false
-class: divergence
-divergence.broiler-js: row M2 (as widened 2026-11-01, owner's decision D-widen): Kelvin U+212A against [a-z] or k without u, by the i flag or by (?i:), and the Ohm sign U+2126 against [U+03C9] or [U+03A9] under i without u; Broiler.JS answers true: .NET's casing under RegexOptions.IgnoreCase (BuiltIns/RegExp/JSRegExp.cs, ParseFlags), where Canonicalize's toUppercase leaves each sign itself; a correction of Broiler.JS (JSD-0081); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex, when the translator retires
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-compilecharacterclass spec:es2026@0248456c#sec-compiletocharset spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("[\u03a9]", "i").test("\u2126")
 note: correspondence rows M2c, M2: Canonicalize's two branches
@@ -1138,8 +1132,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"\uA7CE" str:"i" str:"\uA7CF"
 out: value: bool:true
-class: divergence
-divergence.broiler-js: row U3: U+A7CE against U+A7CF under i without u, as a character and in a class; Broiler.JS answers false: .NET's casing data under IgnoreCase predates U+A7CE, where Unicode 17.0.0's toUppercase makes both U+A7CE; a correction of Broiler.JS by data decision (JSD-0081; class C5, SJL-D-6 (c)); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("\ua7ce", "i").test("\ua7cf")
 note: correspondence row U3: UCD 17.0.0's casing of the code points new in it
@@ -1161,8 +1154,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"[\uA7CE]" str:"i" str:"\uA7CF"
 out: value: bool:true
-class: divergence
-divergence.broiler-js: row U3: U+A7CE against U+A7CF under i without u, as a character and in a class; Broiler.JS answers false: .NET's casing data under IgnoreCase predates U+A7CE, where Unicode 17.0.0's toUppercase makes both U+A7CE; a correction of Broiler.JS by data decision (JSD-0081; class C5, SJL-D-6 (c)); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-compilecharacterclass spec:es2026@0248456c#sec-compiletocharset spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("[\ua7ce]", "i").test("\ua7cf")
 note: correspondence row U3: UCD 17.0.0's casing of the code points new in it
@@ -1184,8 +1176,7 @@ area: regexp
 op: RegExp.prototype.test
 in: str:"\uA7CF" str:"i" str:"\uA7CE"
 out: value: bool:true
-class: divergence
-divergence.broiler-js: row U3: U+A7CE against U+A7CF under i without u, as a character and in a class; Broiler.JS answers false: .NET's casing data under IgnoreCase predates U+A7CE, where Unicode 17.0.0's toUppercase makes both U+A7CE; a correction of Broiler.JS by data decision (JSD-0081; class C5, SJL-D-6 (c)); answered by SJL-11.5, Broiler.JS's cut-over to Broiler.Regex
+class: normative
 prov: spec:es2026@0248456c#sec-regexp.prototype.test spec:es2026@0248456c#sec-regexpbuiltinexec spec:es2026@0248456c#sec-compilepattern spec:es2026@0248456c#sec-compilesubpattern spec:es2026@0248456c#sec-runtime-semantics-canonicalize-ch ref:regexpref@1 ucd:17.0.0/UnicodeData.txt ucd:17.0.0/SpecialCasing.txt
 script: new RegExp("\ua7cf", "i").test("\ua7ce")
 note: correspondence row U3: UCD 17.0.0's casing of the code points new in it

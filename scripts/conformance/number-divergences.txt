@@ -17,9 +17,7 @@
 # Revision 6, 2026-10-13: Broiler.VM's cut-over (milestone SJL-3.4) corrects all 391 of its divergences,
 # whose lines and reasons are removed; docs/evidence/sjl-4-001/engine/retired-divergences.tsv lists them.
 
-reason strict-non-octal-decimal: A NonOctalDecimalIntegerLiteral (08, 09, with or without a fraction or exponent) is accepted in strict mode code, where it is an early error. Answered by Broiler.JS docs/roadmap/SharedLibraries.md, item SJL-14 (Broiler.JS on the shared syntax library).
-
-broiler-js strict-non-octal-decimal numbers/literal/0082
-broiler-js strict-non-octal-decimal numbers/literal/0084
-broiler-js strict-non-octal-decimal numbers/literal/0088
-broiler-js strict-non-octal-decimal numbers/literal/0090
+# Revision 46, 2026-12-27: retires 4 of Broiler.JS (every line but 0) with the reasons no line uses any more. Each
+# vector matches in its engine's run at revision 45, the run noting that the divergence no longer holds. The lines and
+# reasons are in docs/evidence/corpus-revision-46/retired-divergences-revision-46.tsv, and the runs are named in
+# conformance/vectors/REVISIONS.md. A heading above that held only retired lines is left as written.

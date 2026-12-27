@@ -823,8 +823,7 @@ area: numbers
 op: NumericLiteral
 in: str:"08" bool:true
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: A NonOctalDecimalIntegerLiteral (08, 09, with or without a fraction or exponent) is accepted in strict mode code, where it is an early error. Answered by Broiler.JS docs/roadmap/SharedLibraries.md, item SJL-14 (Broiler.JS on the shared syntax library).
+class: normative
 prov: spec:es2026@0248456c#sec-literals-numeric-literals spec:es2026@0248456c#sec-numericvalue spec:es2026@0248456c#sec-static-semantics-mv spec:es2026@0248456c#sec-roundmvresult ref:numref@1
 script: "use strict"; 08
 since: 1
@@ -844,8 +843,7 @@ area: numbers
 op: NumericLiteral
 in: str:"09" bool:true
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: A NonOctalDecimalIntegerLiteral (08, 09, with or without a fraction or exponent) is accepted in strict mode code, where it is an early error. Answered by Broiler.JS docs/roadmap/SharedLibraries.md, item SJL-14 (Broiler.JS on the shared syntax library).
+class: normative
 prov: spec:es2026@0248456c#sec-literals-numeric-literals spec:es2026@0248456c#sec-numericvalue spec:es2026@0248456c#sec-static-semantics-mv spec:es2026@0248456c#sec-roundmvresult ref:numref@1
 script: "use strict"; 09
 since: 1
@@ -885,8 +883,7 @@ area: numbers
 op: NumericLiteral
 in: str:"08.5" bool:true
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: A NonOctalDecimalIntegerLiteral (08, 09, with or without a fraction or exponent) is accepted in strict mode code, where it is an early error. Answered by Broiler.JS docs/roadmap/SharedLibraries.md, item SJL-14 (Broiler.JS on the shared syntax library).
+class: normative
 prov: spec:es2026@0248456c#sec-literals-numeric-literals spec:es2026@0248456c#sec-numericvalue spec:es2026@0248456c#sec-static-semantics-mv spec:es2026@0248456c#sec-roundmvresult ref:numref@1
 script: "use strict"; 08.5
 since: 1
@@ -906,8 +903,7 @@ area: numbers
 op: NumericLiteral
 in: str:"09e1" bool:true
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: A NonOctalDecimalIntegerLiteral (08, 09, with or without a fraction or exponent) is accepted in strict mode code, where it is an early error. Answered by Broiler.JS docs/roadmap/SharedLibraries.md, item SJL-14 (Broiler.JS on the shared syntax library).
+class: normative
 prov: spec:es2026@0248456c#sec-literals-numeric-literals spec:es2026@0248456c#sec-numericvalue spec:es2026@0248456c#sec-static-semantics-mv spec:es2026@0248456c#sec-roundmvresult ref:numref@1
 script: "use strict"; 09e1
 since: 1
