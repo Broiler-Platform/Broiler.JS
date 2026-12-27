@@ -25,10 +25,10 @@ bundles' raw run output was pruned the same day; [the evidence index](../evidenc
 | **SJL-8**, time zones and calendars | 1 to 11 met. [`sjl-8-001`](../evidence/sjl-8-001/README.md) | Nothing |
 | **SJL-9**, locale data and Intl | 1 to 10 read met, 7 and 9 on weaker evidence. [`sjl-9-001`](../evidence/sjl-9-001/README.md) | Nothing |
 | **SJL-10**, Temporal | All met. [`sjl-10-001`](../evidence/sjl-10-001/README.md) | Nothing |
-| **SJL-11**, regular expressions | **4 to 7 not read.** The cut-over is merged; parts A, D and E met, part C met on weaker evidence, part B not taken. [`sjl-11-001`](../evidence/sjl-11-001/README.md) | Part B on the lane, then the clauses |
+| **SJL-11**, regular expressions | **4 to 7 read met** (2026-12-27, confirmed by the owner). The cut-over is merged as `b2b226cd`; parts A, D and E met, part C met on weaker evidence, part B not taken. [`sjl-11-001`](../evidence/sjl-11-001/README.md) | Part B on the lane, no gate clause |
 | **SJL-12**, the frontend contract | 1 to 3 met, and half of 7 and 8. [`sjl-12-001`](../evidence/sjl-12-001/README.md) | Nothing |
 | **SJL-13**, the shared syntax library | 1 to 3 met, clause 3 on weaker evidence. [`sjl-13-001`](../evidence/sjl-13-001/README.md) | Nothing |
-| **SJL-14**, this engine's syntax | **1 to 6 not read.** The cut-over is merged; parts A, D, J and K met on weaker evidence, E to H met, **C not met, I not taken**. [`sjl-14-001`](../evidence/sjl-14-001/README.md) | Part I on the lane, then the clauses |
+| **SJL-14**, this engine's syntax | **1 to 5 read met** (2026-12-27, confirmed by the owner), 2 and 3 on weaker evidence; **6 is open**. The cut-over is merged as `83a9bd82`; parts A, D, J and K met on weaker evidence, E to H met, **C not met, which is no clause, and I not taken**. [`sjl-14-001`](../evidence/sjl-14-001/README.md) | Part I on the lane, then clause 6 and the bundle's `manifest.json` |
 | **SJL-15**, static semantics | **1 to 3, 10 and 11 read met** (2026-12-24, confirmed by the owner), 10 and 11 on weaker evidence. The model is done: part B met at each model commit, parts F and G at `159fd811`. The cut-over is done, commits 1 to 11, and parts A, C, D, E, H and I read met at `2e1c8ea9`. [`sjl-15-001`](../evidence/sjl-15-001/README.md) | Part J, no gate clause; and SJL-14's clause 6, which the gate waits for |
 | **SJL-17**, collation | 1 to 5 read met. [`sjl-17-001`](../evidence/sjl-17-001/README.md) | Nothing |
 | **SJL-16**, close-out | Not started | After every other item |

@@ -8,7 +8,7 @@ collects rules that are already in force; where it and a linked record differ, t
 | Component | Home | Owner |
 |---|---|---|
 | `Broiler.ECMAScript.Algorithms`, `.Intl`, `.Frontend`, `.Generation`, and the conformance vectors | This repository, [`Broiler.ECMAScript/`](../README.md) and [`conformance/`](../../conformance/vectors/README.md) | The Broiler.JS maintainer |
-| `Broiler.Unicode.Algorithms`, `Broiler.Unicode.Generation` | Broiler.Unicode | Its maintainer |
+| `Broiler.Unicode.Algorithms`, `.Segmentation`, `.Generation` | Broiler.Unicode | Its maintainer |
 | `Broiler.Regex` | Broiler.RegEx | Its maintainer |
 | Each engine's adapters, embedded data tables and pins | The engine's own repository | That engine's owner |
 
@@ -44,15 +44,15 @@ and the release that ends it. Behaviour only one engine needs becomes a paramete
 
 ## Security
 
-**Open: no repository names a contact for reports.** None of Broiler.JS, Broiler.VM and Broiler.RegEx has a `SECURITY.md`, and Broiler.VM's release gate already lists that as a blocker.
+**Open: no repository names a contact for reports.** None of Broiler.JS, Broiler.VM, Broiler.RegEx and Broiler.Unicode has a `SECURITY.md`, and Broiler.VM's release gate already lists that as a blocker.
 The owner decides where reports go. Whatever that is, a fix to a library both engines ship is released in both together.
 
 The libraries read untrusted text. So work that grows with the input is charged to the caller's meter, recursion is bounded, and a crash found by fuzzing becomes a vector.
 
 ## A process that hosts both engines
 
-NuGet resolves one version of each shared package for the whole process. Each engine declares the lowest version it accepts, and pins the exact one it was tested with in its own lock
-files. When a shared major version or a data version moves, both engines move in releases made together.
+NuGet resolves one version of each shared package for the whole process. Each engine declares the lowest version it accepts, and pins the exact one it was tested with: Broiler.VM by version and hash in its
+allow-list (rule I1), Broiler.JS by version in `Directory.Packages.props`, and the shared libraries it builds itself. When a shared major version or a data version moves, both engines move in releases made together.
 
 ## A new area
 
