@@ -770,6 +770,10 @@ they leave out; the notes above are not rewritten, no retained file changes and 
   removed --regex-tiering block". Read the other way, the two files would differ by one blank line besides the block,
   and the part B run would refuse. The part B local session is told to apply the same reading, or the owner's if the
   owner rules otherwise first. The revision is not edited.
+  *(Added 2026-12-27: [`collect-lane.py`](collect-lane.py), part B's collector, applies that reading and refuses any
+  other difference. It has "the process's culture invariant" by `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in every
+  child process, and requires both arms to print the invariant culture. No part B run is taken. Its check passes on both
+  arms in a container, and one repetition ran to its end there with the base commit in both arms.)*
 - **The host's kernel build.** `after/commands.txt` reads "Host: Ubuntu 24.04.5 LTS; Linux 6.18.44 x86_64; … .NET SDK
   10.0.404, runtime Microsoft.NETCore.App 10.0.15, as at the base runs". The machine records name the kernel's build:
   `Linux 6.18.44-fc-v595 x86_64` in every record in `base/logs/`, and `Linux 6.18.44-fc-v653 x86_64` in every record in
