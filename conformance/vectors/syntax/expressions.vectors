@@ -122,8 +122,7 @@ area: syntax
 op: ParseScript
 in: str:"function* g() { var yi\\u0065ld; }"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row D33: escaped reserved words and contextual keywords as names; Broiler.JS answers accepted: FastScanner.CommitIdentifier admits them (T23 holds the sites); a correction of Broiler.JS (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-identifiers-static-semantics-early-errors test262:test/language/statements/generators/yield-as-binding-identifier-escaped.js
 script: function* g() { var yi\u0065ld; }
 note: catalogue row EE0010; correspondence row D33: refused, an escaped yield as a binding in a generator
@@ -145,8 +144,7 @@ area: syntax
 op: ParseScript
 in: str:"async function f() { var aw\\u0061it; }"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row D33: escaped reserved words and contextual keywords as names; Broiler.JS answers accepted: FastScanner.CommitIdentifier admits them (T23 holds the sites); a correction of Broiler.JS (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-identifiers-static-semantics-early-errors test262:test/language/statements/async-function/await-as-binding-identifier-escaped.js
 script: async function f() { var aw\u0061it; }
 note: catalogue row EE0011; correspondence row D33: refused, an escaped await as a binding in an async function
@@ -355,8 +353,7 @@ area: syntax
 op: ParseScript
 in: str:"++this;"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row D39: the private name `#constructor`, a parameter and lexical name collision, and assignment and update targets Broiler.JS admits; Broiler.JS answers accepted (the checks are missing; of the targets, a call throws a ReferenceError when the assignment runs, and `++this` completes, with NaN); a correction of Broiler.JS (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-update-expressions-static-semantics-early-errors test262:test/language/expressions/prefix-increment/this.js
 script: ++this;
 note: catalogue row EE0029; correspondence row D39: refused, a prefix increment of this
@@ -389,8 +386,7 @@ area: syntax
 op: ParseScript
 in: str:"class C { #p; m() { delete this.#p; } }"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row D34: `delete` of a private reference; Broiler.JS answers accepted (not refused at P or K); a correction of Broiler.JS (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-delete-operator-static-semantics-early-errors test262:test/language/expressions/class/elements/syntax/early-errors/delete/field-delete-err-delete-member-expression-privatename.js
 script: class C { #p; m() { delete this.#p; } }
 note: catalogue row EE0030; correspondence row D34: refused, delete of a private reference
@@ -434,8 +430,7 @@ area: syntax
 op: ParseScript
 in: str:"var a, b; [...a, b] = [];"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row P15a: cover grammars to patterns, a rest element that is not last; Broiler.JS answers accepted at P (the conversion has no rest-position check; D49 holds its sites); a correction of Broiler.JS (JSD-0083); answered by SJL-14, Broiler.JS's cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-assignment-operators-static-semantics-early-errors test262:test/language/expressions/assignment/dstr/array-rest-before-element.js
 script: var a, b; [...a, b] = [];
 note: catalogue row EE0032; correspondence row P15a: refused, an array literal with a rest element before the last, which covers no AssignmentPattern
@@ -545,8 +540,7 @@ area: syntax
 op: ParseScript
 in: str:"({ ...{ a } } = {});"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row P31: an AssignmentRestProperty whose target is an object or array literal; Broiler.JS answers P accepted, K crashed (System.NotImplementedException), not a SyntaxError, which the runner renders abort:; a correction of both (JSD-0083); answered for Broiler.JS by SJL-14, its cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-destructuring-assignment-static-semantics-early-errors
 script: ({ ...{ a } } = {});
 note: catalogue row EE0037; correspondence row P31: refused, an AssignmentRestProperty whose target is an object literal (a correction of both engines; Broiler.VM's at step 1)
@@ -557,8 +551,7 @@ area: syntax
 op: ParseScript
 in: str:"var a; ({ ...[a] } = {});"
 out: error: SyntaxError
-class: divergence
-divergence.broiler-js: row P31: an AssignmentRestProperty whose target is an object or array literal; Broiler.JS answers P accepted, K crashed (System.NotImplementedException), not a SyntaxError, which the runner renders abort:; a correction of both (JSD-0083); answered for Broiler.JS by SJL-14, its cut-over to the shared syntax library, whose corrections.md lists it (decision D45)
+class: normative
 prov: spec:es2026@0248456c#sec-destructuring-assignment-static-semantics-early-errors
 script: var a; ({ ...[a] } = {});
 note: catalogue row EE0037; correspondence row P31: refused, an AssignmentRestProperty whose target is an array literal (a correction of both engines; Broiler.VM's at step 1)
