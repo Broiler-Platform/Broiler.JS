@@ -10,11 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0-preview.11 (2026-12-27)
+
+Published by `Publish`, run 52150684309, from `b604d9f1`. It depends on the shared packages `Broiler.ECMAScript.*` at
+`0.1.0-preview.14` and on `Broiler.Regex` at `0.1.0-preview.6`.
+
+*(Added 2026-12-27: this and the two older version headings. Until then every entry stood under "Unreleased". The entries are
+divided by the file as each version's tag holds it.)*
+
 ### A positive currency amount has no minus sign (2026-12-27)
 
 `Intl.NumberFormat` wrote a minus sign before every currency amount without a sign of its own, positive or zero, in the
 locales whose CLDR pattern states a minus sign: `ar`, `de-CH`, `he`, `nb`, `nl` and `no`, with the locales that take their
-data from them. It has done so since the shared Intl library (SJL-9.5). Negative amounts were right.
+data from them. It has done so since the shared Intl library (SJL-9.5). Negative amounts were right. No published version of the
+engine had the defect: `0.1.0-preview.10` is older than that change, and this version has the correction.
 
 | Source | Was | Is |
 |---|---|---|
@@ -1847,6 +1858,8 @@ Tests: `SharedIntlDataTests`, `HostCultureLocaleDataTests`, `SharedIntlLocaleTes
 `IntlDateTimeFormatLibraryTests`, and the tests that pinned this engine's host-ICU or hand-table answers, each revised
 with a dated note naming its row.
 
+## 0.1.0-preview.10 (2026-11-03)
+
 ### The bridge to the shared syntax library, behind a test-only switch (2026-11-03)
 
 Milestone SJL-14.2, window W1 (Broiler.VM's JSD-0083, decisions D41 to D47, D51 and D52). No public member or
@@ -1922,6 +1935,8 @@ differ from the previous release's; equality and the code cache's keys do not ch
 - `AsyncPumpTests` (Runtime.Tests) and `ExecuteDrainsJobQueueTests` (Integration.Tests) hold the cases. No
   public member's signature changes; what `AsyncPump.Run`, `JSContext.Execute`, `ExecuteAsync` and
   `CoreScript.EvaluateWithTasks` wait for does, as their documentation now says.
+
+## 0.1.0-preview.9 (2026-10-29)
 
 ### A label of a C-style `for (await using …)` loop labels the loop (2026-10-26)
 
