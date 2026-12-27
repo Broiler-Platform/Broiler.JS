@@ -40,7 +40,9 @@ locale's `numbers.json` states; for the systems `numbers.json` leaves out (it ca
 traditional and finance systems only), those CLDR's `common/main/<locale>.xml` states for the locale or a locale on its
 parent chain below root, the first up the chain, at the `contributed` level `cldr-json` carries; and root's `arab` and
 `arabext` symbols from `common/main/root.xml`, under `und`. A formatter reads the locale's own line, then `und`'s, then
-the locale's `latn` symbol, which is what root's aliases say for a system root states no symbols for.
+the locale's `latn` symbol, which is what root's aliases say for a system root states no symbols for. *(Added 2026-12-27:)* it
+also carries each system's own standard and accounting currency patterns, as keys `currency@<system>.standard` and
+`currency@<system>.accounting`, from the same XML files and read in the same order.
 Both carry the same global tables (likely subtags, aliases, extensions, currency digits, numbering systems,
 metazones, hour cycles, weeks, scripts and collation). *(Revised 2026-11-02, at milestone SJL-17.3: both carry the same
 root collation, and Broiler.JS's tailorings are its own list, Broiler.VM's JSD-0084's decision E3 - Broiler.VM's three, root

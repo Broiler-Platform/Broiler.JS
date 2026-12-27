@@ -601,7 +601,7 @@ internal static class NumberTextSection
         internal BigIntPolicy Policy { get; } = new(JsBigInt.MaximumBits);
     }
 
-    /// <summary>Locale data less every numbering system's own symbols, the <c>symbols@</c> keys Broiler.VM's tables never carry, and less a currency name's forms beyond one and other, which they never carry either.</summary>
+    /// <summary>Locale data less every numbering system's own symbols, the <c>symbols@</c> keys Broiler.VM's tables never carry, and less a currency name's forms beyond one and other, which they never carry either; and less the systems' own currency patterns and a unit's pattern with no place for the number, which they never carry either.</summary>
     /// <remarks><i>(Noted 2026-11-02, at stage SJL-9.3e: internal, where it was private, so that sub-area (e)'s section reads the data as Broiler.VM does with the same type; nothing it answers changes.)</i> <i>(Extended 2026-11-09, by the owner's decision of 2026-11-08, "Keep + fix library first": the
     /// summary ended "the <c>symbols@</c> keys Broiler.VM's tables never carry.", and a currency's names were answered whole.)</i></remarks>
     internal sealed class WithoutOwnSymbols(ILocaleData inner) : ILocaleData
@@ -624,7 +624,7 @@ internal static class NumberTextSection
 
         public bool? IsRightToLeft(string script) => inner.IsRightToLeft(script);
 
-        public string? NumberValue(string locale, string key) => key.StartsWith("symbols@", StringComparison.Ordinal) ? null : inner.NumberValue(locale, key);
+        public string? NumberValue(string locale, string key) => key.StartsWith("symbols@", StringComparison.Ordinal) || key.StartsWith("currency@", StringComparison.Ordinal) ? null : inner.NumberValue(locale, key);
 
         // A CURRENCY'S NAME IN ONE AND OTHER ALONE, as Broiler.VM's tables carry it (added 2026-11-09, by the owner's decision of
         // 2026-11-08, "Keep + fix library first": Broiler.JS's tables carry every plural form, row N4; it read
@@ -644,7 +644,13 @@ internal static class NumberTextSection
 
         public string? PluralRange(string language, string start, string end) => inner.PluralRange(language, start, end);
 
-        public string? UnitPattern(string locale, string width, string unit, string field) => inner.UnitPattern(locale, width, unit, field);
+        // A COUNT'S PATTERN ALWAYS HAS A PLACE FOR THE NUMBER, as every one of Broiler.VM's languages does (added 2026-12-27, when
+        // the library began to write a pattern without {0} as the whole text, rows N5d and U15). Broiler.VM's copy writes the
+        // number alone where one has none, as in Arabic, and so does this reading.
+        public string? UnitPattern(string locale, string width, string unit, string field) =>
+            inner.UnitPattern(locale, width, unit, field) is not { } pattern ? null
+            : field.StartsWith("unitPattern-count-", StringComparison.Ordinal) && !pattern.Contains("{0}", StringComparison.Ordinal) ? "{0}"
+            : pattern;
 
         public ListPatterns? ListPattern(string locale, string type) => inner.ListPattern(locale, type);
 

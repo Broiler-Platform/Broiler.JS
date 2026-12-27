@@ -123,8 +123,8 @@ public sealed class IntlCompletenessTests
         Assert.DoesNotContain(numbers, static line => line.StartsWith("fr|symbols@arab.minusSign|", StringComparison.Ordinal));
         Assert.Contains("fr|symbols@arab.plusSign|\\u200F+", numbers);
 
-        // Broiler.VM's tables carry the latn symbols alone (decision D21).
-        Assert.DoesNotContain(Lines(BroilerVm.Value["NumberLocales"]), static line => line.Contains("|symbols@", StringComparison.Ordinal));
+        // Broiler.VM's tables carry the latn symbols alone (decision D21), and the latn currency patterns.
+        Assert.DoesNotContain(Lines(BroilerVm.Value["NumberLocales"]), static line => line.Contains('@', StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -201,6 +201,48 @@ public sealed class IntlCompletenessTests
         Assert.Equal(IntlCalendarPreferences.None, IntlDataHome.BroilerVmOptions(IntlDataHome.Current).CalendarPreferences);
         Assert.DoesNotContain(IntlCldrPin.Parse(IntlDataHome.BroilerVmPinLines(IntlDataHome.Current)).Entries,
             static entry => entry.Name.EndsWith("/calendarPreferenceData.json", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Each numbering system's own currency patterns (row N3c): root's for <c>arab</c>, its accounting pattern the standard
+    /// one; a locale's own; the parent's (<c>no</c>'s for <c>nb</c>); and for every system a locale's <c>numbers.json</c>
+    /// carries, the two patterns that file resolves.
+    /// </summary>
+    [Fact]
+    public void A_numbering_system_s_own_currency_patterns_are_CLDR_s()
+    {
+        var numbers = Lines(BroilerJs.Value["NumberLocales"]);
+        Assert.Contains("und|currency@arab.standard|#,##0.00\\u00A0\\u00A4", numbers);
+        Assert.Contains("und|currency@arab.accounting|#,##0.00\\u00A0\\u00A4", numbers);
+        Assert.Contains("fa|currency@arabext.standard|\\u200E\\u00A4#,##0.00", numbers);
+        Assert.Contains("zh|currency@arab.accounting|\\u00A4#,##0.00", numbers);
+        Assert.Contains("nb|currency@thai.accounting|\\u00A4\\u00A0#,##0.00", numbers);
+        Assert.DoesNotContain(numbers, static line => line.StartsWith("en|currency@", StringComparison.Ordinal));
+
+        var table = numbers.Select(static line => line.Split('|', 3)).ToDictionary(static f => f[0] + "|" + f[1], static f => f[2], StringComparer.Ordinal);
+        var archive = IntlDataHome.CldrFiles(IntlDataHome.Current, IntlDataHome.ReadCldrPin(IntlDataHome.Current));
+        var compared = 0;
+
+        foreach (var locale in IntlDataHome.ReadList(IntlDataHome.Current, IntlDataHome.BroilerJsList).MainDataLocales)
+        {
+            using var json = JsonDocument.Parse(archive["cldr-48.2.0/json/cldr-numbers-full/main/" + locale + "/numbers.json"]);
+            var data = json.RootElement.GetProperty("main").GetProperty(locale).GetProperty("numbers");
+
+            foreach (var formats in data.EnumerateObject().Where(static property => property.Name.StartsWith("currencyFormats-numberSystem-", StringComparison.Ordinal)))
+            {
+                var system = formats.Name["currencyFormats-numberSystem-".Length..];
+
+                foreach (var kind in system == "latn" ? [] : new[] { "standard", "accounting" })
+                {
+                    var key = "|currency@" + system + "." + kind;
+                    var read = table.GetValueOrDefault(locale + key) ?? table.GetValueOrDefault("und" + key) ?? table[locale + "|currency." + kind];
+                    Assert.Equal(CldrTableGenerator.Escape(formats.Value.GetProperty(kind).GetString()!), read);
+                    compared++;
+                }
+            }
+        }
+
+        Assert.True(compared >= 6, "no locale's numbers.json carries another system's currency patterns");
     }
 
     /// <summary>

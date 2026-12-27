@@ -22,15 +22,22 @@ None.
 
 ### Changed
 
-None.
+The generator's `IntlNumberingSymbols.EveryNumberingSystem` also writes each numbering system's own currency patterns, as
+`currency@<system>.standard` and `currency@<system>.accounting` keys of the number table. Its default, Broiler.VM's, writes
+the same bytes as before.
 
 ### Observable changes
 
-None.
+- **A unit's pattern without a place for the number is the whole text** (rows N5d and U15). Arabic's "an hour" and Hebrew's
+  "two minutes" name the number in the word; the formatter dropped the word and wrote `1` or `2`. It is one part, a `unit`,
+  and the sign gives way with the digits. An end of a range keeps its digits.
+- **A currency takes its numbering system's own pattern** (row N3c): the locale's, then root's, then the `latn` one. It
+  moves `ar-EG` and `fa`, any locale with `-u-nu-arab`, and `no`, `nb` and `zh` with another system's digits. An embedding
+  without the new keys, as Broiler.VM's, answers as before.
 
 ### Data
 
-None.
+`generated/number-locales.txt` gains 179 lines, the patterns above, from the pinned CLDR 48.2.0. No line changes.
 
 ## 0.1.0-preview.13 — published to nuget.org
 
