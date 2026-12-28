@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Broiler.ECMAScript.Intl" />
     <PackageReference Include="Broiler.Regex" />
     <!-- Removed 2026-11-11, on the owner's ruling of that day on SJL-9's clause 7: the line
          <PackageReference Include="Broiler.Unicode.Cldr.LocaleData" />, whose last reader, Intl.supportedValuesOf's
@@ -39,9 +40,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Algorithms\Broiler.ECMAScript.Algorithms.csproj" />
     <!-- The shared Intl algorithms (milestone SJL-9.5; JSD-0082, decision D9: a project reference in this repository). -->
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Intl\Broiler.ECMAScript.Intl.csproj" />
     <ProjectReference Include="..\Broiler.JavaScript.LinqExpressions\Broiler.JavaScript.LinqExpressions.csproj" />
     <ProjectReference Include="..\Broiler.JavaScript.Extensions\Broiler.JavaScript.Extensions.csproj" />
     <ProjectReference Include="..\Broiler.JavaScript.JSClassGenerator\Broiler.JavaScript.JSClassGenerator.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" GlobalPropertiesToRemove="PublishTrimmed;PublishAot;PublishReadyToRun;RuntimeIdentifier;SelfContained" />

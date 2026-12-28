@@ -19,8 +19,6 @@
        Broiler.ECMAScript.Frontend (decision D30). Until W2 it was a private reference (PrivateAssets="all"), unless a
        build turned the switch on for every compile. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Frontend\Broiler.ECMAScript.Frontend.csproj" />
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Algorithms\Broiler.ECMAScript.Algorithms.csproj" />
     <ProjectReference Include="..\Broiler.JavaScript.Ast\Broiler.JavaScript.Ast.csproj" />
     <ProjectReference Include="..\Broiler.JavaScript.Expressions\Broiler.JavaScript.Expressions.csproj" />
   </ItemGroup>
@@ -28,6 +26,7 @@
        decision D22). Its compile assets stay private here, as in Expressions (Ast referenced it so until window W2), so
        that its namespace does not reach the projects that reference the parser. -->
   <ItemGroup>
+    <PackageReference Include="Broiler.ECMAScript.Frontend" />
     <PackageReference Include="Broiler.Regex" PrivateAssets="compile" />
   </ItemGroup>
   <ItemGroup>

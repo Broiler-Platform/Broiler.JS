@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -24,7 +24,6 @@
     <ProjectReference Include="..\Broiler.JavaScript.Parser\Broiler.JavaScript.Parser.csproj" />
     <!-- The bridge's library: these tests read its request (milestone SJL-14.2). The parser has referenced it as an
          ordinary reference since window W2, so it flows here too; the reference is kept because the tests name its types. -->
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Frontend\Broiler.ECMAScript.Frontend.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

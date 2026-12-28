@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <!--
     This engine's engine-level runner over the shared conformance vectors (milestone SJL-1 of the
     shared JavaScript libraries programme). The corpus lives at conformance/vectors/ in the
@@ -33,7 +33,6 @@
   <ItemGroup>
     <!-- The default composition, which the decision rule of bundle sjl-1-001 names. -->
     <ProjectReference Include="..\Broiler.JavaScript.All\Broiler.JavaScript.All.csproj" />
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Conformance\Broiler.ECMAScript.Conformance.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\runners\CorpusDirectory.cs" Link="Runners\CorpusDirectory.cs" />

@@ -18,9 +18,6 @@
   <!-- The emitted ** calls the shared library's Number::exponentiate, MathKernels.Power (SJL-4.5).
        The library references nothing of the engine (rule SL1), so the model stays the bottom of the
        engine's own graph, and it is AOT- and trim-compatible like this assembly. -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Algorithms\Broiler.ECMAScript.Algorithms.csproj" />
-  </ItemGroup>
 
   <!-- The Unicode area's algorithms (milestone SJL-7.5), over the tables this assembly embeds
        (Unicode/JSUnicodeTableData.g.cs), for the parser, the built-ins and the portable compiler. The tables moved
@@ -29,6 +26,7 @@
        Ast nor Parser (decision D53), became one of their readers; they moved to Ast from Broiler.JavaScript.Runtime at
        milestone SJL-12.5 (Broiler.VM's JSD-0080, decision D20). They are internal, as they were there. -->
   <ItemGroup>
+    <PackageReference Include="Broiler.ECMAScript.Algorithms" />
     <PackageReference Include="Broiler.Unicode.Algorithms" />
     <!-- Broiler.Regex's validate entry (milestone SJL-11.5; Broiler.VM's JSD-0081, decisions D21 and D22):
          RegExpUnicodeValidator, which moved here from Ast at window W2 (decision D50), forwards to it. Its compile assets

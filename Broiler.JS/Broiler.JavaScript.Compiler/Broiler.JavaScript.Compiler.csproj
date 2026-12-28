@@ -15,9 +15,6 @@
   <!-- The shared syntax library, referenced directly (milestone SJL-15.5, decision PR-155-12): the compiler parses with
        its SyntaxParser.Parse itself, the semantic model requested (decision PR-155-4), and reads the model's facts. Until
        SJL-15.5 the library reached the compiler only through the parser's reference. -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Frontend\Broiler.ECMAScript.Frontend.csproj" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Update="Microsoft.CodeAnalysis.BannedApiAnalyzers">
