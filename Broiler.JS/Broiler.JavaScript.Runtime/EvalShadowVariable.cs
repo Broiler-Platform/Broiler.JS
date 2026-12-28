@@ -29,7 +29,8 @@ public sealed class EvalShadowVariable : JSVariable
         : base(JSUndefined.Value, name, initialized: false)
     {
         this.outer = outer;
-        this.outerIsGlobal = outerIsGlobal;
+        // A script's block function's name can be an earlier script's lexical binding (JSVariable.ScriptAliasValue).
+        this.outerIsGlobal = outerIsGlobal && outer is not { IsGlobalLexical: true };
     }
 
     public static JSVariable New(string name, JSVariable outer, bool outerIsGlobal)

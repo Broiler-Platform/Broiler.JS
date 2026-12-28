@@ -779,10 +779,7 @@ public partial class FastCompiler
         if (isDirectEvalCompilation && scope.Top.Function == null && !usesDirectEvalLocalVarEnvironment)
             statements.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(functionName)));
 
-        statements.AddRange(
-        [
-            BExpression.Assign(currentBinding.Expression, temp.Variable)
-        ]);
+        statements.Add(StoreAlias(currentBinding, currentBinding.Expression, temp.Variable));
 
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
@@ -929,7 +926,7 @@ public partial class FastCompiler
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
             if (outerBinding != null && outerBinding != currentBinding)
-                statements.Add(BExpression.Assign(CellOf(outerBinding), value));
+                statements.Add(StoreAlias(outerBinding, CellOf(outerBinding), value));
         }
 
         if (scope.Top.Function == null)
@@ -938,7 +935,7 @@ public partial class FastCompiler
             {
                 var evalProgramBinding = GetOrCreateDirectEvalProgramBinding(name);
                 if (evalProgramBinding != null && evalProgramBinding != currentBinding)
-                    statements.Add(BExpression.Assign(CellOf(evalProgramBinding), value));
+                    statements.Add(StoreAlias(evalProgramBinding, CellOf(evalProgramBinding), value));
 
                 // The compile-time cell above is what reads inside this eval were compiled
                 // against; the store the spec asks for is varEnv.SetMutableBinding(F, funcObj,

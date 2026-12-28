@@ -964,9 +964,24 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
             JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
     }
 
+    /// <summary>
+    /// The variable of a name a script's block function has outside its block. Where an earlier script's <c>let</c>,
+    /// <c>const</c> or class has the name, GlobalDeclarationInstantiation makes no binding for the function (ECMA-262
+    /// B.3.2.2), so the script's references mean that one.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable CreateScriptAliasVariable(in KeyString name, string text)
+        => globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical
+            ? existing
+            : new JSVariable(this[name], text);
+
     public JSValue Register(JSVariable variable)
     {
         KeyString name = variable.Name;
+        // A block function's name that an earlier script's lexical binding has (CreateScriptAliasVariable) makes no property.
+        if (variable.IsGlobalLexical && globalVars.TryGetValue(name.Key, out var registered) && ReferenceEquals(registered, variable))
+            return JSUndefined.Value;
+
         // EvalDeclarationInstantiation: a global `var` declared by an eval may not collide
         // with an existing global lexical (let/const/class) binding — that is a SyntaxError.
         // A script's own `var` hoists before its lexicals are declared, so this only fires

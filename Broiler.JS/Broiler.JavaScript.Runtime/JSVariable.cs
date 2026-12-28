@@ -359,6 +359,47 @@ public class JSVariable
         Name = name;
     }
 
+    /// <summary>
+    /// The value of a name a script's block function has outside its block (B.3.2.2): the global object's property, or, where
+    /// an earlier script's <c>let</c>, <c>const</c> or class has the name, that binding, which this variable then is.
+    /// </summary>
+    internal JSValue ScriptAliasValue
+    {
+        get => IsGlobalLexical ? Value : GlobalValue;
+        set
+        {
+            if (IsGlobalLexical)
+                Assign(value);
+            else
+                GlobalValue = value;
+        }
+    }
+
+    /// <summary><see cref="ScriptAliasValue"/> in eval code, whose binding is the property alone, which <c>delete</c> removes.</summary>
+    internal JSValue EvalAliasValue
+    {
+        get => IsGlobalLexical || GetCurrentContext?.Invoke() is not JSObject context ? Value : context[KeyStrings.GetOrCreate(Name)];
+        set
+        {
+            if (IsGlobalLexical)
+                Assign(value);
+            else if (GetCurrentContext?.Invoke() is JSObject context)
+                context[KeyStrings.GetOrCreate(Name)] = value;
+            else
+                Value = value;
+        }
+    }
+
+    private static readonly PropertyInfo EvalAliasValueProperty = typeof(JSVariable).GetProperty(nameof(EvalAliasValue), BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly PropertyInfo ScriptAliasValueProperty = typeof(JSVariable).GetProperty(nameof(ScriptAliasValue), BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo IsGlobalLexicalField = typeof(JSVariable).GetField(nameof(IsGlobalLexical), BindingFlags.Instance | BindingFlags.NonPublic);
+
+    internal static Expression ScriptAliasValueExpression(Expression exp) => Expression.Property(exp, ScriptAliasValueProperty);
+
+    internal static Expression EvalAliasValueExpression(Expression exp) => Expression.Property(exp, EvalAliasValueProperty);
+
+    internal static Expression IsGlobalLexicalExpression(Expression exp) => Expression.Field(exp, IsGlobalLexicalField);
+
     public JSValue GlobalValue
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

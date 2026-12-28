@@ -56,6 +56,77 @@ public class GlobalBindingEarlyChecksTests
         }
     }
 
+    // A block function gets no var where an earlier script's lexical binding has its name (B.3.2.2): the script runs, and the
+    // name means that binding outside the block.
+    [Theory]
+    [InlineData("{ function taken() {} } '' + taken", "5")]
+    [InlineData("var r = '' + taken; { function taken() {} } r", "5")]
+    [InlineData("{ function taken() {} var r = typeof taken; } r + taken", "function5")]
+    [InlineData("if (true) function taken() {} '' + taken", "5")]
+    [InlineData("switch (1) { case 1: function taken() {} } '' + taken", "5")]
+    [InlineData("{ { function taken() {} } } (function () { return '' + taken; })()", "5")]
+    [InlineData("{ function taken() {} } typeof taken + ('taken' in globalThis)", "numberfalse")]
+    [InlineData("{ function taken() {} } '' + delete taken + taken", "false5")]
+    [InlineData("{ function taken() {} } '' + eval('taken')", "5")]
+    [InlineData("{ function taken() {} } (function () { return '' + eval('taken'); })()", "5")]
+    [InlineData("{ function taken() {} } (function (a = eval('1')) { return (() => '' + taken)(); })()", "5")]
+    [InlineData("{ function taken() {} } (function () { eval('var taken = 6'); return '' + taken; })() + taken", "65")]
+    [InlineData("{ function taken() {} } var r; with ({ taken: 6 }) r = '' + taken; r + taken", "65")]
+    [InlineData("eval('{ function taken() {} }'); '' + taken", "5")]
+    [InlineData("(0, eval)('{ function taken() {} }'); '' + taken", "5")]
+    [InlineData("(0, eval)('{ function taken() {} } String(taken)')", "5")]
+    [InlineData("(0, eval)('var r = String(taken); { function taken() {} } r')", "5")]
+    [InlineData("(0, eval)('if (true) function taken() {} String(taken)')", "5")]
+    [InlineData("eval('switch (1) { case 1: function taken() {} } (function () { return String(taken); })()')", "5")]
+    [InlineData("eval('{ function taken() {} } String(delete taken) + taken')", "false5")]
+    [InlineData("eval('{ function taken() {} } var f = () => taken; String(f())')", "5")]
+    public void BlockFunctionLeavesAnEarlierScriptsLexicalAlone(string script, string expected)
+    {
+        foreach (var keyword in new[] { "let", "const" })
+        {
+            using var context = new JSContext();
+            context.Eval(keyword + " taken = 5;");
+            Assert.Equal(expected, context.Eval(script).ToString());
+            Assert.Equal("5false", context.Eval("taken + '' + ('taken' in globalThis)").ToString());
+        }
+    }
+
+    [Fact]
+    public void ScriptWithABlockFunctionWritesAnEarlierScriptsLexical()
+    {
+        using var context = new JSContext();
+        context.Eval("let a = 1; const b = 1;");
+        Assert.Equal("4", context.Eval("{ function a() {} } a = 2; a++; a += 1; '' + a").ToString());
+        Assert.Equal("4", context.Eval("'' + a").ToString());
+        var error = Assert.ThrowsAny<JSException>(() => context.Eval("{ function b() {} } b = 2;"));
+        Assert.StartsWith("TypeError", error.Error.ToString());
+    }
+
+    [Fact]
+    public void EvalWithABlockFunctionWritesAnEarlierScriptsLexical()
+        => Assert.Equal("3,3,false", Eval("let a = 1;", "(0, eval)('{ function a() {} } a = 2; a++; var r = a;'); [r, a, 'a' in globalThis].join()"));
+
+    [Theory]
+    [InlineData("(0, eval)('{ function f() {} } typeof f') + typeof globalThis.f", "functionfunction")]
+    [InlineData("(0, eval)('var r = typeof f; { function f() {} } r') + typeof f", "undefinedfunction")]
+    [InlineData("(0, eval)('if (true) function f() {} typeof f') + typeof f", "functionfunction")]
+    [InlineData("(0, eval)('{ function f() {} } f = 3; f') + ',' + globalThis.f", "3,3")]
+    [InlineData("(0, eval)('{ function f() {} } globalThis.f = 3; f') + ',' + f", "3,3")]
+    [InlineData("(0, eval)('{ function f() {} } delete f') + typeof f", "trueundefined")]
+    [InlineData("globalThis.f = 1; (0, eval)('var r = f; { function f() {} } r') + typeof f", "1function")]
+    public void EvalsBlockFunctionIsAGlobalPropertyOtherwise(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
+    // Without such a binding the function is the global object's property, as it was.
+    [Theory]
+    [InlineData("{ function f() {} } typeof f + typeof globalThis.f", "functionfunction")]
+    [InlineData("var r = typeof f; { function f() {} } r + ('f' in globalThis)", "undefinedtrue")]
+    [InlineData("{ function f() {} } f = 3; '' + globalThis.f", "3")]
+    [InlineData("{ function f() {} } globalThis.f = 3; '' + f", "3")]
+    [InlineData("{ function f() {} } '' + delete globalThis.f", "false")]
+    public void BlockFunctionIsAGlobalPropertyOtherwise(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
     [Theory]
     [InlineData("taken = 6; '' + taken", "6")]
     [InlineData("{ let taken = 7; '' + taken; }", "7")]

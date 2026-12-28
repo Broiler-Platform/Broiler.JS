@@ -69,6 +69,12 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
         public bool IsTemp { get; internal set; }
         public bool SkipRegistration { get; internal set; }
 
+        /// <summary>
+        /// Whether this is the name a block function of a script, or of eval code at the global level, has outside its block:
+        /// at run time an earlier script's <c>let</c>, <c>const</c> or class can be this variable, and then takes no function.
+        /// </summary>
+        public bool IsGlobalAlias { get; internal set; }
+
         /// <summary>A formal parameter: a name of the function's variable environment, though <see cref="IsLexical"/> is set.</summary>
         public bool IsParameter { get; internal set; }
 

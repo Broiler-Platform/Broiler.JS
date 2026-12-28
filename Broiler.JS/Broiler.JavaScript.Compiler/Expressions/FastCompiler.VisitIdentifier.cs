@@ -446,6 +446,16 @@ partial class FastCompiler
     private static bool IsRemovableByDelete(FunctionScope.VariableScope variable)
         => variable.Expression is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.RemovableValue) };
 
+    // The store of a block function to its name outside the block, which an earlier script's lexical binding, being no var, does
+    // not take.
+    private static BExpression StoreAlias(FunctionScope.VariableScope variable, BExpression target, BExpression value)
+    {
+        BExpression store = BExpression.Assign(target, value);
+        return variable.IsGlobalAlias
+            ? BExpression.IfThen(BExpression.Not(JSVariable.IsGlobalLexicalExpression(variable.Variable)), BExpression.Block(store, BExpression.Empty))
+            : store;
+    }
+
     // The variable's own cell, removed or not, for a store that is no reference to its name.
     private static BExpression CellOf(FunctionScope.VariableScope variable)
         => IsRemovableByDelete(variable) ? JSVariable.ValueExpression(variable.Variable) : variable.Expression;

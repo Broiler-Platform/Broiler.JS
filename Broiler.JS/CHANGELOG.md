@@ -24,6 +24,10 @@ the script declares anything. For `let x;` in an earlier script:
 A host that evaluates one script with a top-level `let`, `const` or class twice in one context is refused the second time, the shell's
 prompt included. `var` and functions may be redeclared, and eval code's `let`, `const` and classes stay its own.
 
+A sloppy block's function is no such declaration (B.3.2.2 and B.3.2.3): after `let x = 5;`, the script `{ function x() {} } x;`, or eval
+code of it at the global level, threw a `SyntaxError`. It gives `5`, and the function is the block's alone.
+`GlobalBindingEarlyChecksTests` covers both.
+
 ### Restricted global names and strict assignments to unresolvable names (2026-12-28)
 
 Two checks of ECMA-262 were missing:
