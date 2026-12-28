@@ -39,7 +39,7 @@ as Native AOT support for general JavaScript. See
 
 **No Broiler.VM integration of this engine is planned**: no package of this engine references
 Broiler.VM, and Broiler.VM references none of this engine's packages. What they share is the
-**shared JavaScript libraries** this repository hosts, `Broiler.ECMAScript.Algorithms`,
+**shared JavaScript libraries** of the repository [Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript), `Broiler.ECMAScript.Algorithms`,
 `.Intl`, `.Frontend` and the test-only `.Generation` and `.Conformance`, which name neither engine and which both this
 engine and Broiler.VM's JavaScript profile consume ([`SharedLibraries.md`](roadmap/SharedLibraries.md)).
 They version separately from the `Broiler.JavaScript.*` packages, and their compatibility promise -
@@ -59,7 +59,10 @@ close."*
 
 ## The shared libraries' packages (`Broiler.ECMAScript.*`)
 
-The shared JavaScript libraries live in [`Broiler.ECMAScript/`](../Broiler.ECMAScript/README.md),
+*(Noted 2026-12-28: the libraries moved from this repository to one of their own, which this one has as the submodule
+`Broiler.ECMAScript/`. A path `Broiler.ECMAScript/...` in the entries below is a path in that repository.)*
+
+The shared JavaScript libraries live in [their own repository](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/README.md),
 apart from this engine's projects, and are consumed by this engine and by Broiler.VM's JavaScript
 profile. They are not part of the `Broiler.JavaScript.*` set above and do not share its version.
 
@@ -72,12 +75,12 @@ profile. They are not part of the `Broiler.JavaScript.*` set above and do not sh
 | `Broiler.ECMAScript.Conformance` | Test-only; not packed at this version | The corpus reader, the validator, the engine-level and library-level runners and their report |
 
 **Their compatibility promise is stronger than this engine's**, and it is enforced rather than stated
-([the conventions](../Broiler.ECMAScript/docs/conventions.md), 16):
+([the conventions](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/docs/conventions.md), 16):
 
 - **Semantic versioning.** A public API removal or a binary-breaking change is a major version; a
   new API is a minor version; a correction toward the specification is a minor version with its own
   changelog entry under "Observable changes"; a data-version change is a minor version with its own
-  entry under "Data". The changelog is [`Broiler.ECMAScript/CHANGELOG.md`](../Broiler.ECMAScript/CHANGELOG.md),
+  entry under "Data". The changelog is [`Broiler.ECMAScript/CHANGELOG.md`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/CHANGELOG.md),
   with the headings Added, Changed, Observable changes and Data in every entry.
 - **An API baseline, compared in both directions.** Each library's public types and members, read
   from its built assembly, are committed as `PublicAPI.txt` beside its project file. Rule SL6 fails
@@ -651,7 +654,7 @@ decision D12 entry says this engine answers a `RangeError`.")*
 ## Public API changes, 2026-10-17 (the time-zone and calendar area moves to the data home's tables)
 
 Milestone SJL-8.6 moves the time-zone and calendar area onto the time data home's tables, which `BuiltIns`
-embeds from [`Broiler.ECMAScript/data/time/generated/`](../Broiler.ECMAScript/data/time/README.md), and onto
+embeds from [`Broiler.ECMAScript/data/time/generated/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/README.md), and onto
 `Broiler.ECMAScript.Algorithms`' `Broiler.ECMAScript.Time` members over them: `TimeZoneDatabase`,
 `OffsetTimeZones`, `ZonedTime`, `CalendarTables` and `CalendarYears` (Broiler.VM's JSD-0076; decisions
 SJL-D-20 and SJL-D-21). It applies decision SJL-D-25 to each public member the move changes. **No public

@@ -1,1 +1,0 @@
-(function(){ var a = [5, 3, 7]; return a[0] & a[1] & a[2]; })()

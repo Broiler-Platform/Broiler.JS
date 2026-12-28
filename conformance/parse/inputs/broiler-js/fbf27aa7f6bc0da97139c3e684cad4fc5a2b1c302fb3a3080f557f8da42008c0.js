@@ -1,1 +1,0 @@
-"use strict"; ({ x: function eval() {} });

@@ -1,12 +1,17 @@
 # Shared JavaScript libraries — Broiler.JS's half of the programme
 
 Broiler.JS and Broiler.VM's JavaScript profile share one implementation of each JavaScript language algorithm, data set
-and front-end stage. This repository hosts most of those libraries and consumes all of them. The engine keeps its own
+and front-end stage. This repository consumes all of those libraries, most of them from the submodule
+`Broiler.ECMAScript/`. The engine keeps its own
 value model, object model, execution, IL back end, hosting and resource policy.
 
 > **The programme is owned in the Broiler.VM repository.** Its roadmap, ledger, decisions, area designs and milestone
 > files are under `Broiler.VM/docs/javascript-shared-libraries/`, and the milestone files hold every exit gate. The
 > state of this repository's half is in [`SharedLibraries.status.md`](SharedLibraries.status.md).
+
+**The libraries moved on 2026-12-28** from this repository to [Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript),
+with the conformance vectors and their generators. Below, "this repository hosts" is as it was written, and a path under
+`Broiler.ECMAScript/`, `conformance/` or `scripts/conformance/` is a path in that repository.
 
 **Condensed 2026-12-18.** This file used to hold every area verdict in full and a dated note for every step. That text
 is this file at commit `a7367d0e`. To read it:
@@ -25,7 +30,7 @@ measurement as there will be much more refactorings" (Broiler.VM's decision SJL-
 have shown. Their rules and collectors stay in the bundles.
 
 **This is the plan's final state** (2026-12-27, milestone SJL-16). Every area is live in this engine, and nothing is left to build here. The reference arms, the test-only copies of both engines' old code, retired that day
-and are in git at `0f149d8d`. The [maintenance guide](../../Broiler.ECMAScript/docs/maintenance.md) says how the libraries are kept from here. Independent review is still owed, and nothing is accepted without it.
+and are in git at `0f149d8d`. The [maintenance guide](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/docs/maintenance.md) says how the libraries are kept from here. Independent review is still owed, and nothing is accepted without it.
 
 The hold on `Broiler.ECMAScript.Frontend*` until SJL-15.5 was complete (decision D-js-last-model-commit) has ended with it.
 
@@ -121,7 +126,7 @@ Each is a policy or an extension of this engine, and no shared operation:
   meter. A pattern past the library's nesting limit is refused.
 - **Intl.** The Intl objects and legacy constructors, and a **host-culture provider for the locales the shared data
   lacks**. The shared main data covers the locales of
-  [`broiler-js.txt`](../../Broiler.ECMAScript/data/intl/locales/broiler-js.txt) (JSD-0082, decision D5). A locale only
+  [`broiler-js.txt`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/intl/locales/broiler-js.txt) (JSD-0082, decision D5). A locale only
   the host lists is answered by the host (decision D7).
 - **Collation.** The host provider for CJK, for every locale outside `de`, `en`, `es`, `sv` and `th`, and for a
   collation the shared data does not carry, such as `eor` and `emoji` (JSD-0084, decision E3).
@@ -129,7 +134,7 @@ Each is a policy or an extension of this engine, and no shared operation:
 ## The frontend contract (SJL-12)
 
 Broiler.VM's JSD-0080 is the contract, with the owner's decisions D1 to D42 of 2026-10-19. The home's design document is
-[`Broiler.ECMAScript/docs/frontend/design.md`](../../Broiler.ECMAScript/docs/frontend/design.md). In short:
+[`Broiler.ECMAScript/docs/frontend/design.md`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/docs/frontend/design.md). In short:
 
 - **In:** an immutable parse request, with the source, the goal, the feature switches, the limits, the inherited context
   and the providers.
@@ -167,7 +172,7 @@ met, part C not met, and part I not taken.
 
 **SJL-15.2, the model, is done.** It landed in ten model commits, the last of them `159fd811`, and is published as
 `0.1.0-preview.13`. Its design, stage by stage, with where it differs from each engine, is in
-[`design.md`](../../Broiler.ECMAScript/docs/frontend/design.md).
+[`design.md`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/docs/frontend/design.md).
 
 **SJL-15.5, the cut-over, is done** (2026-12-18 to 2026-12-23, commits 1 to 11). The compiler parses with the library, lowers its tree and reads
 the semantic model; its own early-error checks, scope analysis and free-name walk are deleted, and no engine project reads the bridge

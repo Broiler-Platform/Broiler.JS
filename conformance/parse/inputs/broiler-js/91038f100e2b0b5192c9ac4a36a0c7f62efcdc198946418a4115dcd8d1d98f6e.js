@@ -1,1 +1,0 @@
-(function(){ function h() { debugger; } var s = 0; for (var i = 0; i < 10; i++) s += i; return s; })()

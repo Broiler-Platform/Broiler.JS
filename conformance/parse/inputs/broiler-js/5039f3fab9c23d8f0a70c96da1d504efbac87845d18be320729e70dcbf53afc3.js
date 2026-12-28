@@ -1,4 +1,0 @@
-(function (
-) {
-return function C() {};
-})

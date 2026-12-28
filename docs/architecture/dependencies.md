@@ -4,8 +4,8 @@ Project files are the dependency-graph source of truth. This document records th
 intended direction and the cross-assembly seams that a contributor must preserve.
 
 This document owns this component's assembly dependency rules. **No dependency edge runs between
-this engine and Broiler.VM in either direction.** The shared JavaScript libraries this repository
-hosts (`Broiler.ECMAScript.*`, planned in [`SharedLibraries.md`](../roadmap/SharedLibraries.md)) are consumed by
+this engine and Broiler.VM in either direction.** The shared JavaScript libraries of the submodule
+`Broiler.ECMAScript/` (`Broiler.ECMAScript.*`, planned in [`SharedLibraries.md`](../roadmap/SharedLibraries.md)) are consumed by
 Broiler.VM's JavaScript profile family as well as by this engine, and they reference neither engine.
 In this file, *JavaScript bootstrap profile* and *deployment/compiler composition* are separate
 concepts.
@@ -141,7 +141,7 @@ publish-and-run gate decide whether the hypotheses become the target.
   `Storage` and `Expressions` do: `StringSpan`'s obsolete trims forward to its white-space set. *(Added
   2026-10-16, at milestone SJL-7.5.)*
 - `BuiltIns` embeds the time data home's tables, linked from
-  [`Broiler.ECMAScript/data/time/generated/`](../../Broiler.ECMAScript/data/time/README.md): the IANA time
+  [`Broiler.ECMAScript/data/time/generated/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/README.md): the IANA time
   zone tables (tzdb 2026e) and the calendar tables, which `Broiler.ECMAScript.Generation` writes from the
   home's pins. `Temporal`, `Intl` and `Date`'s local time read them through `Broiler.ECMAScript.Algorithms`'
   `TimeZoneDatabase`, `ZonedTime` and `CalendarYears`. No project embeds a copy of them and no package

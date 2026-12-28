@@ -30,9 +30,9 @@ compliance; the versions are pins.
 
 | Area | Implementation | Data, and where it is pinned |
 | --- | --- | --- |
-| Number conversion, BigInt text, rounding, text algorithms, `Date`, time zones, calendars, Temporal's core | [`Broiler.ECMAScript.Algorithms`](../../Broiler.ECMAScript/README.md) | IANA tzdb and the calendar tables: [`data/time/`](../../Broiler.ECMAScript/data/time/README.md) |
-| `Intl` and collation | [`Broiler.ECMAScript.Intl`](../../Broiler.ECMAScript/README.md) | CLDR: [`data/intl/`](../../Broiler.ECMAScript/data/intl/README.md) |
-| Tokenizer, parser, early errors, static semantics | [`Broiler.ECMAScript.Frontend`](../../Broiler.ECMAScript/README.md) | None |
+| Number conversion, BigInt text, rounding, text algorithms, `Date`, time zones, calendars, Temporal's core | [`Broiler.ECMAScript.Algorithms`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/README.md) | IANA tzdb and the calendar tables: [`data/time/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/README.md) |
+| `Intl` and collation | [`Broiler.ECMAScript.Intl`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/README.md) | CLDR: [`data/intl/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/intl/README.md) |
+| Tokenizer, parser, early errors, static semantics | [`Broiler.ECMAScript.Frontend`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/README.md) | None |
 | Regular expressions | The `Broiler.Regex` package | None of its own; it reads the engine's Unicode tables |
 | Normalization, case mapping, properties, identifiers, `Intl.Segmenter`'s boundaries | The `Broiler.Unicode.Algorithms` and `.Segmentation` packages | The Unicode Character Database: [`data/unicode/pins/`](../../data/unicode/pins/README.md) |
 

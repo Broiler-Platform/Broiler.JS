@@ -1,1 +1,0 @@
-/\p{IsGreek}/u

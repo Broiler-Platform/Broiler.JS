@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { STREAMS, chooseVersion, readTags, readVersions, streamProjects } from './resolve-preview-version.mjs';
+import { chooseVersion, engineProjects, readTags, readVersions } from './resolve-preview-version.mjs';
 
 test('first publish uses the configured preview; later publishes increment numerically', () => {
   assert.equal(chooseVersion('0.1.0-preview.1', []), '0.1.0-preview.1');
@@ -81,32 +81,19 @@ test('feed failures and malformed responses stop publication', async () => {
   await assert.rejects(readVersions('https://feed/index.json', ['Core'], {}, async () => Response.json({})));
 });
 
-test('each stream reads only its own tags, by its own prefix', () => {
-  // The shared stream's tags are ecmascript-v*; git is asked for that prefix, and a name that does
-  // not carry it is not read as a version even if the runner returns one.
+test('only v tags are read', () => {
+  // The shared libraries' ecmascript-v* tags, from when they lived here, are not the engine's.
   let asked;
-  const shared = readTags((program, args) => { asked = args; return 'ecmascript-v0.1.0-preview.2\nv0.1.0-preview.9\n'; }, 'ecmascript-v');
-  assert.deepEqual(asked, ['tag', '--list', 'ecmascript-v*']);
-  assert.deepEqual(shared, ['0.1.0-preview.2']);
-  assert.deepEqual(readTags(() => 'v0.1.0-preview.3\n'), ['0.1.0-preview.3']);
+  const tags = readTags((program, args) => { asked = args; return 'v0.1.0-preview.3\necmascript-v0.1.0-preview.9\n'; });
+  assert.deepEqual(asked, ['tag', '--list', 'v*']);
+  assert.deepEqual(tags, ['0.1.0-preview.3']);
 });
 
-test('a tag-requested version must carry the stream prefix', () => {
-  const prefix = STREAMS.shared.tagPrefix;
-  assert.equal(chooseVersion('0.1.0-preview.1', [], { tag: 'ecmascript-v0.1.0-preview.1', tagPrefix: prefix }), '0.1.0-preview.1');
-  assert.throws(() => chooseVersion('0.1.0-preview.1', [], { tag: 'v0.1.0-preview.1', tagPrefix: prefix }));
-  assert.throws(() => chooseVersion('0.1.0-preview.1', [], { tag: 'ecmascript-v0.1.0-probe.1', tagPrefix: prefix }));
+test('a tag-requested version must carry the prefix', () => {
+  assert.throws(() => chooseVersion('0.1.0-preview.1', [], { tag: 'ecmascript-v0.1.0-preview.1' }));
 });
 
-test('the streams partition the projects: the shared filter, and everything else', () => {
-  const files = {
-    'Broiler.JS.slnx': '<Solution><Project Path="Broiler.ECMAScript/A/A.csproj" /><Project Path="Broiler.JS/B/B.csproj" /></Solution>',
-    'Broiler.ECMAScript.slnf': JSON.stringify({ solution: { path: 'Broiler.JS.slnx', projects: ['Broiler.ECMAScript/A/A.csproj'] } }),
-  };
-  const read = path => files[path];
-  const list = () => Object.keys(files);
-  assert.deepEqual(streamProjects(STREAMS.engine, read, list), ['Broiler.JS/B/B.csproj']);
-  assert.deepEqual(streamProjects(STREAMS.shared, read, list), ['Broiler.ECMAScript/A/A.csproj']);
-  files['Broiler.ECMAScript.slnf'] = JSON.stringify({ solution: { projects: ['Broiler.JS/B/B.csproj'] } });
-  assert.throws(() => streamProjects(STREAMS.shared, read, list));
+test('the submodule\'s projects are not published from here', () => {
+  const files = { 'Broiler.JS.slnx': '<Solution><Project Path="Broiler.ECMAScript/Broiler.ECMAScript/A/A.csproj" /><Project Path="Broiler.JS/B/B.csproj" /></Solution>' };
+  assert.deepEqual(engineProjects(path => files[path], () => Object.keys(files)), ['Broiler.JS/B/B.csproj']);
 });

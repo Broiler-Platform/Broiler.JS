@@ -41,6 +41,8 @@ jobs:
       INCLUDE_PUBLISH: ${{ inputs.include_publish || 'false' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - uses: actions/setup-dotnet@v6
         with:

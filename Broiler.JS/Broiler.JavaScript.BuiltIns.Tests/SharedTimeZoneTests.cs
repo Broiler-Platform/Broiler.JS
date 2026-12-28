@@ -45,12 +45,12 @@ public class SharedTimeZoneTests
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "Broiler.ECMAScript", "data", "time", "generated");
+            var candidate = Path.Combine(directory.FullName, "Broiler.ECMAScript", "Broiler.ECMAScript", "data", "time", "generated");
             if (File.Exists(Path.Combine(candidate, "tables.manifest")))
                 return candidate;
         }
 
-        throw new DirectoryNotFoundException("no Broiler.ECMAScript/data/time/generated above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("no Broiler.ECMAScript/Broiler.ECMAScript/data/time/generated above " + AppContext.BaseDirectory);
     }
 
     // The tables are linked from the data home, not copied: each embedded file is the home's, byte for byte.

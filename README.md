@@ -96,6 +96,13 @@ Tests use xUnit v3 with the existing VSTest CLI and a process hang watchdog.
 See the [migration and ILCompiler investigation](docs/xunit-v3-migration.md)
 for runner compatibility, warning fixes and the SDK-managed Native AOT version.
 
+The shared JavaScript libraries are the git submodule `Broiler.ECMAScript`. Clone with
+`--recurse-submodules`, or fetch it in an existing clone:
+
+```bash
+git submodule update --init --recursive
+```
+
 Restore and run the .NET test projects:
 
 ```bash
@@ -123,7 +130,7 @@ See [CONTRIBUTING.md](https://github.com/Broiler-Platform/Broiler.JS/blob/main/C
 ## Security and maintenance
 
 Vulnerabilities are reported privately, as [SECURITY.md](SECURITY.md) says. How the shared JavaScript libraries are owned, released and repaired is in their
-[maintenance guide](Broiler.ECMAScript/docs/maintenance.md).
+[maintenance guide](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/docs/maintenance.md).
 
 ## Support the project
 

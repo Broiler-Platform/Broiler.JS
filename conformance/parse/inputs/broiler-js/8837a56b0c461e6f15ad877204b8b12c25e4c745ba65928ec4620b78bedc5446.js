@@ -1,1 +1,0 @@
-String((function(){ var b = 21; var f = eval('0,function(x){ return b + (x|0); }'); var r; [1].forEach(f); return 'ran'; })())

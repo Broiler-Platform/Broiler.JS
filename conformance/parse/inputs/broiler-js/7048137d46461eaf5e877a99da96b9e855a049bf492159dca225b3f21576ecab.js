@@ -1,1 +1,0 @@
-(function(){ var n = 1; var b = !n; return typeof b + ':' + b; })()

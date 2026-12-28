@@ -4,6 +4,14 @@ One folder per bundle. Each `README.md` says what the bundle shows, what it leav
 state of the programme they belong to is in
 [`SharedLibraries.status.md`](../roadmap/SharedLibraries.status.md).
 
+## The shared libraries moved
+
+On 2026-12-28 `Broiler.ECMAScript/`, `conformance/`, `scripts/conformance/`, `scripts/frontend/` and `scripts/intl/` moved to the
+repository [Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript), which this one has as the submodule
+`Broiler.ECMAScript/`. The bundles are records and were not edited: a path or a link in them to one of those folders is a path in
+that repository now. A bundle's tool that builds against them, such as `sjl-13-001/tools/frontend-corpus`, builds at commit
+`33643334`, the last before the move.
+
 ## The `sjl-*` bundles are pruned
 
 On 2026-12-18 the raw run output of finished work was taken out of the tree: test262 shards, logs, per-run dumps and
