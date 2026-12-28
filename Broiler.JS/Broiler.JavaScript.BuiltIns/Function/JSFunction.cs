@@ -1050,7 +1050,13 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
                 // be shortcut this way, or a tail-positioned call (`() => SomeClass()`)
                 // would skip the guard. Route those through the virtual InvokeFunction.
                 if (tailCall.Target is not JSFunction jsFunction || !jsFunction.SupportsTailCallLoop)
-                    return tailCall.Target.InvokeFunction(tailCall.Arguments);
+                {
+                    // In the realm of the function that makes the call, as a call that is no tail call is: a target
+                    // with no realm of its own, such as a revoked proxy or a value that is no function, throws that
+                    // realm's TypeError (ECMA-262 7.3.14 and 10.5.12).
+                    using (current.EnterRealm())
+                        return tailCall.Target.InvokeFunction(tailCall.Arguments);
+                }
 
                 // The function that produced this tail call becomes the caller
                 // of the tail-called function, mirroring the stack-frame based

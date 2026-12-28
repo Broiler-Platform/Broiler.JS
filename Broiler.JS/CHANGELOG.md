@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The error of a tail call to what cannot be called is of the calling function's realm (2026-12-28)
+
+In script host mode, where a strict function's `return f()` is a proper tail call, a call to a revoked proxy, a proxy whose `apply` trap is
+no function or a value that is no function threw the `TypeError` of the realm that had called the function, not the function's own, as the
+same call outside tail position did. test262: `built-ins/Proxy/revocable/tco-fn-realm.js`. `TailCallRealmTests` covers it.
+
 ### A script may not redeclare an earlier script's `let`, `const` or class (2026-12-28)
 
 ECMA-262 16.1.7 refuses a script that declares a name an earlier script of the same realm declared with `let`, `const` or `class`, before
