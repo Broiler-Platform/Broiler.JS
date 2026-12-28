@@ -1,2 +1,0 @@
-function* g() { supe
-.x; }

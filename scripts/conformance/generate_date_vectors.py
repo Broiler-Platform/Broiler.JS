@@ -628,7 +628,7 @@ def outside_format_strings() -> list[tuple[str, str, float, float]]:
         # same way, through that dialect.
         ("0000-02-30T00:00Z", "a day past its month's length (P5)", utc(0, 1, 30), utc(0, 1, 30)),
         # A fraction of other than three digits (P4): Broiler.JS's grammar reads it; Broiler.VM's dialect refuses it.
-        # Each kind is written as the classifier, scripts/conformance/classify_date_arms.py, names it.
+        # Each kind is written as the classifier of bundle sjl-6-001 named it (deleted 2026-12-27).
         ("0001-01-01T00:00:00.-05:30", "a fraction of 0 digits (P4)", either, nan),
         ("0000T00:00:00.0Z", "a fraction of 1 digits (P4)", year_zero, nan),
         ("0000T00:00:00.00Z", "a fraction of 2 digits (P4)", year_zero, nan),

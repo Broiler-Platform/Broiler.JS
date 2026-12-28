@@ -1,1 +1,0 @@
-typeoeof ({ async *g() { yield super.x; } }).g

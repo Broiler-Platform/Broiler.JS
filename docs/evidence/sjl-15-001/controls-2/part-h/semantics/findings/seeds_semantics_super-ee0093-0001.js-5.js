@@ -1,1 +1,0 @@
-({ *g() { yield super.constructor === Objec;t } }).g().next().value

@@ -31,7 +31,7 @@ whose first parent is `159fd811`):
   [`../tools/row_sites.py`](../tools/row_sites.py) as stage 8 last logged them, their digests in
   [`../hashes.txt`](../hashes.txt), and [`../tools/broiler-vm-inputs.sha256`](../tools/broiler-vm-inputs.sha256) names
   Broiler.VM `c1b33a71db0e91494e8e588a6ad48c2f11dd4c22`, whose JSD-0080 and SJL-15 milestone file the checklist read,
-  each with its digest as listed ([`part-f/tools/model-check.txt`](part-f/tools/model-check.txt), its first lines).
+  each with its digest as listed (`part-f/tools/model-check.txt`, its first lines).
 
 ## What was run
 
@@ -40,26 +40,26 @@ build server, and run under `env -i`, so with `TZ=UTC` and no `LANG`, `LC_*` or 
 ([`env.txt`](env.txt)), one step at a time through the machine's run script, which holds the build lock behind its idle
 gate (the same `run.sh`, `gate.sh`, `machine.sh` and `timed.py` as bundle `sjl-14-001`'s
 `bridge/scripts/`, byte for byte, the scripts part B's folders name, kept here
-in [`scripts/`](scripts/run.sh)), each step's build tree deleted at its end. The steps of part G's part D local half and
+in `scripts/`), each step's build tree deleted at its end. The steps of part G's part D local half and
 of bundle `sjl-13-001`'s part E archived the commit less its top-level `docs/` and `logs/`, records which none of their
 commands reads, to keep the machine's disk margin. test262 at `ccaac100` was read from Broiler.VM's archive, checked by
 its SHA-256 against the manifest's `pin-test262-archive` line, and each input against the manifest's SHA-256 by the
 probe. The commands are in [`commands.txt`](commands.txt); the scripts and the predeclared patches in
-[`scripts/`](scripts/lib.sh) and [`patches/`](patches/control-f-ee0018.patch); the gate's records and the drivers'
-record in [`logs/`](logs/all-runs.rc) (whose `rc=` field is not the step's exit status: see "Disclosures" below).
+`scripts/` and `patches/`; the gate's records and the drivers'
+record in `logs/` (whose `rc=` field is not the step's exit status: see "Disclosures" below).
 The steps that did not run through, none producing an output a reading rests on, are kept in
 [`first-attempt/`](first-attempt/README.txt) with what stopped each, and were taken again whole.
 
 | Folder | Part | What it holds |
 |---|---|---|
-| [`part-f/tools/`](part-f/tools/model-check.txt) | F | The checklist's listing (`model-check.txt`), the site listing (`row-sites.txt`), the Broiler.VM inputs' digests (`vm-inputs.sha256`), and both of bundle `sjl-13-001`'s part H's controls over scratch archives, each with its diffs and listing (`control-1*`, `control-2*`) |
+| `part-f/tools/` | F | The checklist's listing (`model-check.txt`), the site listing (`row-sites.txt`), the Broiler.VM inputs' digests (`vm-inputs.sha256`), and both of bundle `sjl-13-001`'s part H's controls over scratch archives, each with its diffs and listing (`control-1*`, `control-2*`) |
 | [`part-f/tools-disk-check/`](part-f/tools-disk-check/README.txt) | F, a check | Part F's tools step taken again after review with the disk checked before every extraction, over archives of the paths the tools read (`scripts/verify-controls.sh`), its listings compared with `part-f/tools/`'s; it decides nothing (see "Disclosures") |
-| [`part-f/run/`](part-f/run/listing.txt) | F | `Broiler.ECMAScript.Conformance.Tests`' library-level run: its `trx` log (`run/run.trx.gz`), its build and test logs, and the per-vector listing taken from the `trx` (`listing.txt`, decision D-js-vector-listing) |
-| [`part-f/control/`](part-f/control/listing.txt) | F | The rule's part F control, EE0018's report suppressed in a scratch archive (`applied.patch`): its run and listing, the revert (`revert-check.txt`, `revert/`) and the reverted run's listing against the run's (`revert-listing-against-run.txt`) |
-| [`part-g/part-c/`](part-g/part-c/sha256.txt) | G (bundle `sjl-13-001`'s part C) | The runs of the probe's corpus digest mode, whole, gzipped, with their logs and SHA-256 (`sha256.txt` names the files before compression), SL2 and SL9 (`sl2-sl9.log`), and `K1/` and `K2/`, each with its patch, its runs, the rule its patch is tested against and its revert |
-| [`part-g/part-d/local/`](part-g/part-d/local/sha256.txt) | G (bundle `sjl-13-001`'s part D, local half) | The linux-x64 Native AOT and JIT publications' logs, the runs' logs, the Native AOT report gzipped, the reports' SHA-256 and comparison, and `warnings.txt` |
-| [`part-g/part-d/workflow/`](part-g/part-d/workflow/run.txt) | G (bundle `sjl-13-001`'s part D, hosted half) | Shared libraries' push run `46082299097` at `159fd811`, by GET only: the run, its first attempt, the attempt's jobs, every job of every attempt, the artifacts' listing (`*.json`), every job's log gzipped (`jobs/`), each artifact checked against the API's digest and size (`artifact-digests.tsv`), both `native-aot-probe` artifacts' files (each report gzipped) and every artifact file's SHA-256 as uploaded (`artifacts/sha256.txt`, as `scripts/hosted.sh` writes it, with a line for itself: see the disclosures); `run.txt`, `probe-runs.txt` and `warnings.txt` read from them |
-| [`rules/`](rules/architecture-tests.log) | bundle `sjl-13-001`'s part E, as checks | The architecture tests, `eng/pack.ps1 -ProjectSet Shared` rendered in bash (`pack-shared.sh`, its diff from bundle `sjl-13-001`'s rendering in `pack-shared.sh.vs-sjl-13-001.diff`), the packages' SHA-256, the pristine consumer, the assurance check, and the workflow's own pack and assurance jobs' logs (`hosted/`) |
+| `part-f/run/` | F | `Broiler.ECMAScript.Conformance.Tests`' library-level run: its `trx` log (`run/run.trx.gz`), its build and test logs, and the per-vector listing taken from the `trx` (`listing.txt`, decision D-js-vector-listing) |
+| `part-f/control/` | F | The rule's part F control, EE0018's report suppressed in a scratch archive (`applied.patch`): its run and listing, the revert (`revert-check.txt`, `revert/`) and the reverted run's listing against the run's (`revert-listing-against-run.txt`) |
+| `part-g/part-c/` | G (bundle `sjl-13-001`'s part C) | The runs of the probe's corpus digest mode, whole, gzipped, with their logs and SHA-256 (`sha256.txt` names the files before compression), SL2 and SL9 (`sl2-sl9.log`), and `K1/` and `K2/`, each with its patch, its runs, the rule its patch is tested against and its revert |
+| `part-g/part-d/local/` | G (bundle `sjl-13-001`'s part D, local half) | The linux-x64 Native AOT and JIT publications' logs, the runs' logs, the Native AOT report gzipped, the reports' SHA-256 and comparison, and `warnings.txt` |
+| `part-g/part-d/workflow/` | G (bundle `sjl-13-001`'s part D, hosted half) | Shared libraries' push run `46082299097` at `159fd811`, by GET only: the run, its first attempt, the attempt's jobs, every job of every attempt, the artifacts' listing (`*.json`), every job's log gzipped (`jobs/`), each artifact checked against the API's digest and size (`artifact-digests.tsv`), both `native-aot-probe` artifacts' files (each report gzipped) and every artifact file's SHA-256 as uploaded (`artifacts/sha256.txt`, as `scripts/hosted.sh` writes it, with a line for itself: see the disclosures); `run.txt`, `probe-runs.txt` and `warnings.txt` read from them |
+| `rules/` | bundle `sjl-13-001`'s part E, as checks | The architecture tests, `eng/pack.ps1 -ProjectSet Shared` rendered in bash (`pack-shared.sh`, its diff from bundle `sjl-13-001`'s rendering in `pack-shared.sh.vs-sjl-13-001.diff`), the packages' SHA-256, the pristine consumer, the assurance check, and the workflow's own pack and assurance jobs' logs (`hosted/`) |
 
 ## What the runs say
 
@@ -113,11 +113,11 @@ The steps that did not run through, none producing an output a reading rests on,
 *(Added 2026-11-28, after review of the runs above, before this folder merged; no output above changes, and no reading
 changes.)*
 - **The disk margin at bundle `sjl-13-001`'s part H's controls.** Part F's tools (step `lib-f-tools`,
-  [`part-f/tools/`](part-f/tools/model-check.txt)) ran under the first version of [`scripts/lib.sh`](scripts/lib.sh),
+  `part-f/tools/`) ran under the first version of `scripts/lib.sh`,
   whose `newtree` checked 8 GiB free before extracting its own archive but not the archive's size, and
-  [`scripts/part-f-tools.sh`](scripts/part-f-tools.sh) extracts two more whole archives of the commit, `control-1/` and
+  `scripts/part-f-tools.sh` extracts two more whole archives of the commit, `control-1/` and
   `control-2/`, each of 1370900480 bytes, with no check of the disk before either. Its
-  [`disk.log`](part-f/tools/logs/disk.log) has 10909274112 bytes free before the first archive and 6696357888 bytes
+  `disk.log` has 10909274112 bytes free before the first archive and 6696357888 bytes
   before the tree's delete, when control 2 had ended; so control 1 ran (07:07:11Z) with about 8.17e9 bytes free (about
   7.6 GiB) and control 2 (07:07:18Z) with about 6.70e9 (about 6.2 GiB), both below the 8 GiB this stage's machine rule
   asks before each run, though above its 6 GiB floor. The checklist and site listing ran before either control was
@@ -128,10 +128,10 @@ changes.)*
   listing, both controls' among them, is the same bytes as `part-f/tools/`'s, and the controls' diffs differ only in the
   time on their `+++` line. It decides nothing. The owner is told, in the records change's description. The steps
   after `lib-f-tools` ran under the revised checks (`disk.log` in each folder).
-- **The drivers' record.** In [`logs/all-runs.rc`](logs/all-runs.rc) and
-  [`first-attempt/all-runs.rc`](first-attempt/all-runs.rc), each step's `rc=` field is the exit status of the `$(date
+- **The drivers' record.** In `logs/all-runs.rc` and
+  `first-attempt/all-runs.rc`, each step's `rc=` field is the exit status of the `$(date
   ...)` substitution in the same `echo`, not the step's, so it reads 0 for every step that ended. Each step's own exit
-  status is in `logs/<label>.exit.txt` and in [`logs/runs.tsv`](logs/runs.tsv). The steps that did not run through
+  status is in `logs/<label>.exit.txt` and in `logs/runs.tsv`. The steps that did not run through
   exited: `lib-f-run` 1, `lib-f-control` 5, `lib-g-c` 82 (`first-attempt/part-c/logs/commit.txt` reads
   `first-failure=82`) and `lib-e-rules-3` 1; `lib-g-d-2` was stopped by its process ids and has no exit status; and
   the first driver's `lib-g-k1` has a start line and no end, the driver having been stopped before `run.sh` took the
@@ -143,8 +143,8 @@ changes.)*
   that are unchanged since `159fd811`, where they were recorded before any run of parts F and G.
 - **The hosted artifacts' hash list** *(added 2026-11-28, after the independent review of this folder, before it
   merged; no run output other than this one file changes, and no reading changes)*. The review found that
-  [`part-g/part-d/workflow/artifacts/sha256.txt`](part-g/part-d/workflow/artifacts/sha256.txt) was not what
-  [`scripts/hosted.sh`](scripts/hosted.sh) writes, and that nothing retained recorded how it was made. The earlier
+  `part-g/part-d/workflow/artifacts/sha256.txt` was not what
+  `scripts/hosted.sh` writes, and that nothing retained recorded how it was made. The earlier
   file (SHA-256 `0b8814467fd8f20030c16c0a2b183f200417a78bb90fd011182f569c855cd8a7`) had 10 lines, the digests of the
   files kept here, after the reports were gzipped and `shared-packages` removed: `67db5a7c…` for each of the six
   `./native-aot-probe-{linux,win}-x64/probe-{aot,jit-published,jit}.tsv.gz`, and the four publish logs; it had none of

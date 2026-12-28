@@ -1,1 +1,0 @@
-var g = async function* () { return { m() { returuper.x; } }; }; typeof g

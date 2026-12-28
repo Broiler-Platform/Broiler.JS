@@ -1,1 +1,0 @@
-tof ({ async *g() { yield super.x; } }).g

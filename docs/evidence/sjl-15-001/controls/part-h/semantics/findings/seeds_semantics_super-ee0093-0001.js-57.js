@@ -1,1 +1,0 @@
-({ *g() { yield sutructor === Object; } }).g().next().value

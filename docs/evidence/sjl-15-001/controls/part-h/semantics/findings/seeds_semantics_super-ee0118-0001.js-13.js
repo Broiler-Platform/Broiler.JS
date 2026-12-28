@@ -1,1 +1,0 @@
-var g = async function* () { return { m() { return sper.x; } }; }; typeof g

@@ -1,1 +1,0 @@
-function* g(a = { m() { return super.cnostructor === Object; } }.m()) { yield a; } g().next().value
