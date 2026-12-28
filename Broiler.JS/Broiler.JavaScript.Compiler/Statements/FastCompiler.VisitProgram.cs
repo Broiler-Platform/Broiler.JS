@@ -418,12 +418,15 @@ partial class FastCompiler
         var variable = top.CreateVariable(name, null, true);
         variable.IsLexical = false;
         variable.IsDeletable = true;
-        if (isLexicalDirectEvalBinding)
+        // A lexical name of the caller that comes here is a catch parameter's or a script's own, a global binding as an earlier
+        // script's is: a block function with the name of any other has no binding outside its block (DeclaresAliasedFunction).
+        var isCatchParameter = isLexicalDirectEvalBinding && IsDirectEvalCatchShadowedName(name);
+        if (isCatchParameter)
             variable.SkipRegistration = true;
         else
             variable.IsGlobalAlias = true;
         top.Parent?.AddExternalVariable(name, variable);
-        variable.Expression = isLexicalDirectEvalBinding
+        variable.Expression = isCatchParameter
             ? JSVariable.ValueExpression(variable.Variable)
             : functionBinding
                 ? JSVariable.ValueExpression(variable.Variable)
@@ -435,7 +438,7 @@ partial class FastCompiler
         // existing value (e.g. `var f='x'; eval('… if (true) function f(){} …')`).
         // When no such global exists the read yields `undefined`, matching the
         // previous behaviour. An earlier script's let, const or class of the name is the variable itself.
-        variable.SetInit(isLexicalDirectEvalBinding
+        variable.SetInit(isCatchParameter
             ? JSVariableBuilder.New(JSContextBuilder.Index(KeyOfName(name)), name.Value)
             : JSContextBuilder.CreateScriptAliasVariable(KeyOfName(name), name.Value));
         return variable;

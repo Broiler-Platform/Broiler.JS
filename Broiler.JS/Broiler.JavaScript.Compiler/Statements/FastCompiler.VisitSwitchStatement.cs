@@ -20,7 +20,7 @@ partial class FastCompiler
     }
 
     // One case of a switch: its test, unvisited (null for `default`), its items, the names of the functions it declares, in the
-    // order its statements declare them, and its statements, from which DeclaresPlainFunction reads.
+    // order its statements declare them, and its statements, from which DeclaresAliasedFunction reads.
     private sealed record CaseUse(CaseTest Test, Sequence<ListItem> Items, HashSet<string> FunctionNames, IReadOnlyList<Lib.Statement> Statements);
 
     // Row SC1 (commit 5b): what a case's test is, as the dispatch reads it: a number or a string written as a literal (a
@@ -331,7 +331,7 @@ partial class FastCompiler
                     && switchScope.Function == null
                     && !IsStrictMode
                     && !IsAnnexBHoistingBlocked(name)
-                    && DeclaresPlainFunction(@case.Statements, name))
+                    && DeclaresAliasedFunction(@case.Statements, name))
                     GetOrCreateDirectEvalRootVariable(name);
 
                 var binding = switchScope.CreateVariable(name, null, newScope: true, initialize: true);

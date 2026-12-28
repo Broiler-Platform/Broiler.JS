@@ -13,7 +13,7 @@ partial class FastCompiler
 {
     // Rows DE1, DE2 and SC1 (commits 3d and 5b): a block, given whether it is the function's own body, its items, its
     // declarations, the names its let, const, using and class declarations bind, the names of the functions it declares, and its
-    // statements, from which DeclaresPlainFunction reads.
+    // statements, from which DeclaresAliasedFunction reads.
     //
     // A block-level FunctionDeclaration is lexically block-scoped (its value is
     // hoisted to the top of THIS block via PostInit) in addition to any Annex B var
@@ -153,8 +153,9 @@ partial class FastCompiler
                 // mutable/distinct, so a self-reassignment stays block-local.
                 if (isEvalRootHoist && blockFunctionNames.Contains(v.Value))
                 {
-                    // A block's generator or async function has no Annex B binding, so the function's environment gets none.
-                    if (!usesDirectEvalLocalVarEnvironment || DeclaresPlainFunction(statements, v))
+                    // A generator, an async function and one whose name the caller's let, const or class has get no Annex B
+                    // binding, so the variable environment gets none, and the name means the caller's outside the block.
+                    if (DeclaresAliasedFunction(statements, v))
                         GetOrCreateDirectEvalRootVariable(v);
                     var blockFn = scope.CreateVariable(v, null, newScope: true, initialize: true);
                     blockFn.IsLexical = false;

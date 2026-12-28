@@ -26,6 +26,8 @@ prompt included. `var` and functions may be redeclared, and eval code's `let`, `
 
 A sloppy block's function is no such declaration (B.3.2.2 and B.3.2.3): after `let x = 5;`, the script `{ function x() {} } x;`, or eval
 code of it at the global level, threw a `SyntaxError`. It gives `5`, and the function is the block's alone.
+A direct eval's block function leaves its caller's `let`, `const` or class alone too: `let a = 5; eval('{ function a() {} } a')` gave
+the function, or `undefined` in a function's code, and gives `5`; `a = 6` in the eval code was lost.
 `GlobalBindingEarlyChecksTests` covers both.
 
 ### Restricted global names and strict assignments to unresolvable names (2026-12-28)

@@ -251,4 +251,32 @@ public class GlobalBindingEarlyChecksTests
     [Fact]
     public void StrictAssignmentReachesAnEarlierScriptsBinding()
         => Assert.Equal("3,4", Eval("var a = 1; let b = 2;", "'use strict'; a = 3; b = 4; a + ',' + b"));
+
+    // A direct eval's block function leaves alone the let, const or class of the code that calls the eval, in a script or a
+    // function, and the name means it outside the block (B.3.2.3). The answers are Node's.
+    [Theory]
+    [InlineData("let a = 5; var r = eval('{ function a() {} } a'); [r, a].join()", "5,5")]
+    [InlineData("const a = 5; [eval('{ function a() {} } a'), a].join()", "5,5")]
+    [InlineData("class a { static toString() { return 'C'; } } [eval('{ function a() {} } a'), a].join()", "C,C")]
+    [InlineData("let a = 5; [eval('if (true) function a() {} a'), a].join()", "5,5")]
+    [InlineData("let a = 5; [eval('switch (1) { case 1: function a() {} } a'), a].join()", "5,5")]
+    [InlineData("let a = 5; eval('{ function a() {} } a++; a += 1'); '' + a", "7")]
+    [InlineData("let a = 5; eval('{ function a() {} }'); '' + ('a' in globalThis)", "false")]
+    [InlineData("{ let a = 5; [eval('{ function a() {} } a'), a].join(); }", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('{ function a() {} } a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { { let a = 5; return [eval('{ function a() {} } a'), a].join(); } })()", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('if (true) function a() {} a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('switch (1) { case 1: function a() {} } a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { let a = 5; eval('{ function a() {} } a = 6'); return '' + a; })()", "6")]
+    [InlineData("(function () { let a = 5; return '' + eval('{ function a() {} } (() => a)()'); })()", "5")]
+    [InlineData("(function () { let a = 5; return '' + eval('eval(\"{ function a() {} } a\")'); })()", "5")]
+    [InlineData("(function () { let a = 5; return '' + eval('{ function a() { return 7; } a(); }'); })()", "7")]
+    [InlineData("(function () { for (let a = 5; ;) return '' + eval('{ function a() {} } a'); })()", "5")]
+    [InlineData("(function () { let a = 5; return (function () { return eval('{ function a() {} } typeof a') + typeof a; })() + a; })()", "functionfunction5")]
+    [InlineData("(function (a) { return eval('{ function a() {} } typeof a') + typeof a; })(5)", "functionfunction")]
+    [InlineData("(function () { try { throw 5; } catch (a) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("eval('{ function a() {} } typeof a') + typeof a + delete a + typeof a", "functionfunctiontrueundefined")]
+    [InlineData("eval('{ function* a() {} } typeof a') + ('a' in globalThis)", "undefinedfalse")]
+    public void DirectEvalsBlockFunctionLeavesItsCallersLexicalAlone(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
 }

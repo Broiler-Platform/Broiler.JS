@@ -738,11 +738,13 @@ public partial class FastCompiler
         // not a genuine lexical (e.g. a sibling block-scoped function's Annex B var
         // binding) still flows through the normal path below so it updates the var
         // binding as required.
-        // A name that is the caller's simple catch parameter is block-scoped here for the same reason.
+        // A name that is the caller's simple catch parameter is block-scoped here for the same reason, and so is one that the
+        // caller's let, const or class has.
         if (implicitBlockScoped
             && isDirectEvalCompilation
             && scope.Top.Function == null
-            && (directEvalProgramLexicalNames?.Contains(functionName.Value) == true
+            && (HasNoAnnexBAlias(functionDeclaration)
+                || directEvalProgramLexicalNames?.Contains(functionName.Value) == true
                 || (usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(functionName))))
         {
             return VisitImplicitBlockFunctionDeclaration(functionDeclaration, functionName);
