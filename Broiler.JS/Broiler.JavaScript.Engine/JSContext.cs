@@ -2736,6 +2736,24 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     internal JSValue EvaluateIndirectEvalCode(string code, string codeFilePath, JSValue @this)
         => Evaluate(code, codeFilePath, @this, indirectEvalCode: true);
 
+    /// <summary>The compile of <see cref="EvaluateIndirectEvalCode"/> alone, for a caller that tells its errors from the code's.</summary>
+    internal JSFunctionDelegate CompileIndirectEvalCode(string code, string codeFilePath)
+        => CompileForEvaluate(code, codeFilePath, indirectEvalCode: true);
+
+    /// <summary>Runs what <see cref="CompileIndirectEvalCode"/> gave, in this realm's global environment, and drains no jobs.</summary>
+    internal JSValue RunIndirectEvalCode(JSFunctionDelegate code)
+    {
+        globalCodeDepths.Add(Frames.Depth);
+        try
+        {
+            return JSTailCall.Resolve(code(new Arguments(this)));
+        }
+        finally
+        {
+            globalCodeDepths.RemoveAt(globalCodeDepths.Count - 1);
+        }
+    }
+
     // Eval's body, shared with EvaluateIndirectEvalCode: the realm entry, the microtask execution scope, the compile with
     // the context's code cache and the debugger branch are one code; an indirect eval's code differs in its compile alone.
     private JSValue Evaluate(string code, string codeFilePath, JSValue @this, bool indirectEvalCode)

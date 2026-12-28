@@ -10,6 +10,13 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `ShadowRealm.prototype.evaluate` runs its source as eval code (2026-12-28)
+
+Each call has its own `let`, `const` and classes, so a later call may declare a name again; since the entry on redeclared lexical names
+below, it was refused with a `TypeError`. A `var` or function is a property of the realm's global object that can be deleted, and strict
+source keeps them to itself. test262: `built-ins/ShadowRealm/prototype/evaluate/globalthis-config-only-properties.js`.
+`ShadowRealmEvalCodeTests` covers it.
+
 ### Buffers that a call's own arguments detach or resize (2026-12-28)
 
 The conversion of an argument, a species constructor or the new target's `prototype` getter can detach or shrink the buffer in use.
