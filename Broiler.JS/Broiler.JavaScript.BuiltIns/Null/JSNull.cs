@@ -80,7 +80,7 @@ public sealed class JSNull : JSValue
         if (value.IsUndefined)
             return true;
 
-        return false;
+        return value.IsHTMLDDA;
     }
 
     public override bool StrictEquals(JSValue value) => ReferenceEquals(this, value);

@@ -97,10 +97,10 @@ HOST_HARNESS_INCLUDE_BLOCKERS: set[str] = set()
 HOST_HARNESS_BLOCKER_NAME = "$262"
 # Which $262 hooks (INTERPRETING.md) the script host defines. A test is excluded for the
 # EXACT hook it asks for and cannot have, rather than for mentioning `$262` at all: the
-# blanket rule excluded 802 files, of which only the agent, IsHTMLDDA and
-# AbstractModuleSource cases are genuinely out of reach.
+# blanket rule excluded 802 files, of which only the agent and AbstractModuleSource cases
+# are genuinely out of reach.
 HOST_262_SUPPORTED_CAPABILITIES = frozenset(
-    {"global", "createRealm", "detachArrayBuffer", "evalScript", "gc"}
+    {"global", "createRealm", "detachArrayBuffer", "evalScript", "gc", "IsHTMLDDA"}
 )
 # The hooks that stay absent, with the reason each is a product-scope exclusion rather than
 # a defect. A shape-only stub for any of them would turn an excluded test into one that
@@ -109,11 +109,6 @@ HOST_262_UNSUPPORTED_CAPABILITIES: dict[str, str] = {
     "agent": (
         "multi-agent Atomics: needs a second agent with its own event loop, which is "
         "Worker-agent work (docs/roadmap/Concurrency.md), not a host-harness gap"
-    ),
-    "IsHTMLDDA": (
-        "the [[IsHTMLDDA]] exotic object (an object whose typeof is 'undefined'); the "
-        "engine has no such object and inventing one for the host would not give the "
-        "tests the semantics they check"
     ),
     "AbstractModuleSource": (
         "%AbstractModuleSource%, which needs module source objects the engine does not "
@@ -1309,7 +1304,7 @@ def classify_test(
     isScriptHostVerifiable flag.
 
     A host-harness blocker names the exact `$262` hook the test needs and this host does
-    not define — `$262.agent`, `$262.IsHTMLDDA`, `$262.AbstractModuleSource` — whether the
+    not define — `$262.agent`, `$262.AbstractModuleSource` — whether the
     test calls it itself or reaches it through a harness file it includes. Everything else
     `$262` offers is defined, so mentioning the host object is no longer an exclusion.
     """

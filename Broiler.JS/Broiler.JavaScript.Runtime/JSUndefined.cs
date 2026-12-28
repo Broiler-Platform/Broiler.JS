@@ -59,7 +59,7 @@ public sealed class JSUndefined : JSValue
 
     public override JSValue Delete(uint key) => throw NewTypeError(JSObject.Cannot_convert_undefined_or_null_to_object);
 
-    public override bool Equals(JSValue value) => value.IsNullOrUndefined;//if (value.IsUndefined)//    return true;//return false;
+    public override bool Equals(JSValue value) => value.IsNullOrUndefined || value.IsHTMLDDA;//if (value.IsUndefined)//    return true;//return false;
 
     public override bool StrictEquals(JSValue value) => ReferenceEquals(this, value);
 

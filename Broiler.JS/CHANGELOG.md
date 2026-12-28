@@ -17,6 +17,16 @@ below, it was refused with a `TypeError`. A `var` or function is a property of t
 source keeps them to itself. test262: `built-ins/ShadowRealm/prototype/evaluate/globalthis-config-only-properties.js`.
 `ShadowRealmEvalCodeTests` covers it.
 
+### Objects with an [[IsHTMLDDA]] slot (2026-12-28)
+
+`JSHtmlDdaFunction` is a function object that `typeof`, a condition and `==` treat as `undefined` and everything else as the object it is
+(ECMA-262 B.3.6), as a browser's `document.all` is. A host creates it; no script can. `JSValue.IsHTMLDDA` tells one, and
+`IsTypeofUndefined` and `IsTypeofFunction` answer for `typeof`. `IsUndefined` and `IsNullOrUndefined` are false for it, and `IsFunction`
+is true. The shell defines `$262.IsHTMLDDA`, and the test262 runner runs the 42 tests that need it, which it had left out.
+
+A proxy's `defineProperty` trap is given `writable`, `enumerable` and `configurable` as booleans, not as the caller wrote them (test262
+`staging/sm/Reflect/defineProperty.js`). `HtmlDdaTests` covers both.
+
 ### Buffers that a call's own arguments detach or resize (2026-12-28)
 
 The conversion of an argument, a species constructor or the new target's `prototype` getter can detach or shrink the buffer in use.

@@ -308,9 +308,9 @@ fixtures in `scripts/compliance/fixtures/async-protocol/` are the regression for
 that, and `run_test262.py --self-check` runs them before every CI shard.
 
 The remaining host-harness exclusions are the `$262` hooks this host does not define:
-`$262.agent` (multi-agent Atomics, owned by [Concurrency.md](../roadmap/Concurrency.md)),
-`$262.IsHTMLDDA` and `$262.AbstractModuleSource`. A test is excluded for the hook it
-names, so `$262.createRealm`, `detachArrayBuffer`, `evalScript`, `gc` and `global` tests
+`$262.agent` (multi-agent Atomics, owned by [Concurrency.md](../roadmap/Concurrency.md))
+and `$262.AbstractModuleSource`. A test is excluded for the hook it names, so
+`$262.createRealm`, `detachArrayBuffer`, `evalScript`, `gc`, `global` and `IsHTMLDDA` tests
 run. Do not count excluded files as passes.
 
 ## CI and failure lifecycle

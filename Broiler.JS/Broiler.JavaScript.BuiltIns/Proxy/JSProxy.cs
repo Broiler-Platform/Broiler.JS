@@ -547,26 +547,31 @@ public partial class JSProxy : JSObject
     }
 
     // FromPropertyDescriptor (§6.2.5.4): emit only the present fields, in the order
-    // value, writable, get, set, enumerable, configurable.
+    // value, writable, get, set, enumerable, configurable. Desc's attributes are the booleans
+    // ToPropertyDescriptor made of what the caller wrote.
     private static JSObject CanonicalizeTrapDescriptor(JSObject descriptor)
     {
         var result = new JSObject();
         CopyTrapField(descriptor, result, KeyStrings.value);
-        CopyTrapField(descriptor, result, KeyStrings.writable);
+        CopyTrapField(descriptor, result, KeyStrings.writable, isAttribute: true);
         CopyTrapField(descriptor, result, KeyStrings.get);
         CopyTrapField(descriptor, result, KeyStrings.set);
-        CopyTrapField(descriptor, result, KeyStrings.enumerable);
-        CopyTrapField(descriptor, result, KeyStrings.configurable);
+        CopyTrapField(descriptor, result, KeyStrings.enumerable, isAttribute: true);
+        CopyTrapField(descriptor, result, KeyStrings.configurable, isAttribute: true);
         return result;
     }
 
-    private static void CopyTrapField(JSObject source, JSObject result, in KeyString field)
+    private static void CopyTrapField(JSObject source, JSObject result, in KeyString field, bool isAttribute = false)
     {
         var property = source.GetInternalProperty(field, false);
         if (property.IsEmpty)
             return;
 
-        result.FastAddValue(field, source[field], JSPropertyAttributes.EnumerableConfigurableValue);
+        var value = source[field];
+        if (isAttribute)
+            value = value.BooleanValue ? BooleanTrue : BooleanFalse;
+
+        result.FastAddValue(field, value, JSPropertyAttributes.EnumerableConfigurableValue);
     }
 
     public override JSValue DefineProperty(in KeyString name, JSObject pd) => DefineProperty(name.ToJSValue(), pd);

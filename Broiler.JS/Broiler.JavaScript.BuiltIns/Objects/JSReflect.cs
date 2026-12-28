@@ -14,7 +14,7 @@ namespace Broiler.JavaScript.BuiltIns.Objects;
 public partial class JSReflect : JSObject
 {
     private static bool IsCallable(JSValue value)
-        => value is JSObject && value.TypeOf() == JSConstants.Function;
+        => value is JSObject { IsFunction: true };
 
     private static bool IsConstructor(JSValue value)
         => JSConstructorOperations.IsConstructor(value);

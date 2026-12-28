@@ -330,8 +330,8 @@ namespace BroilerJS
         }
 
         // test262's host object (INTERPRETING.md §"Host-Defined Functions"). Only the hooks this
-        // host can answer honestly are defined. `agent` (multi-agent Atomics), `IsHTMLDDA` (the
-        // [[IsHTMLDDA]] exotic object) and `AbstractModuleSource` are deliberately absent: a
+        // host can answer honestly are defined. `agent` (multi-agent Atomics) and
+        // `AbstractModuleSource` are deliberately absent: a
         // shape-only stub would turn tests the runner currently EXCLUDES by name into tests that
         // partially succeed, which is the opposite of what a conformance run is for. The runner
         // reads the absence back — see HOST_262_CAPABILITIES in run_test262.py — and excludes
@@ -343,6 +343,12 @@ namespace BroilerJS
             // `global`: the global object of the realm this $262 belongs to. A JSContext IS its
             // own global object here, so the realm and its global are the same value.
             host[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("global")] = context;
+
+            // `IsHTMLDDA`: the engine's object with an [[IsHTMLDDA]] slot, which returns null when called
+            // with no argument or with "" first; INTERPRETING.md leaves any other call open.
+            host[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("IsHTMLDDA")] =
+                new Broiler.JavaScript.BuiltIns.Function.JSHtmlDdaFunction(
+                    static (in Arguments a) => Broiler.JavaScript.BuiltIns.Null.JSNull.Value);
 
             // `createRealm()`: a new realm, returned as ITS $262. The new context gets the same
             // options and the same host globals, so a test can run code in it the way it runs

@@ -454,15 +454,16 @@ class RunTest262Tests(unittest.TestCase):
     def test_only_an_undefined_262_hook_blocks_a_test(self) -> None:
         supported = run_test262.classify_test(
             "$262.createRealm(); $262.detachArrayBuffer(b); $262.evalScript('1'); $262.gc();\n"
+            "var x = $262.IsHTMLDDA;\n"
         )
         agent = run_test262.classify_test("$262.agent.start('');\n")
-        html_dda = run_test262.classify_test("var x = $262.IsHTMLDDA;\n")
+        module_source = run_test262.classify_test("var x = $262.AbstractModuleSource;\n")
 
         self.assertEqual([], supported["hostHarnessBlockers"])
         self.assertTrue(supported["isScriptHostVerifiable"])
         self.assertEqual(["$262.agent"], agent["hostHarnessBlockers"])
         self.assertFalse(agent["isScriptHostVerifiable"])
-        self.assertEqual(["$262.IsHTMLDDA"], html_dda["hostHarnessBlockers"])
+        self.assertEqual(["$262.AbstractModuleSource"], module_source["hostHarnessBlockers"])
 
     def test_run_test_prepends_use_strict_for_only_strict_files(self) -> None:
         path = self.write_test(
