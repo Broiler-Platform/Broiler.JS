@@ -17,8 +17,18 @@ namespace Broiler.JavaScript.BuiltIns.DataView;
 // Broiler-Falsified-If: a get or set whose index plus element size exceeds the view's current byteLength, after the buffer is resized, shrunk or detached, touches the buffer instead of throwing
 // Broiler-Human:        PENDING
 [JSClassGenerator]
-public partial class DataView : JSObject
+public partial class DataView : JSObject, Function.IReadsNewTargetPrototype
 {
+    // What the constructor read, until [[Construct]] takes it.
+    private JSValue newTargetPrototype;
+
+    JSValue Function.IReadsNewTargetPrototype.TakeNewTargetPrototype()
+    {
+        var read = newTargetPrototype;
+        newTargetPrototype = null;
+        return read;
+    }
+
     internal readonly JSArrayBuffer buffer;
     internal readonly int byteOffset;
 
@@ -116,10 +126,20 @@ public partial class DataView : JSObject
         // bounds-only-after-resize RangeError (test262 DataView/custom-proto-access-resizes-
         // buffer-invalid-by-length / -by-offset).
         var buffer = a[0] as JSArrayBuffer ?? throw JSEngine.NewTypeError("First argument to DataView constructor must be an ArrayBuffer.");
+        var newTarget = Function.NewTargetPrototypeRead.Capture();
         // ToIndex(byteOffset): a fractional value truncates toward zero, NaN / undefined become 0, and
         // a negative or non-integral-index value (e.g. -Infinity, +Infinity) is a RangeError — observed
         // before the offset is range-checked against the buffer.
         var byteOffset = IndexArgument(a[1]); //optional, if not available assign 0
+
+        // Step 4: detached before, or by the offset's conversion.
+        ThrowIfDetached(buffer);
+
+        // First bounds check (spec steps 5/6/9b) — against the byte length the buffer has now, before
+        // the length's conversion and the prototype getter have had a chance to resize it.
+        var bufferByteLength = buffer.buffer.Length;
+        if (byteOffset > bufferByteLength)
+            throw JSEngine.NewRangeError("Start offset is outside the bounds of the buffer.");
 
         var byteLengthArg = a[2];
         long byteLength = 0;
@@ -127,17 +147,15 @@ public partial class DataView : JSObject
         if (hasExplicitLength)
             byteLength = IndexArgument(byteLengthArg);
 
-        // First bounds check (spec steps 5/6/9b) — against the buffer's CURRENT byte length, before
-        // the prototype getter has had a chance to resize.
-        var bufferByteLength = buffer.buffer.Length;
-        if (byteOffset > bufferByteLength)
-            throw JSEngine.NewRangeError("Start offset is outside the bounds of the buffer.");
         if (hasExplicitLength && byteOffset + byteLength > bufferByteLength)
             throw JSEngine.NewRangeError("Invalid DataView length.");
 
         // OrdinaryCreateFromConstructor (spec step 10) — surface NewTarget.prototype side effects
         // (e.g. a getter that resizes the underlying buffer) before the spec's re-check below.
-        JSArrayBuffer.ForceNewTargetPrototypeAccess();
+        newTargetPrototype = newTarget.Read();
+
+        // Step 11: that getter or the length's conversion may have detached the buffer.
+        ThrowIfDetached(buffer);
 
         // Spec steps 13 / 14a — re-validate against the (possibly resized) buffer.
         bufferByteLength = buffer.buffer.Length;
@@ -163,6 +181,12 @@ public partial class DataView : JSObject
 
         this.buffer = buffer;
         this.byteOffset = (int)byteOffset;
+    }
+
+    private static void ThrowIfDetached(JSArrayBuffer buffer)
+    {
+        if (buffer.isDetached)
+            throw JSEngine.NewTypeError("Cannot construct a DataView on a detached ArrayBuffer");
     }
 
     // ToIndex (abstract operation): ToNumber the argument (observing valueOf), then the shared

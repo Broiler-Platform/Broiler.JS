@@ -808,9 +808,9 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
         var restoreNewTarget = ec?.CurrentNewTarget;
         var previousNewTarget = ambientNewTarget ?? restoreNewTarget;
 
-        JSObject ResolveInstancePrototype(JSValue newTargetValue)
+        JSObject ResolveInstancePrototype(JSValue newTargetValue, JSValue newTargetPrototype = null)
         {
-            var newTargetPrototype = newTargetValue[KeyStrings.prototype];
+            newTargetPrototype ??= newTargetValue[KeyStrings.prototype];
             if (newTargetPrototype is JSObject newTargetPrototypeObject)
                 return newTargetPrototypeObject;
 
@@ -947,7 +947,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
             if ((!IsOrdinaryUserFunction && !keepsOwnPrototype) || ReferenceEquals(r, obj))
             {
                 if (deferInstancePrototypeResolution && previousNewTarget != null)
-                    instancePrototype = ResolveInstancePrototype(previousNewTarget);
+                    instancePrototype = ResolveInstancePrototype(previousNewTarget, (r as IReadsNewTargetPrototype)?.TakeNewTargetPrototype());
 
                 r.BasePrototypeObject = instancePrototype;
             }

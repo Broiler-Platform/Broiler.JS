@@ -10,6 +10,22 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Buffers that a call's own arguments detach or resize (2026-12-28)
+
+The conversion of an argument, a species constructor or the new target's `prototype` getter can detach or shrink the buffer in use.
+
+| Call | Was | Is |
+|---|---|---|
+| `ArrayBuffer.prototype.slice`, buffer detached meanwhile | an internal `Error` | `TypeError` |
+| the same, buffer shrunk meanwhile | an internal `Error` | copies the bytes that are left |
+| `ArrayBuffer.prototype.sliceToImmutable`, detached or shrunk below the end | an internal `Error` | `TypeError`, `RangeError` |
+| `new DataView`, buffer detached meanwhile | a view, or a `RangeError` | `TypeError` |
+
+`new DataView` checks its offset before it converts its length, and it, `new ArrayBuffer` and `new SharedArrayBuffer` read the new target's
+`prototype` once. The shell's `$262.detachArrayBuffer` does nothing on a detached buffer. test262: `built-ins/ArrayBuffer/prototype/`'s
+`immutable/return-immutable.js`, `sliceToImmutable/this-becomes-detached.js` and `this-shrinks.js`, and
+`built-ins/DataView/custom-proto-access-detaches-buffer.js`. `BufferChangedByArgumentsTests` covers them.
+
 ### The error of a construction is of the constructing realm, and steps of `Reflect`, species and `JSON.parse` (2026-12-28)
 
 | Source | Was | Is | test262 path |

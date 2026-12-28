@@ -395,7 +395,10 @@ namespace BroilerJS
                         throw Broiler.JavaScript.Engine.Core.JSEngine.NewTypeError(
                             "$262.detachArrayBuffer requires an ArrayBuffer");
 
-                    transfer.InvokeFunction(new Arguments(buffer));
+                    // DetachArrayBuffer on a detached buffer does nothing, where `transfer()` refuses it.
+                    if (!buffer[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("detached")].BooleanValue)
+                        transfer.InvokeFunction(new Arguments(buffer));
+
                     return JSUndefined.Value;
                 },
                 "detachArrayBuffer",

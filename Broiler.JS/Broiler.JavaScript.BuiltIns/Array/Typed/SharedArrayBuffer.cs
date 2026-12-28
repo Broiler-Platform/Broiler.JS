@@ -33,6 +33,7 @@ public partial class SharedArrayBuffer : JSArrayBuffer
         // before the instance prototype is resolved (deferred to JSFunction.CreateInstance), so a
         // throwing new.target `get prototype` is never observed.
         RequireConstructor("SharedArrayBuffer");
+        var newTarget = Function.NewTargetPrototypeRead.Capture();
 
         long length = LongByteLengthOf(a.Get1(), 0);
         long requestedMaxByteLength = ToMaxByteLengthOptionLong(a.GetAt(1));
@@ -44,7 +45,7 @@ public partial class SharedArrayBuffer : JSArrayBuffer
         // surface the NewTarget.prototype getter here so a throwing subclass `get prototype`
         // fires ahead of the host-side allocation RangeError (test262
         // SharedArrayBuffer/data-allocation-after-object-creation).
-        ForceNewTargetPrototypeAccess();
+        newTargetPrototype = newTarget.Read();
 
         if (length > int.MaxValue)
             throw JSEngine.NewRangeError("SharedArrayBuffer allocation failed");

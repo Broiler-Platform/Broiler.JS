@@ -11,8 +11,18 @@ using Broiler.ECMAScript.Text;
 namespace Broiler.JavaScript.BuiltIns.Array.Typed;
 
 [JSClassGenerator("ArrayBuffer")]
-public partial class JSArrayBuffer : JSObject
+public partial class JSArrayBuffer : JSObject, Function.IReadsNewTargetPrototype
 {
+    // What the constructor read, until [[Construct]] takes it.
+    private protected JSValue newTargetPrototype;
+
+    JSValue Function.IReadsNewTargetPrototype.TakeNewTargetPrototype()
+    {
+        var read = newTargetPrototype;
+        newTargetPrototype = null;
+        return read;
+    }
+
     private static JSArrayBuffer RequireArrayBuffer(JSValue value, string methodName)
     {
         // The ArrayBuffer.prototype methods are not generic over a SharedArrayBuffer
@@ -145,6 +155,7 @@ public partial class JSArrayBuffer : JSObject
     {
         // Step 1: a plain call (no new.target) is a TypeError. This must precede every coercion.
         RequireConstructor("ArrayBuffer");
+        var newTarget = Function.NewTargetPrototypeRead.Capture();
 
         // ToIndex(length) runs before the options bag is observed, matching the spec
         // AllocateArrayBuffer evaluation order. The byteLength-vs-maxByteLength RangeError is
@@ -160,9 +171,9 @@ public partial class JSArrayBuffer : JSObject
 
         // OrdinaryCreateFromConstructor — surface the NewTarget.prototype getter side effect now,
         // before the deferred data-block allocation check below. JSFunction.CreateInstance still
-        // resolves and applies the prototype post-construction; this read is purely so a throwing
-        // subclass `get prototype` fires ahead of "ArrayBuffer allocation failed".
-        ForceNewTargetPrototypeAccess();
+        // resolves and applies the prototype post-construction, from the value read here, so a throwing
+        // subclass `get prototype` fires ahead of "ArrayBuffer allocation failed", and once.
+        newTargetPrototype = newTarget.Read();
 
         if (length > int.MaxValue)
             throw JSEngine.NewRangeError("ArrayBuffer allocation failed");
@@ -171,18 +182,6 @@ public partial class JSArrayBuffer : JSObject
 
         buffer = new byte[length];
         maxByteLength = requestedMaxByteLength < 0 ? -1 : (int)requestedMaxByteLength;
-    }
-
-    // Triggers the NewTarget.prototype getter (when constructing as a subclass via
-    // Reflect.construct or `new (class extends X) {}`), without retaining the result —
-    // JSFunction.CreateInstance still resolves and applies it post-construction. Used by
-    // constructors whose ToIndex / option validation precedes OrdinaryCreateFromConstructor
-    // but whose data-block allocation follows it, to keep the spec-mandated observable order.
-    internal static void ForceNewTargetPrototypeAccess()
-    {
-        var newTarget = (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget;
-        if (newTarget != null && newTarget is JSObject)
-            _ = newTarget[KeyStrings.prototype];
     }
 
     // GetArrayBufferMaxByteLengthOption: a non-object options bag (or a missing
@@ -485,7 +484,14 @@ public partial class JSArrayBuffer : JSObject
         if (target.buffer.Length < newLen)
             throw JSEngine.NewTypeError("ArrayBuffer species constructor returned a too-small ArrayBuffer");
 
-        System.Array.Copy(source.buffer, begin, target.buffer, 0, newLen);
+        // Steps 22 to 25: the arguments' conversion or the species constructor may have detached the source, which is refused,
+        // or shrunk it, and then only the bytes it still has are copied.
+        if (source.isDetached)
+            throw JSEngine.NewTypeError("Cannot slice a detached ArrayBuffer");
+
+        if (begin < source.buffer.Length)
+            System.Array.Copy(source.buffer, begin, target.buffer, 0, Math.Min(newLen, source.buffer.Length - begin));
+
         return target;
     }
 
@@ -508,6 +514,13 @@ public partial class JSArrayBuffer : JSObject
 
         begin = (int)RelativeIndex.Clamped(begin, len);
         end = (int)RelativeIndex.Clamped(end, len);
+
+        // Steps 10 to 14: the arguments' conversion may have detached the source or shrunk it below the end.
+        if (source.isDetached)
+            throw JSEngine.NewTypeError("Cannot sliceToImmutable a detached ArrayBuffer");
+
+        if (source.buffer.Length < end)
+            throw JSEngine.NewRangeError("The ArrayBuffer was resized below the end of the slice");
 
         int newLen = Math.Max(end - begin, 0);
         var result = new JSArrayBuffer(newLen);
