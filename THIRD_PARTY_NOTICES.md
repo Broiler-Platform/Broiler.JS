@@ -12,9 +12,13 @@ is used only to provide accurate provenance.
 Other third-party dependencies retain their own copyright and license terms as identified
 in source files, package metadata, or accompanying notices.
 
+*(Noted 2026-12-28: the shared libraries, the two data homes and the reference datasets moved to the repository
+[Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript), whose notices hold these sections too. They stay
+here because this engine embeds the data homes' tables. The paths in them are that repository's.)*
+
 ## The shared JavaScript libraries (`Broiler.ECMAScript.*`)
 
-The packages built from [`Broiler.ECMAScript/`](Broiler.ECMAScript/README.md) carry this file. They
+The packages built from [`Broiler.ECMAScript/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/README.md) carry this file. They
 contain three pieces of third-party code and one set of public-domain formulas, named below, and no data:
 
 - `Broiler.ECMAScript.Algorithms` holds the contract types, the number-conversion, numerics, text,
@@ -186,14 +190,14 @@ not packed, since stage SJL-13.2a.
 ## The time data home (`Broiler.ECMAScript/data/time/`)
 
 This repository is the home of both engines' time zone and calendar data (decision SJL-D-1 (b-iii);
-Broiler.VM's JSD-0076). [`Broiler.ECMAScript/data/time/`](Broiler.ECMAScript/data/time/README.md) holds
+Broiler.VM's JSD-0076). [`Broiler.ECMAScript/data/time/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/README.md) holds
 three pinned inputs, each a byte-for-byte copy of Broiler.VM's at its commit `9508bd5`, and the tables
 `Broiler.ECMAScript.Generation` writes from them into `data/time/generated/`. **No package carries the
 inputs or the tables** (decision SJL-D-6 (c)): each engine embeds the tables itself, and Broiler.JS does so
 from milestone SJL-8.6, when this section's tables also join the engine's data above.
 
 - **The IANA Time Zone Database**, release 2026e, its data tarball `tzdata2026e.tar.gz` archived unmodified
-  in [`data/time/tzdb/`](Broiler.ECMAScript/data/time/tzdb/README.md), where `tzdb.pin` records its length,
+  in [`data/time/tzdb/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/tzdb/README.md), where `tzdb.pin` records its length,
   SHA-256 and SHA-512 and the length and SHA-256 of the twelve members the generator reads. The release's
   `LICENSE` states: "Unless specified below, all files in the tz code and data (including this LICENSE
   file) are in the public domain." The files it then names are code, are not in the data tarball, and are
@@ -201,12 +205,12 @@ from milestone SJL-8.6, when this section's tables also join the engine's data a
   `time-zone-ids.txt` and `time-zone-regions.txt`; this entry records their source all the same.
 - **The Unicode Common Locale Data Repository (CLDR)**, release 48.2.0: one file, `bcp47/timezone.json`
   from the npm package `cldr-bcp47`, archived unmodified in
-  [`data/time/cldr/`](Broiler.ECMAScript/data/time/cldr/README.md) with the CLDR licence text,
+  [`data/time/cldr/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/cldr/README.md) with the CLDR licence text,
   `cldr-LICENSE.txt`, and held by its length and SHA-256 in `cldr.pin`. It is © Unicode, Inc., under the
   Unicode License v3 below. The primary identifiers in `time-zone-ids.txt` are derived from it and remain
   subject to that licence.
 - **ICU4X's `icu_calendar` 2.3.0**, as crates.io serves it, archived unmodified in
-  [`data/time/calendars/`](Broiler.ECMAScript/data/time/calendars/README.md) and held by `calendars.pin`. It
+  [`data/time/calendars/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/calendars/README.md) and held by `calendars.pin`. It
   is under the Unicode License v3 below; the crate's own copy of the licence is its `LICENSE`, "Copyright ©
   2020-2024 Unicode, Inc.". The Chinese, Korean, Qing-era and Umm al-Qura years in `calendars.bin` are read
   from its year tables and **remain subject to the Unicode License v3**.
@@ -222,7 +226,7 @@ from milestone SJL-8.6, when this section's tables also join the engine's data a
 ## The Intl data home (`Broiler.ECMAScript/data/intl/`)
 
 This repository is also the home of both engines' locale data (decision SJL-D-22 (a); Broiler.VM's JSD-0082).
-[`Broiler.ECMAScript/data/intl/`](Broiler.ECMAScript/data/intl/README.md) holds two pinned inputs, the locale
+[`Broiler.ECMAScript/data/intl/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/intl/README.md) holds two pinned inputs, the locale
 lists of the two embeddings, and the tables `Broiler.ECMAScript.Generation` writes from them for this engine into
 `data/intl/generated/`. **No package carries the inputs or the tables** (decision SJL-D-6 (c)): each engine embeds
 its tables itself, Broiler.VM as its `JsCldrTables.g.cs` and Broiler.JS from milestone SJL-9.5. From then this engine
@@ -232,7 +236,7 @@ shared folder's tests and its Native AOT probe, which from stage SJL-9.3f compil
 too; the probe is test code, never packed or shipped.
 
 - **The Unicode Common Locale Data Repository (CLDR)**, release 48.2.0, archived unmodified in
-  [`data/intl/cldr/`](Broiler.ECMAScript/data/intl/cldr/README.md), each file held by its length and SHA-256 in
+  [`data/intl/cldr/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/intl/cldr/README.md), each file held by its length and SHA-256 in
   `cldr.pin`: Broiler.VM's pinned files, byte-for-byte copies of Broiler.VM's at its commit `4cf9ca44` (the
   `cldr-json` packages' files from the npm registry, and the collation files, `common/main/root.xml` and the UCA
   files from the CLDR repository), and this engine's extra files: main-data files from the same `cldr-json`
@@ -244,7 +248,7 @@ too; the probe is test code, never packed or shipped.
   supplemental `cldr-48.2.0/json/cldr-core/supplemental/calendarPreferenceData.json`, unmodified, from the `cldr-core`
   package the pin already names, under the same licence; the table `calendar-preferences.txt` is derived from it.
 - **The Unicode Character Database**, release 17.0.0: `UnicodeData.txt` and `PropList.txt`, archived unmodified
-  in [`data/intl/ucd/`](Broiler.ECMAScript/data/intl/ucd/README.md) and held by `ucd.pin`, copies of Broiler.VM's
+  in [`data/intl/ucd/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/intl/ucd/README.md) and held by `ucd.pin`, copies of Broiler.VM's
   at the same commit and equal to Broiler.Unicode's pin entries. They are © Unicode, Inc., under the Unicode
   License v3 below; the archive keeps the licence text as `unicode-LICENSE.txt`, whose copyright line reads
   "Copyright © 1991-2026 Unicode, Inc.". The collation tables read General_Category, the decompositions, the
@@ -269,7 +273,7 @@ of 2026-11-09 archived and which this entry did not name until now.*
 
 ## The reference datasets (`conformance/datasets/time/`)
 
-[`conformance/datasets/time/`](conformance/datasets/time/README.md) holds byte-for-byte copies of three programs
+[`conformance/datasets/time/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/conformance/datasets/time/README.md) holds byte-for-byte copies of three programs
 of Broiler.VM, each with the answer a reference implementation gave for it and Broiler.VM's divergences from that
 answer: the first two as Broiler.VM's commit `9508bd5` holds them, the third as its `14072b0` does, all held by
 their SHA-256 in `datasets.pin`. Bundle `sjl-8-001`'s rule, part C, runs the first two in this engine's shell, and
@@ -302,7 +306,7 @@ on 2026-10-18, at milestone SJL-10.2.*
 
 ## The reference datasets of the Intl area (`conformance/datasets/intl/`)
 
-[`conformance/datasets/intl/`](conformance/datasets/intl/README.md) holds byte-for-byte copies of twelve programs of
+[`conformance/datasets/intl/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/conformance/datasets/intl/README.md) holds byte-for-byte copies of twelve programs of
 Broiler.VM, each with the answer a reference implementation gave for it and Broiler.VM's divergences from that answer,
 as Broiler.VM's commit `4cf9ca4` holds them, all held by their SHA-256 in that directory's `datasets.pin`. Bundle
 `sjl-9-001`'s rule, parts C and D, runs them in this engine's shell, with `conformance/datasets/time/timezones.js`.

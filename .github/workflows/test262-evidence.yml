@@ -152,6 +152,7 @@ jobs:
         with:
           ref: ${{ env.TESTED_COMMIT }}
           fetch-depth: 1
+          submodules: recursive
 
       # Inline rather than a script of the tested tree, so that any commit can be tested in any zone.
       # The zone each shard's tests ran in is uploaded with its shell's hashes and checked when merged.
@@ -252,6 +253,7 @@ jobs:
         with:
           ref: ${{ env.TESTED_COMMIT }}
           fetch-depth: 1
+          submodules: recursive
 
       - uses: actions/setup-python@v6
         with:

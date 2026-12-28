@@ -6,54 +6,20 @@ no internal feed, and no per-feed switch anywhere in the build: `NuGet.config`,
 [`eng/resolve-preview-version.mjs`](../eng/resolve-preview-version.mjs) and the workflows all
 name one source.
 
-## Two version streams
+## The shared libraries are published from their own repository
 
-This repository publishes two sets of packages, each with its own version, tags and workflow
-(decision SJL-D-3 of the shared JavaScript libraries programme):
+This repository publishes the engine's packages: every project of `Broiler.JS.slnx` outside the submodule
+`Broiler.ECMAScript/`, at one `X.Y.Z-preview.N` version, in lockstep, tagged `v*`.
 
-| Stream | Projects | Version | Tags | Workflow |
-|---|---|---|---|---|
-| **Engine** | every project of `Broiler.JS.slnx` outside `Broiler.ECMAScript/` | `X.Y.Z-preview.N`, lockstep, floor in `eng/Broiler.Packaging.props` | `v*` | [`Publish`](../.github/workflows/publish.yml) |
-| **Shared** | the projects of `Broiler.ECMAScript.slnf`, the `Broiler.ECMAScript.*` packages | `X.Y.Z-preview.N`, floor in `Broiler.ECMAScript/Directory.Build.props` | `ecmascript-v*` | [`Publish shared libraries`](../.github/workflows/publish-shared.yml) |
+The `Broiler.ECMAScript.*` packages are a version stream of their own (decision SJL-D-3), published by
+[Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/docs/publishing.md) and tagged
+`ecmascript-v*` there. The engine's packages depend on them at the version the submodule's
+`Broiler.ECMAScript/Directory.Build.props` names, so **that version must be on nuget.org before the engine is published**, and
+the submodule's libraries must be the ones it was published from. `eng/verify-feed.ps1` refuses a version that is not there;
+nothing compares the sources.
 
-Each stream is packed by `eng/pack.ps1 -ProjectSet Engine` or `-ProjectSet Shared` and resolved by
-`eng/resolve-preview-version.mjs` with `PROJECT_SET=engine` or `PROJECT_SET=shared`, which reads
-nuget.org and that stream's tags only. A shared release does not move the engine's version, and an
-engine release does not move the shared packages' - the alternative, lockstep, would bump
-Broiler.VM's dependencies on every engine release whether or not a shared library changed.
-
-Everything below describes the engine stream; the shared stream works the same way, with two
-differences. *(Revised 2026-10-12, when the owner withdrew the prefix reservation and decision
-SJL-D-2 was revised: the sentence said "three differences", and the first read "**The
-`Broiler.ECMAScript` prefix must be reserved on nuget.org before anything under it is published**
-(decision SJL-D-2; the programme's governance, section 8), which also guards against dependency
-confusion. Reserving it is an application a release owner makes to nuget.org, and no workflow can
-make it. **It is owed: it has not been made on this date.** When it is granted, the release owner
-sets the repository variable `ECMASCRIPT_PREFIX_RESERVED` to `true`; until then `Publish shared
-libraries` refuses to run." No reservation is required, and the workflow no longer reads that
-variable.)*
-
-- **Its dry run is [`Shared libraries`](../.github/workflows/shared-libraries.yml)**, on every push
-  and pull request: it builds the folder and runs its rules, publishes and runs the Native AOT probe,
-  publishes the probe with the JIT as well and compares that publication's report with the image's,
-  line for line *(revised 2026-11-03, at SJL-13.2f, for bundle sjl-13-001's part D: the clause read
-  "publishes and runs the Native AOT probe, runs the assurance check,")*, runs the assurance check,
-  packs the stream with package validation, restores it in an isolated cache as
-  `eng/verify-feed.ps1` does, and runs a pristine consumer
-  (`scripts/packaging/test_pristine_consumer.py --set shared`) from a local feed alone.
-- **A probe pre-release is packed, never published.** `eng/pack.ps1 -ProjectSet Shared` also accepts
-  `X.Y.Z-probe.N`, which the resolver never produces, so `Publish shared libraries` cannot push one.
-  `0.0.1-probe.1` of `Broiler.ECMAScript.Algorithms`, the contract types alone, was packed at
-  milestone SJL-2.13 for Broiler.VM's admission probe and reaches Broiler.VM through that
-  repository's committed feed; its version is below every version the stream will publish, so it
-  can never shadow one.
-
-The shared packages' compatibility promise (the API baseline, package validation, the changelog
-headings) is in [`public-api.md`](public-api.md).
-
-*Added 2026-10-12, at milestone SJL-2.13. Until then this document described one stream: "Every
-package in the solution ships at one version, in lockstep", which remains true of the engine
-stream.*
+*(Revised 2026-12-28, when the libraries moved to their own repository. Until then this repository published both streams, and
+the `ecmascript-v*` tags up to `ecmascript-v0.1.0-preview.14` are still here.)*
 
 ## Running a publish
 
@@ -64,8 +30,7 @@ The [`Publish`](../.github/workflows/publish.yml) workflow is the only supported
    push to `main` and every pull request that changes more than records, attaching the
    packages as an artifact — without pushing anything. A pull request confined to
    `docs/evidence/` and `docs/roadmap/SharedLibraries*.md`, which no test reads, skips CI's
-   build and test jobs; `Shared libraries` still runs on it, and a push to `main` and Publish
-   run CI in full whatever changed. CI's `CI result` job reports on every run, under that one
+   build and test jobs; a push to `main` and Publish run CI in full whatever changed. CI's `CI result` job reports on every run, under that one
    name, whether the build and test jobs passed or were rightly skipped: it is the CI check to
    wait for, and the one a branch rule should require, because a skipped matrix job does not
    report its per-OS names. *(Revised 2026-10-19, when CI began to skip records-only pull
@@ -73,10 +38,7 @@ The [`Publish`](../.github/workflows/publish.yml) workflow is the only supported
    request that changes more than records".)*
 2. **Dispatch Publish** from the Actions tab. Leave `version-suffix` empty so the version is
    resolved automatically. The run validates again against the version it resolves, then
-   pushes. It also runs [`Shared libraries`](../.github/workflows/shared-libraries.yml) at the
-   same commit, because CI leaves the `Broiler.ECMAScript` test projects to that workflow, which
-   otherwise runs only on pushes and pull requests. *(Added 2026-10-19, when CI stopped running
-   those projects itself.)*
+   pushes.
 
 Pushing a `v0.1.0-preview.N` tag publishes as well. Use it only to publish a specific number;
 the automatic path is otherwise identical.

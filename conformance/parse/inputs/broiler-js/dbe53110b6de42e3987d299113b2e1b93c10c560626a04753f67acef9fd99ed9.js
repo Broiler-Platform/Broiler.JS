@@ -1,1 +1,0 @@
-var p = import('./mod.js');

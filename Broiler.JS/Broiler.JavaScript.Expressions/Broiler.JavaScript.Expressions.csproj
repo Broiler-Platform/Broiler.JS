@@ -19,7 +19,7 @@
        The library references nothing of the engine (rule SL1), so the model stays the bottom of the
        engine's own graph, and it is AOT- and trim-compatible like this assembly. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript.Algorithms\Broiler.ECMAScript.Algorithms.csproj" />
+    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Algorithms\Broiler.ECMAScript.Algorithms.csproj" />
   </ItemGroup>
 
   <!-- The Unicode area's algorithms (milestone SJL-7.5), over the tables this assembly embeds

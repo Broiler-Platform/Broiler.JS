@@ -1,1 +1,0 @@
-(function(){ var v = (0 - 1) / 0; return v | 0; })()

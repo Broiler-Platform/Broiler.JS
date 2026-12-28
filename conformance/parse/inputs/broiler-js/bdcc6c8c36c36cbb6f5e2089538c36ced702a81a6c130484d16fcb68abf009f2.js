@@ -1,1 +1,0 @@
-(function(){ let v = 3.5; var o = {}; with (o) { } return v; })()

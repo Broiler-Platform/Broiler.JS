@@ -29,7 +29,7 @@ internal enum ProjectKind
     /// <summary>A tool: a compiler plug-in (<c>EnforceExtendedAnalyzerRules</c> is true), such as the source generator.</summary>
     Tool,
 
-    /// <summary>A shared library or its test, below Broiler.ECMAScript/: held by the shared libraries' own rules, SL1 to SL10.</summary>
+    /// <summary>A shared library, in the submodule Broiler.ECMAScript/: held by that repository's own rules, SL1 to SL10.</summary>
     Shared,
 }
 

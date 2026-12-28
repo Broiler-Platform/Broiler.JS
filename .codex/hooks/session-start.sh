@@ -47,7 +47,7 @@ echo 'export DOTNET_CLI_TELEMETRY_OPTOUT=1' >> "${CLAUDE_ENV_FILE:-/dev/null}"
 echo 'export DOTNET_NOLOGO=1' >> "${CLAUDE_ENV_FILE:-/dev/null}"
 
 # ── 2. Ensure git submodules are initialized ────────────────────────────
-# Broiler.Unicode and Broiler.DateTime are required to build the engine.
+# Broiler.ECMAScript, the shared libraries, is required to build the engine.
 if [ -f "${CLAUDE_PROJECT_DIR:-.}/.gitmodules" ]; then
   log "Initializing git submodules..."
   git -C "${CLAUDE_PROJECT_DIR:-.}" submodule update --init --recursive || \

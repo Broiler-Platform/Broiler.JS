@@ -48,12 +48,12 @@ public class SharedIntlDataTests
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "Broiler.ECMAScript", "data", "intl", "generated");
+            var candidate = Path.Combine(directory.FullName, "Broiler.ECMAScript", "Broiler.ECMAScript", "data", "intl", "generated");
             if (File.Exists(Path.Combine(candidate, "tables.manifest")))
                 return candidate;
         }
 
-        throw new DirectoryNotFoundException("no Broiler.ECMAScript/data/intl/generated above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("no Broiler.ECMAScript/Broiler.ECMAScript/data/intl/generated above " + AppContext.BaseDirectory);
     }
 
     public static TheoryData<string> HomeFiles()

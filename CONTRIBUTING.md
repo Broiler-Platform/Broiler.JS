@@ -70,6 +70,22 @@ The mapping from assembly names to test262 path prefixes lives in
 `scripts/compliance/test262-assemblies.json`.  When adding a new assembly or
 changing responsibilities, update this file and the workflow's assembly input.
 
+## The shared libraries
+
+`Broiler.ECMAScript/` is a git submodule, the repository
+[Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript): the shared libraries, their data and the
+conformance vectors. Fetch it with `git submodule update --init --recursive`. A change to them is merged there first; a
+pull request here then moves the submodule to the merged commit, with the engine's side of the change:
+
+```bash
+git -C Broiler.ECMAScript fetch origin
+git -C Broiler.ECMAScript checkout <merged commit>
+git add Broiler.ECMAScript
+```
+
+Their packages' version, `Broiler.ECMAScript/Broiler.ECMAScript/Directory.Build.props` at that commit, is what this engine's
+packages depend on, so the libraries are published before the engine is.
+
 ## Running tests locally
 
 ```bash

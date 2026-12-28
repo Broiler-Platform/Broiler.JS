@@ -1,1 +1,0 @@
-(function(){ var s = 0; { var v = 3.5; } var g = function () { return v; }; return g(); })()

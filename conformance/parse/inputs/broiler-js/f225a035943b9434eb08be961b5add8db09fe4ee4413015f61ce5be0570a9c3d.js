@@ -1,1 +1,0 @@
-var f = function (o) { return o.x; };

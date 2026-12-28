@@ -1,1 +1,0 @@
-(function(){ var i = 5; return 'n=' + i; })()

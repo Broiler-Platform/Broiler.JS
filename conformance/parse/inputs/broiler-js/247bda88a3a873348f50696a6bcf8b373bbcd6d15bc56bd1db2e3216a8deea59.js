@@ -1,1 +1,0 @@
-(function(){ var n = 0 / 0; return String(n == n) + ',' + String(n != n); })()

@@ -6,9 +6,16 @@ cut-over that moves an area to a shared library lists here, by name, every resul
 because the shared implementation follows the specification where this engine did not, each with the
 vector or test262 path that names it. Earlier changes are recorded in the history and in
 [`docs/public-api.md`](../docs/public-api.md). The shared libraries have their own changelog,
-[`Broiler.ECMAScript/CHANGELOG.md`](../Broiler.ECMAScript/CHANGELOG.md).
+[`Broiler.ECMAScript/CHANGELOG.md`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/CHANGELOG.md).
 
 ## Unreleased
+
+### The shared libraries are a submodule (2026-12-28)
+
+`Broiler.ECMAScript/`, the conformance vectors and their generators moved to the repository
+[Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript), which this one builds as a submodule. No package,
+API or result changes. A path under `Broiler.ECMAScript/`, `conformance/` or `scripts/conformance/` in the entries below is a
+path in that repository.
 
 ### A copy of an object has the properties an embedder supplies (2026-12-24)
 
@@ -2600,7 +2607,7 @@ lists every retired vector under its reason.
 
 **Corrections the reference datasets name.** Broiler.VM's `temporal.js` and `temporal-calendars.js`, run in this
 engine against Broiler.VM's answers by bundle `sjl-10-001`'s rule, part C
-([`conformance/datasets/time/`](../conformance/datasets/time/README.md)): at the base 7 and 103 of their lines
+([`conformance/datasets/time/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/conformance/datasets/time/README.md)): at the base 7 and 103 of their lines
 differed, and after the cut-over every line of both equals the expected answer. No line moved the other way.
 - `temporal.js`, 7 lines, row D6: `P1Y2M3W4DT5H6M7.008009010S` rounded to months relative to 2020-01-31, in
   `ceil`, `expand`, `halfCeil`, `halfFloor`, `halfExpand`, `halfTrunc` and `halfEven`, is `P1Y3M`, where it was
@@ -2812,7 +2819,7 @@ time, and an offset of whole minutes that is not whole hours.
 ### The time-zone and calendar area moves to the data home's tables (2026-10-17, milestone SJL-8.6)
 
 `Temporal`, `Intl` and `Date`'s local time read one time zone dataset and one set of calendar tables: the
-time data home's, [`Broiler.ECMAScript/data/time/`](../Broiler.ECMAScript/data/time/README.md), which
+time data home's, [`Broiler.ECMAScript/data/time/`](https://github.com/Broiler-Platform/Broiler.ECMAScript/blob/main/Broiler.ECMAScript/data/time/README.md), which
 `Broiler.ECMAScript.Generation` writes from IANA tzdb 2026e, CLDR 48.2.0's `bcp47/timezone.json` and ICU4X's
 `icu_calendar` 2.3.0 and `calendrical_calculations` 0.2.4. `Broiler.JavaScript.BuiltIns` embeds the generated
 tables, linked from the home and never copied, and hands them to `Broiler.ECMAScript.Algorithms`' members under

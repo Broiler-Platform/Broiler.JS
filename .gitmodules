@@ -1,0 +1,3 @@
+[submodule "Broiler.ECMAScript"]
+	path = Broiler.ECMAScript
+	url = https://github.com/Broiler-Platform/Broiler.ECMAScript.git

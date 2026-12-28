@@ -28,8 +28,8 @@ concurrency:
 
 jobs:
   # Whether this run has anything to test. A pull request whose every changed path is under
-  # docs/evidence/ or is docs/roadmap/SharedLibraries*.md skips the build and engine vectors jobs;
-  # Shared libraries still runs on it. The list may hold only paths that no test, build or generator
+  # docs/evidence/ or is docs/roadmap/SharedLibraries*.md skips the build and engine vectors jobs.
+  # The list may hold only paths that no test, build or generator
   # reads: M8ValidationTests reads other files under docs/ (architecture, compliance,
   # roadmap/Component.md and Measurement.md, public-api.md), and the scripts filed in evidence bundles
   # are run by no test. git diff has no limit on the number of paths, which a paths-ignore filter has
@@ -91,6 +91,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
@@ -119,15 +121,8 @@ jobs:
           fi
           dotnet build Broiler.JS.slnx -c Release --nologo "${args[@]}"
 
-      # The engine corpus (Category=EngineCorpus) runs in the engine vectors job below, and the
-      # Broiler.ECMAScript test projects in Shared libraries, on every push and pull request and from
-      # Publish. The Build step still builds them, and this step starts no test host for them:
-      # --engine-only tests a solution filter that run-tests.sh writes from Broiler.JS.slnx, every
-      # project but those of Broiler.ECMAScript.slnf, and refuses to run unless that filter's projects
-      # are exactly the solution's under Broiler.ECMAScript/. (Until 2026-11-25 it tested the whole
-      # solution with the same filter, which selected none of their tests but started a host for each;
-      # two Windows runs failed in such a host before any test ran.) The filter's last clause still
-      # leaves out any Broiler.ECMAScript. test an engine project might hold.
+      # The engine corpus (Category=EngineCorpus) runs in the engine vectors job below. The shared libraries' own
+      # tests run in their repository, the submodule Broiler.ECMAScript/, and are not in the solution.
       # On hosted Windows runners, while other test projects were starting or running, a test host, its
       # data collector or its test process has failed to answer within a fixed wait: the 60 s xUnit's
       # adapter gives the test process to report its assembly information, or the 90 s a host waits for
@@ -138,7 +133,7 @@ jobs:
       - name: Test
         env:
           VSTEST_CONNECTION_TIMEOUT: '300'
-        run: bash ./eng/run-tests.sh Release --engine-only ${{ runner.os == 'Windows' && '-m:2' || '' }} --filter "Category!=EngineCorpus&Category!=CompilerScaling&FullyQualifiedName!~Broiler.ECMAScript."
+        run: bash ./eng/run-tests.sh Release ${{ runner.os == 'Windows' && '-m:2' || '' }} --filter "Category!=EngineCorpus&Category!=CompilerScaling"
 
       # Timing ratios need the runner without other test assemblies competing for CPU/GC.
       # Keep the original 8x regression bound and execute this on every build matrix entry.
@@ -166,7 +161,7 @@ jobs:
   # Broiler.JS's engine-level run of the whole vector corpus (Broiler.JavaScript.Vectors.Tests,
   # Category=EngineCorpus) in four evaluating processes on the runner's four cores. A vector that finds no
   # completion within 5 s in the parallel pass is run again alone and keeps what it gives there
-  # (conformance/vectors/README.md), so the report is the one a single process writes, byte for byte,
+  # (conformance/vectors/README.md in the submodule), so the report is the one a single process writes, byte for byte,
   # unless a vector times out in the single process's run. The test's line gives N, the elapsed time,
   # the slowest vector's time and every vector run again, and the job raises a warning when there is
   # one: such a vector passes here where one process would have failed it. The report and the log are
@@ -191,6 +186,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6

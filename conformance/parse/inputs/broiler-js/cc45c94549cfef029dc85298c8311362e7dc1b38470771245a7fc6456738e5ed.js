@@ -1,1 +1,0 @@
-var t = new Int32Array([10, 20, 30]); var i = 0; i = 1.5; String(t[i]);

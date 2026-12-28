@@ -1,1 +1,0 @@
-typeof ('hello' + 0)
