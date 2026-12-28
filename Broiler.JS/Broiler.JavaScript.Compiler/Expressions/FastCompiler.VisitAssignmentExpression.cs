@@ -671,13 +671,29 @@ partial class FastCompiler
                 typeof(JSVariable))));
         }
 
+        var store = evalVariable == null
+            ? JSContextBuilder.AssignIdentifierWithoutWith(key, assigned, IsStrictMode)
+            : JSContextBuilder.AssignResolvedIdentifier(key, evalVariable, assigned, IsStrictMode);
+
+        // A strict assignment to a name that resolves to nothing throws, once the RHS has run, even where the RHS created the
+        // global property: `x = (globalThis.x = 5)`. Sloppy code sets the property either way.
+        if (IsStrictMode)
+        {
+            var isUnresolvable = BExpression.Parameter(typeof(bool), "#unresolvable");
+            variables.Add(isUnresolvable);
+            body.Add(BExpression.Assign(isUnresolvable, BExpression.Condition(
+                HasWithObject(),
+                BExpression.Constant(false),
+                JSContextBuilder.IsUnresolvableIdentifier(key),
+                typeof(bool))));
+            store = BExpression.Condition(isUnresolvable, JSContextBuilder.ThrowUnresolvableIdentifier(key), store, typeof(JSValue));
+        }
+
         body.Add(BExpression.Assign(assigned, value));
         body.Add(BExpression.Condition(
             HasWithObject(),
             JSContextBuilder.AssignWithObjectIdentifier(withObject, key, assigned, IsStrictMode),
-            evalVariable == null
-                ? JSContextBuilder.AssignIdentifierWithoutWith(key, assigned, IsStrictMode)
-                : JSContextBuilder.AssignResolvedIdentifier(key, evalVariable, assigned, IsStrictMode),
+            store,
             typeof(JSValue)));
         return BExpression.Block(variables, body);
     }
