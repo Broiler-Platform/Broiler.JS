@@ -35,7 +35,9 @@ public partial class JSReflect : JSObject
     public static JSValue Construct(in Arguments a)
     {
         var (target, arguments, newTarget) = a.Get3();
-        newTarget = newTarget.IsUndefined ? target : newTarget;
+        // An absent new target is the target; a given undefined is no constructor (28.1.2).
+        if (a.Length < 3)
+            newTarget = target;
 
         if (!IsConstructor(target) || target is not JSObject targetObject)
             throw JSEngine.NewTypeError("target is not a constructor");
@@ -114,7 +116,10 @@ public partial class JSReflect : JSObject
         if (target is not JSObject @object)
             throw JSEngine.NewTypeError($"Not an object");
 
-        receiver = receiver.IsUndefined ? target : receiver;
+        // An absent receiver is the target; a given one is passed on, undefined too (28.1.5).
+        if (a.Length < 3)
+            receiver = target;
+
         return target.GetValue(propertyKey, receiver, false);
     }
 
@@ -209,7 +214,10 @@ public partial class JSReflect : JSObject
         if (target is not JSObject @object)
             throw JSEngine.NewTypeError($"Not an object");
 
-        receiver = receiver.IsUndefined ? target : receiver;
+        // An absent receiver is the target; a given one is passed on, undefined too (28.1.12).
+        if (a.Length < 4)
+            receiver = target;
+
         return @object.SetValue(propertyKey, value, receiver, false)
             ? JSBoolean.True
             : JSBoolean.False;

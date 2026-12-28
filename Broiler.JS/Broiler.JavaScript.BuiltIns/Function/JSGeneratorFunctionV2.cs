@@ -167,7 +167,7 @@ public class JSGeneratorFunctionV2 : JSFunction
         target.FastAddValue(key, CreateFunction(Method, name, null, 1, createPrototype: false), JSPropertyAttributes.ConfigurableValue);
     }
 
-    private static JSObject GetGeneratorFunctionPrototype(bool asyncGenerator)
+    internal static JSObject GetGeneratorFunctionPrototype(bool asyncGenerator)
     {
         var cacheKey = Engine.Core.JSEngine.Current as object ?? PrototypeCacheFallback;
         var cache = PrototypeCaches.GetOrCreateValue(cacheKey);

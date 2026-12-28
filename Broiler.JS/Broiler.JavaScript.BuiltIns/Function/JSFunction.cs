@@ -156,6 +156,16 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     private (int First, int End) tieringReadSites;
     private string tieringLocation;
     private JSContext realm;
+
+    /// <summary>The realm this function was created in ([[Realm]]).</summary>
+    internal JSContext Realm
+    {
+        get
+        {
+            CaptureRealm();
+            return realm;
+        }
+    }
     public bool CoerceThisOnInvoke { get; set; }
     public bool IsStrictMode { get; set; }
 
@@ -763,53 +773,49 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     public override string ToDetailString() => source.Value;
     public override JSValue CreateInstance(in Arguments a)
     {
-        var ambientNewTarget = (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget;
-        using var realmScope = EnterRealm();
-        var ec = JSEngine.Current as IJSExecutionContext;
-        var restoreNewTarget = ec?.CurrentNewTarget;
-        var previousNewTarget = ambientNewTarget ?? restoreNewTarget;
+        // Before this function's realm is entered: the error is that of the code that constructs (13.3.5.1.1).
+        if (!JSConstructorOperations.IsConstructor(this))
+            throw JSEngine.NewTypeError($"{name} is not a constructor");
 
-        // BoundFunction [[Construct]]: construct the (immediate) target directly
-        // with boundArgs ++ args, ignoring the bound `this`.
+        // BoundFunction [[Construct]] (10.4.1.2): construct the (immediate) target directly with boundArgs ++ args, ignoring the
+        // bound `this`, in the realm of the code that constructs, since a bound function runs no code of its own.
         if (BoundConstructTarget != null)
         {
-            if (!JSConstructorOperations.IsConstructor(this))
-                throw JSEngine.NewTypeError($"{name} is not a constructor");
+            var constructing = JSEngine.Current as IJSExecutionContext;
+            var givenNewTarget = constructing?.CurrentNewTarget;
 
             // Spec step: "If SameValue(F, newTarget), set newTarget to target." So
             // `new BF()` (whose default newTarget is the bound function itself) and
             // Reflect.construct(BF, args, BF) build the target with newTarget = the
             // bound target — while an explicit, different newTarget is preserved.
             // Done here (not only at the `new` site) so Reflect.construct gets it too.
-            if (ec != null && (previousNewTarget == null || ReferenceEquals(previousNewTarget, this)))
-                ec.CurrentNewTarget = BoundConstructTarget;
+            if (constructing != null && (givenNewTarget == null || ReferenceEquals(givenNewTarget, this)))
+                constructing.CurrentNewTarget = BoundConstructTarget;
             try
             {
                 return BoundConstructTarget.CreateInstance(BoundConstructArguments.CopyForBind(a));
             }
             finally
             {
-                if (ec != null)
-                    ec.CurrentNewTarget = restoreNewTarget;
+                if (constructing != null)
+                    constructing.CurrentNewTarget = givenNewTarget;
             }
         }
 
-        static void ValidateProxyNewTarget(JSProxy proxy) => _ = proxy.RequireTarget();
+        var ambientNewTarget = (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget;
+        using var realmScope = EnterRealm();
+        var ec = JSEngine.Current as IJSExecutionContext;
+        var restoreNewTarget = ec?.CurrentNewTarget;
+        var previousNewTarget = ambientNewTarget ?? restoreNewTarget;
 
-        JSObject ResolveInstancePrototype(JSValue newTargetValue)
+        JSObject ResolveInstancePrototype(JSValue newTargetValue, JSValue newTargetPrototype = null)
         {
-            var newTargetPrototype = newTargetValue[KeyStrings.prototype];
+            newTargetPrototype ??= newTargetValue[KeyStrings.prototype];
             if (newTargetPrototype is JSObject newTargetPrototypeObject)
                 return newTargetPrototypeObject;
 
-            if (newTargetValue is JSProxy proxy)
-                ValidateProxyNewTarget(proxy);
-
-            return prototype;
+            return ConstructorRealm.DefaultPrototype(this, newTargetValue);
         }
-
-        if (!JSConstructorOperations.IsConstructor(this))
-            throw JSEngine.NewTypeError($"{name} is not a constructor");
 
         var deferInstancePrototypeResolution = name.Value is "Promise"
             or "Function"
@@ -941,7 +947,7 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
             if ((!IsOrdinaryUserFunction && !keepsOwnPrototype) || ReferenceEquals(r, obj))
             {
                 if (deferInstancePrototypeResolution && previousNewTarget != null)
-                    instancePrototype = ResolveInstancePrototype(previousNewTarget);
+                    instancePrototype = ResolveInstancePrototype(previousNewTarget, (r as IReadsNewTargetPrototype)?.TakeNewTargetPrototype());
 
                 r.BasePrototypeObject = instancePrototype;
             }
@@ -1050,7 +1056,13 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
                 // be shortcut this way, or a tail-positioned call (`() => SomeClass()`)
                 // would skip the guard. Route those through the virtual InvokeFunction.
                 if (tailCall.Target is not JSFunction jsFunction || !jsFunction.SupportsTailCallLoop)
-                    return tailCall.Target.InvokeFunction(tailCall.Arguments);
+                {
+                    // In the realm of the function that makes the call, as a call that is no tail call is: a target
+                    // with no realm of its own, such as a revoked proxy or a value that is no function, throws that
+                    // realm's TypeError (ECMA-262 7.3.14 and 10.5.12).
+                    using (current.EnterRealm())
+                        return tailCall.Target.InvokeFunction(tailCall.Arguments);
+                }
 
                 // The function that produced this tail call becomes the caller
                 // of the tail-called function, mirroring the stack-frame based
@@ -1247,7 +1259,29 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static JSValue ThrowDerivedConstructorReturnTypeError()
-        => throw JSEngine.NewTypeError("Derived constructors may only return object or undefined");
+    {
+        var error = JSEngine.NewTypeError("Derived constructors may only return object or undefined");
+        error.EndsConstruct = true;
+        throw error;
+    }
+
+    /// <summary>
+    /// The <c>this</c> a derived class constructor that returned <c>undefined</c> yields; a ReferenceError where no
+    /// <c>super</c> call has bound it.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static JSValue DerivedConstructorThis(JSVariable @this)
+    {
+        try
+        {
+            return @this.Value;
+        }
+        catch (JSException error)
+        {
+            error.EndsConstruct = error.LeftThisUnbound = true;
+            throw;
+        }
+    }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static JSValue InvokeSuperConstructor(JSValue newTarget, JSValue super, in Arguments a)

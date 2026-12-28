@@ -220,6 +220,11 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
             }
             else
             {
+                // InitializeTypedArrayFromArrayBuffer step 5: converting the arguments may have detached the buffer, which
+                // is refused before its length is read.
+                if (buffer.isDetached)
+                    throw JSEngine.NewTypeError("Cannot construct a TypedArray on a detached ArrayBuffer");
+
                 var byteLength = len;
                 if (byteLength == -1)
                 {

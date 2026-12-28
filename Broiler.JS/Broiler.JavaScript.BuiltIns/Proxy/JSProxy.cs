@@ -99,7 +99,7 @@ public partial class JSProxy : JSObject
     {
         JSFunction function when function.BoundTargetFunction is JSObject boundTarget && !function.BoundTargetFunction.IsUndefined
             => IsConstructableTarget(boundTarget),
-        JSFunction function => function.prototype != null,
+        JSFunction function => JSConstructorOperations.IsConstructor(function),
         JSProxy proxy => proxy.constructable,
         _ => false
     };

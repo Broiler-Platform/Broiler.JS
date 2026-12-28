@@ -2,6 +2,7 @@
 using System.Reflection;
 using Expression = Broiler.JavaScript.ExpressionCompiler.Expressions.BExpression;
 using Broiler.JavaScript.ExpressionCompiler.Core;
+using Broiler.JavaScript.ExpressionCompiler.Expressions;
 using Broiler.JavaScript.Runtime;
 using Broiler.JavaScript.LinqExpressions.LambdaGen;
 
@@ -28,6 +29,7 @@ public class JSFunctionBuilder
     private static MethodInfo _invokeSuperConstructor;
 
     private static MethodInfo _normalizeConstructorReturn;
+    private static MethodInfo _derivedConstructorThis;
 
     private static MethodInfo _resolveTailCall;
 
@@ -92,6 +94,8 @@ public class JSFunctionBuilder
             ?? throw new InvalidOperationException($"InvokeSuperConstructor method not found on {type.FullName}");
         _normalizeConstructorReturn = type.PublicMethod("ThrowDerivedConstructorReturnTypeError")
             ?? throw new InvalidOperationException($"ThrowDerivedConstructorReturnTypeError method not found on {type.FullName}");
+        _derivedConstructorThis = type.PublicMethod("DerivedConstructorThis", typeof(JSVariable))
+            ?? throw new InvalidOperationException($"DerivedConstructorThis(JSVariable) not found on {type.FullName}");
         _resolveTailCall = typeof(JSTailCall).GetMethod("Resolve", [typeof(JSValue)])
             ?? throw new InvalidOperationException("Resolve(JSValue) method not found on JSTailCall");
     }
@@ -133,6 +137,9 @@ public class JSFunctionBuilder
     public static Expression NormalizeConstructorReturn(Expression returnValue, Expression thisValue, bool isDerived)
     {
         var temp = Expression.Parameter(typeof(JSValue), "#ctorret");
+        if (isDerived && thisValue is BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.Value) } read && read.Target?.Type == typeof(JSVariable))
+            thisValue = Expression.Call(null, _derivedConstructorThis, read.Target);
+
         var nonObject = isDerived
             ? Expression.Condition(
                 JSValueBuilder.IsUndefined(temp),

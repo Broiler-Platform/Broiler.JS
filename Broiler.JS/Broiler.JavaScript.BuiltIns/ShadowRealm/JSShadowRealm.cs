@@ -94,6 +94,13 @@ public partial class JSShadowRealm : JSObject
         {
             JSEngine.CurrentContext = evalRealm;
 
+            // The source is a Script but runs as indirect eval code does: its let, const and classes are its own, so that a
+            // later evaluate may declare them again, and its vars are properties that can be deleted.
+            using var suspension = evalRealm.SuspendDirectEvals();
+            using var withSuspension = evalRealm.SuspendWithScopes();
+            using var compilationScope = evalRealm.PushDirectEvalCompilation();
+            using var evalScope = evalRealm.PushDirectEvalRun(null);
+
             // PerformShadowRealmEval distinguishes two failure phases:
             //   * ParseScript / early-error failure  -> throw a SyntaxError
             //   * abrupt completion while evaluating  -> throw a (wrapping) TypeError
@@ -104,7 +111,7 @@ public partial class JSShadowRealm : JSObject
             JSFunctionDelegate compiled;
             try
             {
-                compiled = CoreScript.Compile(sourceText, location, codeCache: evalRealm.CodeCache, compilationOptions: evalRealm.CompilationOptions);
+                compiled = evalRealm.CompileIndirectEvalCode(sourceText, location);
             }
             catch (Exception)
             {
@@ -114,7 +121,7 @@ public partial class JSShadowRealm : JSObject
 
             try
             {
-                result = JSTailCall.Resolve(compiled(new Arguments(evalRealm)));
+                result = evalRealm.RunIndirectEvalCode(compiled);
             }
             catch (Exception)
             {

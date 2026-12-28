@@ -176,6 +176,15 @@ public partial class JSArray
         if (!constructor.IsObject)
             throw JSEngine.NewTypeError("Array constructor is not an object");
 
+        // ArraySpeciesCreate step 4: another realm's %Array% counts as undefined, before its @@species is read.
+        if (JSConstructorOperations.IsConstructor(constructor)
+            && ConstructorRealm.Of(constructor) is { } realm
+            && !ReferenceEquals(realm, JSEngine.Current)
+            && ReferenceEquals(constructor, realm.GetIntrinsicConstructor(KeyStrings.Array)))
+        {
+            return ArrayCreateChecked(length);
+        }
+
         var species = constructor[(IJSSymbol)JSSymbol.species];
         if (species.IsNull || species.IsUndefined)
             return ArrayCreateChecked(length);

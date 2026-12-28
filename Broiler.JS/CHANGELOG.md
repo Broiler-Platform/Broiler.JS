@@ -10,6 +10,67 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `ShadowRealm.prototype.evaluate` runs its source as eval code (2026-12-28)
+
+Each call has its own `let`, `const` and classes, so a later call may declare a name again; since the entry on redeclared lexical names
+below, it was refused with a `TypeError`. A `var` or function is a property of the realm's global object that can be deleted, and strict
+source keeps them to itself. test262: `built-ins/ShadowRealm/prototype/evaluate/globalthis-config-only-properties.js`.
+`ShadowRealmEvalCodeTests` covers it.
+
+### Buffers that a call's own arguments detach or resize (2026-12-28)
+
+The conversion of an argument, a species constructor or the new target's `prototype` getter can detach or shrink the buffer in use.
+
+| Call | Was | Is |
+|---|---|---|
+| `ArrayBuffer.prototype.slice`, buffer detached meanwhile | an internal `Error` | `TypeError` |
+| the same, buffer shrunk meanwhile | an internal `Error` | copies the bytes that are left |
+| `ArrayBuffer.prototype.sliceToImmutable`, detached or shrunk below the end | an internal `Error` | `TypeError`, `RangeError` |
+| `new DataView`, buffer detached meanwhile | a view, or a `RangeError` | `TypeError` |
+
+`new DataView` checks its offset before it converts its length, and it, `new ArrayBuffer` and `new SharedArrayBuffer` read the new target's
+`prototype` once. The shell's `$262.detachArrayBuffer` does nothing on a detached buffer. test262: `built-ins/ArrayBuffer/prototype/`'s
+`immutable/return-immutable.js`, `sliceToImmutable/this-becomes-detached.js` and `this-shrinks.js`, and
+`built-ins/DataView/custom-proto-access-detaches-buffer.js`. `BufferChangedByArgumentsTests` covers them.
+
+### The error of a construction is of the constructing realm, and steps of `Reflect`, species and `JSON.parse` (2026-12-28)
+
+| Source | Was | Is | test262 path |
+|---|---|---|---|
+| `new C`, `C` another realm's derived class whose constructor returns `1` or never calls `super` | the other realm's error | this realm's | `built-ins/Function/internals/Construct/derived-*-realm.js` |
+| `new other.parseInt(0)` | the other realm's `TypeError` | this realm's | `language/expressions/new/non-ctor-err-realm.js` |
+| `Reflect.set({}, "x", 0, undefined)`, `Reflect.get(o, "x", undefined)` | the receiver was the target | the receiver is `undefined` | `staging/sm/Reflect/set.js` |
+| `Reflect.construct(F, [], undefined)` | an object | `TypeError` | `staging/sm/Reflect/construct.js` |
+| `Reflect.set` on a receiver that has the property | defined with its attributes | defined with the value alone | `staging/sm/Reflect/set.js` |
+| `slice` of an array with a trailing hole, or a species constructor's object | `length` not set | set | `staging/sm/Array/species.js` |
+| `ArrayBuffer.prototype.slice` with a proxy as species constructor | `TypeError` | used | `staging/sm/ArrayBuffer/slice-species.js` |
+| `new Int32Array(buffer, offset)` whose arguments detach `buffer` | `RangeError` or an array | `TypeError` | `staging/sm/TypedArray/constructor-buffer-sequence.js` |
+| `JSON.parse(' "s" ', reviver)`'s `context.source` | `' "s" '` | `'"s"'`; and an equal value written by the reviver keeps it | `staging/sm/JSON/parse-with-source.js` |
+
+A class without a constructor runs a superclass of another realm in that realm, and a bound function constructs in the realm of the
+code that constructs. `ConstructorRealmTests` and `ReflectAndSpeciesArgumentTests` cover these.
+
+### An object's default prototype is of the new target's realm (2026-12-28)
+
+Where the `prototype` of the new target of a construction is no object, the created object's prototype is the built-in constructor's default
+in the realm of the new target (ECMA-262 10.1.14); bound functions and proxies count as their targets (7.3.25). It was the called
+constructor's own. With `C` a function whose `prototype` is `null`:
+
+| Source | Was | Is |
+|---|---|---|
+| `Reflect.construct(Map, [], C)`, `C` of another realm | this realm's `Map.prototype` | the other realm's |
+| `Reflect.construct(F, [], C)`, `F` a script's function or class | `F.prototype` | `Object.prototype` of `C`'s realm |
+| `new Proxy(C, {})` as a constructor | `TypeError` | accepted |
+
+An array whose `constructor` is another realm's `Array` makes arrays of the running method's realm in `map`, `filter`, `slice`, `splice`
+and `concat` (10.4.2.2). test262: the `proto-from-ctor-realm` tests, and `get-fn-realm`'s. `ConstructorRealmTests` covers them.
+
+### The error of a tail call to what cannot be called is of the calling function's realm (2026-12-28)
+
+In script host mode, where a strict function's `return f()` is a proper tail call, a call to a revoked proxy, a proxy whose `apply` trap is
+no function or a value that is no function threw the `TypeError` of the realm that had called the function, not the function's own, as the
+same call outside tail position did. test262: `built-ins/Proxy/revocable/tco-fn-realm.js`. `TailCallRealmTests` covers it.
+
 ### A script may not redeclare an earlier script's `let`, `const` or class (2026-12-28)
 
 ECMA-262 16.1.7 refuses a script that declares a name an earlier script of the same realm declared with `let`, `const` or `class`, before

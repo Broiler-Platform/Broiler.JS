@@ -155,16 +155,21 @@ public class JSClass : JSFunction
     // JSFunction tail-call fast path (which would skip the new.target check).
     protected override bool SupportsTailCallLoop => false;
 
+    private static JSException ErrorOfTheConstructingRealm(JSException error, IJSContext realm)
+    {
+        using (JSEngine.EnterContext(realm))
+            return error.LeftThisUnbound ? JSEngine.NewReferenceError(error.Message) : JSEngine.NewTypeError(error.Message);
+    }
+
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
     // Broiler-Falsified-If: Reflect.construct of a class with a newTarget whose prototype property is not an object gives the instance the class's prototype instead of %Object.prototype%
     // Broiler-Human:        PENDING
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override JSValue CreateInstance(in Arguments a)
     {
+        var callerRealm = JSEngine.Current;
         var ambientNewTarget = (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget;
         using var realmScope = EnterRealm();
-
-        static void ValidateProxyNewTarget(JSProxy proxy) => _ = proxy.RequireTarget();
 
         JSObject ResolveInstancePrototype(JSValue newTargetValue)
         {
@@ -172,10 +177,7 @@ public class JSClass : JSFunction
             if (newTargetPrototype is JSObject newTargetPrototypeObject)
                 return newTargetPrototypeObject;
 
-            if (newTargetValue is JSProxy proxy)
-                ValidateProxyNewTarget(proxy);
-
-            return prototype;
+            return ConstructorRealm.DefaultPrototype(this, newTargetValue);
         }
 
         var ec = JSEngine.Current as IJSExecutionContext;
@@ -243,7 +245,10 @@ public class JSClass : JSFunction
         if (IsBodylessDefaultConstructor
             && GetPrototypeOf() is { } superCtor
             && !superCtor.IsNull
-            && (superCtor is not JSFunction superFunction || superFunction.BoundConstructTarget != null))
+            && (superCtor is not JSFunction superFunction
+                || superFunction.BoundConstructTarget != null
+                // A constructor of another realm runs in that realm, which its [[Construct]] enters.
+                || !ReferenceEquals(superFunction.Realm, Realm)))
         {
             JSValue constructed;
             try
@@ -287,6 +292,11 @@ public class JSClass : JSFunction
             using (constructor.EnterCapturedScopes())
             using (JSEngine.EnterStrictMode(IsStrictMode))
                 @this = constructorDelegate(ao);
+        }
+        catch (JSException error) when (error.EndsConstruct)
+        {
+            // This class constructs where it runs its superclass's constructor for its own default one.
+            throw ErrorOfTheConstructingRealm(error, ReferenceEquals(constructor, this) ? callerRealm : JSEngine.Current);
         }
         finally
         {
