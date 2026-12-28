@@ -28,6 +28,9 @@ A sloppy block's function is no such declaration (B.3.2.2 and B.3.2.3): after `l
 code of it at the global level, threw a `SyntaxError`. It gives `5`, and the function is the block's alone.
 A direct eval's block function leaves its caller's `let`, `const` or class alone too: `let a = 5; eval('{ function a() {} } a')` gave
 the function, or `undefined` in a function's code, and gives `5`; `a = 6` in the eval code was lost.
+In eval code the name of the caller's `catch` parameter means the parameter also where the parameter is a pattern's or the clause is
+outside any function: `try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); }` gave `"function"` and gives `"number"`,
+and `catch ([a]) { eval('var a = 6'); }` sets the parameter, not the `var` the eval declares (B.3.4).
 `GlobalBindingEarlyChecksTests` covers both.
 
 ### Restricted global names and strict assignments to unresolvable names (2026-12-28)

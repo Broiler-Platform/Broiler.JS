@@ -279,4 +279,30 @@ public class GlobalBindingEarlyChecksTests
     [InlineData("eval('{ function* a() {} } typeof a') + ('a' in globalThis)", "undefinedfalse")]
     public void DirectEvalsBlockFunctionLeavesItsCallersLexicalAlone(string script, string expected)
         => Assert.Equal(expected, Eval(script));
+
+    // In eval code the name of the caller's catch parameter means the parameter, whatever the eval code declares (B.3.4): the
+    // var or function is the variable environment's, and seen once the clause is left. The answers are Node's, but for a
+    // pattern's name after the clause and an eval's var of it, which Node refuses and the specification does not.
+    [Theory]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); } typeof a", "function")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } a = 6'); '' + a; }", "6")]
+    [InlineData("try { throw 5; } catch (a) { eval('if (true) function a() {} typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('switch (1) { case 1: function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } (() => typeof a)()'); }", "number")]
+    [InlineData("try { throw 5; } catch (a) { try { throw 6; } catch (a) { eval('{ function a() {} } a') + '' + a; } }", "66")]
+    [InlineData("var a = 1; try { throw 5; } catch (a) { eval('var r = typeof a; { function a() {} } r') + typeof a; }", "numbernumber")]
+    [InlineData("var a = 1; try { throw 5; } catch (a) { eval('{ function a() {} }'); } typeof a", "function")]
+    [InlineData("let a = 1; try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); } typeof a + ('a' in globalThis)", "numberfalse")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} } a = 6'); '' + a; }", "6")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} }'); } typeof a", "function")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw { a: 5 }; } catch ({ a }) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw { b: [5] }; } catch ({ b: [a = 1] }) { eval('{ function a() {} } a++'); return '' + a; } })()", "6")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { return eval('if (true) function a() {} typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { eval('var a = 6'); var r = a; } return r + typeof a; })()", "6undefined")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { { function a() {} } } return typeof a; })()", "undefined")]
+    public void EvalCodesNameOfACatchParameterIsTheParameter(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
 }

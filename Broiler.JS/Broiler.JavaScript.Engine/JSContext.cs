@@ -1192,8 +1192,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     }
 
     /// <summary>
-    /// Declares a direct eval's top-level <c>var</c> whose name one of the caller's simple
-    /// CatchParameters shadows (B.3.5), and returns the storage the eval body must compile
+    /// Declares a direct eval's top-level <c>var</c> whose name one of the caller's
+    /// CatchParameters shadows (B.3.4), and returns the storage the eval body must compile
     /// against — the catch parameter's own binding.
     /// </summary>
     /// <remarks>
@@ -1222,6 +1222,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         }
 
         return hasShadowing ? shadowing : declared;
+    }
+
+    /// <summary>
+    /// <see cref="DeclareDirectEvalCatchShadowedVar"/> for the name a block function of eval code at the global level has
+    /// outside its block, which keeps the value the name has and yields to an earlier script's lexical binding.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable DeclareCatchShadowedAlias(in KeyString name, string text)
+    {
+        var hasShadowing = TryResolveEvalCodeVariable(name, out var shadowing, out _);
+        var alias = CreateScriptAliasVariable(name, text);
+        Register(alias);
+        return hasShadowing ? shadowing : alias;
     }
 
     // The global object's own property, which a name a direct eval introduced in a running function does not hide: that name

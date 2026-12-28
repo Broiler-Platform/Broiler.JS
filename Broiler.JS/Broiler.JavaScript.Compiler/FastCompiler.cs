@@ -745,7 +745,7 @@ public partial class FastCompiler
             && scope.Top.Function == null
             && (HasNoAnnexBAlias(functionDeclaration)
                 || directEvalProgramLexicalNames?.Contains(functionName.Value) == true
-                || (usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(functionName))))
+                || IsDirectEvalCatchShadowedName(functionName)))
         {
             return VisitImplicitBlockFunctionDeclaration(functionDeclaration, functionName);
         }
@@ -918,9 +918,11 @@ public partial class FastCompiler
 
         // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
         // cell of the name here is the parameter's, which the declaration must not touch (B.3.4).
-        if (scope.Top.Function == null && usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(name))
+        if (scope.Top.Function == null && IsDirectEvalCatchShadowedName(name))
         {
-            statements.Add(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value));
+            statements.Add(usesDirectEvalLocalVarEnvironment
+                ? JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value)
+                : JSContextBuilder.DeclareGlobalAnnexBFunction(KeyOfName(name), value));
             return;
         }
 

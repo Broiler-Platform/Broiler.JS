@@ -437,9 +437,10 @@ partial class FastCompiler
         // so a read before the FunctionDeclaration executes must observe the
         // existing value (e.g. `var f='x'; eval('… if (true) function f(){} …')`).
         // When no such global exists the read yields `undefined`, matching the
-        // previous behaviour. An earlier script's let, const or class of the name is the variable itself.
+        // previous behaviour. An earlier script's let, const or class of the name is the variable itself, and where the
+        // caller's catch parameter has the name, that parameter is, since the eval code's name means it.
         variable.SetInit(isCatchParameter
-            ? JSVariableBuilder.New(JSContextBuilder.Index(KeyOfName(name)), name.Value)
+            ? JSContextBuilder.DeclareCatchShadowedAlias(KeyOfName(name), name.Value)
             : JSContextBuilder.CreateScriptAliasVariable(KeyOfName(name), name.Value));
         return variable;
     }
