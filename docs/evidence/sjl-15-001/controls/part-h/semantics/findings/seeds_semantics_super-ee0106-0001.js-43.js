@@ -1,1 +1,0 @@
-typeof ({ async *g() { yield s.x; } }).g

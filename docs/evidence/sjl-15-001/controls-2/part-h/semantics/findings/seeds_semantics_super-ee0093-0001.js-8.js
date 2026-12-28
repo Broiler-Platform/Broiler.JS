@@ -1,1 +1,0 @@
-({ *g() { yield ;uper.constructor === Object; } }).g().next().value

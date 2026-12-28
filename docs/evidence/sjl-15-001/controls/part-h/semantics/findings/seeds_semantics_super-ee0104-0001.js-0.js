@@ -1,1 +1,0 @@
-function* g(a = class extends Object { constructor() { super(); this.v = 6; } }) { yield newa ().v; } g().next().value

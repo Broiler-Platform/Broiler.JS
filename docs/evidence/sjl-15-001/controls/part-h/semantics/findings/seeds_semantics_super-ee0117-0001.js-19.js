@@ -1,1 +1,0 @@
-var g = async function* (a = { m() { return super.x; static  } }.m()) {}; typeof g

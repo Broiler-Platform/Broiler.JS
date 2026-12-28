@@ -1,1 +1,0 @@
-function* g() { yield { m() { return super.constructor === constructor === Object; } }.m(); } g().next().value

@@ -1,1 +1,0 @@
-function* g() { supe.rx; }

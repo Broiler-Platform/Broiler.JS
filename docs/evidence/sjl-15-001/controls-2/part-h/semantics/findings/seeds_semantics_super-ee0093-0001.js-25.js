@@ -1,1 +1,0 @@
-({ *g() { yield superc.onstructor === Object; } }).g().next().value
