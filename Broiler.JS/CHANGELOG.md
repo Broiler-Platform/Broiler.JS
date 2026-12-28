@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### An object's default prototype is of the new target's realm (2026-12-28)
+
+Where the `prototype` of the new target of a construction is no object, the created object's prototype is the built-in constructor's default
+in the realm of the new target (ECMA-262 10.1.14); bound functions and proxies count as their targets (7.3.25). It was the called
+constructor's own. With `C` a function whose `prototype` is `null`:
+
+| Source | Was | Is |
+|---|---|---|
+| `Reflect.construct(Map, [], C)`, `C` of another realm | this realm's `Map.prototype` | the other realm's |
+| `Reflect.construct(F, [], C)`, `F` a script's function or class | `F.prototype` | `Object.prototype` of `C`'s realm |
+| `new Proxy(C, {})` as a constructor | `TypeError` | accepted |
+
+An array whose `constructor` is another realm's `Array` makes arrays of the running method's realm in `map`, `filter`, `slice`, `splice`
+and `concat` (10.4.2.2). test262: the `proto-from-ctor-realm` tests, and `get-fn-realm`'s. `ConstructorRealmTests` covers them.
+
 ### The error of a tail call to what cannot be called is of the calling function's realm (2026-12-28)
 
 In script host mode, where a strict function's `return f()` is a proper tail call, a call to a revoked proxy, a proxy whose `apply` trap is

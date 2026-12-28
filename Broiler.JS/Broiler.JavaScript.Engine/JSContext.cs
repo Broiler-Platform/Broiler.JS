@@ -2119,6 +2119,25 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         => intrinsics.TryGetValue(name.Key, out var entry) ? entry.Constructor : null;
 
     /// <summary>
+    /// The name under which this realm registered the built-in class whose intrinsic prototype is
+    /// <paramref name="prototype"/>, by which another realm's counterpart is found.
+    /// </summary>
+    internal bool TryGetIntrinsicName(JSObject prototype, out KeyString name)
+    {
+        foreach (var (key, entry) in intrinsics)
+        {
+            if (ReferenceEquals(entry.Prototype, prototype))
+            {
+                name = KeyStrings.GetName(key);
+                return true;
+            }
+        }
+
+        name = default;
+        return false;
+    }
+
+    /// <summary>
     /// The current realm's intrinsic prototype for the built-in class registered as
     /// <paramref name="name"/>, or null when there is no current realm or it has no such class.
     /// </summary>

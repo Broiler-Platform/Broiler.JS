@@ -50,6 +50,15 @@ internal static class Intrinsics
         return realm.GetIntrinsicPrototype(qualifiedName);
     }
 
+    /// <summary>The current realm's intrinsic prototype registered as <paramref name="name"/>, a global or a qualified name.</summary>
+    public static JSObject NamedPrototype(in KeyString name)
+    {
+        var text = name.ToString();
+        return text.StartsWith("Temporal.", System.StringComparison.Ordinal) ? TemporalPrototype(name)
+            : text.StartsWith("Intl.", System.StringComparison.Ordinal) ? IntlPrototype(name)
+            : Prototype(name);
+    }
+
     /// <summary>%Temporal.X.prototype% for <paramref name="qualifiedName"/> <c>Temporal.X</c>.</summary>
     public static JSObject TemporalPrototype(in KeyString qualifiedName)
         => NamespacedPrototype(qualifiedName, BuiltInFeatureId.Temporal,

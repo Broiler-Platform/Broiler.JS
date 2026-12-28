@@ -156,6 +156,16 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
     private (int First, int End) tieringReadSites;
     private string tieringLocation;
     private JSContext realm;
+
+    /// <summary>The realm this function was created in ([[Realm]]).</summary>
+    internal JSContext Realm
+    {
+        get
+        {
+            CaptureRealm();
+            return realm;
+        }
+    }
     public bool CoerceThisOnInvoke { get; set; }
     public bool IsStrictMode { get; set; }
 
@@ -794,18 +804,13 @@ public partial class JSFunction : JSObject, IPropertyAccessor, IJSFunction
             }
         }
 
-        static void ValidateProxyNewTarget(JSProxy proxy) => _ = proxy.RequireTarget();
-
         JSObject ResolveInstancePrototype(JSValue newTargetValue)
         {
             var newTargetPrototype = newTargetValue[KeyStrings.prototype];
             if (newTargetPrototype is JSObject newTargetPrototypeObject)
                 return newTargetPrototypeObject;
 
-            if (newTargetValue is JSProxy proxy)
-                ValidateProxyNewTarget(proxy);
-
-            return prototype;
+            return ConstructorRealm.DefaultPrototype(this, newTargetValue);
         }
 
         if (!JSConstructorOperations.IsConstructor(this))

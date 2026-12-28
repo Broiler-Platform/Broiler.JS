@@ -164,18 +164,13 @@ public class JSClass : JSFunction
         var ambientNewTarget = (JSEngine.Current as IJSExecutionContext)?.CurrentNewTarget;
         using var realmScope = EnterRealm();
 
-        static void ValidateProxyNewTarget(JSProxy proxy) => _ = proxy.RequireTarget();
-
         JSObject ResolveInstancePrototype(JSValue newTargetValue)
         {
             var newTargetPrototype = newTargetValue[KeyStrings.prototype];
             if (newTargetPrototype is JSObject newTargetPrototypeObject)
                 return newTargetPrototypeObject;
 
-            if (newTargetValue is JSProxy proxy)
-                ValidateProxyNewTarget(proxy);
-
-            return prototype;
+            return ConstructorRealm.DefaultPrototype(this, newTargetValue);
         }
 
         var ec = JSEngine.Current as IJSExecutionContext;

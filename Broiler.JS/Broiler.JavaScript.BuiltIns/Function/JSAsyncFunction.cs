@@ -15,7 +15,7 @@ public class JSAsyncFunction
     // caching it on first use. Every async function shares this single object as
     // its [[Prototype]] (so `Object.getPrototypeOf(async () => {})` equals
     // `AsyncFunction.prototype`), instead of receiving a fresh prototype each time.
-    private static JSObject GetOrCreateAsyncFunctionPrototype()
+    internal static JSObject GetOrCreateAsyncFunctionPrototype()
     {
         if (JSEngine.Current is IJSExecutionContext context)
         {
