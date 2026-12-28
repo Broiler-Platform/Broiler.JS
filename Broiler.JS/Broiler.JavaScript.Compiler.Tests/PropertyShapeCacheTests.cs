@@ -19,6 +19,7 @@ public class PropertyShapeCacheTests
         using var context = new JSContext();
         // Warm: the first evaluation compiles and populates. Measuring the second keeps
         // one-time compilation misses out of the counts.
+        // The source runs twice in one realm, so it may not declare a let, const or class at its top level.
         context.Eval(source);
 
         using var recording = PropertyOptimizationDiagnostics.Enable();
@@ -41,7 +42,7 @@ public class PropertyShapeCacheTests
     [InlineData("var o = {}; o.x = 1;")]
     [InlineData("var o = {}; Object.defineProperty(o, 'x', { value: 1, writable: true, enumerable: true, configurable: true });")]
     [InlineData("function C() { this.x = 1; } var o = new C();")]
-    [InlineData("class C { constructor() { this.x = 1; } } var o = new C();")]
+    [InlineData("var C = class { constructor() { this.x = 1; } }; var o = new C();")]
     [InlineData("var o = { y: 0 }; o.x = 1;")]
     [InlineData("var o = Object.create(null); o.x = 1;")]
     public void OwnPropertyRead_IsCached_HoweverThePropertyWasCreated(string setup)
@@ -90,7 +91,7 @@ public class PropertyShapeCacheTests
     public void ClassMethodCall_IsCached()
     {
         var (result, stats) = Measure("""
-            class C { constructor(v) { this.v = v; } getV() { return this.v; } }
+            var C = class { constructor(v) { this.v = v; } getV() { return this.v; } };
             var c = new C(3);
             var s = 0;
             for (var i = 0; i < 500; i++) s += c.getV();
@@ -616,7 +617,7 @@ public class PropertyShapeCacheTests
     [InlineData("function S() {}")]
     [InlineData("'use strict'; function S() {}")]
     [InlineData("var S = function () {};")]
-    [InlineData("class S {}")]
+    [InlineData("var S = class {};")]
     public void AStaticOnAFunction_IsCached(string declaration)
     {
         var (result, stats) = Measure(declaration + """

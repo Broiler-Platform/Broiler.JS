@@ -284,7 +284,7 @@ public class Issue783Tests
             long iso = (long)(dt.Date - epoch1970).TotalDays;
             var isoStr = epoch1970.AddDays(iso).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var got = ctx.Eval(
-                $"let d=Temporal.PlainDate.from({{year:{y},monthCode:'M01',day:1,calendar:'persian'}});" +
+                $"var d=Temporal.PlainDate.from({{year:{y},monthCode:'M01',day:1,calendar:'persian'}});" +
                 "d.withCalendar('iso8601').toString()").ToString();
             Assert.Equal(isoStr, got);
         }

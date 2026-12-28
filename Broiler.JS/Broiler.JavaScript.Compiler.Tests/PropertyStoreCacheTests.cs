@@ -23,6 +23,7 @@ public class PropertyStoreCacheTests
         using var context = new JSContext();
         // Warm: the first evaluation compiles and populates. Measuring the second keeps
         // one-time compilation misses out of the counts.
+        // The source runs twice in one realm, so it may not declare a let, const or class at its top level.
         context.Eval(source);
 
         using var recording = PropertyOptimizationDiagnostics.Enable();
@@ -56,7 +57,7 @@ public class PropertyStoreCacheTests
     [InlineData("var o = {}; o.x = 0;")]
     [InlineData("var o = { y: 9 }; o.x = 0;")]
     [InlineData("function C() { this.x = 0; } var o = new C();")]
-    [InlineData("class C { constructor() { this.x = 0; } } var o = new C();")]
+    [InlineData("var C = class { constructor() { this.x = 0; } }; var o = new C();")]
     [InlineData("var o = Object.create(null); o.x = 0;")]
     [InlineData("var o = {}; Object.defineProperty(o, 'x', { value: 0, writable: true, enumerable: false, configurable: true });")]
     public void OverwritingAnOwnDataProperty_IsCached(string setup)

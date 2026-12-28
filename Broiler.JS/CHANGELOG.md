@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A script may not redeclare an earlier script's `let`, `const` or class (2026-12-28)
+
+ECMA-262 16.1.7 refuses a script that declares a name an earlier script of the same realm declared with `let`, `const` or `class`, before
+the script declares anything. For `let x;` in an earlier script:
+
+| Later script | Was | Is | test262 path |
+|---|---|---|---|
+| `var a; let x;`, or `const x` or `class x` | accepted | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-lex-lex.js` |
+| `var a; var x;` | `SyntaxError`, `a` declared | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-var-collision.js` |
+| `var a; function x() {}` | `SyntaxError`, `a` declared; `TypeError` for an earlier `const` | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-var-collision.js` |
+
+A host that evaluates one script with a top-level `let`, `const` or class twice in one context is refused the second time, the shell's
+prompt included. `var` and functions may be redeclared, and eval code's `let`, `const` and classes stay its own.
+
 ### Restricted global names and strict assignments to unresolvable names (2026-12-28)
 
 Two checks of ECMA-262 were missing:

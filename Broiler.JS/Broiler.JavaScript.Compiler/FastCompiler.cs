@@ -422,18 +422,27 @@ public partial class FastCompiler
         JSContextStackBuilder.Push(sList, lScope, stackItem, BExpression.Constant(location), StringSpanBuilder.Empty, 0, 0, suspendable: isSuspendableProgram,
             code: ScriptInfoBuilder.Code(scriptInfo), codeLength: code.Length);
         // GlobalDeclarationInstantiation, before anything is instantiated: no let, const or class of a Script may take the
-        // name of a non-configurable global property (`let undefined`). Eval code's and a module's are not global bindings.
+        // name of a non-configurable global property (`let undefined`), and no declaration of it that of an earlier script's
+        // let, const or class. Eval code's and a module's lexical names are not global bindings; Register checks eval's vars.
         // Made before the key table below is built, which holds only the names keyed until then.
-        var globalLexicalChecks = new Sequence<BExpression>();
+        var globalNameChecks = new Sequence<BExpression>();
         if (argsList == null && !isDirectEvalCompilation && !isModuleCompilation)
         {
             foreach (var globalLexicalName in scopeDeclarations.ProgramLexicalNames)
-                globalLexicalChecks.Add(JSContextBuilder.EnsureCanDeclareGlobalLexical(KeyOfName(new StringSpan(globalLexicalName))));
+                globalNameChecks.Add(JSContextBuilder.EnsureCanDeclareGlobalLexical(KeyOfName(new StringSpan(globalLexicalName))));
+
+            // The list holds the lexical names too, which are checked above.
+            var globalNames = programDeclarations.GetFastEnumerator();
+            while (globalNames.MoveNext(out var globalName))
+            {
+                if (!scopeDeclarations.ProgramLexicalNames.Contains(globalName.Value))
+                    globalNameChecks.Add(JSContextBuilder.EnsureNoGlobalLexicalConflict(KeyOfName(globalName)));
+            }
         }
 
         sList.Add(ScriptInfoBuilder.Build(scriptInfo, _keyStrings));
 
-        sList.AddRange(globalLexicalChecks);
+        sList.AddRange(globalNameChecks);
 
         // GlobalDeclarationInstantiation step 8: every top-level FunctionDeclaration of a
         // Script (or an eval whose VariableEnvironment is the global environment) must

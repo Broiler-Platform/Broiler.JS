@@ -33,6 +33,42 @@ public class GlobalBindingEarlyChecksTests
     public void ScriptLexicalMayNotTakeAnEarlierScriptsVar()
         => Throws("SyntaxError", "var x = 1;", "let x = 2;");
 
+    // Nor may any declaration of a script take the name of an earlier script's let, const or class
+    // (language/global-code/script-decl-lex-lex.js and script-decl-var-collision.js).
+    [Theory]
+    [InlineData("let taken;")]
+    [InlineData("const taken = 1;")]
+    [InlineData("class taken {}")]
+    [InlineData("var taken;")]
+    [InlineData("{ var taken; }")]
+    [InlineData("for (var taken of []);")]
+    [InlineData("function taken() {}")]
+    [InlineData("function* taken() {}")]
+    public void ScriptMayNotRedeclareAnEarlierScriptsLexical(string declaration)
+    {
+        foreach (var earlier in new[] { "let taken = 5;", "const taken = 5;", "class taken { static toString() { return '5'; } }" })
+        {
+            using var context = new JSContext();
+            context.Eval(earlier);
+            var error = Assert.ThrowsAny<JSException>(() => context.Eval("var a = 1; function b() {} let c; " + declaration));
+            Assert.StartsWith("SyntaxError", error.Error.ToString());
+            Assert.Equal("undefined,undefined,undefined,5", context.Eval("[typeof a, typeof b, typeof c, taken].join()").ToString());
+        }
+    }
+
+    [Theory]
+    [InlineData("taken = 6; '' + taken", "6")]
+    [InlineData("{ let taken = 7; '' + taken; }", "7")]
+    [InlineData("(function () { var taken = 8; return '' + taken; })()", "8")]
+    [InlineData("(0, eval)('let taken = 9; taken')", "9")]
+    [InlineData("eval('const taken = 9; taken')", "9")]
+    public void OtherUsesOfAnEarlierScriptsLexicalAreUnaffected(string script, string expected)
+        => Assert.Equal(expected, Eval("let taken = 5;", script));
+
+    [Fact]
+    public void ScriptMayRedeclareAnEarlierScriptsVarAndFunction()
+        => Assert.Equal("function,2", Eval("var v = 1; function f() {}", "function v() {} var f; var w = 2;", "var w; typeof v + ',' + w"));
+
     // The check precedes every declaration, so the refused script leaves nothing behind.
     [Fact]
     public void RefusedScriptDeclaresNothing()

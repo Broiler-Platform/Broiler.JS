@@ -73,6 +73,7 @@ public class JSContextBuilder
     private static MethodInfo _GetWithObjectBindingValue = typeof(JSContext).GetMethod(nameof(JSContext.GetWithObjectBindingValue), [typeof(JSObject), typeof(KeyString).MakeByRefType(), typeof(bool)]);
     private static MethodInfo _IsUnresolvableIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.IsUnresolvableIdentifier), [typeof(KeyString).MakeByRefType()]);
     private static MethodInfo _ThrowUnresolvableIdentifier = typeof(JSContext).GetMethod(nameof(JSContext.ThrowUnresolvableIdentifier), [typeof(KeyString).MakeByRefType()]);
+    private static MethodInfo _EnsureNoGlobalLexicalConflict = typeof(JSContext).GetMethod(nameof(JSContext.EnsureNoGlobalLexicalConflict), [typeof(KeyString).MakeByRefType()]);
     private static MethodInfo _EnsureCanDeclareGlobalLexical = typeof(JSContext).GetMethod(nameof(JSContext.EnsureCanDeclareGlobalLexical), [typeof(KeyString).MakeByRefType()]);
     private static MethodInfo _EnsureCanDeclareGlobalFunction = typeof(JSContext).GetMethod(nameof(JSContext.EnsureCanDeclareGlobalFunction), [typeof(KeyString).MakeByRefType()]);
     private static MethodInfo _EnsureNoGlobalLexicalConflictForEvalVar = typeof(JSContext).GetMethod(nameof(JSContext.EnsureNoGlobalLexicalConflictForEvalVar), [typeof(KeyString).MakeByRefType()]);
@@ -109,6 +110,7 @@ public class JSContextBuilder
     public static Expression GetWithObjectBindingValue(Expression withObject, Expression key, bool strictMode) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _GetWithObjectBindingValue, withObject, key, Expression.Constant(strictMode));
     public static Expression IsUnresolvableIdentifier(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _IsUnresolvableIdentifier, key);
     public static Expression ThrowUnresolvableIdentifier(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _ThrowUnresolvableIdentifier, key);
+    public static Expression EnsureNoGlobalLexicalConflict(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _EnsureNoGlobalLexicalConflict, key);
     public static Expression EnsureCanDeclareGlobalLexical(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _EnsureCanDeclareGlobalLexical, key);
     public static Expression EnsureCanDeclareGlobalFunction(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _EnsureCanDeclareGlobalFunction, key);
     public static Expression EnsureNoGlobalLexicalConflictForEvalVar(Expression key) => Expression.Call(Expression.Convert(Current, typeof(JSContext)), _EnsureNoGlobalLexicalConflictForEvalVar, key);

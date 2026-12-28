@@ -1734,7 +1734,9 @@ public class CompilerTests
         Assert.Equal("ReferenceError", tdz.Error[KeyStrings.constructor][KeyStrings.name].ToString());
         Assert.Equal("Cannot access 'x' before initialization", tdz.Error[KeyStrings.message].ToString());
 
-        var arrayTdz = Assert.Throws<JSException>(() => ctx.Eval("""
+        // A context of its own: a later script may not declare the earlier one's x again.
+        using var arrayContext = new JSContext();
+        var arrayTdz = Assert.Throws<JSException>(() => arrayContext.Eval("""
             0, [ x ] = [];
             let x;
             """));
@@ -1903,7 +1905,9 @@ public class CompilerTests
             """));
         Assert.Equal("ReferenceError", boundName.Error[KeyStrings.constructor][KeyStrings.name].ToString());
 
-        var scopeOpen = ctx.Eval("""
+        // A context of its own: a later script may not declare the earlier one's x again.
+        using var scopeContext = new JSContext();
+        var scopeOpen = scopeContext.Eval("""
             let x = 'outside';
             var probeBefore = function() { return x; };
             var probeExpr;
@@ -1936,7 +1940,9 @@ public class CompilerTests
             """));
         Assert.Equal("ReferenceError", boundName.Error[KeyStrings.constructor][KeyStrings.name].ToString());
 
-        var scopeOpen = ctx.Eval("""
+        // A context of its own: a later script may not declare the earlier one's x again.
+        using var scopeContext = new JSContext();
+        var scopeOpen = scopeContext.Eval("""
             let x = 'outside';
             var probeBefore = function() { return x; };
             var probeExpr;

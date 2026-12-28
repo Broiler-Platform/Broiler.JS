@@ -949,10 +949,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     public JSValue EnsureNoGlobalLexicalConflictForEvalVar(in KeyString name)
     {
+        EnsureNoGlobalLexicalConflict(name);
+        return JSUndefined.Value;
+    }
+
+    /// <summary>
+    /// GlobalDeclarationInstantiation's HasLexicalDeclaration check (ECMA-262 16.1.7): no declaration of a script may take
+    /// the name of an earlier script's <c>let</c>, <c>const</c> or class.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void EnsureNoGlobalLexicalConflict(in KeyString name)
+    {
         if (globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical)
             JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
-
-        return JSUndefined.Value;
     }
 
     public JSValue Register(JSVariable variable)
@@ -1788,13 +1797,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         => throw JSEngine.NewReferenceError($"{name} is not defined");
 
     /// <summary>
-    /// GlobalDeclarationInstantiation's HasRestrictedGlobalProperty check (ECMA-262 16.1.7): a script's <c>let</c>,
-    /// <c>const</c> or class may not take the name of a non-configurable property of the global object, such as
-    /// <c>undefined</c> or an earlier script's <c>var</c>.
+    /// GlobalDeclarationInstantiation's HasLexicalDeclaration and HasRestrictedGlobalProperty checks (ECMA-262 16.1.7): a
+    /// script's <c>let</c>, <c>const</c> or class may not take the name of an earlier script's, nor that of a
+    /// non-configurable property of the global object, such as <c>undefined</c> or an earlier script's <c>var</c>.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void EnsureCanDeclareGlobalLexical(in KeyString name)
     {
+        EnsureNoGlobalLexicalConflict(name);
         var property = GetInternalProperty(name, false);
         if (!property.IsEmpty && !property.IsConfigurable)
             JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
