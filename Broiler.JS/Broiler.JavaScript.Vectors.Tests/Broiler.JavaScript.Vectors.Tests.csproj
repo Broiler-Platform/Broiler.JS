@@ -33,6 +33,8 @@
   <ItemGroup>
     <!-- The default composition, which the decision rule of bundle sjl-1-001 names. -->
     <ProjectReference Include="..\Broiler.JavaScript.All\Broiler.JavaScript.All.csproj" />
+    <!-- From the submodule: the library is not published. The engine takes the shared libraries as packages. -->
+    <ProjectReference Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\Broiler.ECMAScript.Conformance\Broiler.ECMAScript.Conformance.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\Broiler.ECMAScript\Broiler.ECMAScript\runners\CorpusDirectory.cs" Link="Runners\CorpusDirectory.cs" />
