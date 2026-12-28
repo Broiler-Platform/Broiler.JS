@@ -1,1 +1,0 @@
-function* g(a = { m() { returuper.constructor === Object; } }.m()) { yield a; } g().next().value

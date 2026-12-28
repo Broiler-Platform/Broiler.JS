@@ -1,1 +1,0 @@
-var g = async function* (a = { m() { return sup} }.m()) {}; typeof g

@@ -1,4 +1,4 @@
-"""Tests of the semantics area's generator (corpus revisions 42, 43 and 44, milestone SJL-15).
+"""Tests of the semantics area's generator (corpus revisions 42, 43, 44 and 49, milestone SJL-15).
 
 The generator states every expected value itself, from the specification, so the committed files are checked against
 what it writes everywhere. The check against the reference Node.js v26.12.0 that bundle sjl-9-001's reference.txt
@@ -76,6 +76,11 @@ def committed() -> dict[str, dict[str, str]]:
     return out
 
 
+def before_revision_49() -> list[generator.Case]:
+    """The vectors the area had at revisions 44 to 48: revision 49 adds class code's strictness."""
+    return [case for case in generator.build() if case.since < generator.CLASS_CODE]
+
+
 def unquote(value: str) -> str:
     """A `str:` value's String, printable ASCII with `\\"` and `\\\\` (the area holds nothing else)."""
     assert value.startswith('str:"') and value.endswith('"'), value
@@ -150,7 +155,7 @@ class GeneratorTests(unittest.TestCase):
     def test_with_revision_44_s_divergences_it_writes_revision_44_byte_for_byte(self) -> None:
         # The same convention for revision 45, which retires lines of the divergences file and changes no vector the
         # generator builds: revision 44's files (commit 0a23c33a, as main b79b764b holds them), each by its SHA-256,
-        # are what every vector the generator builds writes with revision 44's divergences file, read from a
+        # are what every vector added by revision 44 writes with revision 44's divergences file, read from a
         # byte-for-byte copy beside this test, checked by its SHA-256 at b79b764b (the file of revision 44's merge,
         # 8b1fa311), not from scripts/conformance/semantics-divergences.txt, which later revisions change.
         divergences = Path(__file__).resolve().parent / "semantics-divergences-revision-44.txt"
@@ -167,7 +172,7 @@ class GeneratorTests(unittest.TestCase):
             "super": "80bcb22549c1c5b84a467ded13a469c0391c7107c5c415cbcc82a4c4da15616a",
         }
         with tempfile.TemporaryDirectory() as scratch:
-            generator.write_files(generator.identifiers(generator.build()), Path(scratch),
+            generator.write_files(generator.identifiers(before_revision_49()), Path(scratch),
                                   generator.read_divergences(divergences))
             produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
         self.assertEqual(revision_44, produced)
@@ -189,7 +194,7 @@ class GeneratorTests(unittest.TestCase):
             "super": "80bcb22549c1c5b84a467ded13a469c0391c7107c5c415cbcc82a4c4da15616a",
         }
         with tempfile.TemporaryDirectory() as scratch:
-            generator.write_files(generator.identifiers(generator.build()), Path(scratch),
+            generator.write_files(generator.identifiers(before_revision_49()), Path(scratch),
                                   generator.read_divergences(divergences))
             produced = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(scratch).glob("*.vectors")}
         self.assertEqual(revision_45, produced)
@@ -327,7 +332,8 @@ class CommittedFileTests(unittest.TestCase):
         self.assertLessEqual(generator.SINCE, generator.CORPUS_REVISION)
         # Revision 42 added the area; revision 43 added the eval-code vectors the probes asked for, and revision 44 the
         # eval-code inputs of probes V029, V030 and V046, each a direct eval.
-        self.assertEqual({str(generator.SINCE), str(generator.EVAL_CODE), str(generator.PROBE_INPUTS)},
+        self.assertEqual({str(generator.SINCE), str(generator.EVAL_CODE), str(generator.PROBE_INPUTS),
+                          str(generator.CLASS_CODE)},
                          {v["since"] for v in self.vectors.values()})
         later = (str(generator.EVAL_CODE), str(generator.PROBE_INPUTS))
         self.assertTrue(all(v["op"] == "DirectEval" for v in self.vectors.values() if v["since"] in later))

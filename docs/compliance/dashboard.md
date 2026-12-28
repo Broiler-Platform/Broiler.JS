@@ -22,6 +22,20 @@ The active failure clusters and host gaps are summarized in
 [Known compliance gaps](known-gaps.md). The completion order and exit gates are in the
 [repository roadmap](../roadmap/Component.md).
 
+## Where the answers come from
+
+Most of the language's algorithms are not this engine's own code. They are in libraries it shares with Broiler.VM's JavaScript profile, so a failure in one of
+these areas is fixed there, for both engines. The engine keeps the objects, the conversions of their arguments and its resource policy. This table claims no
+compliance; the versions are pins.
+
+| Area | Implementation | Data, and where it is pinned |
+| --- | --- | --- |
+| Number conversion, BigInt text, rounding, text algorithms, `Date`, time zones, calendars, Temporal's core | [`Broiler.ECMAScript.Algorithms`](../../Broiler.ECMAScript/README.md) | IANA tzdb and the calendar tables: [`data/time/`](../../Broiler.ECMAScript/data/time/README.md) |
+| `Intl` and collation | [`Broiler.ECMAScript.Intl`](../../Broiler.ECMAScript/README.md) | CLDR: [`data/intl/`](../../Broiler.ECMAScript/data/intl/README.md) |
+| Tokenizer, parser, early errors, static semantics | [`Broiler.ECMAScript.Frontend`](../../Broiler.ECMAScript/README.md) | None |
+| Regular expressions | The `Broiler.Regex` package | None of its own; it reads the engine's Unicode tables |
+| Normalization, case mapping, properties, identifiers, `Intl.Segmenter`'s boundaries | The `Broiler.Unicode.Algorithms` and `.Segmentation` packages | The Unicode Character Database: [`data/unicode/pins/`](../../data/unicode/pins/README.md) |
+
 ## Running evidence
 
 Follow [the compliance process](process.md). The minimum release commands are:

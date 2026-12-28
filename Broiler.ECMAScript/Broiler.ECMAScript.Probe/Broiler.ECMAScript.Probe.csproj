@@ -5,7 +5,7 @@
     system resource keys and warnings as errors - that runs the library-level vector runner over
     the whole corpus. It proves that the shared libraries, and the test code that judges them,
     compile into a Native AOT image with no warning and give there the answers they give under the
-    JIT. The reference arms stay in the JIT test projects and are never part of it.
+    JIT.
 
     Rule SL5 evaluates these properties; the shared-libraries workflow publishes and runs it on
     every change to the folder. From stage SJL-13.2e it also carries the frontend's limits, fuzzing and determinism

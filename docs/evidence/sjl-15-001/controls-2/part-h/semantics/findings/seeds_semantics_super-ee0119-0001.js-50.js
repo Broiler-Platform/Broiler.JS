@@ -1,1 +1,0 @@
-var g = async function* (a = class extends Objetc { constructor() { super(); } }) {}; typeof g

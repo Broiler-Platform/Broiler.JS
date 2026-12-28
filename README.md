@@ -120,6 +120,11 @@ See [CONTRIBUTING.md](https://github.com/Broiler-Platform/Broiler.JS/blob/main/C
 
 ---
 
+## Security and maintenance
+
+Vulnerabilities are reported privately, as [SECURITY.md](SECURITY.md) says. How the shared JavaScript libraries are owned, released and repaired is in their
+[maintenance guide](Broiler.ECMAScript/docs/maintenance.md).
+
 ## Support the project
 
 Broiler.JS is free and open-source software. As described above, the coding is handled

@@ -24,8 +24,8 @@ every field, and the commit's CI run of every test project passed."
 
 | Folder | Commit | What it is |
 |---|---|---|
-| [`159fd811/`](159fd811/logs/commit.txt) | `159fd811f74d0f43e7ed7327081267a96f8f1196` | the tenth model commit after W2: the merge of Broiler-Platform/Broiler.JS#1151 (head `c8518398920616492243cc9ab34af9df5b0f0669`), SJL-15.2's stage 8 |
-| [`b92ef028/`](b92ef028/logs/commit.txt) | `b92ef028327b7420d4f489cb805ef5270623e760` | its first parent, the merge of Broiler-Platform/Broiler.JS#1150 (stage 7's part B records), no model commit |
+| `159fd811/` | `159fd811f74d0f43e7ed7327081267a96f8f1196` | the tenth model commit after W2: the merge of Broiler-Platform/Broiler.JS#1151 (head `c8518398920616492243cc9ab34af9df5b0f0669`), SJL-15.2's stage 8 |
+| `b92ef028/` | `b92ef028327b7420d4f489cb805ef5270623e760` | its first parent, the merge of Broiler-Platform/Broiler.JS#1150 (stage 7's part B records), no model commit |
 
 `git rev-parse 159fd811^1` is `b92ef028327b7420d4f489cb805ef5270623e760`. `b92ef028` is no model commit: nothing from
 the ninth model commit `950bea8f` to it changes a path under `Broiler.ECMAScript/Broiler.ECMAScript.Frontend*`
@@ -43,11 +43,11 @@ so it ran byte-unchanged; the manifest `conformance/parse/corpus.manifest` is th
 `2419aa2aabda30a9d3ca9aa703d38c6455859441` (SHA-256
 `1c5342104766f14d0c17d950537e4ed078a0c438c3652f8c65bff8c6c347e9cc`), and so is
 `scripts/compliance/compare_parse_corpus.py`, `c0685c65899e74e5e2b0a11a270ef3ee65f3c669`
-([`identity/inputs.txt`](identity/inputs.txt)).
+(`identity/inputs.txt`).
 
 ## What was run
 
-- **The local runs**, per commit, by [`scripts/pb.sh`](scripts/pb.sh), called once per commit, one at a time, the first
+- **The local runs**, per commit, by `scripts/pb.sh`, called once per commit, one at a time, the first
   parent first, through the machine's run script, which holds the build lock behind its idle gate (the same `run.sh`,
   `gate.sh`, `machine.sh` and `timed.py` as bundle `sjl-14-001`'s
   `bridge/scripts/`, byte for byte, as at the first nine model commits): a
@@ -65,26 +65,26 @@ so it ran byte-unchanged; the manifest `conformance/parse/corpus.manifest` is th
 - **The comparison**, in [`identity/`](identity/commands.txt), with the commands as run (the scratch command log, with
   a note beginning "# Notes, 2026-11-28" added at its end when it was retained; the commands above it are unchanged):
   - `scripts/compliance/compare_parse_corpus.py acceptance`, base `b92ef028`, after `159fd811`, the manifest at
-    `159fd811`, no classification file: [`identity/acceptance.txt`](identity/acceptance.txt) and `acceptance.json`. The
+    `159fd811`, no classification file: `identity/acceptance.txt` and `acceptance.json`. The
     script refuses runs that do not report every manifest input and variant at P and K, so it checks the default
     mode's completeness.
-  - [`scripts/identity.py`](scripts/identity.py) over both modes' reports, every row line byte for byte and each
-    report's end line: [`identity/rows-c.txt`](identity/rows-c.txt) (P's and K's outcome, exception type and message)
-    and [`identity/rows-d1.txt`](identity/rows-d1.txt) (per input and variant, P's outcome and both dumps' hashes).
-  - [`scripts/completeness.py`](scripts/completeness.py): each of the four reports holds exactly the manifest's inputs
+  - `scripts/identity.py` over both modes' reports, every row line byte for byte and each
+    report's end line: `identity/rows-c.txt` (P's and K's outcome, exception type and message)
+    and `identity/rows-d1.txt` (per input and variant, P's outcome and both dumps' hashes).
+  - `scripts/completeness.py`: each of the four reports holds exactly the manifest's inputs
     and variants, twice each in the default mode or once for the dumps, with its end line, and its outcomes counted, so
-    that a run that read no input would show ([`identity/completeness.txt`](identity/completeness.txt)). It counts each
+    that a run that read no input would show (`identity/completeness.txt`). It counts each
     input and variant's rows but does not read which entry points they name; that the two are P and K is
     `compare_parse_corpus.py`'s check above, which refuses a row that appears twice and runs missing any input and
     variant at P or at K, and compared both runs' 213,926 rows with rc 0.
-  - [`identity/digest-model.txt`](identity/digest-model.txt): why stage 8's change, whose one change of behaviour is
+  - `identity/digest-model.txt`: why stage 8's change, whose one change of behaviour is
     the probe's corpus digest mode requesting the semantic model, cannot reach this tool's `--dump` output or its P and
     K answers, read by read-only git with each command's output.
 - **The CI runs at `159fd811`**, in [`ci/`](ci/commands.txt): the runs GitHub Actions made on the push of `159fd811` to
   the default branch, read by read-only API calls once both had concluded and kept as the API returned them, as
   `../part-b-950bea8f/ci/` kept the ninth model commit's: each run's record, its
   jobs with their steps, its artifacts with their digests, and its job logs, with
-  [`ci/test-projects.tsv`](ci/test-projects.tsv), every test project of `Broiler.JS.slnx` at `159fd811` with the result
+  `ci/test-projects.tsv`, every test project of `Broiler.JS.slnx` at `159fd811` with the result
   line each test job wrote for it.
 
 Each commit's `logs/` holds its record (`commit.txt`: the commit, its tree and first parent, the tool's tree, the
@@ -95,7 +95,7 @@ exit, time and peak memory (`runs.tsv`, `*.time.txt`), the build's and the runs'
 SHA-256 (`reports.sha256.txt`). Each report's header is the tool's own record of its run: the mode, the manifest's digest
 and rows, the order, one thread and its stack, the environment (`TZ=UTC`, `LANG`, `LC_*` and `BROILER_*` unset), the
 invariant culture, the time zone `UTC`, the runtime, the system, the processors, and each engine assembly's name,
-version and module version id. [`logs/`](logs/runs.tsv) holds the stage's logs: the checks of the default branch logged
+version and module version id. `logs/` holds the stage's logs: the checks of the default branch logged
 during the stage up to the retention (`main-checks.log`), the gate's log, the outer commands and runs, the status read
 of the push runs as the API answered it (`status-*.tsv`), GitHub's activity list of the default branch read before the
 retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
@@ -104,8 +104,8 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
 
 - **Both runs are complete.** At each commit the default mode reports every input and variant of the manifest at P and
   K and the dump mode every input and variant once, each report ending with its end line; the outcomes are counted the
-  same at both commits ([`identity/completeness.txt`](identity/completeness.txt); for P and K,
-  [`identity/acceptance.txt`](identity/acceptance.txt)).
+  same at both commits (`identity/completeness.txt`; for P and K,
+  `identity/acceptance.txt`).
 - **They are identical in every field.** `compare_parse_corpus.py acceptance` finds no difference, with nothing to
   admit; `identity.py` finds every row line of both modes the same bytes in the same order ([`identity/`](identity/)).
 - **The dumps and the answers are unchanged by stage 8.** Stage 8 adds no line kind to the library's canonical dump
@@ -119,7 +119,7 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
   `sjl-12-001` names it or its corpus digest, the tool references only Broiler.JS's projects, Broiler.JS's own projects
   reference the shared Algorithms, Frontend and Intl projects, not the probe, and the Frontend and Intl projects
   reference only Algorithms, which references nothing, so the probe is reachable from no project the tool builds (an
-  inference from these references, shown in [`identity/digest-model.txt`](identity/digest-model.txt)). The earlier
+  inference from these references, shown in `identity/digest-model.txt`). The earlier
   stages' model lines are written only when a parse builds the model, that is when the request sets
   `ParseRequest.BuildSemanticModel`, `false` by default: stage 7's `model-captures`, `model-captured` and `model-named`
   lines (`../part-b-950bea8f/identity/model-captures.txt`), written by
@@ -140,9 +140,9 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
   `BuildSemanticModel`, uses the library's `SyntaxDump`, or names a member the earlier stages added to the model (the
   words `FreeNames` and `Captured` in Broiler.JS are its engine's own): the two `ParseRequest` constructions in
   Broiler.JS, the bridge's, which P and K reach, and the portable compiler's, leave the member at its default
-  ([`identity/digest-model.txt`](identity/digest-model.txt)). So the `--dump` output stays identical, as every row of
-  [`identity/rows-d1.txt`](identity/rows-d1.txt) shows, and so do P's and K's answers, as every row of
-  [`identity/rows-c.txt`](identity/rows-c.txt) shows.
+  (`identity/digest-model.txt`). So the `--dump` output stays identical, as every row of
+  `identity/rows-d1.txt` shows, and so do P's and K's answers, as every row of
+  `identity/rows-c.txt` shows.
 - **The headers differ only in each engine assembly's module version id**, five lines per report, every other header
   line the same. The module version id is a build's name, not an answer: two builds of one commit, `b92ef028`, SJL-15.2
   stage 8's rehearsal's in another build tree (a rehearsal, not a run of the rule, its reports in scratch) and part B's
@@ -154,7 +154,7 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
   sixth, two builds of `746591d2` at the fifth, two builds of `9ae6aee0` at the fourth, two builds of `77fe27aa` at the
   third, two builds of `2259fd4a` at the second and two builds of `8b1fa311` at the first.
 - **The CI runs.** Both workflows that run the test projects of `Broiler.JS.slnx` made one push run at `159fd811`
-  ([`ci/runs-at-159fd811.json`](ci/runs-at-159fd811.json)), and each concluded `success` in its first attempt, every
+  (`ci/runs-at-159fd811.json`), and each concluded `success` in its first attempt, every
   job `success`:
   - **Shared libraries** (`.github/workflows/shared-libraries.yml`), run 46082299097, attempt 1, head
     `159fd811f74d0f43e7ed7327081267a96f8f1196`: Build and SL rules (ubuntu-24.04) 140783796366 and (windows-latest)
@@ -172,32 +172,32 @@ retention (`activity-main-*.tsv`), and the stage's notes (`notes.log`).
     both systems; the fifteen `Broiler.JavaScript.*` projects in ci.yml's ubuntu-24.04 / Release and windows-latest /
     Release, each "Passed!" with no test failed in each, and CompilerScaling's isolated line on both systems; and the
     engine corpus (`Category=EngineCorpus` of `Broiler.JavaScript.Vectors.Tests`) in the two engine vectors jobs, each
-    passed ([`ci/test-projects.tsv`](ci/test-projects.tsv)). No `Broiler.ECMAScript` test project is in ci.yml's jobs.
+    passed (`ci/test-projects.tsv`). No `Broiler.ECMAScript` test project is in ci.yml's jobs.
     Two vectors jobs raised the warnings the workflow raises without failing: engine vectors (ubuntu-24.04) the
     vectors' timing, which also says that the slowest vector, `semantics/super/ee0131/0003`, took 5.000 s of the 5 s
     limit and was the one vector run again alone after finding no completion in the parallel pass (the ninth model
     commit's run 46029175113 warned the same of the same vector), and engine vectors (Windows against Linux) the
     Windows report against the Linux one; engine vectors (windows-latest) raised none. The logs hold them.
   - **The artifacts**, every one both runs list, downloaded and checked against the API's digest and size, every one
-    matching ([`ci/artifact-digests.tsv`](ci/artifact-digests.tsv)): CI's `engine-vectors-ubuntu-24.04` 15238206491,
+    matching (`ci/artifact-digests.tsv`): CI's `engine-vectors-ubuntu-24.04` 15238206491,
     `engine-vectors-windows-latest` 15237902322 and `nuget-packages` 15238570043; Shared libraries' `shared-packages`
     15237473927, `native-aot-probe-linux-x64` 15237755717 and `native-aot-probe-win-x64` 15237538881. The zips are not
     kept here, as the first nine model commits' `ci/` kept none.
 - **The default branch** stayed at `159fd811` from the merge until after both CI runs had concluded: the merge was made
   at 2026-11-27T23:24:10Z; Shared libraries' run concluded at 23:33:05Z and ci.yml's at 23:40:30Z (each record's
-  `updated_at`, which the imported [`ci/run-46082299057.json`](ci/run-46082299057.json) and
-  [`ci/run-46082299097.json`](ci/run-46082299097.json) hold). This stage began after both had concluded: its first
+  `updated_at`, which the imported `ci/run-46082299057.json` and
+  `ci/run-46082299097.json` hold). This stage began after both had concluded: its first
   check of the default branch, at 2026-11-28T00:20:19Z, and every later one up to the retention find it at `159fd811`
-  ([`logs/main-checks.log`](logs/main-checks.log)); a ref that is not force-pushed cannot come back to a commit it has
+  (`logs/main-checks.log`); a ref that is not force-pushed cannot come back to a commit it has
   left; and GitHub's activity list of the default branch, read at 01:07:21Z
-  ([`logs/activity-main-20261128T010721Z.tsv`](logs/activity-main-20261128T010721Z.tsv)), has as its newest entry the
+  (`logs/activity-main-20261128T010721Z.tsv`), has as its newest entry the
   merge from `b92ef028` to `159fd811` at 2026-11-27T23:24:10Z and nothing after it. So the default branch did not move
   between the merge and the runs' conclusions. The CI import was read after both runs had concluded (the CI read at
   00:25:11Z-00:25:17Z and the artifacts' downloads at 00:25:26Z-00:25:33Z, [`ci/commands.txt`](ci/commands.txt)).
 
 ## The method's notes
 
-- [`scripts/`](scripts/pb.sh) holds the scripts as run: copies of the ninth model commit's
+- `scripts/` holds the scripts as run: copies of the ninth model commit's
   `../part-b-950bea8f/scripts/`, the same method as the first eight model commits'.
   `pb.sh`, `identity.py` and `completeness.py` differ from those only in the worktree, the build tree and the suite
   folder each names and in their header comments; `test_projects.py` also names this commit's runs, each with one

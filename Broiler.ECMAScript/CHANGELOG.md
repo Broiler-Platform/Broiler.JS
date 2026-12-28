@@ -22,6 +22,27 @@ None.
 
 ### Changed
 
+None.
+
+### Observable changes
+
+None.
+
+### Data
+
+None.
+
+## 0.1.0-preview.14 — published to nuget.org
+
+Published on 2026-12-27 by `Publish shared libraries`, run 52142389741, from `95f792a4`, tagged `ecmascript-v0.1.0-preview.14`.
+The owner's answer of that day was "Publish the packages".
+
+### Added
+
+None.
+
+### Changed
+
 The generator's `IntlNumberingSymbols.EveryNumberingSystem` also writes each numbering system's own currency patterns, as
 `currency@<system>.standard` and `currency@<system>.accounting` keys of the number table. Its default, Broiler.VM's, writes
 the same bytes as before.

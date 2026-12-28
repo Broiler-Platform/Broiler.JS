@@ -1,1 +1,0 @@
-({ *g() { yield super.constructor ==tor === Object; } }).g().next().value

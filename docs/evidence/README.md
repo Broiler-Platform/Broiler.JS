@@ -15,8 +15,8 @@ comparisons. **All of it is in git at commit `a7367d0e`.**
 | Every `retired-divergences*.tsv` | `scripts/conformance/*-divergences.txt` and the corpus's revision log name them |
 | `sjl-11-001/inputs/`, `sjl-13-001/inputs/` | `RegExpBenchmarks`, `LimitsTests` and the fuzz seeds read them |
 | `sjl-12-001/tools/`, `catalogue/` and `corpus/`; `sjl-13-001/tools/` and `classification/` | Later bundles' tools build on them, and so do `scripts/frontend/` and `scripts/compliance/` |
-| `sjl-14-001/`'s tools, inputs, corrections and lane collector | Part I is still to be taken |
-| `sjl-15-001/`, but for the runs at nine superseded model commits | SJL-15.5 and SJL-15.6 are in progress |
+| `sjl-14-001/`'s tools, inputs, corrections and lane collector | They are the records. Part I was dropped on 2026-12-27 |
+| `sjl-15-001/`: its rules, readings, comparisons, corrections, inputs and tools | They are the records of the cut-over. Its raw runs were pruned on 2026-12-27 (below) |
 | `lanes/` | The controlled lane's record, which every lane measurement hashes |
 
 To read one pruned file, or to put a whole bundle back beside what is kept:
@@ -25,6 +25,14 @@ To read one pruned file, or to put a whole bundle back beside what is kept:
 git show a7367d0e:docs/evidence/sjl-10-001/identity.txt
 git restore --source=a7367d0e -- docs/evidence/sjl-10-001
 ```
+
+**`sjl-15-001` was pruned later**, on 2026-12-27: 2,087 files of raw run output, 231 MB. They are in git at `d74837ce`, so restore them from there:
+
+```sh
+git restore --source=d74837ce -- docs/evidence/sjl-15-001
+```
+
+Its `manifest.json` names every file as it was at that commit. Its `hashes.txt` is older and is left as it was.
 
 **In a pruned bundle:**
 

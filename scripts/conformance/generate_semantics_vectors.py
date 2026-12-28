@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Broiler Platform contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Write the semantics area of the conformance corpus (corpus revisions 42, 43 and 44, milestone SJL-15).
+"""Write the semantics area of the conformance corpus (corpus revisions 42, 43, 44 and 49, milestone SJL-15).
 
     python3 -I scripts/conformance/generate_semantics_vectors.py [--out conformance/vectors/semantics]
     python3 -I scripts/conformance/generate_semantics_vectors.py --check-node <Node v26.12.0>
@@ -38,6 +38,8 @@ level evaluates them (``probe_inputs``): V029's and V030's, Broiler.VM's answers
 `let` of its name in an enclosing block, in a function eval code declares, and a block function in strict eval code),
 and V046's, Broiler.JS's answer for row DE3 (a `var` of eval code against the calling eval code's `let`, catalogue row
 EA0007), which the vectors of revisions 42 and 43 hold only as Scripts or in other eval code; each vector's `since` is 44.
+Revision 49 adds class code's strictness (``class_code``): a class's superclass expression and computed keys are strict in
+a sloppy function, which test262 at the pin does not test; each vector's `since` is 49.
 
 THE EXPECTED VALUES are the specification's, ECMA-262 ES2026 at 0248456c (sources/ecma262.pin), each vector citing the
 clauses that decide it and, where one asserts the vector's outcome, the test262 tests at ccaac100 the catalogue names
@@ -86,7 +88,8 @@ CHECKER = SCRIPTS / "syntaxcheck.mjs"
 SINCE = 42              # the corpus revision that added the area
 EVAL_CODE = 43          # the corpus revision that added the eval-code refusals the probes of bundle sjl-15-001 asked for
 PROBE_INPUTS = 44       # the corpus revision that added the eval-code inputs of that bundle's probes V029, V030 and V046
-CORPUS_REVISION = 48    # the corpus revision this generator writes: REVISIONS.md's last row
+CLASS_CODE = 49         # the corpus revision that added class code's strictness
+CORPUS_REVISION = 49    # the corpus revision this generator writes: REVISIONS.md's last row
 GENERATOR = "generate_semantics_vectors.py"
 REFERENCE_VERSION = "v26.12.0"
 
@@ -224,8 +227,9 @@ def add(file: str, group: str, script: str, out: str, *, rows: Sequence[str] = (
         raise GeneratorError(f"{group}: {script!r} names no row")
     if op == "DirectEval" and "eval(" not in script:
         raise GeneratorError(f"{group}: a DirectEval vector's script calls eval")
-    if since not in (SINCE, EVAL_CODE, PROBE_INPUTS):
-        raise GeneratorError(f"{group}: a vector is added at revision {SINCE}, {EVAL_CODE} or {PROBE_INPUTS}, not {since}")
+    if since not in (SINCE, EVAL_CODE, PROBE_INPUTS, CLASS_CODE):
+        raise GeneratorError(f"{group}: a vector is added at revision {SINCE}, {EVAL_CODE}, {PROBE_INPUTS} or "
+                             f"{CLASS_CODE}, not {since}")
     if rows and not corr:
         # A catalogue row's vector names the correspondence row that holds the row's early error.
         corr = tuple(dict.fromkeys(ROW_CORRESPONDENCE.get(row, "EE1") for row in rows))
@@ -288,6 +292,9 @@ ANON = "sec-isanonymousfunctiondefinition"
 ASSIGN = "sec-assignment-operators-runtime-semantics-evaluation"
 VAR_STMT = "sec-variable-statement-runtime-semantics-evaluation"
 STRICT = "sec-strict-mode-code"
+CLASS_EVAL = "sec-runtime-semantics-classdefinitionevaluation"
+PUT_VALUE = "sec-putvalue"
+DELETE = "sec-delete-operator-runtime-semantics-evaluation"
 
 
 def super_area() -> None:
@@ -884,6 +891,47 @@ def probe_inputs() -> None:
              note.format(probe="V046"), since=PROBE_INPUTS)
 
 
+def class_code() -> None:
+    """Revision 49: every part of a class is strict mode code (11.2.2), so a write or a delete that fails in its superclass
+    expression or in a computed key throws, whatever function the class stands in. Both engines ran the superclass
+    expression, and Broiler.VM the keys, with the rules of the sloppy function around them until 2026-12-27 (row IC7 of
+    Broiler.JS's bundle sjl-14-001 is one case of it; Broiler.VM's JSD-0091), and no test of test262 at the pin fails for
+    it. Each Script calls a sloppy function and completes with the name of what it threw, or with what shows that the code
+    around the class is still sloppy."""
+    frozen = "var z = Object.freeze({ a: 1 }); "
+    clauses = C(STRICT, CLASS_EVAL)
+    def case(script: str, out: str, note: str, *more: str, op: str = "ScriptEvaluation") -> None:
+        add("expressions", "ic7", script, V(out), op=op, corr=("IC7",), clauses=clauses + C(*more), note=note + ", in a "
+            "class in a sloppy function", since=CLASS_CODE)
+    case(frozen + try_call("class A extends (z.a = 2, Object) {}"), "TypeError",
+         "a write to a frozen property in the superclass expression throws", PUT_VALUE)
+    case(frozen + try_call("class A { [z.a = 2]() {} }"), "TypeError",
+         "a write to a frozen property in a method's computed key throws", PUT_VALUE)
+    case(frozen + try_call("class A { static [z.a = 2] = 1; }"), "TypeError",
+         "a write to a frozen property in a static field's computed key throws", PUT_VALUE)
+    case(frozen + try_call("class A { get [z.b = 'x']() { return 1; } }"), "TypeError",
+         "a write that would add a property to a frozen object in a getter's computed key throws", PUT_VALUE)
+    case(frozen + try_call("class A extends (delete z.a, Object) {}"), "TypeError",
+         "a delete that fails in the superclass expression throws", DELETE)
+    case(try_call("class A { [undeclared = 'x']() {} }"), "ReferenceError",
+         "a write to an unresolvable name in a computed key throws", PUT_VALUE)
+    case(try_call("class A { [eval('var public = 1')]() {} }"), "SyntaxError",
+         "the eval code of a direct eval in a computed key is strict", PERFORM_EVAL, op="DirectEval")
+    case(frozen + "var g = (function* () { class A extends (yield 1, z.a = 2, Object) {} })(); g.next(); "
+         "var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r", "TypeError",
+         "a write to a frozen property after a yield in the superclass expression throws", PUT_VALUE)
+    case(frozen + "var g = (function* () { class A { [(yield 1, z.a = 2)]() {} } })(); g.next(); "
+         "var r = 'ran'; try { g.next(); } catch (e) { r = e.name; } r", "TypeError",
+         "a write to a frozen property after a yield in a computed key throws", PUT_VALUE)
+    case(frozen + "function f() { class A { ['x']() {} } z.a = 2; return 'sloppy'; } f()", "sloppy",
+         "a write to a frozen property after the class is ignored", PUT_VALUE)
+    case(frozen + "function f() { try { class A extends (z.a = 2, Object) {} } catch (e) { z.a = 3; return e.name; } } f()",
+         "TypeError", "a write to a frozen property in the handler of what the superclass expression threw is ignored",
+         PUT_VALUE)
+    case(frozen + "function s() { z.a = 2; return Object; } function f() { class A extends s() {} return 'sloppy'; } f()",
+         "sloppy", "a sloppy function the superclass expression calls stays sloppy", PUT_VALUE)
+
+
 # ---- Coverage -------------------------------------------------------------------------------------------------------
 
 MODULE = "only the Module goal reaches it, which schema 1 has no field for (decision D61, as D25 for the syntax area)"
@@ -901,6 +949,7 @@ UNCOVERED: dict[str, tuple[str, str]] = {
 }
 
 CORRESPONDENCE_ROWS = ("FF3", "FF4", "FF5", "RS2", "AB1", "LB1", "PN1", "NE1")
+CORRECTION_ROWS = ("IC7",)  # rows of Broiler.JS's bundle sjl-14-001 (corrections.md, K10) that later vectors carry
 EARLY_ERROR_ROWS = ("EE1", "DE3")  # the correspondence rows a catalogue row's vector names (ROW_CORRESPONDENCE)
 
 
@@ -933,9 +982,9 @@ def check_rows(cases: Sequence[Case], rows: Sequence[str]) -> list[str]:
         if want_refused != (row in refused):
             problems.append(f"{row}: {'no' if want_refused else 'a'} refused vector, against UNCOVERED")
     shown = {c for case in cases for c in case.corr}
-    problems += [f"correspondence row {c} has no vector" for c in CORRESPONDENCE_ROWS if c not in shown]
+    problems += [f"correspondence row {c} has no vector" for c in CORRESPONDENCE_ROWS + CORRECTION_ROWS if c not in shown]
     problems += [f"a vector names correspondence row {c}, which the area does not show" for c in sorted(shown)
-                 if c not in CORRESPONDENCE_ROWS + EARLY_ERROR_ROWS]
+                 if c not in CORRESPONDENCE_ROWS + CORRECTION_ROWS + EARLY_ERROR_ROWS]
     return problems
 
 
@@ -1081,6 +1130,7 @@ def build() -> list[Case]:
     expressions()
     eval_code()
     probe_inputs()
+    class_code()
     return list(CASES)
 
 

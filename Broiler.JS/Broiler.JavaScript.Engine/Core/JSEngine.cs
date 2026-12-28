@@ -243,6 +243,17 @@ public static class JSEngine
 
     internal static IDisposable EnterStrictModeDisposable(bool enabled) => EnterStrictMode(enabled);
 
+    /// <summary>
+    /// Sets the strictness of the running code with no scope to end it. Class code that may suspend is compiled
+    /// with this: a scope's try region cannot span a <c>yield</c> or an <c>await</c>. The generator that runs the
+    /// code keeps the value across a suspension and drops it where an exception lands.
+    /// </summary>
+    internal static void SetStrictMode(bool enabled)
+    {
+        if (strictMode != enabled)
+            _strictMode.Value = enabled;
+    }
+
     internal readonly struct StrictModeScope : IDisposable
     {
         private readonly bool previous;

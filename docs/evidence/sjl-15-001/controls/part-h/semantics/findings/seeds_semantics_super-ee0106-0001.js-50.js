@@ -1,1 +1,0 @@
-typeof peof ({ async *g() { yield super.x; } }).g

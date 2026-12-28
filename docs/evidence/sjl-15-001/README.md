@@ -55,6 +55,10 @@ default branch on 2026-11-17.
 | [`stage-9/`](stage-9/listing-e4b6b49e-159fd811.md) | Stage 9's listing: by merge, every source change from tag `ecmascript-v0.1.0-preview.11` (`e4b6b49e`) to stage 8's commit `159fd811` for the four packages Broiler.VM pins, with the build, workflow, test and gate inputs outside their folders labelled, the raw `git` outputs in [`stage-9/raw/`](stage-9/raw/) and their commands in [`stage-9/commands.txt`](stage-9/commands.txt), for JSD-0083's decision D30's syntax-half check; a record, not a run of the rule, and it classifies nothing *(row added 2026-11-28, at SJL-15.2 stage 9)* |
 | [`hashes.txt`](hashes.txt) | The SHA-256 of every other file of the bundle |
 
+*(Added 2026-12-27.)* **The raw run output of this bundle is pruned.** Of `base/`, `after/`, `after-2/`, `controls/`, `controls-2/`, `library-runs-159fd811/`, `part-b-159fd811/` and `probes/runs/` only the
+READMEs, the commands and the lists of findings are left, and of `comparison/`, `comparison-2/` and `engine/` everything but the large files. All of it is in git at `d74837ce`, and [`manifest.json`](manifest.json) names every file as
+it was there by its SHA-256. **Part J is not taken**, by the owner's decision of that day.
+
 ## What it will hold
 
 Each named by the rule, retained when its run is taken, with the commit it ran at: part A's hosted runs at the base and
@@ -1121,7 +1125,7 @@ runs say:
   `ParseRequest.BuildSemanticModel`, so the earlier stages' model lines, as
   `part-b-950bea8f/identity/model-captures.txt` showed for stage 7's, are
   written for neither commit's parses
-  ([`part-b-159fd811/identity/digest-model.txt`](part-b-159fd811/identity/digest-model.txt)). The `--dump` output and
+  (`part-b-159fd811/identity/digest-model.txt`). The `--dump` output and
   P's and K's answers are identical at both commits.
 - **Shared libraries' push run concluded `success`** in its first attempt, every job green, both `native-aot-probe`
   jobs among them; its Build and SL rules jobs test `Broiler.ECMAScript.slnf`, so its six `Broiler.ECMAScript.*` test
