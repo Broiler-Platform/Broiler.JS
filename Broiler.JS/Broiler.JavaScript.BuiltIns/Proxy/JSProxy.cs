@@ -815,7 +815,7 @@ public partial class JSProxy : JSObject
     // Object spread / Object.assign must observe the proxy's ownKeys,
     // getOwnPropertyDescriptor and get traps in spec order rather than copying
     // internal slots directly.
-    private protected override bool UseObservableSpreadCopy => true;
+    protected override bool UseObservableSpreadCopy => true;
 
     public override JSValue HasProperty(JSValue propertyKey)
     {

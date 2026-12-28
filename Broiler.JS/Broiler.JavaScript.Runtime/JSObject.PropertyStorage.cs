@@ -513,13 +513,19 @@ public partial class JSObject
         }
     }
 
+    /// <summary>
+    /// Whether this object answers for its own properties in <see cref="GetAllKeys"/>,
+    /// <see cref="GetOwnPropertyDescriptor"/> and <c>GetValue</c>, and does not hold all of them in its
+    /// property storage.
+    /// </summary>
+    /// <remarks>
+    /// Object spread (<c>{ ...source }</c>), object rest, <c>JSON.stringify</c> and a Proxy's <c>ownKeys</c>
+    /// invariant read the storage of an ordinary object directly. An object that returns true here is read
+    /// through [[OwnPropertyKeys]], [[GetOwnProperty]] and [[Get]] instead: a Proxy, a module namespace, and
+    /// any object of an embedder that overrides those members to supply properties of its own.
+    /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    // Object spread (`{ ...source }`) and Object.assign perform CopyDataProperties:
-    // copy the source's own *enumerable* properties. Ordinary objects use the fast
-    // path below (direct slot copy). Exotic objects whose own-key enumeration and
-    // property reads must be observable — Proxies above all — override this to true
-    // so the copy goes through [[OwnPropertyKeys]] / [[GetOwnProperty]] / [[Get]].
-    private protected virtual bool UseObservableSpreadCopy => false;
+    protected virtual bool UseObservableSpreadCopy => false;
 
     // True for an exotic object whose own properties are not (all) held in its property storage,
     // so a reader that must see them (JSON.stringify, a Proxy's ownKeys invariant) goes through
@@ -569,6 +575,13 @@ public partial class JSObject
         while (keys.MoveNext(out var hasKey, out var key, out _))
             if (hasKey)
                 snapshot.Add(key);
+
+        // Only a Proxy lists its symbol keys above, and it holds none. Any other object's are in
+        // its storage, whatever it does with its string keys.
+        foreach (var (symbol, _) in target.SymbolsInInsertionOrder())
+            snapshot.Add((JSValue)(GetSymbolByKeyFactory?.Invoke(symbol)
+                ?? throw new InvalidOperationException($"Unknown symbol key {symbol}")));
+
         return snapshot;
     }
 
