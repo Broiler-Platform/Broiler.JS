@@ -65,6 +65,60 @@ public class GlobalBindingEarlyChecksTests
     public void StrictAssignmentResolvesItsTargetFirst(string script)
         => Throws("ReferenceError", script);
 
+    // A pattern's target is resolved before its value is read, its iterator stepped or its default run (13.15.5.3 to 13.15.5.5).
+    [Theory]
+    [InlineData("[u = (globalThis.u = 1)] = [];")]
+    [InlineData("[a, u = (globalThis.u = 1)] = [0];")]
+    [InlineData("({ p: u = (globalThis.u = 1) } = {});")]
+    [InlineData("({ u = (globalThis.u = 1) } = {});")]
+    [InlineData("({ u } = { get u() { globalThis.u = 1; return 2; } });")]
+    [InlineData("({ p: [u = (globalThis.u = 1)] } = { p: [] });")]
+    [InlineData("[{ p: u = (globalThis.u = 1) }] = [{}];")]
+    [InlineData("[u] = { [Symbol.iterator]() { return { next() { globalThis.u = 1; return { done: false, value: 2 }; } }; } };")]
+    [InlineData("[...u] = { [Symbol.iterator]() { return { next() { globalThis.u = 1; return { done: true }; } }; } };")]
+    [InlineData("({ ...u } = { get p() { globalThis.u = 1; return 2; } });")]
+    [InlineData("for ([u = (globalThis.u = 1)] of [[]]);")]
+    public void StrictPatternResolvesItsTargetsFirst(string statement)
+    {
+        Throws("ReferenceError", "'use strict'; var a; " + statement);
+        Assert.Equal("true", Eval("var a; " + statement + " '' + (u !== undefined)"));
+        Assert.Equal("true", Eval("'use strict'; globalThis.u = undefined; var a; " + statement + " '' + (u !== undefined)"));
+    }
+
+    [Theory]
+    // The iterator is closed, and the target before the one that throws is assigned.
+    [InlineData("""
+        'use strict';
+        var a, log = [];
+        var source = { [Symbol.iterator]() { return { next() { return { done: false, value: undefined }; }, return() { log.push('closed'); return {}; } }; } };
+        try { [a = 1, u = (globalThis.u = 2)] = source; } catch (e) { log.push(e.name); }
+        log.concat(a, u).join();
+        """, "closed,ReferenceError,1,2")]
+    // The resolution is kept over a suspension in the default.
+    [InlineData("""
+        'use strict';
+        var names = [];
+        function* f() {
+            try { [u = yield] = []; } catch (e) { names.push(e.name); }
+            try { ({ v = yield } = {}); } catch (e) { names.push(e.name); }
+            [w = yield] = [];
+        }
+        var g = f(); globalThis.w = 0;
+        g.next(); globalThis.u = 1; g.next(5); globalThis.v = 1; g.next(6); g.next(7);
+        names.concat(u, v, w).join();
+        """, "ReferenceError,ReferenceError,1,1,7")]
+    // A `with` object found before the value is read keeps the write, and one that gains the name after does not take it.
+    [InlineData("""
+        var o = { x: 1 }, p = {}; globalThis.y = 0;
+        with (o) with (p) (function () { 'use strict'; [x = 2] = []; ({ y = (p.y = 5, 3) } = {}); })();
+        [o.x, y, p.y].join();
+        """, "2,3,5")]
+    [InlineData("function f() { eval('var v = 1; (function () { \"use strict\"; [v = 7] = []; })()'); return '' + v; } f()", "7")]
+    [InlineData("'use strict'; var a, b; ({ a = 1, p: [b = 2] = [] } = {}); a + ',' + b", "1,2")]
+    [InlineData("'use strict'; globalThis.k = 0; [k = function () {}] = []; k.name", "k")]
+    public void StrictPatternsStoreWhereTheirTargetsResolved(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
     // The right-hand side runs, a generator's suspension in it included, before the assignment throws.
     [Fact]
     public void StrictAssignmentThrowsAfterItsRightSide()
