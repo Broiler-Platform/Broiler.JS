@@ -50,6 +50,12 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
         public bool IsSimpleCatchBinding { get; internal set; }
 
         /// <summary>
+        /// A name a catch clause's pattern binds. Only a direct eval treats it as a simple parameter's (B.3.4): it hoists no
+        /// block function of the clause's own code.
+        /// </summary>
+        public bool IsCatchPatternBinding { get; internal set; }
+
+        /// <summary>
         /// A switch's own binding of a function one of its cases declares: not <see cref="IsLexical"/>, so that the declaration's
         /// own Annex B binding is made, but a lexical name of the switch to every block function inside it.
         /// </summary>
@@ -68,6 +74,12 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
         public bool InUse { get; internal set; }
         public bool IsTemp { get; internal set; }
         public bool SkipRegistration { get; internal set; }
+
+        /// <summary>
+        /// Whether this is the name a block function of a script, or of eval code at the global level, has outside its block:
+        /// at run time an earlier script's <c>let</c>, <c>const</c> or class can be this variable, and then takes no function.
+        /// </summary>
+        public bool IsGlobalAlias { get; internal set; }
 
         /// <summary>A formal parameter: a name of the function's variable environment, though <see cref="IsLexical"/> is set.</summary>
         public bool IsParameter { get; internal set; }
@@ -694,7 +706,7 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
         }
     }
 
-    // The simple CatchParameter names between this scope and the variable environment that
+    // The CatchParameter names, simple or a pattern's, between this scope and the variable environment that
     // encloses it — the same walk GetImmediateVarEnvNames makes, since a catch block deeper
     // than the current function cannot be crossed. These are the only bindings that can
     // legally shadow a name a direct eval declares as `var` (B.3.5); any other lexical
@@ -709,7 +721,7 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
             while (variables.MoveNext(out var entry))
             {
                 var variable = entry.Value;
-                if (!variable.IsSimpleCatchBinding
+                if (!(variable.IsSimpleCatchBinding || variable.IsCatchPatternBinding)
                     || variable.IsTemp
                     || string.IsNullOrEmpty(variable.Name)
                     || !seen.Add(NormalizeVisibleName(variable.Name)))
@@ -721,6 +733,17 @@ internal sealed class FunctionScope : LinkedStackItem<FunctionScope>
             }
 
             current = current.Parent;
+        }
+    }
+
+    /// <summary>Marks the names bound here until now, a catch clause's pattern's, as such; <paramref name="exception"/> is the thrown value's.</summary>
+    internal void MarkCatchPatternBindings(in StringSpan exception)
+    {
+        var variables = variableScopeList.AllValues;
+        while (variables.MoveNext(out var entry))
+        {
+            if (!entry.Value.IsTemp && entry.Value.Variable?.Type == typeof(JSVariable) && !exception.Equals(entry.Value.Name))
+                entry.Value.IsCatchPatternBinding = true;
         }
     }
 

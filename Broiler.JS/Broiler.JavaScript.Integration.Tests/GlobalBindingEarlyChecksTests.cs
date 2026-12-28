@@ -33,6 +33,113 @@ public class GlobalBindingEarlyChecksTests
     public void ScriptLexicalMayNotTakeAnEarlierScriptsVar()
         => Throws("SyntaxError", "var x = 1;", "let x = 2;");
 
+    // Nor may any declaration of a script take the name of an earlier script's let, const or class
+    // (language/global-code/script-decl-lex-lex.js and script-decl-var-collision.js).
+    [Theory]
+    [InlineData("let taken;")]
+    [InlineData("const taken = 1;")]
+    [InlineData("class taken {}")]
+    [InlineData("var taken;")]
+    [InlineData("{ var taken; }")]
+    [InlineData("for (var taken of []);")]
+    [InlineData("function taken() {}")]
+    [InlineData("function* taken() {}")]
+    public void ScriptMayNotRedeclareAnEarlierScriptsLexical(string declaration)
+    {
+        foreach (var earlier in new[] { "let taken = 5;", "const taken = 5;", "class taken { static toString() { return '5'; } }" })
+        {
+            using var context = new JSContext();
+            context.Eval(earlier);
+            var error = Assert.ThrowsAny<JSException>(() => context.Eval("var a = 1; function b() {} let c; " + declaration));
+            Assert.StartsWith("SyntaxError", error.Error.ToString());
+            Assert.Equal("undefined,undefined,undefined,5", context.Eval("[typeof a, typeof b, typeof c, taken].join()").ToString());
+        }
+    }
+
+    // A block function gets no var where an earlier script's lexical binding has its name (B.3.2.2): the script runs, and the
+    // name means that binding outside the block.
+    [Theory]
+    [InlineData("{ function taken() {} } '' + taken", "5")]
+    [InlineData("var r = '' + taken; { function taken() {} } r", "5")]
+    [InlineData("{ function taken() {} var r = typeof taken; } r + taken", "function5")]
+    [InlineData("if (true) function taken() {} '' + taken", "5")]
+    [InlineData("switch (1) { case 1: function taken() {} } '' + taken", "5")]
+    [InlineData("{ { function taken() {} } } (function () { return '' + taken; })()", "5")]
+    [InlineData("{ function taken() {} } typeof taken + ('taken' in globalThis)", "numberfalse")]
+    [InlineData("{ function taken() {} } '' + delete taken + taken", "false5")]
+    [InlineData("{ function taken() {} } '' + eval('taken')", "5")]
+    [InlineData("{ function taken() {} } (function () { return '' + eval('taken'); })()", "5")]
+    [InlineData("{ function taken() {} } (function (a = eval('1')) { return (() => '' + taken)(); })()", "5")]
+    [InlineData("{ function taken() {} } (function () { eval('var taken = 6'); return '' + taken; })() + taken", "65")]
+    [InlineData("{ function taken() {} } var r; with ({ taken: 6 }) r = '' + taken; r + taken", "65")]
+    [InlineData("eval('{ function taken() {} }'); '' + taken", "5")]
+    [InlineData("(0, eval)('{ function taken() {} }'); '' + taken", "5")]
+    [InlineData("(0, eval)('{ function taken() {} } String(taken)')", "5")]
+    [InlineData("(0, eval)('var r = String(taken); { function taken() {} } r')", "5")]
+    [InlineData("(0, eval)('if (true) function taken() {} String(taken)')", "5")]
+    [InlineData("eval('switch (1) { case 1: function taken() {} } (function () { return String(taken); })()')", "5")]
+    [InlineData("eval('{ function taken() {} } String(delete taken) + taken')", "false5")]
+    [InlineData("eval('{ function taken() {} } var f = () => taken; String(f())')", "5")]
+    public void BlockFunctionLeavesAnEarlierScriptsLexicalAlone(string script, string expected)
+    {
+        foreach (var keyword in new[] { "let", "const" })
+        {
+            using var context = new JSContext();
+            context.Eval(keyword + " taken = 5;");
+            Assert.Equal(expected, context.Eval(script).ToString());
+            Assert.Equal("5false", context.Eval("taken + '' + ('taken' in globalThis)").ToString());
+        }
+    }
+
+    [Fact]
+    public void ScriptWithABlockFunctionWritesAnEarlierScriptsLexical()
+    {
+        using var context = new JSContext();
+        context.Eval("let a = 1; const b = 1;");
+        Assert.Equal("4", context.Eval("{ function a() {} } a = 2; a++; a += 1; '' + a").ToString());
+        Assert.Equal("4", context.Eval("'' + a").ToString());
+        var error = Assert.ThrowsAny<JSException>(() => context.Eval("{ function b() {} } b = 2;"));
+        Assert.StartsWith("TypeError", error.Error.ToString());
+    }
+
+    [Fact]
+    public void EvalWithABlockFunctionWritesAnEarlierScriptsLexical()
+        => Assert.Equal("3,3,false", Eval("let a = 1;", "(0, eval)('{ function a() {} } a = 2; a++; var r = a;'); [r, a, 'a' in globalThis].join()"));
+
+    [Theory]
+    [InlineData("(0, eval)('{ function f() {} } typeof f') + typeof globalThis.f", "functionfunction")]
+    [InlineData("(0, eval)('var r = typeof f; { function f() {} } r') + typeof f", "undefinedfunction")]
+    [InlineData("(0, eval)('if (true) function f() {} typeof f') + typeof f", "functionfunction")]
+    [InlineData("(0, eval)('{ function f() {} } f = 3; f') + ',' + globalThis.f", "3,3")]
+    [InlineData("(0, eval)('{ function f() {} } globalThis.f = 3; f') + ',' + f", "3,3")]
+    [InlineData("(0, eval)('{ function f() {} } delete f') + typeof f", "trueundefined")]
+    [InlineData("globalThis.f = 1; (0, eval)('var r = f; { function f() {} } r') + typeof f", "1function")]
+    public void EvalsBlockFunctionIsAGlobalPropertyOtherwise(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
+    // Without such a binding the function is the global object's property, as it was.
+    [Theory]
+    [InlineData("{ function f() {} } typeof f + typeof globalThis.f", "functionfunction")]
+    [InlineData("var r = typeof f; { function f() {} } r + ('f' in globalThis)", "undefinedtrue")]
+    [InlineData("{ function f() {} } f = 3; '' + globalThis.f", "3")]
+    [InlineData("{ function f() {} } globalThis.f = 3; '' + f", "3")]
+    [InlineData("{ function f() {} } '' + delete globalThis.f", "false")]
+    public void BlockFunctionIsAGlobalPropertyOtherwise(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
+    [Theory]
+    [InlineData("taken = 6; '' + taken", "6")]
+    [InlineData("{ let taken = 7; '' + taken; }", "7")]
+    [InlineData("(function () { var taken = 8; return '' + taken; })()", "8")]
+    [InlineData("(0, eval)('let taken = 9; taken')", "9")]
+    [InlineData("eval('const taken = 9; taken')", "9")]
+    public void OtherUsesOfAnEarlierScriptsLexicalAreUnaffected(string script, string expected)
+        => Assert.Equal(expected, Eval("let taken = 5;", script));
+
+    [Fact]
+    public void ScriptMayRedeclareAnEarlierScriptsVarAndFunction()
+        => Assert.Equal("function,2", Eval("var v = 1; function f() {}", "function v() {} var f; var w = 2;", "var w; typeof v + ',' + w"));
+
     // The check precedes every declaration, so the refused script leaves nothing behind.
     [Fact]
     public void RefusedScriptDeclaresNothing()
@@ -144,4 +251,58 @@ public class GlobalBindingEarlyChecksTests
     [Fact]
     public void StrictAssignmentReachesAnEarlierScriptsBinding()
         => Assert.Equal("3,4", Eval("var a = 1; let b = 2;", "'use strict'; a = 3; b = 4; a + ',' + b"));
+
+    // A direct eval's block function leaves alone the let, const or class of the code that calls the eval, in a script or a
+    // function, and the name means it outside the block (B.3.2.3). The answers are Node's.
+    [Theory]
+    [InlineData("let a = 5; var r = eval('{ function a() {} } a'); [r, a].join()", "5,5")]
+    [InlineData("const a = 5; [eval('{ function a() {} } a'), a].join()", "5,5")]
+    [InlineData("class a { static toString() { return 'C'; } } [eval('{ function a() {} } a'), a].join()", "C,C")]
+    [InlineData("let a = 5; [eval('if (true) function a() {} a'), a].join()", "5,5")]
+    [InlineData("let a = 5; [eval('switch (1) { case 1: function a() {} } a'), a].join()", "5,5")]
+    [InlineData("let a = 5; eval('{ function a() {} } a++; a += 1'); '' + a", "7")]
+    [InlineData("let a = 5; eval('{ function a() {} }'); '' + ('a' in globalThis)", "false")]
+    [InlineData("{ let a = 5; [eval('{ function a() {} } a'), a].join(); }", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('{ function a() {} } a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { { let a = 5; return [eval('{ function a() {} } a'), a].join(); } })()", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('if (true) function a() {} a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { let a = 5; return [eval('switch (1) { case 1: function a() {} } a'), a].join(); })()", "5,5")]
+    [InlineData("(function () { let a = 5; eval('{ function a() {} } a = 6'); return '' + a; })()", "6")]
+    [InlineData("(function () { let a = 5; return '' + eval('{ function a() {} } (() => a)()'); })()", "5")]
+    [InlineData("(function () { let a = 5; return '' + eval('eval(\"{ function a() {} } a\")'); })()", "5")]
+    [InlineData("(function () { let a = 5; return '' + eval('{ function a() { return 7; } a(); }'); })()", "7")]
+    [InlineData("(function () { for (let a = 5; ;) return '' + eval('{ function a() {} } a'); })()", "5")]
+    [InlineData("(function () { let a = 5; return (function () { return eval('{ function a() {} } typeof a') + typeof a; })() + a; })()", "functionfunction5")]
+    [InlineData("(function (a) { return eval('{ function a() {} } typeof a') + typeof a; })(5)", "functionfunction")]
+    [InlineData("(function () { try { throw 5; } catch (a) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("eval('{ function a() {} } typeof a') + typeof a + delete a + typeof a", "functionfunctiontrueundefined")]
+    [InlineData("eval('{ function* a() {} } typeof a') + ('a' in globalThis)", "undefinedfalse")]
+    public void DirectEvalsBlockFunctionLeavesItsCallersLexicalAlone(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
+
+    // In eval code the name of the caller's catch parameter means the parameter, whatever the eval code declares (B.3.4): the
+    // var or function is the variable environment's, and seen once the clause is left. The answers are Node's, but for a
+    // pattern's name after the clause and an eval's var of it, which Node refuses and the specification does not.
+    [Theory]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); } typeof a", "function")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } a = 6'); '' + a; }", "6")]
+    [InlineData("try { throw 5; } catch (a) { eval('if (true) function a() {} typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('switch (1) { case 1: function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw 5; } catch (a) { eval('{ function a() {} } (() => typeof a)()'); }", "number")]
+    [InlineData("try { throw 5; } catch (a) { try { throw 6; } catch (a) { eval('{ function a() {} } a') + '' + a; } }", "66")]
+    [InlineData("var a = 1; try { throw 5; } catch (a) { eval('var r = typeof a; { function a() {} } r') + typeof a; }", "numbernumber")]
+    [InlineData("var a = 1; try { throw 5; } catch (a) { eval('{ function a() {} }'); } typeof a", "function")]
+    [InlineData("let a = 1; try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); } typeof a + ('a' in globalThis)", "numberfalse")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} } typeof a') + typeof a; }", "numbernumber")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} } a = 6'); '' + a; }", "6")]
+    [InlineData("try { throw [5]; } catch ([a]) { eval('{ function a() {} }'); } typeof a", "function")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw { a: 5 }; } catch ({ a }) { return eval('{ function a() {} } typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw { b: [5] }; } catch ({ b: [a = 1] }) { eval('{ function a() {} } a++'); return '' + a; } })()", "6")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { return eval('if (true) function a() {} typeof a') + typeof a; } })()", "numbernumber")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { eval('var a = 6'); var r = a; } return r + typeof a; })()", "6undefined")]
+    [InlineData("(function () { try { throw [5]; } catch ([a]) { { function a() {} } } return typeof a; })()", "undefined")]
+    public void EvalCodesNameOfACatchParameterIsTheParameter(string script, string expected)
+        => Assert.Equal(expected, Eval(script));
 }

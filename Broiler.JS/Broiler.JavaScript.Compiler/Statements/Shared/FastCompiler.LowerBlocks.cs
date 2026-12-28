@@ -170,9 +170,9 @@ partial class FastCompiler
     }
 
     // Whether one of a list's own function declarations, labelled or
-    // not, is a plain function (not a generator, not async; the model's facts) named `name`: the only kind Annex B gives a
-    // binding outside the block.
-    private bool DeclaresPlainFunction(IReadOnlyList<Lib.Statement> statements, in StringSpan name)
+    // not, is a plain function (not a generator, not async; the model's facts) named `name` to which Annex B gives a binding
+    // outside the block: none where a let, const or class around the block has the name, the code around an eval included.
+    private bool DeclaresAliasedFunction(IReadOnlyList<Lib.Statement> statements, in StringSpan name)
     {
         foreach (var statement in statements)
         {
@@ -182,12 +182,17 @@ partial class FastCompiler
 
             if (current is Lib.FunctionDeclaration { Function: { Name: { } functionName } function }
                 && name.Equals(functionName.Name)
-                && FunctionFactsAt(function.Span.Offset) is { IsGenerator: false, IsAsync: false })
+                && FunctionFactsAt(function.Span.Offset) is { IsGenerator: false, IsAsync: false }
+                && !HasNoAnnexBAlias(function))
                 return true;
         }
 
         return false;
     }
+
+    // Whether the model gives a block function no binding outside its block. A function that is no block function has no answer.
+    private bool HasNoAnnexBAlias(Lib.FunctionNode function)
+        => annexBAliasKinds.TryGetValue(function.Span.Offset, out var kind) && kind == ArgumentsAliasKind.None;
 
     private BExpression LowerTry(Lib.TryStatement statement)
     {

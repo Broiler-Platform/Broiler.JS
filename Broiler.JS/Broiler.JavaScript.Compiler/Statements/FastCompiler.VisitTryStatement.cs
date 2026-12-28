@@ -106,6 +106,7 @@ partial class FastCompiler
                     // (a covered/comma initializer is not an AnonymousFunctionDefinition).
                     CreateAssignment(destrList, catchParam.Value, v.Expression, createVariable: true, newScope: true,
                         suppressAnonymousFunctionNameInference: true);
+                    this.scope.Top.MarkCatchPatternBindings(syntheticName);
                     // Collect all variables created in this scope (including destructured bindings)
                     var vars = new Sequence<BParameterExpression>();
                     var list = new Sequence<BExpression>();

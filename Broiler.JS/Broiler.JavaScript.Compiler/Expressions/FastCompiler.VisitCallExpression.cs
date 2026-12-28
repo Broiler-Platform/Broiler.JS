@@ -929,8 +929,8 @@ partial class FastCompiler
         return BExpression.NewArrayInit(typeof(string), names);
     }
 
-    // The simple CatchParameter names between this eval and its variable environment.
-    // B.3.5 lets a direct eval declare `var x` over such a parameter, but the declaration
+    // The CatchParameter names, simple or a pattern's, between this eval and its variable environment.
+    // B.3.4 lets a direct eval declare `var x` over such a parameter, but the declaration
     // only creates the binding in the variable environment: every reference in the eval
     // body — including the `var`'s own initializer — resolves through the running
     // LexicalEnvironment and reaches the catch parameter instead. Names in this list are

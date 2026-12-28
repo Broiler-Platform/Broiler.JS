@@ -422,18 +422,27 @@ public partial class FastCompiler
         JSContextStackBuilder.Push(sList, lScope, stackItem, BExpression.Constant(location), StringSpanBuilder.Empty, 0, 0, suspendable: isSuspendableProgram,
             code: ScriptInfoBuilder.Code(scriptInfo), codeLength: code.Length);
         // GlobalDeclarationInstantiation, before anything is instantiated: no let, const or class of a Script may take the
-        // name of a non-configurable global property (`let undefined`). Eval code's and a module's are not global bindings.
+        // name of a non-configurable global property (`let undefined`), and no declaration of it that of an earlier script's
+        // let, const or class. Eval code's and a module's lexical names are not global bindings; Register checks eval's vars.
         // Made before the key table below is built, which holds only the names keyed until then.
-        var globalLexicalChecks = new Sequence<BExpression>();
+        var globalNameChecks = new Sequence<BExpression>();
         if (argsList == null && !isDirectEvalCompilation && !isModuleCompilation)
         {
             foreach (var globalLexicalName in scopeDeclarations.ProgramLexicalNames)
-                globalLexicalChecks.Add(JSContextBuilder.EnsureCanDeclareGlobalLexical(KeyOfName(new StringSpan(globalLexicalName))));
+                globalNameChecks.Add(JSContextBuilder.EnsureCanDeclareGlobalLexical(KeyOfName(new StringSpan(globalLexicalName))));
+
+            // The list holds the lexical names too, which are checked above.
+            var globalNames = programDeclarations.GetFastEnumerator();
+            while (globalNames.MoveNext(out var globalName))
+            {
+                if (!scopeDeclarations.ProgramLexicalNames.Contains(globalName.Value))
+                    globalNameChecks.Add(JSContextBuilder.EnsureNoGlobalLexicalConflict(KeyOfName(globalName)));
+            }
         }
 
         sList.Add(ScriptInfoBuilder.Build(scriptInfo, _keyStrings));
 
-        sList.AddRange(globalLexicalChecks);
+        sList.AddRange(globalNameChecks);
 
         // GlobalDeclarationInstantiation step 8: every top-level FunctionDeclaration of a
         // Script (or an eval whose VariableEnvironment is the global environment) must
@@ -729,12 +738,14 @@ public partial class FastCompiler
         // not a genuine lexical (e.g. a sibling block-scoped function's Annex B var
         // binding) still flows through the normal path below so it updates the var
         // binding as required.
-        // A name that is the caller's simple catch parameter is block-scoped here for the same reason.
+        // A name that is the caller's simple catch parameter is block-scoped here for the same reason, and so is one that the
+        // caller's let, const or class has.
         if (implicitBlockScoped
             && isDirectEvalCompilation
             && scope.Top.Function == null
-            && (directEvalProgramLexicalNames?.Contains(functionName.Value) == true
-                || (usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(functionName))))
+            && (HasNoAnnexBAlias(functionDeclaration)
+                || directEvalProgramLexicalNames?.Contains(functionName.Value) == true
+                || IsDirectEvalCatchShadowedName(functionName)))
         {
             return VisitImplicitBlockFunctionDeclaration(functionDeclaration, functionName);
         }
@@ -770,10 +781,7 @@ public partial class FastCompiler
         if (isDirectEvalCompilation && scope.Top.Function == null && !usesDirectEvalLocalVarEnvironment)
             statements.Add(JSContextBuilder.EnsureCanDeclareGlobalFunction(KeyOfName(functionName)));
 
-        statements.AddRange(
-        [
-            BExpression.Assign(currentBinding.Expression, temp.Variable)
-        ]);
+        statements.Add(StoreAlias(currentBinding, currentBinding.Expression, temp.Variable));
 
         // Annex B 3.3 Web Legacy Compatibility (the function-scope var copy-out)
         // applies only to plain FunctionDeclarations; generator and async
@@ -910,9 +918,11 @@ public partial class FastCompiler
 
         // A simple catch parameter of the caller hides the variable environment's binding from the whole eval body, so every
         // cell of the name here is the parameter's, which the declaration must not touch (B.3.4).
-        if (scope.Top.Function == null && usesDirectEvalLocalVarEnvironment && IsDirectEvalCatchShadowedName(name))
+        if (scope.Top.Function == null && IsDirectEvalCatchShadowedName(name))
         {
-            statements.Add(JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value));
+            statements.Add(usesDirectEvalLocalVarEnvironment
+                ? JSContextBuilder.SetDirectEvalVarBinding(KeyOfName(name), value)
+                : JSContextBuilder.DeclareGlobalAnnexBFunction(KeyOfName(name), value));
             return;
         }
 
@@ -920,7 +930,7 @@ public partial class FastCompiler
         {
             var outerBinding = GetAnnexBOuterBinding(name, currentBinding);
             if (outerBinding != null && outerBinding != currentBinding)
-                statements.Add(BExpression.Assign(CellOf(outerBinding), value));
+                statements.Add(StoreAlias(outerBinding, CellOf(outerBinding), value));
         }
 
         if (scope.Top.Function == null)
@@ -929,7 +939,7 @@ public partial class FastCompiler
             {
                 var evalProgramBinding = GetOrCreateDirectEvalProgramBinding(name);
                 if (evalProgramBinding != null && evalProgramBinding != currentBinding)
-                    statements.Add(BExpression.Assign(CellOf(evalProgramBinding), value));
+                    statements.Add(StoreAlias(evalProgramBinding, CellOf(evalProgramBinding), value));
 
                 // The compile-time cell above is what reads inside this eval were compiled
                 // against; the store the spec asks for is varEnv.SetMutableBinding(F, funcObj,

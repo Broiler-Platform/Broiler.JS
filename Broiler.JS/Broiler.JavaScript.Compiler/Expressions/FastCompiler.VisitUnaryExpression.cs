@@ -77,6 +77,7 @@ partial class FastCompiler
             // folding to `false` the way a genuine non-deletable local does.
             if (!canDeleteCapturedDirectEvalBinding
                 && !variable.IsEvalShadow
+                && !variable.IsGlobalAlias
                 && variable.Expression is not BPropertyExpression { PropertyInfo.Name: nameof(JSVariable.GlobalValue) })
                 return JSBooleanBuilder.False;
         }

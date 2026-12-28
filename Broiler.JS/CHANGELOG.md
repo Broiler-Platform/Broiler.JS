@@ -10,6 +10,29 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A script may not redeclare an earlier script's `let`, `const` or class (2026-12-28)
+
+ECMA-262 16.1.7 refuses a script that declares a name an earlier script of the same realm declared with `let`, `const` or `class`, before
+the script declares anything. For `let x;` in an earlier script:
+
+| Later script | Was | Is | test262 path |
+|---|---|---|---|
+| `var a; let x;`, or `const x` or `class x` | accepted | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-lex-lex.js` |
+| `var a; var x;` | `SyntaxError`, `a` declared | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-var-collision.js` |
+| `var a; function x() {}` | `SyntaxError`, `a` declared; `TypeError` for an earlier `const` | `SyntaxError`, `a` undeclared | `language/global-code/script-decl-var-collision.js` |
+
+A host that evaluates one script with a top-level `let`, `const` or class twice in one context is refused the second time, the shell's
+prompt included. `var` and functions may be redeclared, and eval code's `let`, `const` and classes stay its own.
+
+A sloppy block's function is no such declaration (B.3.2.2 and B.3.2.3): after `let x = 5;`, the script `{ function x() {} } x;`, or eval
+code of it at the global level, threw a `SyntaxError`. It gives `5`, and the function is the block's alone.
+A direct eval's block function leaves its caller's `let`, `const` or class alone too: `let a = 5; eval('{ function a() {} } a')` gave
+the function, or `undefined` in a function's code, and gives `5`; `a = 6` in the eval code was lost.
+In eval code the name of the caller's `catch` parameter means the parameter also where the parameter is a pattern's or the clause is
+outside any function: `try { throw 5; } catch (a) { eval('{ function a() {} } typeof a'); }` gave `"function"` and gives `"number"`,
+and `catch ([a]) { eval('var a = 6'); }` sets the parameter, not the `var` the eval declares (B.3.4).
+`GlobalBindingEarlyChecksTests` covers both.
+
 ### Restricted global names and strict assignments to unresolvable names (2026-12-28)
 
 Two checks of ECMA-262 were missing:

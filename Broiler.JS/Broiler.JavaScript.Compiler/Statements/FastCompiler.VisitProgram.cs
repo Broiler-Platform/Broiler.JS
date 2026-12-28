@@ -287,19 +287,19 @@ partial class FastCompiler
         // BlockFunctionAlias of the Script in source order).
         if (!IsStrictMode && !isDirectEvalCompilation && programAnnexBAliasNames != null)
         {
-            var top = this.scope.Top;
             foreach (var annexBName in programAnnexBAliasNames)
             {
                 var v = new StringSpan(annexBName);
                 if (lexicalBindings.Contains(v.Value) || scope.TryGetOwnVariable(v, out _))
                     continue;
 
-                var g = JSValueBuilder.Index(top.Context, KeyOfName(v));
+                // An earlier script's let, const or class of the name is not known until the script runs.
                 var vs = scope.CreateVariable(v, null, true);
                 vs.IsLexical = false;
                 scope.Parent?.AddExternalVariable(v, vs);
-                vs.Expression = JSVariableBuilder.Property(vs.Variable);
-                vs.SetInit(JSVariableBuilder.New(g, v.Value));
+                vs.IsGlobalAlias = true;
+                vs.Expression = JSVariable.ScriptAliasValueExpression(vs.Variable);
+                vs.SetInit(JSContextBuilder.CreateScriptAliasVariable(KeyOfName(v), v.Value));
             }
         }
 
@@ -415,28 +415,33 @@ partial class FastCompiler
             return existing;
         }
 
-        var globalValue = JSContextBuilder.Index(KeyOfName(name));
         var variable = top.CreateVariable(name, null, true);
         variable.IsLexical = false;
         variable.IsDeletable = true;
-        if (isLexicalDirectEvalBinding)
+        // A lexical name of the caller that comes here is a catch parameter's or a script's own, a global binding as an earlier
+        // script's is: a block function with the name of any other has no binding outside its block (DeclaresAliasedFunction).
+        var isCatchParameter = isLexicalDirectEvalBinding && IsDirectEvalCatchShadowedName(name);
+        if (isCatchParameter)
             variable.SkipRegistration = true;
+        else
+            variable.IsGlobalAlias = true;
         top.Parent?.AddExternalVariable(name, variable);
-        variable.Expression = isLexicalDirectEvalBinding
+        variable.Expression = isCatchParameter
             ? JSVariable.ValueExpression(variable.Variable)
             : functionBinding
                 ? JSVariable.ValueExpression(variable.Variable)
-                : directEvalBindingNames?.Contains(name.Value) == true
-                ? JSContextBuilder.Index(KeyOfName(name))
-                : JSValueBuilder.Index(top.RootScope.Context, KeyOfName(name));
+                : JSVariable.EvalAliasValueExpression(variable.Variable);
         // Initialise the binding from the current global value rather than
         // `undefined`: per B.3.3.3 / CreateGlobalVarBinding an Annex B function
         // var binding that already exists on the global object is left in place,
         // so a read before the FunctionDeclaration executes must observe the
         // existing value (e.g. `var f='x'; eval('… if (true) function f(){} …')`).
         // When no such global exists the read yields `undefined`, matching the
-        // previous behaviour.
-        variable.SetInit(JSVariableBuilder.New(globalValue, name.Value));
+        // previous behaviour. An earlier script's let, const or class of the name is the variable itself, and where the
+        // caller's catch parameter has the name, that parameter is, since the eval code's name means it.
+        variable.SetInit(isCatchParameter
+            ? JSContextBuilder.DeclareCatchShadowedAlias(KeyOfName(name), name.Value)
+            : JSContextBuilder.CreateScriptAliasVariable(KeyOfName(name), name.Value));
         return variable;
     }
 

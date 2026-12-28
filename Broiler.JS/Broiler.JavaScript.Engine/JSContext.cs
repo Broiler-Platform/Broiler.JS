@@ -949,15 +949,39 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     public JSValue EnsureNoGlobalLexicalConflictForEvalVar(in KeyString name)
     {
-        if (globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical)
-            JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
-
+        EnsureNoGlobalLexicalConflict(name);
         return JSUndefined.Value;
     }
+
+    /// <summary>
+    /// GlobalDeclarationInstantiation's HasLexicalDeclaration check (ECMA-262 16.1.7): no declaration of a script may take
+    /// the name of an earlier script's <c>let</c>, <c>const</c> or class.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void EnsureNoGlobalLexicalConflict(in KeyString name)
+    {
+        if (globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical)
+            JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
+    }
+
+    /// <summary>
+    /// The variable of a name a script's block function has outside its block. Where an earlier script's <c>let</c>,
+    /// <c>const</c> or class has the name, GlobalDeclarationInstantiation makes no binding for the function (ECMA-262
+    /// B.3.2.2), so the script's references mean that one.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable CreateScriptAliasVariable(in KeyString name, string text)
+        => globalVars.TryGetValue(name.Key, out var existing) && existing.IsGlobalLexical
+            ? existing
+            : new JSVariable(this[name], text);
 
     public JSValue Register(JSVariable variable)
     {
         KeyString name = variable.Name;
+        // A block function's name that an earlier script's lexical binding has (CreateScriptAliasVariable) makes no property.
+        if (variable.IsGlobalLexical && globalVars.TryGetValue(name.Key, out var registered) && ReferenceEquals(registered, variable))
+            return JSUndefined.Value;
+
         // EvalDeclarationInstantiation: a global `var` declared by an eval may not collide
         // with an existing global lexical (let/const/class) binding — that is a SyntaxError.
         // A script's own `var` hoists before its lexicals are declared, so this only fires
@@ -1168,8 +1192,8 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     }
 
     /// <summary>
-    /// Declares a direct eval's top-level <c>var</c> whose name one of the caller's simple
-    /// CatchParameters shadows (B.3.5), and returns the storage the eval body must compile
+    /// Declares a direct eval's top-level <c>var</c> whose name one of the caller's
+    /// CatchParameters shadows (B.3.4), and returns the storage the eval body must compile
     /// against — the catch parameter's own binding.
     /// </summary>
     /// <remarks>
@@ -1198,6 +1222,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         }
 
         return hasShadowing ? shadowing : declared;
+    }
+
+    /// <summary>
+    /// <see cref="DeclareDirectEvalCatchShadowedVar"/> for the name a block function of eval code at the global level has
+    /// outside its block, which keeps the value the name has and yields to an earlier script's lexical binding.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSVariable DeclareCatchShadowedAlias(in KeyString name, string text)
+    {
+        var hasShadowing = TryResolveEvalCodeVariable(name, out var shadowing, out _);
+        var alias = CreateScriptAliasVariable(name, text);
+        Register(alias);
+        return hasShadowing ? shadowing : alias;
     }
 
     // The global object's own property, which a name a direct eval introduced in a running function does not hide: that name
@@ -1788,13 +1825,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         => throw JSEngine.NewReferenceError($"{name} is not defined");
 
     /// <summary>
-    /// GlobalDeclarationInstantiation's HasRestrictedGlobalProperty check (ECMA-262 16.1.7): a script's <c>let</c>,
-    /// <c>const</c> or class may not take the name of a non-configurable property of the global object, such as
-    /// <c>undefined</c> or an earlier script's <c>var</c>.
+    /// GlobalDeclarationInstantiation's HasLexicalDeclaration and HasRestrictedGlobalProperty checks (ECMA-262 16.1.7): a
+    /// script's <c>let</c>, <c>const</c> or class may not take the name of an earlier script's, nor that of a
+    /// non-configurable property of the global object, such as <c>undefined</c> or an earlier script's <c>var</c>.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void EnsureCanDeclareGlobalLexical(in KeyString name)
     {
+        EnsureNoGlobalLexicalConflict(name);
         var property = GetInternalProperty(name, false);
         if (!property.IsEmpty && !property.IsConfigurable)
             JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
