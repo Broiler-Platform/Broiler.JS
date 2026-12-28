@@ -14,7 +14,8 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 `Broiler.ECMAScript/`, the conformance vectors and their generators moved to the repository
 [Broiler.ECMAScript](https://github.com/Broiler-Platform/Broiler.ECMAScript), which this one builds as a submodule. No package,
-API or result changes. A path under `Broiler.ECMAScript/`, `conformance/` or `scripts/conformance/` in the entries below is a
+API or result changes. The engine's packages depend on the shared packages at `0.1.0-preview.15`, whose code is
+`0.1.0-preview.14`'s. A path under `Broiler.ECMAScript/`, `conformance/` or `scripts/conformance/` in the entries below is a
 path in that repository.
 
 ### A copy of an object has the properties an embedder supplies (2026-12-24)
