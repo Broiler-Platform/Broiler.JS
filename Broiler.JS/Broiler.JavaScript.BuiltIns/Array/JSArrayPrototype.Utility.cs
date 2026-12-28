@@ -135,6 +135,8 @@ public partial class JSArray
             CreateDataPropertyOrThrow(result, resultIndex++, value);
         }
 
+        // Step 11: Set(A, "length", n, true), which a trailing hole or a species constructor's object needs.
+        result.SetValue(KeyStrings.length, CreateNumber(resultIndex), result, true);
         return result;
     }
 

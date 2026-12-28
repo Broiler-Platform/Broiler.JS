@@ -113,7 +113,7 @@ public partial class JSArrayBuffer : JSObject
         if (species.IsNullOrUndefined)
             return defaultConstructor;
 
-        if (species is not IJSFunction)
+        if (!Function.JSConstructorOperations.IsConstructor(species))
             throw JSEngine.NewTypeError("ArrayBuffer species constructor is not a constructor");
 
         return species;

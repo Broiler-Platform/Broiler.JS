@@ -70,6 +70,16 @@ public class JSException : Exception
     }
 
     public JSValue Error { get; internal set; }
+
+    /// <summary>
+    /// Whether [[Construct]] throws this once a derived constructor's body has completed, for what the body returned or for a
+    /// <c>this</c> it left unbound: the error is of the realm of the code that constructs, not of the constructor's.
+    /// </summary>
+    internal bool EndsConstruct { get; set; }
+
+    /// <summary>Whether that is a ReferenceError, for the unbound <c>this</c>, and not a TypeError.</summary>
+    internal bool LeftThisUnbound { get; set; }
+
     internal string RawMessage { get; }
 
     internal protected JSException With(JSValue error)

@@ -997,7 +997,7 @@ public partial class JSObject
                     return false;
                 }
 
-                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError);
+                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError, valueOnly: true);
             }
 
             // CreateDataProperty(receiver, P, V) is receiver.[[DefineOwnProperty]]; the
@@ -1081,7 +1081,7 @@ public partial class JSObject
                     return false;
                 }
 
-                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError);
+                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError, valueOnly: true);
             }
 
             // CreateDataProperty(receiver, P, V) is receiver.[[DefineOwnProperty]]; the
@@ -1169,7 +1169,7 @@ public partial class JSObject
                     return false;
                 }
 
-                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError);
+                return DefineReceiverDataProperty(target, name, value, GetReceiverAttributes(descriptor, defaultAttributes), throwError, valueOnly: true);
             }
 
             // CreateDataProperty(receiver, P, V) is receiver.[[DefineOwnProperty]]; the
@@ -1492,7 +1492,7 @@ public partial class JSObject
         return attributes;
     }
 
-    private bool DefineReceiverDataProperty(JSObject target, KeyString name, JSValue value, JSPropertyAttributes attributes, bool throwError)
+    private bool DefineReceiverDataProperty(JSObject target, KeyString name, JSValue value, JSPropertyAttributes attributes, bool throwError, bool valueOnly = false)
     {
         if (ReferenceEquals(target, this))
         {
@@ -1505,7 +1505,7 @@ public partial class JSObject
             return true;
         }
 
-        var descriptor = CreateDataDescriptor(value, attributes);
+        var descriptor = valueOnly ? CreateValueDescriptor(value) : CreateDataDescriptor(value, attributes);
         var result = target.DefineProperty(name, descriptor);
         if (!result.IsBoolean || result.BooleanValue)
             return true;
@@ -1516,7 +1516,7 @@ public partial class JSObject
         return false;
     }
 
-    private bool DefineReceiverDataProperty(JSObject target, uint name, JSValue value, JSPropertyAttributes attributes, bool throwError)
+    private bool DefineReceiverDataProperty(JSObject target, uint name, JSValue value, JSPropertyAttributes attributes, bool throwError, bool valueOnly = false)
     {
         if (ReferenceEquals(target, this))
         {
@@ -1527,7 +1527,7 @@ public partial class JSObject
             return true;
         }
 
-        var descriptor = CreateDataDescriptor(value, attributes);
+        var descriptor = valueOnly ? CreateValueDescriptor(value) : CreateDataDescriptor(value, attributes);
         var result = target.DefineProperty(name, descriptor);
         if (!result.IsBoolean || result.BooleanValue)
             return true;
@@ -1538,7 +1538,7 @@ public partial class JSObject
         return false;
     }
 
-    private bool DefineReceiverDataProperty(JSObject target, IJSSymbol name, JSValue value, JSPropertyAttributes attributes, bool throwError)
+    private bool DefineReceiverDataProperty(JSObject target, IJSSymbol name, JSValue value, JSPropertyAttributes attributes, bool throwError, bool valueOnly = false)
     {
         if (ReferenceEquals(target, this))
         {
@@ -1549,7 +1549,7 @@ public partial class JSObject
             return true;
         }
 
-        var descriptor = CreateDataDescriptor(value, attributes);
+        var descriptor = valueOnly ? CreateValueDescriptor(value) : CreateDataDescriptor(value, attributes);
         var result = target.DefineProperty(name, descriptor);
         if (!result.IsBoolean || result.BooleanValue)
             return true;
@@ -1600,6 +1600,14 @@ public partial class JSObject
                 break;
         }
         FastAddValue(key, value, JSPropertyAttributes.EnumerableConfigurableValue);
+    }
+
+    // What OrdinarySetWithOwnDescriptor defines on a receiver that has the property: its value, and no attribute (10.1.9.2).
+    private static JSObject CreateValueDescriptor(JSValue value)
+    {
+        var descriptor = new JSObject();
+        descriptor.FastAddValue(KeyStrings.value, value, JSPropertyAttributes.EnumerableConfigurableValue);
+        return descriptor;
     }
 
     internal static JSObject CreateDataDescriptor(JSValue value, JSPropertyAttributes attributes)

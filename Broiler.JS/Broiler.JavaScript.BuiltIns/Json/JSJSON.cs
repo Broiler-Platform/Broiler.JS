@@ -249,7 +249,7 @@ public partial class JSJSON : JSObject
     {
         if (sourceMap.TryGetValue(holder, out var holderSources)
             && holderSources.TryGetValue(key, out var recorded)
-            && ReferenceEquals(currentValue, recorded.value))
+            && IsUnchanged(currentValue, recorded.value))
         {
             source = recorded.source;
             return true;
@@ -258,6 +258,12 @@ public partial class JSJSON : JSObject
         source = null;
         return false;
     }
+
+    // SameValue: a reviver that writes the value a property has already leaves it its source. Zero keeps its sign.
+    private static bool IsUnchanged(JSValue current, JSValue parsed)
+        => ReferenceEquals(current, parsed)
+            || (current.StrictEquals(parsed)
+                && (current is not JSNumber || double.IsNegative(current.DoubleValue) == double.IsNegative(parsed.DoubleValue)));
 
     private static bool IsPrimitiveJsonValue(JSValue value)
         => value is JSNumber || value is JSString || value == JSBoolean.True || value == JSBoolean.False || value == JSNull.Value;
@@ -418,7 +424,8 @@ public partial class JSJSON : JSObject
                 "",
                 function,
                 sourceMap,
-                jText) ?? JSNull.Value;
+                // The source of a value is its text without the white space JSON allows around it.
+                jText?.Trim(' ', '\t', '\n', '\r')) ?? JSNull.Value;
 
     }
 

@@ -120,4 +120,34 @@ public class ConstructorRealmTests
             })()
             """));
     }
+
+    // The realm whose error `new` of a constructor throws; `define(realm, source)` evaluates a class in a realm.
+    private static string ErrorOf(string expression) => Eval("""
+        (() => {
+            var define = (realm, source) => realm.eval('(' + source + ')');
+            try { EXPRESSION; } catch (e) {
+                return e.name + (e instanceof other.Error ? ' other' : e instanceof Error ? ' main' : ' ?');
+            }
+            return 'no throw';
+        })()
+        """.Replace("EXPRESSION", expression));
+
+    // [[Construct]] checks what a derived constructor's body leaves once it has completed, in the realm that constructs
+    // (10.2.2), and `new` refuses what is no constructor there (13.3.5.1.1). An error of the body itself is of its own realm.
+    [Theory]
+    [InlineData("new (define(other, 'class extends Object { constructor() { return 1; } }'))", "TypeError main")]
+    [InlineData("new (define(other, 'class extends Object { constructor() { try { return null; } catch { return {}; } } }'))", "TypeError main")]
+    [InlineData("new (define(other, 'class extends Object { constructor() {} }'))", "ReferenceError main")]
+    [InlineData("new (define(other, 'class extends Object { constructor() { this.x; } }'))", "ReferenceError other")]
+    [InlineData("Reflect.construct(define(other, 'class extends Object { constructor() { return 1; } }'), [])", "TypeError main")]
+    [InlineData("new (define(other, 'class extends Object { constructor() { return 1; } }').bind())", "TypeError main")]
+    [InlineData("new (class extends define(other, 'class extends Object { constructor() { return 1; } }') {})", "TypeError main")]
+    [InlineData("new (class extends define(other, 'class extends Object { constructor() { this.x; } }') {})", "ReferenceError other")]
+    [InlineData("define(other, 'function (C) { new C; }')(class extends Object { constructor() { return 1; } })", "TypeError other")]
+    [InlineData("new other.parseInt(0)", "TypeError main")]
+    [InlineData("new (other.parseInt.bind())", "TypeError main")]
+    [InlineData("new (define(other, '() => {}'))", "TypeError main")]
+    [InlineData("new (define(globalThis, 'class extends Object { constructor() { return 1; } }'))", "TypeError main")]
+    public void ErrorOfAConstructionIsOfTheConstructingRealm(string expression, string error)
+        => Assert.Equal(error, ErrorOf(expression));
 }

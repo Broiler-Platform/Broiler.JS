@@ -10,6 +10,23 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The error of a construction is of the constructing realm, and steps of `Reflect`, species and `JSON.parse` (2026-12-28)
+
+| Source | Was | Is | test262 path |
+|---|---|---|---|
+| `new C`, `C` another realm's derived class whose constructor returns `1` or never calls `super` | the other realm's error | this realm's | `built-ins/Function/internals/Construct/derived-*-realm.js` |
+| `new other.parseInt(0)` | the other realm's `TypeError` | this realm's | `language/expressions/new/non-ctor-err-realm.js` |
+| `Reflect.set({}, "x", 0, undefined)`, `Reflect.get(o, "x", undefined)` | the receiver was the target | the receiver is `undefined` | `staging/sm/Reflect/set.js` |
+| `Reflect.construct(F, [], undefined)` | an object | `TypeError` | `staging/sm/Reflect/construct.js` |
+| `Reflect.set` on a receiver that has the property | defined with its attributes | defined with the value alone | `staging/sm/Reflect/set.js` |
+| `slice` of an array with a trailing hole, or a species constructor's object | `length` not set | set | `staging/sm/Array/species.js` |
+| `ArrayBuffer.prototype.slice` with a proxy as species constructor | `TypeError` | used | `staging/sm/ArrayBuffer/slice-species.js` |
+| `new Int32Array(buffer, offset)` whose arguments detach `buffer` | `RangeError` or an array | `TypeError` | `staging/sm/TypedArray/constructor-buffer-sequence.js` |
+| `JSON.parse(' "s" ', reviver)`'s `context.source` | `' "s" '` | `'"s"'`; and an equal value written by the reviver keeps it | `staging/sm/JSON/parse-with-source.js` |
+
+A class without a constructor runs a superclass of another realm in that realm, and a bound function constructs in the realm of the
+code that constructs. `ConstructorRealmTests` and `ReflectAndSpeciesArgumentTests` cover these.
+
 ### An object's default prototype is of the new target's realm (2026-12-28)
 
 Where the `prototype` of the new target of a construction is no object, the created object's prototype is the built-in constructor's default
