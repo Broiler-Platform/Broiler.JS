@@ -1771,6 +1771,35 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         return value;
     }
 
+    /// <summary>
+    /// Whether <paramref name="name"/>, which no <c>with</c> object holds, resolves to nothing, as
+    /// <see cref="AssignResolvedIdentifier"/> decides it. A strict assignment asks before its right-hand side runs: the
+    /// Reference stays unresolvable when that side then creates the property (ECMA-262 13.15.2 and 6.2.5.6).
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool IsUnresolvableIdentifier(in KeyString name)
+        => !globalVars.TryGetValue(name.Key, out _)
+            && GetInternalProperty(name).IsEmpty
+            && !TryResolveIdentifierVariable(name, out _);
+
+    /// <summary>The strict assignment to a Reference that <see cref="IsUnresolvableIdentifier"/> found unresolvable.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public JSValue ThrowUnresolvableIdentifier(in KeyString name)
+        => throw JSEngine.NewReferenceError($"{name} is not defined");
+
+    /// <summary>
+    /// GlobalDeclarationInstantiation's HasRestrictedGlobalProperty check (ECMA-262 16.1.7): a script's <c>let</c>,
+    /// <c>const</c> or class may not take the name of a non-configurable property of the global object, such as
+    /// <c>undefined</c> or an earlier script's <c>var</c>.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void EnsureCanDeclareGlobalLexical(in KeyString name)
+    {
+        var property = GetInternalProperty(name, false);
+        if (!property.IsEmpty && !property.IsConfigurable)
+            JSException.ThrowSyntaxError($"Identifier '{name}' has already been declared");
+    }
+
     public void EnsureCanDeclareGlobalFunction(in KeyString name)
     {
         var property = GetInternalProperty(name, false);

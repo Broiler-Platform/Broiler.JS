@@ -421,7 +421,19 @@ public partial class FastCompiler
         // suspends just like a generator body's and must pin whatever it was pushed under.
         JSContextStackBuilder.Push(sList, lScope, stackItem, BExpression.Constant(location), StringSpanBuilder.Empty, 0, 0, suspendable: isSuspendableProgram,
             code: ScriptInfoBuilder.Code(scriptInfo), codeLength: code.Length);
+        // GlobalDeclarationInstantiation, before anything is instantiated: no let, const or class of a Script may take the
+        // name of a non-configurable global property (`let undefined`). Eval code's and a module's are not global bindings.
+        // Made before the key table below is built, which holds only the names keyed until then.
+        var globalLexicalChecks = new Sequence<BExpression>();
+        if (argsList == null && !isDirectEvalCompilation && !isModuleCompilation)
+        {
+            foreach (var globalLexicalName in scopeDeclarations.ProgramLexicalNames)
+                globalLexicalChecks.Add(JSContextBuilder.EnsureCanDeclareGlobalLexical(KeyOfName(new StringSpan(globalLexicalName))));
+        }
+
         sList.Add(ScriptInfoBuilder.Build(scriptInfo, _keyStrings));
+
+        sList.AddRange(globalLexicalChecks);
 
         // GlobalDeclarationInstantiation step 8: every top-level FunctionDeclaration of a
         // Script (or an eval whose VariableEnvironment is the global environment) must

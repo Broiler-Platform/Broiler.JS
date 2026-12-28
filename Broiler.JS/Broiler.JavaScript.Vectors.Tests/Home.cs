@@ -9,6 +9,9 @@ public static class Home
     /// <summary>conformance/vectors/ in the Broiler.ECMAScript submodule, found from the test assembly's directory.</summary>
     public static string Root { get; } = Find(AppContext.BaseDirectory);
 
+    /// <summary>This repository's root, which holds the submodule.</summary>
+    public static string Repository { get; } = Path.GetFullPath(Path.Combine(Root, "..", "..", ".."));
+
     private static readonly Lazy<VectorCorpus> Loaded = new(() => CorpusDirectory.Load(Root));
 
     public static VectorCorpus Corpus => Loaded.Value;

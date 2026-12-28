@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Restricted global names and strict assignments to unresolvable names (2026-12-28)
+
+Two checks of ECMA-262 were missing:
+
+| Source | Was | Is | test262 path |
+|---|---|---|---|
+| `let undefined;` in a script | accepted | `SyntaxError` | `language/global-code/decl-lex-restricted-global.js` |
+| `var x;` in one script, `let x;` in a later one of the same realm | accepted | `SyntaxError` | `language/global-code/script-decl-lex-var.js` |
+| `"use strict"; x = (globalThis.x = 5);`, `x` unresolvable before | `5` | `ReferenceError` | `language/identifier-resolution/assign-to-global-undefined.js` |
+
+A script's `let`, `const` or class may not take the name of a non-configurable property of the global object (16.1.7); the script is
+refused before it declares anything. A strict `=` resolves its target before its right side runs (13.15.2), and throws after it. Eval
+code, modules and functions keep their own `undefined`, and sloppy assignment is unchanged. `GlobalBindingEarlyChecksTests` covers both.
+
 ### The shared libraries are a submodule (2026-12-28)
 
 `Broiler.ECMAScript/`, the conformance vectors and their generators moved to the repository

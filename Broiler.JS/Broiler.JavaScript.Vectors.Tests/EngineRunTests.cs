@@ -273,8 +273,7 @@ public class EngineRunTests
         var target = Environment.GetEnvironmentVariable(ReportVariable);
         if (string.IsNullOrEmpty(target))
             return;
-        var repository = Path.GetFullPath(Path.Combine(Home.Root, "..", ".."));
-        var path = Path.IsPathRooted(target) ? target : Path.Combine(repository, target);
+        var path = Path.IsPathRooted(target) ? target : Path.Combine(Home.Repository, target);
         if (suffix is not null)
             path = Path.ChangeExtension(path, null) + suffix;
         File.WriteAllText(path, VectorRun.Report(results, Engine.Name, corpus.Sources));
