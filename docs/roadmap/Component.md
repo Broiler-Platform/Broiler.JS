@@ -101,10 +101,11 @@ and `scripts/compliance/fixtures/async-protocol/` for the fixtures that hold it,
 
 What is left in this item:
 
-- `$262.agent`, `$262.IsHTMLDDA` and `$262.AbstractModuleSource` are the remaining
-  exclusions; the first is Worker-agent work owned by [`Concurrency.md`](Concurrency.md),
-  and the other two need engine capabilities that do not exist. Each needs a published
-  product decision rather than a host stub.
+- `$262.agent` and `$262.AbstractModuleSource` are the remaining exclusions; the first is
+  Worker-agent work owned by [`Concurrency.md`](Concurrency.md), and the other needs an
+  engine capability that does not exist. Each needs a published product decision rather
+  than a host stub. `$262.IsHTMLDDA` was a third; on the owner's decision of 2026-12-28 the
+  engine has the object (`JSHtmlDdaFunction`).
 - Negative-metadata execution is still opt-in (`--include-negative`). Release workflows
   must turn it on and publish the totals for the pinned suite revision.
 - The module mode's own failures — module early errors, binding initialisation, and the

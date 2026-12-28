@@ -112,7 +112,7 @@ public partial class JSObject
             builtinTag = "Arguments";
         else if (a.This is IJSError)
             builtinTag = "Error";
-        else if (a.This?.TypeOf() == JSConstants.Function)
+        else if (a.This.IsFunction)
             builtinTag = "Function";
         else
             // Boolean/Number/String (boxed primitives and their prototype objects,

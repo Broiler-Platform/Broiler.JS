@@ -19,10 +19,10 @@ partial class FastCompiler
         {
             "number" => JSValueBuilder.IsNumber,
             "string" => JSValueBuilder.IsString,
-            "function" => JSValueBuilder.IsFunction,
+            "function" => JSValueBuilder.IsTypeofFunction,
             "object" => JSValueBuilder.IsObjectType,
             "symbol" => JSValueBuilder.IsSymbol,
-            "undefined" => JSValueBuilder.IsUndefined,
+            "undefined" => JSValueBuilder.IsTypeofUndefined,
             _ => null,
         };
         return test == null || !isNegated ? test : operand => BExpression.Not(test(operand));

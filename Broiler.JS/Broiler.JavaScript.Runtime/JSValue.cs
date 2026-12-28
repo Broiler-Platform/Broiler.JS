@@ -307,6 +307,27 @@ public abstract partial class JSValue : IDynamicMetaObjectProvider, IPropertyAcc
     /// <summary>Gets whether this value is a JavaScript function.</summary>
     public virtual bool IsFunction => false;
 
+    /// <summary>
+    /// Gets whether this value is an object with an [[IsHTMLDDA]] internal slot (ECMA-262 B.3.6), which <c>typeof</c>, a
+    /// condition and <c>==</c> treat as <c>undefined</c>. <see cref="IsUndefined"/> and
+    /// <see cref="IsNullOrUndefined"/> are false for it, and <see cref="IsFunction"/> is true where it can be called.
+    /// </summary>
+    public virtual bool IsHTMLDDA => false;
+
+    /// <summary>Gets whether <c>typeof</c> of this value is <c>"undefined"</c>.</summary>
+    public bool IsTypeofUndefined
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => this is JSUndefined || IsHTMLDDA;
+    }
+
+    /// <summary>Gets whether <c>typeof</c> of this value is <c>"function"</c>.</summary>
+    public bool IsTypeofFunction
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => IsFunction && !IsHTMLDDA;
+    }
+
     /// <summary>Gets whether this value is a JavaScript <c>Decimal</c> (ES2025 Decimal128).</summary>
     public virtual bool IsDecimal => false;
 

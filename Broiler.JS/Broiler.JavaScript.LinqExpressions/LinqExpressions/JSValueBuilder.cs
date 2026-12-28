@@ -30,6 +30,12 @@ public class JSValueBuilder
 
     public static Expression IsSymbol(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsSymbol);
 
+    /// <summary><c>typeof exp === "undefined"</c>.</summary>
+    public static Expression IsTypeofUndefined(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsTypeofUndefined);
+
+    /// <summary><c>typeof exp === "function"</c>.</summary>
+    public static Expression IsTypeofFunction(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsTypeofFunction);
+
     public static Expression IsFunction(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsFunction);
 
     public static Expression IsObject(Expression exp) => exp.PropertyExpression<JSValue, bool>(() => (x) => x.IsObject);

@@ -14,7 +14,7 @@ suite revision.
 | Negative metadata | Expected-error handling is implemented and opt-in with `--include-negative`; an uncaught error is reported by its JavaScript name, so a `phase: parse` SyntaxError is matched on the type it is | `scripts/compliance/run_test262.py`, `Broiler.JavaScript/Program.cs` |
 | `async` completion | Marker protocol (`Test262:AsyncTestComplete` / `…Failure:`): explicit success, explicit failure, or the runner's timeout. A test that never settles, settles twice, or reports a failure is a failure | `scripts/compliance/run_test262.py` |
 | Async protocol self-check | Fixtures that must fail — `--self-check` runs them before every CI shard and fails the job on any mismatch | `scripts/compliance/fixtures/async-protocol/` |
-| `$262` host tests | `global`, `createRealm`, `detachArrayBuffer`, `evalScript` and `gc` are defined; a test is excluded only for the hook it needs and does not have (`agent`, `IsHTMLDDA`, `AbstractModuleSource`) | `Broiler.JavaScript/Program.cs`, runner audit JSON |
+| `$262` host tests | `global`, `createRealm`, `detachArrayBuffer`, `evalScript`, `gc` and `IsHTMLDDA` are defined; a test is excluded only for the hook it needs and does not have (`agent`, `AbstractModuleSource`) | `Broiler.JavaScript/Program.cs`, runner audit JSON |
 | `module` / `raw` | Executed: `module` under `--module-host` with the harness preloaded as a script, `raw` as the file's own unmodified bytes. Per-mode selected/executed/passed/failed/skipped/timed-out totals ride on every report | `scripts/compliance/run_test262.py` (`hostModeSummary`) |
 | Cross-engine scenarios | Repeatable Broiler/Node/engine262 comparison command exists | `scripts/compliance/engine-scenarios.json` |
 
