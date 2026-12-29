@@ -18,8 +18,11 @@ about a string key or for its keys. A module under it that awaits at its top lev
 evaluated at that moment is a `TypeError`. A deferred namespace is an object of its own, whose `@@toStringTag` is `"Deferred Module"` and
 which leaves out an export named `then`. test262: all 229 `import-defer` tests, of which 96 failed. `ImportDeferTests` covers it.
 
-A plain script's `import.defer()` goes to `JSContext.HostImportModule`, which is not told the phase. The shared
-parser does not accept `import.defer()`'s second argument yet. `JSPromise.MarkHandled` is new.
+A plain script's `import.defer()` goes to `JSContext.HostImportModule`, which is not told the phase.
+`JSPromise.MarkHandled` is new.
+
+`import.defer(specifier, options)` takes the options of `import()`. The engine's packages depend on the shared packages at
+`0.1.0-preview.16` for it, whose parser accepts the second argument.
 
 ### `ShadowRealm.prototype.evaluate` runs its source as eval code (2026-12-28)
 

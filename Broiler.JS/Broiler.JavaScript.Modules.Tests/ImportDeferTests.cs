@@ -97,11 +97,15 @@ public class ImportDeferTests
     [InlineData("const ns = await import.defer('./a.js'); log.push('main'); log.push(ns.x);", "main,a,1")]
     [InlineData("const ns = await (0, eval)(\"import.defer('./a.js')\"); log.push('main'); log.push(ns.x);", "main,a,1")]
     [InlineData("const ns = await import('./plain.js', undefined); log.push('main'); log.push(ns.x);", "plain,main,1")]
+    [InlineData("const ns = await import.defer('./a.js', { with: {} }); log.push('main'); log.push(ns.x);", "main,a,1")]
+    [InlineData("const ns = await import.defer('./j.json', { with: { type: 'json' } },); log.push(ns.default);", "7")]
+    [InlineData("await import.defer('./a.js', { with: { type: 'json' } }).catch(e => log.push(e.name));", "TypeError")]
+    [InlineData("await import.defer('./a.js', 1).catch(e => log.push(e.name));", "TypeError")]
     [InlineData("import.defer('./none.js').catch(e => log.push('refused'));", "refused")]
     [InlineData("await import.defer('./waits.js').catch(e => log.push('refused ' + e));", "refused 2")]
     [InlineData("import defer * as s from './a.js'; log.push(s === await import.defer('./a.js'));", "true")]
     public async Task DynamicImport(string main, string expected)
-        => Assert.Equal(expected, await Run(main, A, ("plain.js", "log.push('plain'); export let x = 1;"), ("waits.js", "import './rejects.js'; log.push('no');"), ("rejects.js", "await 0; throw 2;")));
+        => Assert.Equal(expected, await Run(main, A, ("j.json", "7"), ("plain.js", "log.push('plain'); export let x = 1;"), ("waits.js", "import './rejects.js'; log.push('no');"), ("rejects.js", "await 0; throw 2;")));
 
     [Theory]
     [InlineData("import defer { x } from './a.js';")]
