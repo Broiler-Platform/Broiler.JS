@@ -25,10 +25,9 @@ namespace Broiler.JavaScript.Runtime;
 /// settling job runs at the checkpoint it was queued for.
 /// </para>
 /// <para>
-/// <b>The sync-iterable fallback goes through the same three pieces.</b> <c>for await</c> over an
-/// array reaches an ordinary element enumerator, whose default <c>AsyncNextRaw</c> synthesises the
-/// same <c>{value, done}</c> record; awaiting a plain object is a tick and nothing more, which is
-/// what the specification's async-from-sync wrapper does anyway.
+/// <b>A sync iterable goes through the same three pieces.</b> <c>for await</c> over an array steps
+/// an async-from-sync iterator, whose <c>AsyncNextRaw</c> is a promise of the record with its value
+/// awaited.
 /// </para>
 /// </remarks>
 public static class AsyncIterationStep
@@ -38,16 +37,6 @@ public static class AsyncIterationStep
 
     /// <summary>The value carried by a settled step result.</summary>
     public static JSValue Value(JSValue result) => Validate(result)[KeyStrings.value];
-
-    /// <summary>
-    /// Whether the loop awaits each value: only for the sync-iterable fallback, where the
-    /// async-from-sync wrapper awaits the value before the step settles. A value of a real async
-    /// iterator — an iterator from <c>@@asyncIterator</c> or a native async generator — is the
-    /// loop's value as it is: awaiting it again cost a job per iteration and unwrapped a promise
-    /// the iterator yielded as its value.
-    /// </summary>
-    public static bool AwaitsValue(IElementEnumerator enumerator)
-        => enumerator is not IAsyncDelegateIterator { IsAsyncIterator: true };
 
     /// <summary>The record an exhausted synchronous enumerator reports.</summary>
     public static JSValue DoneResult() => Record(JSUndefined.Value, done: true);
@@ -68,7 +57,8 @@ public static class AsyncIterationStep
         return result;
     }
 
-    private static JSValue Record(JSValue value, bool done)
+    /// <summary>CreateIterResultObject.</summary>
+    public static JSValue Record(JSValue value, bool done)
     {
         var record = JSObject.NewWithProperties();
         record.FastAddValue(KeyStrings.value, value, JSPropertyAttributes.EnumerableConfigurableValue);

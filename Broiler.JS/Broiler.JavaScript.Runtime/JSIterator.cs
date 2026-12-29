@@ -260,14 +260,17 @@ public struct JSIterator(JSValue iterator, bool awaitResult = false) : IElementE
         => nextMethod.InvokeFunction(new Arguments(iterator, value ?? JSUndefined.Value));
 
     public readonly bool TryDelegateThrow(JSValue value, out JSValue result)
-        => TryCallDelegateMethod(KeyStrings.@throw, value, out result);
+        => TryCallDelegateMethod(KeyStrings.@throw, new Arguments(iterator, value ?? JSUndefined.Value), out result);
 
     public readonly bool TryDelegateReturn(JSValue value, out JSValue result)
-        => TryCallDelegateMethod(KeyStrings.@return, value, out result);
+        => TryCallDelegateMethod(KeyStrings.@return, new Arguments(iterator, value ?? JSUndefined.Value), out result);
+
+    public readonly bool TryClose(out JSValue result)
+        => TryCallDelegateMethod(KeyStrings.@return, new Arguments(iterator), out result);
 
     // GetMethod(iterator, name) then Call: undefined/null means absent, anything else not callable
     // is a TypeError.
-    private readonly bool TryCallDelegateMethod(KeyString name, JSValue value, out JSValue result)
+    private readonly bool TryCallDelegateMethod(KeyString name, in Arguments arguments, out JSValue result)
     {
         var method = iterator[name];
         if (method.IsNullOrUndefined)
@@ -279,7 +282,7 @@ public struct JSIterator(JSValue iterator, bool awaitResult = false) : IElementE
         if (!method.IsFunction)
             throw JSValue.NewTypeError($"Iterator {name} is not a function");
 
-        result = method.InvokeFunction(new Arguments(iterator, value ?? JSUndefined.Value));
+        result = method.InvokeFunction(in arguments);
         return true;
     }
 

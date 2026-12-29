@@ -87,8 +87,8 @@ The current failure manifest includes work in these areas:
   which adopted the function's completion two jobs per step late. Async generators use the same
   Await (an internal `await` of a plain value resumed at once before), settle one promise per
   request, and queue next/return/throw requests made while a step is running (a second `next()`
-  used to resume the body at the first step's pending `await`). A direct `for await` over an
-  async generator steps it through its (internal) next, so an `await` inside the generator —
+  used to resume the body at the first step's pending `await`). A `for await` over an
+  async generator steps it through its `next`, so an `await` inside the generator —
   including an `await using` disposal — is no longer seen by the loop as an iteration value.
   `yield*` in an async generator over an async iterator (a native async generator, or any
   iterator from @@asyncIterator) Awaits each next/throw/return result of the delegate and yields
@@ -113,15 +113,6 @@ The current failure manifest includes work in these areas:
   instead of from a thread-pool continuation. Covered by `AsyncJobOrderTests` (expected
   orderings from the specification, Node 24 as a cross-check) and `ModuleSemanticsTests`.
   Still open:
-  - A native async generator used by `for await` or `yield*` skips the observable
-    @@asyncIterator/`next` lookups. (A `break` runs its `finally`; checked 2026-12-29.)
-  - `yield*` over a sync iterable in an async generator keeps the enumerator path instead of an
-    async-from-sync iterator (test262 `yield-star-sync-*` and
-    `yield-promise-reject-next-yield-star-sync-iterator` still fail).
-  - `Array.fromAsync` is a synchronous approximation: it steps its input with the sync iterator
-    protocol and unwraps only already-settled promises, so over an async generator each `await`
-    (and `await using` disposal) in the body becomes an element.
-  - The sync-iterable fallback of `for await` completes one job early on its last (done) step.
   - Jumps out of protected regions in the async rewrite (unchanged by this work): in an async
     function a `finally` after a `catch` that returns is skipped, and where the body awaits (or
     has an `await using`), `continue` out of a `try`/`finally` and `continue` or a labeled

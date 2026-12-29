@@ -240,7 +240,6 @@ public partial class ClrProxy : JSObject
     }
 
     public override IElementEnumerator GetIterableEnumerator() => GetElementEnumerator();
-    public override IElementEnumerator GetAsyncIterableEnumerator() => GetIterableEnumerator();
 
     public static ClrProxy From(int value) => new(value);
     public static ClrProxy From(string value) => new(value);

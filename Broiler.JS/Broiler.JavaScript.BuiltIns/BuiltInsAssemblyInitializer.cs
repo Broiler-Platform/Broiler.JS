@@ -160,6 +160,7 @@ internal static class BuiltInsAssemblyInitializer
         // concrete JSSymbol type directly.
         JSValue.SymbolIterator = JSSymbol.iterator;
         JSValue.SymbolAsyncIterator = JSSymbol.asyncIterator;
+        JSValue.AsyncFromSyncIteratorFactory = static sync => new Generator.AsyncFromSyncIterator(sync);
         JSValue.SymbolDispose = JSSymbol.dispose;
         JSValue.SymbolAsyncDispose = JSSymbol.asyncDispose;
         JSValue.CreateSymbolFactory = static name => new JSSymbol(name);

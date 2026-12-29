@@ -1,7 +1,7 @@
 namespace Broiler.JavaScript.Runtime;
 
 /// <summary>
-/// The delegate of a <c>yield*</c> in an async generator, when it is an async iterator: the
+/// The iterator of a <c>for await</c> or of a <c>yield*</c> in an async generator: the
 /// iterator's own <c>next</c> / <c>throw</c> / <c>return</c>, each handing back its result
 /// <em>unexamined</em> for the delegating generator to Await (§15.5.5, <c>yield*</c> with
 /// generatorKind async).
@@ -10,13 +10,13 @@ namespace Broiler.JavaScript.Runtime;
 /// The generator awaits each result and resumes in the reaction job, as its own <c>await</c> does,
 /// so an <c>await</c> inside a native async-generator delegate is awaited there and never surfaces
 /// as a delegated value, and a result that is still pending is awaited rather than read as a
-/// record. A synchronous iterator (<see cref="IsAsyncIterator"/> false) keeps the enumerator path.
+/// record. A synchronous iterator (<see cref="IsAsyncIterator"/> false) is wrapped in an async-from-sync iterator, which calls
+/// these members of it and settles a promise with what they give.
 /// </remarks>
 public interface IAsyncDelegateIterator
 {
     /// <summary>
-    /// Whether this enumerator stands for an async iterator. <c>for await</c> also reads it: only
-    /// the sync-iterable fallback awaits each value (see <see cref="AsyncIterationStep.AwaitsValue"/>).
+    /// Whether this enumerator stands for an async iterator, an async-from-sync iterator among them.
     /// </summary>
     bool IsAsyncIterator { get; }
 
@@ -28,4 +28,7 @@ public interface IAsyncDelegateIterator
 
     /// <summary>Calls <c>return(value)</c>; false when the iterator has no <c>return</c> method.</summary>
     bool TryDelegateReturn(JSValue value, out JSValue result);
+
+    /// <summary>Calls <c>return()</c> with no argument, as closing an iterator does; false when it has no <c>return</c> method.</summary>
+    bool TryClose(out JSValue result);
 }
