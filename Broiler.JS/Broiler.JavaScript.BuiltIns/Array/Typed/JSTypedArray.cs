@@ -179,8 +179,10 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a prototype method called on a view whose resizable buffer shrank below its fixed extent proceeds instead of throwing TypeError
     // Broiler-Human:        PENDING
-    internal void ValidateTypedArray(string method)
+    internal void ValidateTypedArray(string method, bool write = false)
     {
+        if (write && IsImmutable)
+            throw JSEngine.NewTypeError($"TypedArray.prototype.{method} called on a TypedArray backed by an immutable ArrayBuffer");
         if (buffer == null || buffer.isDetached)
             throw JSEngine.NewTypeError($"TypedArray.prototype.{method} called on a TypedArray backed by a detached ArrayBuffer");
         if (IsOutOfBounds)
@@ -194,7 +196,11 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
     // Broiler-Falsified-If: a typed array whose buffer is detached reports integer-indexed elements, so the freeze and seal paths treat it as non-empty
     // Broiler-Human:        PENDING
-    public bool HasIntegerIndexedElements => length > 0;
+    public bool HasIntegerIndexedElements => length > 0 && !IsImmutable;
+
+    // IsImmutableBuffer(O.[[ViewedArrayBuffer]]): no element can be written, and each is { [[Writable]]: false,
+    // [[Configurable]]: false }, so that the array can be frozen (the immutable ArrayBuffer proposal).
+    internal bool IsImmutable => buffer is { isImmutable: true };
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: new applied to the abstract %TypedArray% intrinsic returns an object instead of throwing TypeError
@@ -690,11 +696,12 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
                     var l = new JSObject();
                     var v = GetValue(key.Index, this, false);
                     l.FastAddValue(KeyStrings.value, v, JSPropertyAttributes.EnumerableConfigurableValue);
-                    l.FastAddValue(KeyStrings.writable, JSBoolean.True, JSPropertyAttributes.EnumerableConfigurableValue);
+                    var mutable = IsImmutable ? JSBoolean.False : JSBoolean.True;
+                    l.FastAddValue(KeyStrings.writable, mutable, JSPropertyAttributes.EnumerableConfigurableValue);
                     l.FastAddValue(KeyStrings.enumerable, JSBoolean.True, JSPropertyAttributes.EnumerableConfigurableValue);
                     // Integer-indexed elements are configurable since ES2021
                     // ("normative: make TypedArray elements configurable").
-                    l.FastAddValue(KeyStrings.configurable, JSBoolean.True, JSPropertyAttributes.EnumerableConfigurableValue);
+                    l.FastAddValue(KeyStrings.configurable, mutable, JSPropertyAttributes.EnumerableConfigurableValue);
                     return l;
 
                 }
@@ -723,14 +730,24 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
             return JSBoolean.False;
         }
 
-        if (!pd.GetInternalProperty(KeyStrings.configurable, false).IsEmpty && !pd[KeyStrings.configurable].BooleanValue)
+        // Over an immutable buffer the element is { writable: false, enumerable: true, configurable: false }, and a descriptor
+        // is accepted that changes nothing (ValidateAndApplyPropertyDescriptor).
+        var mutable = !IsImmutable;
+        if (!pd.GetInternalProperty(KeyStrings.configurable, false).IsEmpty && pd[KeyStrings.configurable].BooleanValue != mutable)
             return JSBoolean.False;
 
         if (!pd.GetInternalProperty(KeyStrings.enumerable, false).IsEmpty && !pd[KeyStrings.enumerable].BooleanValue)
             return JSBoolean.False;
 
-        if (!pd.GetInternalProperty(KeyStrings.writable, false).IsEmpty && !pd[KeyStrings.writable].BooleanValue)
+        if (!pd.GetInternalProperty(KeyStrings.writable, false).IsEmpty && pd[KeyStrings.writable].BooleanValue != mutable)
             return JSBoolean.False;
+
+        if (!mutable)
+        {
+            return pd.GetInternalProperty(KeyStrings.value, false).IsEmpty || pd[KeyStrings.value].Is(GetValue(key, this, false)).BooleanValue
+                ? JSUndefined.Value
+                : JSBoolean.False;
+        }
 
         if (!pd.GetInternalProperty(KeyStrings.value, false).IsEmpty)
         {
@@ -808,6 +825,9 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
     {
         if (TryGetCanonicalNumericIndex(name, out var numericIndex))
         {
+            if (IsImmutable)
+                return RefuseWrite(throwError);
+
             // [[Set]] for an integer-indexed exotic object (10.4.5.5). A null
             // receiver denotes a direct write (the object itself is the receiver).
             if (receiver is null || ReferenceEquals(receiver, this))
@@ -843,6 +863,13 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
     // Broiler-Human:        PENDING
     private protected bool TrySetForeignReceiver(uint index, JSValue value, JSValue receiver, bool throwError, out bool result)
     {
+        // Over an immutable buffer [[Set]] of any index is false, whatever the receiver, and converts no value.
+        if (IsImmutable)
+        {
+            result = RefuseWrite(throwError);
+            return true;
+        }
+
         if (receiver is null || ReferenceEquals(receiver, this))
         {
             result = false;
@@ -861,6 +888,9 @@ public partial class JSTypedArray: JSObject, IJSIntegerIndexedObject
             : true;
         return true;
     }
+
+    private static bool RefuseWrite(bool throwError)
+        => throwError ? throw JSEngine.NewTypeError("Cannot write into a TypedArray backed by an immutable ArrayBuffer") : false;
 
     public override bool BooleanValue => true;
     // No DoubleValue override: a typed array coerces to a number via the ordinary

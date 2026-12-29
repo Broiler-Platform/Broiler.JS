@@ -30,10 +30,13 @@ public partial class JSAtomics : JSObject
     // ── Validation (spec evaluation order: TypedArray type BEFORE index coercion,
     //    index coercion BEFORE value coercion) ──────────────────────────────────
 
-    private static JSTypedArray ValidateIntegerTypedArray(JSValue value, bool waitable, out ElementKind kind)
+    private static JSTypedArray ValidateIntegerTypedArray(JSValue value, bool waitable, out ElementKind kind, bool write = false)
     {
         if (value is not JSTypedArray typedArray)
             throw JSEngine.NewTypeError("Atomics operation requires a TypedArray");
+
+        if (write && typedArray.IsImmutable)
+            throw JSEngine.NewTypeError("Atomics operation writes into an immutable ArrayBuffer");
 
         if (typedArray.buffer.isDetached)
             throw JSEngine.NewTypeError("Atomics operation on a detached ArrayBuffer");
@@ -131,7 +134,7 @@ public partial class JSAtomics : JSObject
 
     private static JSValue AtomicReadModifyWrite(in Arguments a, BinaryOp op)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind);
+        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind, write: true);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
         var operand = a.GetAt(2) ?? JSUndefined.Value;
 
@@ -195,7 +198,7 @@ public partial class JSAtomics : JSObject
     [JSExport("compareExchange", Length = 4)]
     public static JSValue CompareExchange(in Arguments a)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind);
+        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind, write: true);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
 
         if (IsBigIntKind(kind))
@@ -238,7 +241,7 @@ public partial class JSAtomics : JSObject
     [JSExport("store", Length = 3)]
     public static JSValue Store(in Arguments a)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind);
+        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind, write: true);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
         var operand = a.GetAt(2) ?? JSUndefined.Value;
 

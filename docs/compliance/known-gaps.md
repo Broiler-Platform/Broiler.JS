@@ -31,8 +31,13 @@ The current failure manifest includes work in these areas:
     into a temporary file, where its `_FIXTURE.js` siblings would not resolve anyway. A
     `JSModuleContext` routes script-code `import()` through its loader; the shell's script
     host does not use one.
-  - **Proposals not implemented:** `import bytes` (5) and text imports (5). (`import defer` is implemented since
-    2026-12-29.)
+  - **`import defer`, `import bytes` and text imports** are implemented since 2026-12-29.
+  - **Ten typed array tests wrong at the pinned ref:** `test/built-ins/TypedArrayConstructors/internals/`
+    `GetOwnProperty/{,BigInt/}index-prop-desc.js`, `Set/{bigint-tonumber,tonumber-value-throws}.js` and
+    `Set/BigInt/{null,number,string-nan,symbol,undefined}-tobigint.js` and `Set/BigInt/tonumber-value-throws.js`
+    run over an immutable `ArrayBuffer` too, and expect its elements to be writable. The engine refuses that since
+    2026-12-29, as the immutable ArrayBuffer proposal says. Upstream excludes immutable buffers from each, and all
+    ten pass as they are there. The runner skips them as `KNOWN_INCORRECT_TESTS` until the pin moves.
   - **Top-level `for await`** fails with an "invalid program" IL error (13 files), the
     generator-rewrite defect the host-coverage notes below already record.
   - **Parser leniency that is not module-specific:** `yield` as an IdentifierReference in
