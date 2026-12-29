@@ -41,11 +41,12 @@ public enum ModuleStatus
 partial class JSModule : IJSModuleEnvironment
 {
     /// <summary>A ResolvedBinding Record: the module that defines an export and the name of its
-    /// binding there, or no name for the namespace of that module.</summary>
-    internal sealed class ResolvedBinding(JSModule module, string bindingName)
+    /// binding there, or no name for the namespace of that module, the deferred one where <paramref name="isDeferred"/>.</summary>
+    internal sealed class ResolvedBinding(JSModule module, string bindingName, bool isDeferred = false)
     {
         public readonly JSModule Module = module;
         public readonly string BindingName = bindingName;
+        public readonly bool IsDeferred = isDeferred;
         public bool IsNamespace => BindingName == null;
 
         /// <summary>The ~ambiguous~ answer of ResolveExport.</summary>
@@ -79,6 +80,7 @@ partial class JSModule : IJSModuleEnvironment
     private Dictionary<string, JSVariable> importBindings;
     private IJSGenerator body;
     private JSModuleNamespace @namespace;
+    private JSModuleNamespace deferredNamespace;
     private Dictionary<string, JSVariable> hostBindings;
 
     // Link() and Evaluate() bookkeeping (ES2024 16.2.1.5, Cyclic Module Records).
@@ -95,6 +97,9 @@ partial class JSModule : IJSModuleEnvironment
 
     internal bool IsCyclic => Kind == ModuleKind.SourceText;
 
+    /// <summary>IsModuleSCCEvaluated: whether the cycle this module is in has been evaluated to its end.</summary>
+    internal bool IsCycleEvaluated => (CycleRoot ?? this).Status == ModuleStatus.Evaluated;
+
     internal bool HasTLA => Analysis?.HasTopLevelAwait == true;
 
     /// <summary>
@@ -108,6 +113,7 @@ partial class JSModule : IJSModuleEnvironment
         importBindings = null;
         body = null;
         @namespace = null;
+        deferredNamespace = null;
     }
 
     // ---------------------------------------------------------------- IJSModuleEnvironment
@@ -283,7 +289,7 @@ partial class JSModule : IJSModuleEnvironment
 
             var imported = GetImportedModule(entry.Request);
             return entry.ImportName == null
-                ? new ResolvedBinding(imported, null)
+                ? new ResolvedBinding(imported, null, entry.Request.IsDeferred)
                 : imported.ResolveExport(entry.ImportName, resolveSet);
         }
 
@@ -308,7 +314,8 @@ partial class JSModule : IJSModuleEnvironment
             }
 
             if (!ReferenceEquals(resolution.Module, starResolution.Module)
-                || resolution.BindingName != starResolution.BindingName)
+                || resolution.BindingName != starResolution.BindingName
+                || resolution.IsDeferred != starResolution.IsDeferred)
                 return ResolvedBinding.Ambiguous;
         }
 
@@ -318,18 +325,29 @@ partial class JSModule : IJSModuleEnvironment
     /// <summary>GetModuleNamespace (ES2024 16.2.1.10).</summary>
     public JSModuleNamespace GetNamespace()
     {
-        if (@namespace != null)
-            return @namespace;
+        return @namespace ??= new JSModuleNamespace(ResolvedExports());
+    }
 
+    /// <summary>GetModuleNamespace of a phase (the import defer proposal): the deferred namespace is an object of its own, whose
+    /// first use evaluates the module.</summary>
+    internal JSModuleNamespace GetNamespace(bool isDeferred)
+        => isDeferred ? deferredNamespace ??= new JSModuleNamespace(ResolvedExports(isDeferred: true), this) : GetNamespace();
+
+    // A deferred namespace has no export `then`: a promise resolved with it would read that, and so evaluate the module.
+    private List<(string Name, ResolvedBinding Binding)> ResolvedExports(bool isDeferred = false)
+    {
         var resolved = new List<(string, ResolvedBinding)>();
         foreach (var name in GetExportedNames())
         {
+            if (isDeferred && name == "then")
+                continue;
+
             var resolution = ResolveExport(name);
             if (resolution != null && !ReferenceEquals(resolution, ResolvedBinding.Ambiguous))
                 resolved.Add((name, resolution));
         }
 
-        return @namespace = new JSModuleNamespace(resolved);
+        return resolved;
     }
 
     /// <summary>GetImportedModule: the module a request of this module was loaded as.</summary>

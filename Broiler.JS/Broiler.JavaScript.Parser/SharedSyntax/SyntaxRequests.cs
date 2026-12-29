@@ -31,7 +31,7 @@ internal static class SyntaxRequests
 {
     // Decision D17: what this engine parses today among the proposals' forms.
     private const ProposalFlags Proposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
-        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;
+        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferDeclarations | ProposalFlags.ImportDeferCalls;
 
     /// <summary>The library's request for <paramref name="code"/> under <paramref name="goal"/>.</summary>
     /// <param name="code">The source; its offset is the base offset of the request's spans.</param>

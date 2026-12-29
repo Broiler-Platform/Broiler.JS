@@ -26,14 +26,23 @@ namespace Broiler.JavaScript.Modules;
 /// linking, ResolveExport is side-effect free and returns the same answer every time (the spec's
 /// note to [[Get]] invites caching it).
 /// </para>
+/// <para>
+/// A deferred namespace (<c>import defer * as ns</c>, <c>import.defer()</c>) evaluates its module when it is first asked about a
+/// string key, or for its keys. A symbol and <c>then</c>, which it never exports, do not ask about the module, nor do a
+/// [[Set]], its prototype and its extensibility.
+/// </para>
 /// </remarks>
 public sealed class JSModuleNamespace : JSObject
 {
     private readonly string[] exports;
     private readonly Dictionary<string, JSModule.ResolvedBinding> bindings;
 
-    internal JSModuleNamespace(IReadOnlyList<(string Name, JSModule.ResolvedBinding Binding)> resolvedExports)
+    // The module a deferred namespace evaluates; null for any other namespace.
+    private readonly JSModule deferred;
+
+    internal JSModuleNamespace(IReadOnlyList<(string Name, JSModule.ResolvedBinding Binding)> resolvedExports, JSModule deferred = null)
     {
+        this.deferred = deferred;
         BasePrototypeObject = null;
 
         var sorted = new List<(string Name, JSModule.ResolvedBinding Binding)>(resolvedExports);
@@ -48,7 +57,7 @@ public sealed class JSModuleNamespace : JSObject
         }
 
         // 28.3.1 @@toStringTag: { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false }.
-        FastAddValue((IJSSymbol)JSSymbol.toStringTag, CreateString("Module"), JSPropertyAttributes.ReadonlyValue);
+        FastAddValue((IJSSymbol)JSSymbol.toStringTag, CreateString(deferred == null ? "Module" : "Deferred Module"), JSPropertyAttributes.ReadonlyValue);
         base.PreventExtensions();
     }
 
@@ -58,13 +67,29 @@ public sealed class JSModuleNamespace : JSObject
     private static string NameOf(uint index) => index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private bool TryGetExport(string name, out JSModule.ResolvedBinding binding)
-        => bindings.TryGetValue(name, out binding);
+    {
+        EnsureEvaluated(name);
+        return bindings.TryGetValue(name, out binding);
+    }
+
+    private bool HasExport(string name)
+    {
+        EnsureEvaluated(name);
+        return bindings.ContainsKey(name);
+    }
+
+    /// <summary>GetModuleExportsList, asked for the string key <paramref name="name"/>, or for every key where it is null.</summary>
+    private void EnsureEvaluated(string name)
+    {
+        if (deferred != null && name != "then")
+            deferred.Context.EvaluateDeferred(deferred);
+    }
 
     /// <summary>[[Get]] of an exported name: the live value of the binding it resolves to.</summary>
     private static JSValue Read(string name, JSModule.ResolvedBinding binding)
     {
         if (binding.IsNamespace)
-            return binding.Module.GetNamespace();
+            return binding.Module.GetNamespace(binding.IsDeferred);
 
         var cell = binding.Module.GetBindingCell(binding.BindingName)
             ?? throw JSEngine.NewReferenceError($"Cannot access '{name}' before its module is instantiated");
@@ -126,8 +151,8 @@ public sealed class JSModuleNamespace : JSObject
 
     internal protected override bool HasOwnProperty(in PropertyKey key) => key.Type switch
     {
-        KeyType.String => bindings.ContainsKey(key.KeyString.ToString()),
-        KeyType.UInt => bindings.ContainsKey(NameOf(key.Index)),
+        KeyType.String => HasExport(key.KeyString.ToString()),
+        KeyType.UInt => HasExport(NameOf(key.Index)),
         _ => base.HasOwnProperty(in key),
     };
 
@@ -193,8 +218,8 @@ public sealed class JSModuleNamespace : JSObject
         var key = propertyKey.ToKey(false);
         return key.Type switch
         {
-            KeyType.String => bindings.ContainsKey(key.KeyString.ToString()) ? BooleanTrue : BooleanFalse,
-            KeyType.UInt => bindings.ContainsKey(NameOf(key.Index)) ? BooleanTrue : BooleanFalse,
+            KeyType.String => HasExport(key.KeyString.ToString()) ? BooleanTrue : BooleanFalse,
+            KeyType.UInt => HasExport(NameOf(key.Index)) ? BooleanTrue : BooleanFalse,
             _ => base.HasOwnProperty(in key) ? BooleanTrue : BooleanFalse,
         };
     }
@@ -246,9 +271,9 @@ public sealed class JSModuleNamespace : JSObject
         };
     }
 
-    public override JSValue Delete(in KeyString key) => bindings.ContainsKey(key.ToString()) ? BooleanFalse : BooleanTrue;
+    public override JSValue Delete(in KeyString key) => HasExport(key.ToString()) ? BooleanFalse : BooleanTrue;
 
-    public override JSValue Delete(uint key) => bindings.ContainsKey(NameOf(key)) ? BooleanFalse : BooleanTrue;
+    public override JSValue Delete(uint key) => HasExport(NameOf(key)) ? BooleanFalse : BooleanTrue;
 
     public override JSValue Delete(IJSSymbol symbol) => base.Delete(symbol);
 
@@ -256,6 +281,7 @@ public sealed class JSModuleNamespace : JSObject
 
     public override IElementEnumerator GetAllKeys(bool showEnumerableOnly = true, bool inherited = true)
     {
+        EnsureEvaluated(null);
         var keys = new JSArray();
         foreach (var name in exports)
         {

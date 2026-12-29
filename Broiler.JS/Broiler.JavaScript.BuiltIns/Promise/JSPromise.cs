@@ -50,6 +50,13 @@ public partial class JSPromise : JSObject, IJSPromise
     /// </summary>
     private bool isHandled;
 
+    /// <summary>Sets [[PromiseIsHandled]] for a caller that takes the rejection itself (EvaluateModuleSync).</summary>
+    public void MarkHandled()
+    {
+        isHandled = true;
+        JSPromiseRejectionTracker.Handled(this);
+    }
+
     private Sequence<Reaction> thenList;
     private Sequence<Reaction> rejectList;
     JSFunction resolveFunction;

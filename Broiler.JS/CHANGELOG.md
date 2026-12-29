@@ -10,6 +10,17 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Deferred imports (2026-12-29)
+
+`import defer * as ns from` and `import.defer()` are implemented as the import defer proposal has them. The first was a `SyntaxError`, and
+the second evaluated the module at once. The module is loaded and linked with the rest, and evaluated when its namespace is first asked
+about a string key or for its keys. A module under it that awaits at its top level is evaluated with the importer. A module that cannot be
+evaluated at that moment is a `TypeError`. A deferred namespace is an object of its own, whose `@@toStringTag` is `"Deferred Module"` and
+which leaves out an export named `then`. test262: all 229 `import-defer` tests, of which 96 failed. `ImportDeferTests` covers it.
+
+A plain script's `import.defer()` goes to `JSContext.HostImportModule`, which is not told the phase. The shared
+parser does not accept `import.defer()`'s second argument yet. `JSPromise.MarkHandled` is new.
+
 ### `ShadowRealm.prototype.evaluate` runs its source as eval code (2026-12-28)
 
 Each call has its own `let`, `const` and classes, so a later call may declare a name again; since the entry on redeclared lexical names

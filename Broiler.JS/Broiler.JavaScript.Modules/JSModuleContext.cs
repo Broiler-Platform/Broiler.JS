@@ -649,7 +649,7 @@ public class JSModuleContext : JSContext
             var imported = module.GetImportedModule(entry.Request);
             if (entry.ImportName == null)
             {
-                imports[entry.LocalName] = ImmutableBinding(entry.LocalName, imported.GetNamespace());
+                imports[entry.LocalName] = ImmutableBinding(entry.LocalName, imported.GetNamespace(entry.Request.IsDeferred));
                 continue;
             }
 
@@ -659,7 +659,7 @@ public class JSModuleContext : JSContext
 
             if (resolution.IsNamespace)
             {
-                imports[entry.LocalName] = ImmutableBinding(entry.LocalName, resolution.Module.GetNamespace());
+                imports[entry.LocalName] = ImmutableBinding(entry.LocalName, resolution.Module.GetNamespace(resolution.IsDeferred));
                 continue;
             }
 
@@ -760,11 +760,23 @@ public class JSModuleContext : JSContext
         module.DFSAncestorIndex = index;
         module.PendingAsyncDependencies = 0;
         index++;
-        stack.Add(module);
 
+        // What a deferred request evaluates now is only what could not be evaluated synchronously later.
+        var evaluationList = new List<JSModule>();
         foreach (var request in module.Analysis.RequestedModules)
         {
-            var required = module.GetImportedModule(request);
+            var requested = module.GetImportedModule(request);
+            if (request.IsDeferred)
+                GatherAsynchronousTransitiveDependencies(requested, evaluationList, []);
+            else if (!evaluationList.Contains(requested))
+                evaluationList.Add(requested);
+        }
+
+        stack.Add(module);
+
+        foreach (var evaluated in evaluationList)
+        {
+            var required = evaluated;
             index = InnerModuleEvaluation(required, stack, index);
             if (!required.IsCyclic)
                 continue;
@@ -812,6 +824,77 @@ public class JSModuleContext : JSContext
         }
 
         return index;
+    }
+
+    // ---------------------------------------------------------------- deferred evaluation (the import defer proposal)
+
+    /// <summary>GatherAsynchronousTransitiveDependencies: adds to <paramref name="result"/>, in post-order and once each, the
+    /// modules under <paramref name="module"/> that have a top-level await or are being evaluated.</summary>
+    private static void GatherAsynchronousTransitiveDependencies(JSModule module, List<JSModule> result, HashSet<JSModule> seen)
+    {
+        if (!seen.Add(module) || !module.IsCyclic)
+            return;
+
+        if (module.IsCycleEvaluated && (!module.HasTLA || !module.HasEvaluationError))
+            return;
+
+        if (module.Status != ModuleStatus.Linked || module.HasTLA)
+        {
+            if (!result.Contains(module))
+                result.Add(module);
+            return;
+        }
+
+        foreach (var request in module.Analysis.RequestedModules)
+            GatherAsynchronousTransitiveDependencies(module.GetImportedModule(request), result, seen);
+    }
+
+    /// <summary>ReadyForSyncExecution: whether <paramref name="module"/> can be evaluated to its end now.</summary>
+    private static bool ReadyForSyncExecution(JSModule module, HashSet<JSModule> seen)
+    {
+        if (!module.IsCyclic || !seen.Add(module) || module.IsCycleEvaluated)
+            return true;
+
+        if (module.Status != ModuleStatus.Linked || module.HasTLA)
+            return false;
+
+        foreach (var request in module.Analysis.RequestedModules)
+        {
+            if (!ReadyForSyncExecution(module.GetImportedModule(request), seen))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>EvaluateModuleSync for the first use of a deferred namespace: evaluates <paramref name="module"/>, or throws the
+    /// error its evaluation ended with, or a TypeError where it is being evaluated or waits for a top-level await.</summary>
+    internal void EvaluateDeferred(JSModule module)
+    {
+        if (module.IsCyclic && module.IsCycleEvaluated && !module.HasEvaluationError && module.CycleRoot is { HasEvaluationError: false })
+            return;
+
+        if (!ReadyForSyncExecution(module, []))
+            throw NewTypeError($"The deferred module '{module.filePath}' cannot be evaluated now: it, or a module it imports, is being evaluated or awaits at its top level");
+
+        // The module is no part of the code that uses the namespace, which may be eval code or stand in a with statement.
+        using var realm = JSEngine.EnterContext(this);
+        using var evalSuspension = SuspendDirectEvals();
+        using var withSuspension = SuspendWithScopes();
+
+        if (!module.IsCyclic)
+        {
+            EvaluateModuleSync(module);
+            return;
+        }
+
+        var promise = Evaluate(module);
+        var failed = module.HasEvaluationError ? module : module.CycleRoot is { HasEvaluationError: true } root ? root : null;
+        if (failed == null)
+            return;
+
+        promise.MarkHandled();
+        throw JSException.FromValue(failed.EvaluationError);
     }
 
     /// <summary>ExecuteModule for a module without top-level await: runs the rest of its body.</summary>
@@ -958,6 +1041,7 @@ public class JSModuleContext : JSContext
         var capability = new ModuleCapability();
         string specifier;
         string type;
+        var isDeferred = a.GetAt(2).BooleanValue;
         try
         {
             specifier = a[0].StringValue;
@@ -969,19 +1053,19 @@ public class JSModuleContext : JSContext
             return capability.Promise;
         }
 
-        var settling = SettleImportAsync(capability, referrer, specifier, type);
+        var settling = SettleImportAsync(capability, referrer, specifier, type, isDeferred);
         if (!settling.IsCompleted)
             pendingImports.Add(settling);
 
         return capability.Promise;
     }
 
-    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type)
+    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, bool isDeferred)
     {
         JSValue @namespace;
         try
         {
-            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type);
+            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type, isDeferred);
         }
         catch (Exception ex)
         {
@@ -1041,9 +1125,10 @@ public class JSModuleContext : JSContext
     /// host, loads the graph, links it and evaluates it, and returns the module's namespace. Every
     /// failure is an exception: a TypeError for resolution and loading, a SyntaxError for a parse or
     /// link error, and the thrown value for an evaluation error — the same value on every import of
-    /// a module whose evaluation failed.
+    /// a module whose evaluation failed. A deferred import evaluates only the asynchronous modules under the module, and
+    /// returns its deferred namespace.
     /// </summary>
-    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type)
+    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type, bool isDeferred = false)
     {
         var request = new ModuleRequest(specifier, type);
         var module = ResolveRequest(referrer, referrerDirectory, request);
@@ -1053,8 +1138,31 @@ public class JSModuleContext : JSContext
 
         await NextJob();
         Link(module);
-        await Evaluate(module).Task;
-        return module.GetNamespace();
+        if (!isDeferred)
+        {
+            await Evaluate(module).Task;
+            return module.GetNamespace();
+        }
+
+        var asynchronous = new List<JSModule>();
+        GatherAsynchronousTransitiveDependencies(module, asynchronous, []);
+
+        // SafePerformPromiseAll: every evaluation starts before any is awaited, and the first to fail is the import's failure.
+        var evaluations = asynchronous.ConvertAll(Evaluate).ConvertAll(Settled);
+        while (evaluations.Count > 0)
+        {
+            var settled = await Task.WhenAny(evaluations);
+            evaluations.Remove(settled);
+            await settled;
+        }
+
+        return module.GetNamespace(isDeferred: true);
+
+        static async Task Settled(BuiltIns.Promise.JSPromise evaluation)
+        {
+            evaluation.MarkHandled();
+            await evaluation.Task;
+        }
     }
 
     /// <summary>
