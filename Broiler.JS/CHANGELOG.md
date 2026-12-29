@@ -35,7 +35,7 @@ A property that cannot be written may be defined again with an equal BigInt: Sam
 `Reflect.defineProperty(Object.freeze({ p: 5n }), 'p', { value: 5n })` was `false`.
 
 test262: ten tests of `TypedArrayConstructors/internals/{GetOwnProperty,Set}` fail at the pinned revision, which runs them over an
-immutable buffer and expects a mutable one's results. Upstream no longer runs them so, and its versions pass
+immutable buffer and expects a mutable one's results. The runner skips them. Upstream no longer runs them so, and its versions pass
 ([known gaps](../docs/compliance/known-gaps.md)). `ImmutableBufferWriteTests` covers it.
 
 ### Deferred imports (2026-12-29)

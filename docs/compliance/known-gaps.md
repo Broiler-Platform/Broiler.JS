@@ -37,7 +37,7 @@ The current failure manifest includes work in these areas:
     `Set/BigInt/{null,number,string-nan,symbol,undefined}-tobigint.js` and `Set/BigInt/tonumber-value-throws.js`
     run over an immutable `ArrayBuffer` too, and expect its elements to be writable. The engine refuses that since
     2026-12-29, as the immutable ArrayBuffer proposal says. Upstream excludes immutable buffers from each, and all
-    ten pass as they are there. They count as failures until the pin moves.
+    ten pass as they are there. The runner skips them as `KNOWN_INCORRECT_TESTS` until the pin moves.
   - **Top-level `for await`** fails with an "invalid program" IL error (13 files), the
     generator-rewrite defect the host-coverage notes below already record.
   - **Parser leniency that is not module-specific:** `yield` as an IdentifierReference in

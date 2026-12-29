@@ -83,6 +83,32 @@ KNOWN_INCORRECT_TESTS: dict[str, str] = {
         "max(final - first, 0) clamp (negative for start > end); fixed upstream via "
         "Math.max(0, ...). Engine is spec-correct."
     ),
+    # Each of these runs its body over every buffer testTypedArray.js makes, an immutable
+    # ArrayBuffer among them, and expects a mutable one's results of it: a writable and
+    # configurable element, or an assignment that converts its value first. Over an immutable
+    # buffer the element is neither, and [[Set]] returns false and converts nothing (the
+    # immutable ArrayBuffer proposal). Fixed upstream by excluding the "immutable" factory;
+    # the versions at HEAD pass.
+    **dict.fromkeys(
+        (
+            f"test/built-ins/TypedArrayConstructors/internals/{name}.js"
+            for name in (
+                "GetOwnProperty/BigInt/index-prop-desc",
+                "GetOwnProperty/index-prop-desc",
+                "Set/BigInt/null-tobigint",
+                "Set/BigInt/number-tobigint",
+                "Set/BigInt/string-nan-tobigint",
+                "Set/BigInt/symbol-tobigint",
+                "Set/BigInt/tonumber-value-throws",
+                "Set/BigInt/undefined-tobigint",
+                "Set/bigint-tonumber",
+                "Set/tonumber-value-throws",
+            )
+        ),
+        "buggy at pinned ref: runs over an immutable ArrayBuffer too and expects its "
+        "elements to be writable; fixed upstream by excluding the immutable factory. "
+        "Engine follows the proposal.",
+    ),
 }
 USER_AGENT = "Broiler.JS compliance runner"
 DOWNLOAD_TIMEOUT_SECONDS = 120
