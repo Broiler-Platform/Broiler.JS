@@ -171,6 +171,9 @@ public partial class JSBigInt : JSPrimitive
     // A BigInt is not a constructor: `new` of one is the base class's TypeError. (It read its argument
     // as a 64-bit integer and answered a BigInt, before SJL-4.5.)
 
+    // SameValue of BigInts is by value (BigInt::equal), as `===` is.
+    internal override JSValue Is(JSValue value) => StrictEquals(value) ? BooleanTrue : BooleanFalse;
+
     public override bool StrictEquals(JSValue value)
     {
         if (value is not JSBigInt bigint)

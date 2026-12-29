@@ -52,6 +52,14 @@ public class ImmutableBufferWriteTests
     [InlineData("new Uint8Array(b).fill(9)", "9,9,9")]
     public void Otherwise(string expression, string expected) => Assert.Equal(expected + "|3,1,2", Eval(expression));
 
+    // The same value may be defined again, a BigInt of another object among them.
+    [Theory]
+    [InlineData("Reflect.defineProperty(new BigInt64Array(new BigInt64Array([5n]).buffer.transferToImmutable()), 0, { value: 5n })", "true")]
+    [InlineData("Reflect.defineProperty(new BigInt64Array(new BigInt64Array([5n]).buffer.transferToImmutable()), 0, { value: 6n })", "false")]
+    [InlineData("[5n, 6n, 5].map(value => Reflect.defineProperty(Object.freeze({ p: 5n }), 'p', { value }))", "true,false,false")]
+    [InlineData("[Object.is(5n, BigInt(5)), Object.is(5n, 6n), Object.is(5n, 5)]", "true,false,false")]
+    public void SameBigInt(string expression, string expected) => Assert.Equal(expected + "|3,1,2", Eval(expression));
+
     [Fact]
     public void MutableElementsAreAsTheyWere()
         => Assert.Equal("{\"value\":1,\"writable\":true,\"enumerable\":true,\"configurable\":true},false,true|3,1,2", Eval(
