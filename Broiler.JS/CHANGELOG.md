@@ -27,7 +27,7 @@ gone.
 
 `Array.fromAsync` is an async function as specified. It read its input synchronously: an `await` in an async generator resumed with
 `undefined`, a pending promise was stored as it was, and the mapper's result was not awaited. Its promise is now settled in a job, never
-at once. `AsyncFromSyncIteratorTests` covers all of it. test262: about 115 tests of `Array/fromAsync`, `AsyncFromSyncIteratorPrototype`,
+at once. `AsyncFromSyncIteratorTests` covers all of it. test262: 117 tests of `Array/fromAsync`, `AsyncFromSyncIteratorPrototype`,
 `yield*` and `for await`.
 
 ### Text and bytes modules (2026-12-29)
