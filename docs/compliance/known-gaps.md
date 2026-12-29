@@ -38,8 +38,8 @@ The current failure manifest includes work in these areas:
     run over an immutable `ArrayBuffer` too, and expect its elements to be writable. The engine refuses that since
     2026-12-29, as the immutable ArrayBuffer proposal says. Upstream excludes immutable buffers from each, and all
     ten pass as they are there. The runner skips them as `KNOWN_INCORRECT_TESTS` until the pin moves.
-  - **Top-level `for await`** fails with an "invalid program" IL error (13 files), the
-    generator-rewrite defect the host-coverage notes below already record.
+  - **Top-level `for await`** no longer fails with an "invalid program" IL error: all 12
+    `module-code` files that use it pass (checked 2026-12-29).
   - **Parser leniency that is not module-specific:** `yield` as an IdentifierReference in
     strict code (`parse-err-yield`). (`()` accepted as an expression statement, so that
     `export default function () {}();` parsed, is fixed: the cover grammar's `()`, trailing
@@ -113,9 +113,8 @@ The current failure manifest includes work in these areas:
   instead of from a thread-pool continuation. Covered by `AsyncJobOrderTests` (expected
   orderings from the specification, Node 24 as a cross-check) and `ModuleSemanticsTests`.
   Still open:
-  - `for await` does not call an async generator's `return()` on `break` (its `finally` never
-    runs), and a native async generator used by `for await` or `yield*` skips the observable
-    @@asyncIterator/`next` lookups.
+  - A native async generator used by `for await` or `yield*` skips the observable
+    @@asyncIterator/`next` lookups. (A `break` runs its `finally`; checked 2026-12-29.)
   - `yield*` over a sync iterable in an async generator keeps the enumerator path instead of an
     async-from-sync iterator (test262 `yield-star-sync-*` and
     `yield-promise-reject-next-yield-star-sync-iterator` still fail).
