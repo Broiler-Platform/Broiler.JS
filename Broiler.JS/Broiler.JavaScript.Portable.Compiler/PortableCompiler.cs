@@ -77,7 +77,7 @@ public sealed class PortableCompiler
     // are the engine's (its parse request, decision D17), so a source the engine parses is parsed here too and a form
     // outside the subset is refused after the parse as unsupported, not as a SyntaxError (found in review of window W2).
     private const ProposalFlags EngineProposals = ProposalFlags.Decorators | ProposalFlags.AutoAccessors
-        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferCalls;
+        | ProposalFlags.ImportSourceCalls | ProposalFlags.ImportDeferDeclarations | ProposalFlags.ImportDeferCalls;
 
     private static ProgramNode Parse(string source)
     {

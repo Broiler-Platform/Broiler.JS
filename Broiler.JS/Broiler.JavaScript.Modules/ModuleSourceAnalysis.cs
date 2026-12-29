@@ -7,11 +7,11 @@ using Sem = Broiler.ECMAScript.Semantics;
 
 namespace Broiler.JavaScript.Modules;
 
-/// <summary>A ModuleRequest Record: a specifier and the module type its attributes assert.</summary>
-internal sealed record ModuleRequest(string Specifier, string Type)
+/// <summary>A ModuleRequest Record: a specifier, the module type its attributes assert, and whether its phase is ~defer~.</summary>
+internal sealed record ModuleRequest(string Specifier, string Type, bool IsDeferred = false)
 {
     /// <summary>The key of [[LoadedModules]]: requests are equal when their specifiers and
-    /// attributes are (ModuleRequestsEqual).</summary>
+    /// attributes are (ModuleRequestsEqual), whatever their phases.</summary>
     public string CacheKey => Type == null ? Specifier : Specifier + "\0" + Type;
 }
 
@@ -65,7 +65,7 @@ internal sealed class ModuleSourceAnalysis
         HasTopLevelAwait = record.HasTopLevelAwait;
 
         // Two requests the record tells apart by an attribute other than `type`, which the compile refuses, would be one here.
-        var byKey = new Dictionary<string, ModuleRequest>(StringComparer.Ordinal);
+        var known = new HashSet<ModuleRequest>();
         foreach (var requested in record.RequestedModules)
         {
             string type = null;
@@ -75,11 +75,11 @@ internal sealed class ModuleSourceAnalysis
                     type = attribute.Value;
             }
 
-            var request = new ModuleRequest(requested.Specifier, type);
-            if (byKey.TryAdd(request.CacheKey, request))
+            var request = new ModuleRequest(requested.Specifier, type, requested.Phase == ImportPhase.Defer);
+            if (known.Add(request))
                 RequestedModules.Add(request);
 
-            requests[requested] = byKey[request.CacheKey];
+            requests[requested] = request;
         }
 
         // ImportName is null for ~namespace-object~ in the record too.

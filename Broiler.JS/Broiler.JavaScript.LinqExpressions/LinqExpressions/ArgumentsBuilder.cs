@@ -44,6 +44,8 @@ public class ArgumentsBuilder
 
     public static Expression New(Expression @this, Expression arg0, Expression arg1) => Expression.New(_New2, @this, arg0, arg1);
 
+    public static Expression New(Expression @this, Expression arg0, Expression arg1, Expression arg2) => Expression.New(_New3, @this, arg0, arg1, arg2);
+
     public static Expression Spread(Expression @this, IFastEnumerable<Expression> args) => Expression.Call(null, _spread, @this, Expression.NewArrayInit(typeof(JSValue), args));
 
     public static Expression New(Expression @this, IFastEnumerable<Expression> args, bool spread)

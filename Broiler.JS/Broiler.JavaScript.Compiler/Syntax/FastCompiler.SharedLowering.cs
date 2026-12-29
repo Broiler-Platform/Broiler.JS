@@ -90,7 +90,7 @@ partial class FastCompiler
         Lib.Identifier or Lib.ThisExpression => LowerIdentifier(node),
         Lib.TemplateLiteral template => LowerTemplate(template),
         Lib.MetaProperty meta => meta.Meta.Name == "import" ? ImportMeta() : LowerNewTarget(meta),
-        Lib.ImportCall import => ImportCall(import.Source, import.Options),
+        Lib.ImportCall import => ImportCall(import.Source, import.Options, import.Phase),
         Lib.NullLiteral or Lib.BooleanLiteral or Lib.NumericLiteral or Lib.StringLiteral or Lib.RegularExpressionLiteral => LowerLiteral(node),
         Lib.UnaryExpression unary => LowerUnary(unary),
         Lib.UpdateExpression update => LowerUpdate(update),

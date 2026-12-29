@@ -6,7 +6,7 @@ namespace Broiler.JavaScript.Compiler;
 
 partial class FastCompiler
 {
-    private BExpression ImportCall(Lib.Expression source, Lib.Expression options)
+    private BExpression ImportCall(Lib.Expression source, Lib.Expression options, Lib.ImportPhase phase)
     {
         var specifier = VisitExpression(source);
 
@@ -19,8 +19,12 @@ partial class FastCompiler
 
         // import(specifier) → import(undefined-this, specifier). A second options argument, when
         // present, is evaluated (for its observable side effects) and forwarded; the loader
-        // ignores any extra argument. The host import function returns a Promise.
-        var args = options != null
+        // ignores any extra argument. The host import function returns a Promise. import.defer(…)
+        // tells the loader its phase in a third argument.
+        var args = phase == Lib.ImportPhase.Defer
+            ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, options != null ? VisitExpression(options) : JSUndefinedBuilder.Value,
+                JSBooleanBuilder.True)
+            : options != null
             ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, VisitExpression(options))
             : ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier);
 
