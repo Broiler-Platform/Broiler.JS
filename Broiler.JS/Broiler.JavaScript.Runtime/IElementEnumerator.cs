@@ -16,9 +16,8 @@ public interface IElementEnumerator
     /// awaiting cannot happen here.
     /// </summary>
     /// <remarks>
-    /// The default is the synchronous fallback — <c>for await</c> over an array or any other
-    /// non-async iterable — which has no promise to await and so synthesises the same
-    /// <c>{value, done}</c> record a real iterator would resolve to. <see cref="JSIterator"/>
+    /// The default is that of an enumerator with no <c>next()</c>, which an async-from-sync iterator
+    /// steps: it synthesises the <c>{value, done}</c> record. <see cref="JSIterator"/>
     /// overrides it to call the iterator's own <c>next()</c>.
     /// </remarks>
     JSValue AsyncNextRaw() =>

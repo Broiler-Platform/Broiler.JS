@@ -437,11 +437,6 @@ public partial class JSGenerator : JSObject, IJSGenerator
     internal override IElementEnumerator GetOwnIndexedElementEnumerator(bool enumerableOnly = false)
         => GetOwnElementSlotEnumerator(enumerableOnly);
 
-    public override IElementEnumerator GetAsyncIterableEnumerator()
-        => IsAsyncGenerator
-            ? new ElementEnumerator(this)
-            : base.GetAsyncIterableEnumerator();
-
     internal bool IsAsyncGenerator => cg?.IsAsyncGenerator == true;
 
     // Drives an async generator step (next/return/throw) and settles the promise that step
@@ -566,15 +561,6 @@ public partial class JSGenerator : JSObject, IJSGenerator
             return;
         }
 
-        // `yield*` surfaces the delegate's own result object while its value is not a thenable
-        // (see Next), and awaits a thenable value as a yield does.
-        if (cg.DelegatedRawResult != null
-            && (operand.IsNullOrUndefined || !operand[KeyStrings.then].IsFunction))
-        {
-            CompleteAsyncStep(promise, result);
-            return;
-        }
-
         // User yield (AsyncGeneratorYield): await the yielded value, then settle the step with
         // { value: settled, done: false }; a rejected operand is thrown back into the generator
         // at the yield point.
@@ -592,7 +578,7 @@ public partial class JSGenerator : JSObject, IJSGenerator
     // resumption is dispatched is the same decision a promise reaction makes, and JSContext.PostJob
     // owns it. The pump is captured HERE, at the await, and handed to the reaction: the awaited
     // promise may have been created, and may settle, elsewhere.
-    private static void Await(JSValue value, Action<JSValue> onFulfilled, Action<JSValue> onRejected)
+    internal static void Await(JSValue value, Action<JSValue> onFulfilled, Action<JSValue> onRejected)
     {
         Promise.JSPromise promise;
         try
@@ -610,56 +596,9 @@ public partial class JSGenerator : JSObject, IJSGenerator
         promise.AwaitReaction(onFulfilled, onRejected, continuationContext);
     }
 
-    private struct ElementEnumerator(JSGenerator generator) : IElementEnumerator, IAsyncDelegateIterator
+    private struct ElementEnumerator(JSGenerator generator) : IElementEnumerator
     {
         int index = -1;
-
-        // A native async generator as the delegate of `yield*` in an async generator: its own
-        // next/throw/return, each a queued request settling a promise the delegating generator
-        // awaits. Stepping it synchronously, as MoveNext does, surfaced each `await` in its body
-        // as a delegated value and lost its return value.
-        public readonly bool IsAsyncIterator => generator.IsAsyncGenerator;
-
-        public readonly JSValue DelegateNext(JSValue value)
-        {
-            var asyncGenerator = generator;
-            var sent = value ?? JSUndefined.Value;
-            return asyncGenerator.DriveAsync(() => asyncGenerator.Next(sent));
-        }
-
-        public readonly bool TryDelegateThrow(JSValue value, out JSValue result)
-        {
-            var asyncGenerator = generator;
-            var sent = value ?? JSUndefined.Value;
-            result = asyncGenerator.DriveAsync(() => asyncGenerator.Throw(sent));
-            return true;
-        }
-
-        public readonly bool TryDelegateReturn(JSValue value, out JSValue result)
-        {
-            var asyncGenerator = generator;
-            var sent = value ?? JSUndefined.Value;
-            result = asyncGenerator.EnqueueAsyncRequest(promise => asyncGenerator.StartAsyncReturn(sent, promise));
-            return true;
-        }
-
-        // One `for await` step over an async generator: its own next(), which runs the body to its
-        // next `yield` or completion and awaits every `await` on the way, returning the promise of
-        // the step's iterator result for the loop to await. Stepping it synchronously through
-        // MoveNext, as the sync-iterable fallback does, surfaced each `await` in the body — among
-        // them an `await using` disposal — to the loop as an iteration value.
-        public JSValue AsyncNextRaw()
-        {
-            if (generator.IsAsyncGenerator)
-            {
-                var asyncGenerator = generator;
-                return asyncGenerator.DriveAsync(() => asyncGenerator.Next(JSUndefined.Value));
-            }
-
-            return MoveNext(out JSValue value)
-                ? AsyncIterationStep.ValueResult(value)
-                : AsyncIterationStep.DoneResult();
-        }
 
         public bool MoveNext(out JSValue value)
         {

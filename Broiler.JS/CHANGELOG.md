@@ -10,6 +10,26 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `for await` and async `yield*` step iterators as the specification does (2026-12-29)
+
+Over an iterable without `@@asyncIterator` both use an async-from-sync iterator (ECMA-262 27.1.6), which was approximated.
+
+| | Was | Is |
+|---|---|---|
+| jobs of a `for await` step over an array | one fewer at the end, and the value awaited after the result | as specified |
+| a rejected value | the iterator was left open | `return()` is called |
+| `yield*` in an async generator: a promise as a value, `return()` or `throw()` | given as it was, or not passed on | awaited, and passed on |
+| `throw()` where the iterator has none | `TypeError` | closes the iterator, then `TypeError` |
+
+An async generator's `next`, `return` and `@@asyncIterator` are looked up where one is iterated, so that a replaced one is called.
+`return()` that closes an async iterator is called with no argument, where it was given `undefined`. `AsyncIterationStep.AwaitsValue` is
+gone.
+
+`Array.fromAsync` is an async function as specified. It read its input synchronously: an `await` in an async generator resumed with
+`undefined`, a pending promise was stored as it was, and the mapper's result was not awaited. Its promise is now settled in a job, never
+at once. `AsyncFromSyncIteratorTests` covers all of it. test262: 117 tests of `Array/fromAsync`, `AsyncFromSyncIteratorPrototype`,
+`yield*` and `for await`.
+
 ### Text and bytes modules (2026-12-29)
 
 `import t from './f' with { type: 'text' }` gives a file's text, and `type: 'bytes'` a `Uint8Array` over an immutable `ArrayBuffer` of its

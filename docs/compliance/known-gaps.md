@@ -38,8 +38,8 @@ The current failure manifest includes work in these areas:
     run over an immutable `ArrayBuffer` too, and expect its elements to be writable. The engine refuses that since
     2026-12-29, as the immutable ArrayBuffer proposal says. Upstream excludes immutable buffers from each, and all
     ten pass as they are there. The runner skips them as `KNOWN_INCORRECT_TESTS` until the pin moves.
-  - **Top-level `for await`** fails with an "invalid program" IL error (13 files), the
-    generator-rewrite defect the host-coverage notes below already record.
+  - **Top-level `for await`** no longer fails with an "invalid program" IL error: all 12
+    `module-code` files that use it pass (checked 2026-12-29).
   - **Parser leniency that is not module-specific:** `yield` as an IdentifierReference in
     strict code (`parse-err-yield`). (`()` accepted as an expression statement, so that
     `export default function () {}();` parsed, is fixed: the cover grammar's `()`, trailing
@@ -87,8 +87,8 @@ The current failure manifest includes work in these areas:
   which adopted the function's completion two jobs per step late. Async generators use the same
   Await (an internal `await` of a plain value resumed at once before), settle one promise per
   request, and queue next/return/throw requests made while a step is running (a second `next()`
-  used to resume the body at the first step's pending `await`). A direct `for await` over an
-  async generator steps it through its (internal) next, so an `await` inside the generator —
+  used to resume the body at the first step's pending `await`). A `for await` over an
+  async generator steps it through its `next`, so an `await` inside the generator —
   including an `await using` disposal — is no longer seen by the loop as an iteration value.
   `yield*` in an async generator over an async iterator (a native async generator, or any
   iterator from @@asyncIterator) Awaits each next/throw/return result of the delegate and yields
@@ -113,16 +113,6 @@ The current failure manifest includes work in these areas:
   instead of from a thread-pool continuation. Covered by `AsyncJobOrderTests` (expected
   orderings from the specification, Node 24 as a cross-check) and `ModuleSemanticsTests`.
   Still open:
-  - `for await` does not call an async generator's `return()` on `break` (its `finally` never
-    runs), and a native async generator used by `for await` or `yield*` skips the observable
-    @@asyncIterator/`next` lookups.
-  - `yield*` over a sync iterable in an async generator keeps the enumerator path instead of an
-    async-from-sync iterator (test262 `yield-star-sync-*` and
-    `yield-promise-reject-next-yield-star-sync-iterator` still fail).
-  - `Array.fromAsync` is a synchronous approximation: it steps its input with the sync iterator
-    protocol and unwraps only already-settled promises, so over an async generator each `await`
-    (and `await using` disposal) in the body becomes an element.
-  - The sync-iterable fallback of `for await` completes one job early on its last (done) step.
   - Jumps out of protected regions in the async rewrite (unchanged by this work): in an async
     function a `finally` after a `catch` that returns is skipped, and where the body awaits (or
     has an `await using`), `continue` out of a `try`/`finally` and `continue` or a labeled

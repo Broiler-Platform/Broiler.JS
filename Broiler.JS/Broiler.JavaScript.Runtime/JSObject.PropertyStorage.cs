@@ -2217,27 +2217,6 @@ public partial class JSObject
         return GetElementEnumerator();
     }
 
-    public override IElementEnumerator GetAsyncIterableEnumerator()
-    {
-        if (SymbolAsyncIterator != null)
-        {
-            var asyncIterator = this[SymbolAsyncIterator];
-            if (!asyncIterator.IsNullOrUndefined)
-            {
-                if (!asyncIterator.IsFunction)
-                    throw NewTypeError("@@asyncIterator is not a function");
-
-                var iterator = asyncIterator.InvokeFunction(new Arguments(this));
-                if (!iterator.IsObject)
-                    throw NewTypeError("@@asyncIterator result is not an object");
-
-                return new JSIterator(iterator, awaitResult: true);
-            }
-        }
-
-        return GetIterableEnumerator();
-    }
-
     // keysOnly: the walk serves key enumeration ([[OwnPropertyKeys]] and everything built on
     // it — Object.keys, getOwnPropertyNames, for-in, a host's own-key listing), whose callers
     // discard the value. Reading it ran an accessor's getter, a side effect key enumeration

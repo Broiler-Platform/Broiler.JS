@@ -14,32 +14,25 @@ namespace Broiler.JavaScript.Compiler;
 partial class FastCompiler
 {
     private static readonly MethodInfo AsyncIteratorReturnMethod = typeof(FastCompiler)
-        .GetMethod(nameof(AsyncIteratorReturn), BindingFlags.NonPublic | BindingFlags.Static, [typeof(IElementEnumerator), typeof(IReturnableEnumerator)])
-        ?? throw new InvalidOperationException("FastCompiler.AsyncIteratorReturn(IElementEnumerator, IReturnableEnumerator) not found");
+        .GetMethod(nameof(AsyncIteratorReturn), BindingFlags.NonPublic | BindingFlags.Static, [typeof(IElementEnumerator)])
+        ?? throw new InvalidOperationException("FastCompiler.AsyncIteratorReturn(IElementEnumerator) not found");
     private static readonly MethodInfo AsyncIteratorReturnIgnoringErrorsMethod = typeof(FastCompiler)
-        .GetMethod(nameof(AsyncIteratorReturnIgnoringErrors), BindingFlags.NonPublic | BindingFlags.Static, [typeof(IElementEnumerator), typeof(IReturnableEnumerator)])
-        ?? throw new InvalidOperationException("FastCompiler.AsyncIteratorReturnIgnoringErrors(IElementEnumerator, IReturnableEnumerator) not found");
+        .GetMethod(nameof(AsyncIteratorReturnIgnoringErrors), BindingFlags.NonPublic | BindingFlags.Static, [typeof(IElementEnumerator)])
+        ?? throw new InvalidOperationException("FastCompiler.AsyncIteratorReturnIgnoringErrors(IElementEnumerator) not found");
     private static readonly MethodInfo CheckAsyncIteratorReturnResultMethod = typeof(FastCompiler)
         .GetMethod(nameof(CheckAsyncIteratorReturnResult), BindingFlags.NonPublic | BindingFlags.Static, [typeof(JSValue)])
         ?? throw new InvalidOperationException("FastCompiler.CheckAsyncIteratorReturnResult(JSValue) not found");
 
-    // AsyncIteratorClose up to its await: calls an async iterator's return() and hands back the
-    // result for the loop to await, or null when there is nothing to await. That is when the
-    // iterator has no return(), or is the sync-iterable fallback, closed here as for-of closes it.
-    private static JSValue AsyncIteratorReturn(IElementEnumerator enumerator, IReturnableEnumerator returnable)
-    {
-        if (enumerator is IAsyncDelegateIterator { IsAsyncIterator: true } asyncIterator)
-            return asyncIterator.TryDelegateReturn(JSUndefined.Value, out var result) ? result : null;
+    // AsyncIteratorClose up to its await: calls the iterator's return() and hands back the result for
+    // the loop to await, or null when it has no return().
+    private static JSValue AsyncIteratorReturn(IElementEnumerator enumerator)
+        => ((IAsyncDelegateIterator)enumerator).TryClose(out var result) ? result : null;
 
-        returnable?.Return();
-        return null;
-    }
-
-    private static JSValue AsyncIteratorReturnIgnoringErrors(IElementEnumerator enumerator, IReturnableEnumerator returnable)
+    private static JSValue AsyncIteratorReturnIgnoringErrors(IElementEnumerator enumerator)
     {
         try
         {
-            return AsyncIteratorReturn(enumerator, returnable);
+            return AsyncIteratorReturn(enumerator);
         }
         catch
         {
@@ -250,15 +243,6 @@ partial class FastCompiler
 
         bodyListItems.Add(BExpression.Assign(iterDoneVar, BExpression.Constant(false)));
 
-        // Only the sync-iterable fallback awaits the value (as the async-from-sync wrapper does);
-        // a value of a real async iterator is not awaited again. The conditional await is void: a
-        // valued conditional around an await is lowered by the generator rewrite into an invalid
-        // program.
-        if (isAwait)
-            bodyListItems.Add(BExpression.IfThen(
-                IElementEnumeratorBuilder.AsyncStepAwaitsValue(en),
-                BExpression.Block(BExpression.Assign(identifier, BExpression.Await(identifier)), BExpression.Empty)));
-
         bodyListItems.AddRange(perIterationInits);
         bodyListItems.Add(body);
         var bodyList = BExpression.Block(bodyListItems);
@@ -284,7 +268,7 @@ partial class FastCompiler
                 BExpression.IfThen(
                     BExpression.Not(iterDoneVar),
                     BExpression.Block(
-                        BExpression.Assign(closeResultVar, BExpression.Call(null, AsyncIteratorReturnMethod, en, returnableVar)),
+                        BExpression.Assign(closeResultVar, BExpression.Call(null, AsyncIteratorReturnMethod, en)),
                         BExpression.IfThen(
                             BExpression.NotEqual(BExpression.Null, closeResultVar),
                             BExpression.Block(
@@ -297,7 +281,7 @@ partial class FastCompiler
                 BExpression.IfThen(
                     BExpression.Not(iterDoneVar),
                     BExpression.Block(
-                        BExpression.Assign(closeResultVar, BExpression.Call(null, AsyncIteratorReturnIgnoringErrorsMethod, en, returnableVar)),
+                        BExpression.Assign(closeResultVar, BExpression.Call(null, AsyncIteratorReturnIgnoringErrorsMethod, en)),
                         BExpression.IfThen(
                             BExpression.NotEqual(BExpression.Null, closeResultVar),
                             BExpression.Block(

@@ -24,7 +24,7 @@ public class IElementEnumeratorBuilder
         if (typeof(JSValue).IsAssignableFrom(target.Type))
             return target.CallExpression<JSValue, IElementEnumerator>(() => (x) => x.GetAsyncIterableEnumerator());
 
-        return Get(target);
+        throw new NotImplementedException();
     }
 
     public static Expression MoveNext(Expression target, Expression item) => target.CallExpression<IElementEnumerator, JSValue, bool>(() => (x, a) => x.MoveNext(out a), item);
@@ -43,14 +43,6 @@ public class IElementEnumeratorBuilder
     private static readonly System.Reflection.MethodInfo AsyncStepValueMethod =
         typeof(AsyncIterationStep).GetMethod(nameof(AsyncIterationStep.Value), [typeof(JSValue)])
         ?? throw new InvalidOperationException("AsyncIterationStep.Value(JSValue) not found");
-
-    private static readonly System.Reflection.MethodInfo AsyncStepAwaitsValueMethod =
-        typeof(AsyncIterationStep).GetMethod(nameof(AsyncIterationStep.AwaitsValue), [typeof(IElementEnumerator)])
-        ?? throw new InvalidOperationException("AsyncIterationStep.AwaitsValue(IElementEnumerator) not found");
-
-    /// <summary>Whether the loop awaits each value (the sync-iterable fallback only).</summary>
-    public static Expression AsyncStepAwaitsValue(Expression enumerator)
-        => Expression.Call(null, AsyncStepAwaitsValueMethod, enumerator);
 
     /// <summary>Reads the settled step result's <c>done</c>.</summary>
     public static Expression AsyncStepIsDone(Expression settledResult)

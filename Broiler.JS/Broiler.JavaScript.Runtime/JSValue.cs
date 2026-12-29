@@ -1786,7 +1786,34 @@ public abstract partial class JSValue : IDynamicMetaObjectProvider, IPropertyAcc
     // (JSUndefined.GetIterableEnumerator), so nothing in the engine reaches this line; it stays
     // as the answer for a subtype that adds neither.
     public virtual IElementEnumerator GetIterableEnumerator() => throw NewTypeError("Value is not iterable");
-    public virtual IElementEnumerator GetAsyncIterableEnumerator() => GetIterableEnumerator();
+
+    /// <summary>
+    /// GetIterator(this, async): the iterator of <c>@@asyncIterator</c>, or where there is no such method an async-from-sync iterator
+    /// over that of <c>@@iterator</c>. The enumerator is an <see cref="IAsyncDelegateIterator"/>.
+    /// </summary>
+    public virtual IElementEnumerator GetAsyncIterableEnumerator()
+    {
+        if (SymbolAsyncIterator != null && !IsNullOrUndefined)
+        {
+            var asyncIterator = this[SymbolAsyncIterator];
+            if (!asyncIterator.IsNullOrUndefined)
+            {
+                if (!asyncIterator.IsFunction)
+                    throw NewTypeError("@@asyncIterator is not a function");
+
+                var iterator = asyncIterator.InvokeFunction(new Arguments(this));
+                if (!iterator.IsObject)
+                    throw NewTypeError("@@asyncIterator result is not an object");
+
+                return new JSIterator(iterator, awaitResult: true);
+            }
+        }
+
+        return AsyncFromSyncIteratorFactory(GetIterableEnumerator());
+    }
+
+    /// <summary>CreateAsyncFromSyncIterator, which the BuiltIns assembly wires: it needs promises.</summary>
+    internal static Func<IElementEnumerator, IElementEnumerator> AsyncFromSyncIteratorFactory;
 
     // GetIterator using an @@iterator method already fetched by the caller (GetMethod).
     // Callers such as Array.from perform their own GetMethod(items, @@iterator) — re-reading
