@@ -10,6 +10,29 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Text and bytes modules (2026-12-29)
+
+`import t from './f' with { type: 'text' }` gives a file's text, and `type: 'bytes'` a `Uint8Array` over an immutable `ArrayBuffer` of its
+bytes, as `default` (the import text and import bytes proposals); both were a `TypeError`. The type decides, not the file's name, and a file
+imported with each type is a module for each. A text module's source comes from `JSModuleContext.ReadModuleSourceAsync`, and a bytes
+module's from the new `ReadModuleBytesAsync`. A host that overrides the first alone refuses `bytes`, so that nothing reads past it.
+`ModuleKind` has `Text` and `Bytes`. test262: ten of the eleven `import-text` and `import-bytes` tests; the other is an `import()` in a
+script, for which the test host has no loader. `TextAndBytesModuleTests` covers it.
+
+### An immutable `ArrayBuffer` cannot be written through a typed array (2026-12-29)
+
+`sliceToImmutable` and `transferToImmutable` gave a buffer that a typed array over it could still change.
+
+| Over an immutable buffer | Was | Is |
+|---|---|---|
+| `a[0] = v`, also out of bounds | wrote | `TypeError` in strict code, ignored in sloppy code |
+| `fill`, `set`, `copyWithin`, `reverse`, `sort` | wrote | `TypeError` |
+| `Atomics` operations that write | wrote | `TypeError` |
+| an element's descriptor | writable, configurable | neither |
+| `Object.freeze(a)` | `TypeError` | freezes |
+
+`ImmutableBufferWriteTests` covers it.
+
 ### Deferred imports (2026-12-29)
 
 `import defer * as ns from` and `import.defer()` are implemented as the import defer proposal has them. The first was a `SyntaxError`, and

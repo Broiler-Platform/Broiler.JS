@@ -60,7 +60,8 @@ public class JSModuleContext : JSContext
     /// <summary>Modules registered under a name rather than loaded from a key.</summary>
     private readonly Dictionary<string, JSModule> registeredModules = new(StringComparer.Ordinal);
 
-    /// <summary>Every loaded module, by the key <see cref="Resolve"/> returned for it.</summary>
+    /// <summary>Every loaded module, by the key <see cref="Resolve"/> returned for it, and by its type too for a text or
+    /// bytes module (<see cref="MapKey"/>).</summary>
     private readonly Dictionary<string, JSModule> modules = new(StringComparer.Ordinal);
 
     /// <summary>[[ModuleAsyncEvaluationCount]] (IncrementModuleAsyncEvaluationCount).</summary>
@@ -345,9 +346,17 @@ public class JSModuleContext : JSContext
 
     public JSModule Main { get; set; }
 
-    /// <summary>The one module type this host implements, and the value <c>with { type: … }</c>
-    /// may name.</summary>
+    /// <summary>The module types this host implements, which are the values <c>with { type: … }</c> may name.</summary>
     private const string JsonModuleType = "json";
+    private const string TextModuleType = "text";
+    private const string BytesModuleType = "bytes";
+
+    /// <summary>
+    /// The key of <see cref="modules"/>. A file imported as text or as bytes is that whatever its key names, so it is a module
+    /// apart from the one the same key gives without the type, and from the one of the other type.
+    /// </summary>
+    private static string MapKey(string moduleKey, string type)
+        => type is TextModuleType or BytesModuleType ? moduleKey + "\0" + type : moduleKey;
 
     /// <summary>
     /// Rejects a resolved module whose type is not the one an import attribute asserted.
@@ -386,7 +395,7 @@ public class JSModuleContext : JSContext
         moduleKey != null && moduleKey.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>
-    /// The module type an import attribute clause asked for — <c>"json"</c>, or null when no
+    /// The module type an import attribute clause asked for — <c>"json"</c>, <c>"text"</c> or <c>"bytes"</c>, or null when no
     /// <c>type</c> was asserted — after validating the clause itself.
     /// </summary>
     /// <remarks>
@@ -449,8 +458,8 @@ public class JSModuleContext : JSContext
 
         // The module-type vocabulary is the platform's, not this host's, so that a page asking for a
         // type Broiler does not implement is told *that* rather than told it made a typo.
-        if (value == JsonModuleType)
-            return JsonModuleType;
+        if (value is JsonModuleType or TextModuleType or BytesModuleType)
+            return value;
 
         if (value == "css")
             throw NewTypeError("CSS module scripts are not implemented.");
@@ -460,20 +469,32 @@ public class JSModuleContext : JSContext
 
     // ---------------------------------------------------------------- records and loading
 
-    /// <summary>The record for <paramref name="key"/>, created when the key is new.</summary>
-    private JSModule GetOrCreateModule(string key, bool commonJs)
+    /// <summary>The record for <paramref name="key"/> and the asserted <paramref name="type"/>, created when it is new.</summary>
+    private JSModule GetOrCreateModule(string key, bool commonJs, string type = null)
     {
-        if (registeredModules.TryGetValue(key, out var registered))
-            return registered;
+        var kind = type switch
+        {
+            TextModuleType => ModuleKind.Text,
+            BytesModuleType => ModuleKind.Bytes,
+            _ => ModuleKind.Unknown,
+        };
 
-        if (modules.TryGetValue(key, out var module))
+        if (registeredModules.TryGetValue(key, out var registered))
+            return kind == ModuleKind.Unknown
+                ? registered
+                : throw NewTypeError($"Failed to load module \"{key}\": it was imported with type: \"{type}\" but it has no source.");
+
+        var mapKey = MapKey(key, type);
+        if (modules.TryGetValue(mapKey, out var module))
             return module;
 
         module = new JSModule(this, key) { BaseDirectory = GetModuleDirectory(key) };
-        if (commonJs && !IsJsonModule(key))
+        if (kind != ModuleKind.Unknown)
+            module.Kind = kind;
+        else if (commonJs && !IsJsonModule(key))
             module.Kind = ModuleKind.CommonJs;
 
-        modules[key] = module;
+        modules[mapKey] = module;
         return module;
     }
 
@@ -492,7 +513,7 @@ public class JSModuleContext : JSContext
         var key = Resolve(referrerDirectory, request.Specifier)
             ?? throw NewTypeError($"{request.Specifier} module not found");
         CheckModuleType(key, request.Type);
-        return GetOrCreateModule(key, commonJs: IsCommonJsModule(key));
+        return GetOrCreateModule(key, commonJs: IsCommonJsModule(key), request.Type);
     }
 
     /// <summary>Loads the source of <paramref name="module"/> once; concurrent requests share the
@@ -512,7 +533,14 @@ public class JSModuleContext : JSContext
             // What a host's CompileModuleAsync that builds the module itself (a .csx module, for
             // one) fills in, as the CommonJS `module.exports` it has always received.
             module.CommonJsExports ??= new JSObject();
-            await CompileModuleAsync(module);
+
+            // The type says what the source is; a host's CompileModuleAsync goes by the key.
+            if (module.Kind == ModuleKind.Text)
+                module.DefaultValue = CreateString(module.Code ??= await ReadModuleSourceAsync(module));
+            else if (module.Kind == ModuleKind.Bytes)
+                module.DefaultValue = BuiltIns.Array.Typed.JSUInt8Array.OverImmutableBuffer(await ReadModuleBytesAsync(module));
+            else
+                await CompileModuleAsync(module);
 
             if (module.Kind == ModuleKind.Unknown)
                 module.Kind = ModuleKind.Host;
@@ -530,8 +558,14 @@ public class JSModuleContext : JSContext
     private void Forget(JSModule module)
     {
         module.LoadTask = null;
-        if (modules.TryGetValue(module.filePath, out var cached) && ReferenceEquals(cached, module))
-            modules.Remove(module.filePath);
+        var mapKey = MapKey(module.filePath, module.Kind switch
+        {
+            ModuleKind.Text => TextModuleType,
+            ModuleKind.Bytes => BytesModuleType,
+            _ => null,
+        });
+        if (modules.TryGetValue(mapKey, out var cached) && ReferenceEquals(cached, module))
+            modules.Remove(mapKey);
     }
 
     /// <summary>
@@ -1207,7 +1241,7 @@ public class JSModuleContext : JSContext
         switch (module.Kind)
         {
             case ModuleKind.Json:
-                return module.JsonValue;
+                return module.DefaultValue;
 
             case ModuleKind.Host:
                 return module.CommonJsExports;
@@ -1301,6 +1335,21 @@ public class JSModuleContext : JSContext
     }
 
     /// <summary>
+    /// Reads the bytes of a module imported with <c>type: "bytes"</c>. The array becomes the import's immutable buffer, so it
+    /// must not change afterwards. The default reads the file at <see cref="JSModule.filePath"/>, unless the host overrides
+    /// <see cref="ReadModuleSourceAsync"/>: its modules are then not that file, or not for every script to read, and the
+    /// import is a TypeError until it overrides this too.
+    /// </summary>
+    protected virtual async Task<byte[]> ReadModuleBytesAsync(JSModule module)
+    {
+        Func<JSModule, Task<string>> readSource = ReadModuleSourceAsync;
+        if (readSource.Method.DeclaringType != typeof(JSModuleContext))
+            throw NewTypeError($"Failed to load module \"{module.filePath}\": this host does not load modules with type: \"bytes\".");
+
+        return await File.ReadAllBytesAsync(module.filePath);
+    }
+
+    /// <summary>
     /// Prepares a loaded module: reads its source and parses it as JSON, as a CommonJS module or
     /// as an ECMAScript module (compiling it and reading its import and export entries). A host
     /// that builds a module itself — filling <see cref="JSModule.Exports"/> — overrides this for
@@ -1320,7 +1369,7 @@ public class JSModuleContext : JSContext
         // `default`. Invalid JSON is a SyntaxError when the module loads.
         if (IsJsonModule(filePath))
         {
-            module.JsonValue = BuiltIns.Json.JSJSON.Parse(new Arguments(JSUndefined.Value, CreateString(code)));
+            module.DefaultValue = BuiltIns.Json.JSJSON.Parse(new Arguments(JSUndefined.Value, CreateString(code)));
             module.Kind = ModuleKind.Json;
             return;
         }

@@ -67,7 +67,7 @@ public partial class JSModule : JSObject
 
     /// <summary>
     /// What the module exports: the <c>module.exports</c> object of a CommonJS or host module, and
-    /// the module namespace object of an ECMAScript or JSON module once it has been linked.
+    /// the module namespace object of an ECMAScript, JSON, text or bytes module once it has been linked.
     /// </summary>
     [JSPrototypeMethod]
     [JSExport("exports")]
@@ -76,7 +76,7 @@ public partial class JSModule : JSObject
         get
         {
             if ((Kind == ModuleKind.SourceText && Status >= ModuleStatus.Linked)
-                || (Kind == ModuleKind.Json && JsonValue != null))
+                || (IsValueModule && DefaultValue != null))
                 return GetNamespace();
 
             return exports;

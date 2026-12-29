@@ -31,8 +31,7 @@ The current failure manifest includes work in these areas:
     into a temporary file, where its `_FIXTURE.js` siblings would not resolve anyway. A
     `JSModuleContext` routes script-code `import()` through its loader; the shell's script
     host does not use one.
-  - **Proposals not implemented:** `import bytes` (5) and text imports (5). (`import defer` is implemented since
-    2026-12-29.)
+  - **`import defer`, `import bytes` and text imports** are implemented since 2026-12-29.
   - **Top-level `for await`** fails with an "invalid program" IL error (13 files), the
     generator-rewrite defect the host-coverage notes below already record.
   - **Parser leniency that is not module-specific:** `yield` as an IdentifierReference in

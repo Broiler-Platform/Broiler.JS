@@ -21,6 +21,12 @@ public enum ModuleKind
     /// <summary>A JSON module: one export, <c>default</c>, which is the parsed value.</summary>
     Json,
 
+    /// <summary>A text module: one export, <c>default</c>, which is the source as a String.</summary>
+    Text,
+
+    /// <summary>A bytes module: one export, <c>default</c>, which is a Uint8Array over an immutable ArrayBuffer.</summary>
+    Bytes,
+
     /// <summary>A module the host built: its exports are the own properties of an exports object.</summary>
     Host,
 }
@@ -65,8 +71,11 @@ partial class JSModule : IJSModuleEnvironment
     /// <summary>The compiled body of an ECMAScript or CommonJS module.</summary>
     internal JSFunctionDelegate Body;
 
-    /// <summary>The parsed value of a JSON module.</summary>
-    internal JSValue JsonValue;
+    /// <summary>The <c>default</c> export of a JSON, text or bytes module.</summary>
+    internal JSValue DefaultValue;
+
+    /// <summary>Whether the module is its <see cref="DefaultValue"/> and has nothing to evaluate.</summary>
+    internal bool IsValueModule => Kind is ModuleKind.Json or ModuleKind.Text or ModuleKind.Bytes;
 
     /// <summary>[[LoadedModules]]: the module each request of this module resolved to.</summary>
     internal readonly Dictionary<string, JSModule> LoadedModules = new(StringComparer.Ordinal);
@@ -205,8 +214,8 @@ partial class JSModule : IJSModuleEnvironment
     {
         switch (Kind)
         {
-            case ModuleKind.Json:
-                return JsonValue ?? throw JSEngine.NewReferenceError("Cannot access 'default' before initialization");
+            case ModuleKind.Json or ModuleKind.Text or ModuleKind.Bytes:
+                return DefaultValue ?? throw JSEngine.NewReferenceError("Cannot access 'default' before initialization");
 
             case ModuleKind.CommonJs:
                 return exports;

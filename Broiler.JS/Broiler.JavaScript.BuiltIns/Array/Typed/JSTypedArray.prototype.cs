@@ -52,7 +52,7 @@ partial class JSTypedArray
     [JSExport("copyWithin", Length = 2)]
     public JSValue CopyWithin(in Arguments a)
     {
-        ValidateTypedArray("copyWithin");
+        ValidateTypedArray("copyWithin", write: true);
         // §23.2.3.5 step 3: capture the length BEFORE coercing the arguments. The
         // target/start/end coercions below may run a valueOf that resizes the backing
         // buffer, but the index clamping and the copy count are defined against this
@@ -118,7 +118,7 @@ partial class JSTypedArray
     [JSExport("fill", Length = 1)]
     public JSValue Fill(in Arguments a)
     {
-        ValidateTypedArray("fill");
+        ValidateTypedArray("fill", write: true);
         var (value, start, end) = a.Get3();
         var len = Length;
 
@@ -555,7 +555,7 @@ partial class JSTypedArray
     [JSExport("reverse", Length = 0)]
     public JSValue Reverse(in Arguments a)
     {
-        ValidateTypedArray("reverse");
+        ValidateTypedArray("reverse", write: true);
         var src = buffer.buffer;
         var temp = new byte[src.Length];
         System.Array.Copy(src, temp, src.Length);
@@ -580,7 +580,7 @@ partial class JSTypedArray
     [JSExport("set", Length = 1)]
     public JSValue Set(in Arguments a)
     {
-        ValidateTypedArray("set");
+        ValidateTypedArray("set", write: true);
         var (source, offset) = a.Get2();
         var relativeStart = IntegerOf(offset);
         // The target length is captured before the source is measured: a source `length` getter (or a
@@ -788,7 +788,7 @@ partial class JSTypedArray
         var fx = a.Get1();
         if (!fx.IsUndefined && !fx.IsFunction)
             throw JSEngine.NewTypeError($"Argument is not a function");
-        ValidateTypedArray("sort");
+        ValidateTypedArray("sort", write: true);
 
         var cx = BuildSortComparison(fx);
 

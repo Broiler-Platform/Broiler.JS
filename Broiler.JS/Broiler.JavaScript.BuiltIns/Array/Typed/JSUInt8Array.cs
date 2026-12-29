@@ -23,6 +23,14 @@ public partial class JSUInt8Array : JSTypedArray
 
     internal JSUInt8Array(byte[] data) : base(new TypedArrayParameters(data, BYTES_PER_ELENENT)) { }
 
+    /// <summary>A Uint8Array over an immutable ArrayBuffer that holds <paramref name="data"/> itself, not a copy of it.</summary>
+    public static JSUInt8Array OverImmutableBuffer(byte[] data)
+    {
+        var array = new JSUInt8Array(data);
+        array.buffer.isImmutable = true;
+        return array;
+    }
+
     public override JSValue GetValue(uint index, JSValue receiver, bool throwError = true)
     {
         if (index < 0 || index >= length)
