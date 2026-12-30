@@ -61,7 +61,7 @@ public class PromiseAndWaiterTests
     [InlineData("wait(1); add(Atomics.notify(new Int32Array(a.buffer, 4), 0));", "1,ok")]
     [InlineData("wait(0, 60000); add(Atomics.notify(a, 0)); add(Atomics.notify(a, 0));", "1,0,ok")]
     [InlineData("wait(0, 30).then(() => add(Atomics.notify(a, 0)));", "timed-out,0")]
-    [InlineData("wait(0, 60); wait(0, 20).then(() => add('first'));", "timed-out,first,timed-out")]
+    [InlineData("wait(0, 60000); wait(0, 20).then(() => add(Atomics.notify(a, 0)));", "timed-out,1,ok")]
     [InlineData("add(Atomics.waitAsync(a, 0, 1).value); add(Atomics.waitAsync(a, 0, 0, 0).value);", "not-equal,timed-out")]
     public void NotifyWakesWhatWaitAsyncAdded(string script, string expected)
     {
