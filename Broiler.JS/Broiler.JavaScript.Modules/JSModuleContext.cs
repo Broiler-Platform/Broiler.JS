@@ -102,7 +102,23 @@ public class JSModuleContext : JSContext
 
         this[KeyStrings.globalThis] = this;
         this[KeyStrings.global] = this;
+        InstallScriptImport();
+    }
 
+    /// <summary>
+    /// A realm for classic scripts that import modules: the global object is the one a <see cref="JSContext"/> has, without
+    /// the <c>assert</c> and <c>global</c> globals and the <c>module</c> and <c>clr</c> modules the other constructors add.
+    /// </summary>
+    protected JSModuleContext(SynchronizationContext ctx, JavaScriptFeatureFlags experimentalFeatures, JSContextOptions options)
+        : base(ctx ?? new SynchronizationContext(), experimentalFeatures, options)
+    {
+        Module = JSModule.CreateClass(this, false);
+        ModulePrototype = Module.prototype;
+        InstallScriptImport();
+    }
+
+    private void InstallScriptImport()
+    {
         // `import()` in script code — a classic script, or eval code — resolves against the
         // context's current path through the same Resolve, map and linker as a module's own.
         // The compiler reaches it through the realm's non-enumerable `import` loader.
@@ -316,6 +332,31 @@ public class JSModuleContext : JSContext
 
         return result;
     }
+
+    /// <summary>
+    /// Runs <paramref name="script"/> as a classic script on the calling thread, and returns its completion value once the
+    /// jobs it queued have run and the modules its <c>import()</c> calls asked for have loaded and evaluated.
+    /// </summary>
+    /// <param name="script">The script's source text.</param>
+    /// <param name="codeFilePath">The name its code has in stack traces.</param>
+    /// <param name="folder">The base the script's <c>import()</c> calls resolve against.</param>
+    /// <param name="allowTopLevelAwait">Whether <c>await</c> is allowed at the script's top level.</param>
+    /// <remarks>
+    /// Everything runs on one job pump on this thread, so a host that chose the thread's stack size has it for the modules and
+    /// the jobs too. Timers are not waited for.
+    /// </remarks>
+    public JSValue RunClassicScript(string script, string codeFilePath, string folder, bool allowTopLevelAwait = false)
+        => AsyncPump.Run(async () =>
+        {
+            CurrentPath = folder;
+            UpdatePaths();
+
+            var result = allowTopLevelAwait
+                ? await EvalWithTopLevelAwaitAsync(script, codeFilePath, this)
+                : Eval(script, codeFilePath, this);
+            await DrainAsync();
+            return result;
+        });
 
     public async static Task<JSValue> RunExportsAsync(string folder, string relativeFile, string exportedFunctionName, Arguments a, string[] paths = null)
     {
@@ -590,7 +631,13 @@ public class JSModuleContext : JSContext
             foreach (var request in module.Analysis.RequestedModules)
             {
                 var requested = ResolveRequest(module, module.BaseDirectory, request);
-                await VisitAsync(requested);
+
+                // InnerModuleLoading: a module imported in the source phase is loaded, and what it requests is not.
+                if (request.IsSource)
+                    await EnsureLoadedAsync(requested);
+                else
+                    await VisitAsync(requested);
+
                 module.LoadedModules[request.CacheKey] = requested;
             }
         }
@@ -643,6 +690,9 @@ public class JSModuleContext : JSContext
 
         foreach (var request in module.Analysis.RequestedModules)
         {
+            if (request.IsSource)
+                continue;
+
             var required = module.GetImportedModule(request);
             index = InnerModuleLinking(required, stack, index);
             if (required.IsCyclic && required.Status == ModuleStatus.Linking)
@@ -680,6 +730,9 @@ public class JSModuleContext : JSContext
         var imports = new Dictionary<string, JSVariable>(StringComparer.Ordinal);
         foreach (var entry in analysis.ImportEntries)
         {
+            if (entry.Request.IsSource)
+                throw NoModuleSource(entry.Request.Specifier);
+
             var imported = module.GetImportedModule(entry.Request);
             if (entry.ImportName == null)
             {
@@ -706,6 +759,10 @@ public class JSModuleContext : JSContext
 
     private static JSVariable ImmutableBinding(string name, JSValue value)
         => new(value, name) { IsReadOnly = true, ThrowOnReadOnlyWrite = true };
+
+    /// <summary>GetModuleSource, which is a SyntaxError for every kind of module this host has: none has a source object.</summary>
+    private static JSException NoModuleSource(string specifier)
+        => JSEngine.NewSyntaxError($"The requested module '{specifier}' has no source phase object");
 
     private JSException LinkError(JSModule module, ModuleRequest request, string name, bool ambiguous)
         => JSEngine.NewSyntaxError(ambiguous
@@ -1075,7 +1132,9 @@ public class JSModuleContext : JSContext
         var capability = new ModuleCapability();
         string specifier;
         string type;
-        var isDeferred = a.GetAt(2).BooleanValue;
+        var phase = a.GetAt(2) is { IsString: true } name
+            ? name.StringValue == "defer" ? ImportPhase.Defer : ImportPhase.Source
+            : ImportPhase.Evaluation;
         try
         {
             specifier = a[0].StringValue;
@@ -1087,19 +1146,62 @@ public class JSModuleContext : JSContext
             return capability.Promise;
         }
 
-        var settling = SettleImportAsync(capability, referrer, specifier, type, isDeferred);
+        var settling = SettleImportAsync(capability, referrer, specifier, type, phase);
         if (!settling.IsCompleted)
-            pendingImports.Add(settling);
+            OnImportStarted(settling);
 
         return capability.Promise;
     }
 
-    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, bool isDeferred)
+    private protected virtual void OnImportStarted(Task settling) => pendingImports.Add(settling);
+
+    internal override JSValue ImportForShadowRealm(string specifier)
+        => DynamicImport(null, new Arguments(JSUndefined.Value, CreateString(specifier)));
+
+    internal override JSContext CreateShadowRealmContext() => new ShadowRealmContext(this);
+
+    /// <summary>
+    /// The realm of a <c>ShadowRealm</c>. It has its own module map, and finds and reads modules as the realm that made it
+    /// does. The modules registered with that realm are its objects, so they do not exist here.
+    /// </summary>
+    private sealed class ShadowRealmContext : JSModuleContext
+    {
+        private readonly JSModuleContext creator;
+
+        public ShadowRealmContext(JSModuleContext creator) : base(creator.synchronizationContext, creator.ExperimentalFeatures, null)
+        {
+            this.creator = creator;
+            CurrentPath = creator.CurrentPath;
+        }
+
+        protected override string Resolve(string dirPath, string relativePath)
+            => creator.Resolve(dirPath, relativePath) is { } key && !creator.registeredModules.ContainsKey(key) ? key : null;
+
+        protected override bool IsCommonJsModule(string moduleKey) => creator.IsCommonJsModule(moduleKey);
+
+        protected override string GetModuleDirectory(string fullPath) => creator.GetModuleDirectory(fullPath);
+
+        protected internal override string GetModuleUrl(string moduleKey) => creator.GetModuleUrl(moduleKey);
+
+        protected override Task<string> ReadModuleSourceAsync(JSModule module) => creator.ReadModuleSourceAsync(module);
+
+        protected override Task<byte[]> ReadModuleBytesAsync(JSModule module) => creator.ReadModuleBytesAsync(module);
+
+        // A run of the creator's code waits for the imports here too, and for the jobs they queue.
+        private protected override void OnImportStarted(Task settling)
+        {
+            base.OnImportStarted(settling);
+            if (SynchronizationContext.Current is IJSJobPump)
+                creator.OnImportStarted(DrainAsync());
+        }
+    }
+
+    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, ImportPhase phase)
     {
         JSValue @namespace;
         try
         {
-            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type, isDeferred);
+            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type, phase);
         }
         catch (Exception ex)
         {
@@ -1159,20 +1261,27 @@ public class JSModuleContext : JSContext
     /// host, loads the graph, links it and evaluates it, and returns the module's namespace. Every
     /// failure is an exception: a TypeError for resolution and loading, a SyntaxError for a parse or
     /// link error, and the thrown value for an evaluation error — the same value on every import of
-    /// a module whose evaluation failed. A deferred import evaluates only the asynchronous modules under the module, and
+    /// a module whose evaluation failed. A source phase import loads the module alone and fails (<see cref="NoModuleSource"/>). A deferred import evaluates only the asynchronous modules under the module, and
     /// returns its deferred namespace.
     /// </summary>
-    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type, bool isDeferred = false)
+    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type,
+        ImportPhase phase = ImportPhase.Evaluation)
     {
         var request = new ModuleRequest(specifier, type);
         var module = ResolveRequest(referrer, referrerDirectory, request);
+        if (phase == ImportPhase.Source)
+        {
+            await EnsureLoadedAsync(module);
+            throw NoModuleSource(specifier);
+        }
+
         await LoadGraphAsync(module);
         if (referrer != null)
             referrer.LoadedModules[request.CacheKey] = module;
 
         await NextJob();
         Link(module);
-        if (!isDeferred)
+        if (phase != ImportPhase.Defer)
         {
             await Evaluate(module).Task;
             return module.GetNamespace();

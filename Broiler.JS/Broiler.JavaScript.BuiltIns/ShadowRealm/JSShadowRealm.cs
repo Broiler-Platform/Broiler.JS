@@ -1,6 +1,8 @@
 using System;
+using System.Threading;
 using Broiler.ECMAScript.Numbers;
 using Broiler.JavaScript.BuiltIns.Function;
+using Broiler.JavaScript.BuiltIns.Promise;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Engine.Core;
 using Broiler.JavaScript.ExpressionCompiler;
@@ -28,9 +30,7 @@ public partial class JSShadowRealm : JSObject
         creatorRealm = outer;
         try
         {
-            realm = new JSContext(
-                outer?.synchronizationContext,
-                outer?.ExperimentalFeatures ?? JavaScriptFeatureFlags.None);
+            realm = outer?.CreateShadowRealmContext() ?? new JSContext();
         }
         finally
         {
@@ -140,20 +140,77 @@ public partial class JSShadowRealm : JSObject
     [JSExport(Length = 2)]
     public JSValue ImportValue(in Arguments a)
     {
-        // §ShadowRealm.prototype.importValue:
-        //   1. Let O be this value; perform ? GetShadowRealmRecord(O).
-        //   2. Let specifierString be ? ToString(specifier).
-        //   3. ... (module load is not yet implemented)
-        // Step 2 must run BEFORE the "not implemented" failure — a specifier whose
-        // @@toPrimitive / toString / valueOf returns an abrupt completion has to
-        // surface that completion (test262 importValue/specifier-tostring).
-        if (a.This is not JSShadowRealm)
+        // The specifier is converted before the export name is checked, and both throw rather than reject.
+        if (a.This is not JSShadowRealm shadowRealm || shadowRealm.realm == null)
             throw JSEngine.NewTypeError("ShadowRealm.prototype.importValue called on incompatible receiver");
 
-        var specifier = a.Get1();
-        _ = ToStringForImport(specifier);
+        var specifier = ToStringForImport(a.Get1());
+        var exportName = a.GetAt(1);
+        if (!exportName.IsString)
+            throw JSEngine.NewTypeError("ShadowRealm.prototype.importValue expects the export's name as a string");
 
-        throw JSEngine.NewTypeError("ShadowRealm.prototype.importValue is not implemented");
+        return ShadowRealmImportValue(specifier, exportName.StringValue, JSEngine.Current as JSContext, shadowRealm.realm);
+    }
+
+    /// <summary>
+    /// ShadowRealmImportValue: imports <paramref name="specifier"/> in <paramref name="evalRealm"/> and gives a promise of
+    /// <paramref name="callerRealm"/> for the export, wrapped. Whatever fails after the call is a TypeError of the caller's
+    /// realm, since an error of the other realm must not cross.
+    /// </summary>
+    private static JSPromise ShadowRealmImportValue(string specifier, string exportName, JSContext callerRealm, JSContext evalRealm)
+    {
+        Action<JSValue> resolve = null, reject = null;
+        var promise = new JSPromise((onResolve, onReject) => (resolve, reject) = (onResolve, onReject));
+
+        JSPromise inner;
+        using (JSEngine.EnterContext(evalRealm))
+            inner = (JSPromise)evalRealm.ImportForShadowRealm(specifier);
+
+        // PerformPromiseThen on the engine's own promise: nothing the other realm's code replaced is called.
+        inner.AwaitReaction(
+            @namespace =>
+            {
+                using var realmScope = JSEngine.EnterContext(callerRealm);
+                JSValue value;
+                try
+                {
+                    value = ExportGetter(@namespace, exportName, callerRealm, evalRealm);
+                }
+                catch (Exception ex)
+                {
+                    reject(JSException.JSErrorFrom(ex));
+                    return;
+                }
+
+                resolve(value);
+            },
+            _ =>
+            {
+                using var realmScope = JSEngine.EnterContext(callerRealm);
+                reject(JSEngine.NewTypeError($"ShadowRealm.prototype.importValue could not import \"{specifier}\"").Error);
+            },
+            SynchronizationContext.Current);
+        return promise;
+    }
+
+    private static JSValue ExportGetter(JSValue @namespace, string exportName, JSContext callerRealm, JSContext evalRealm)
+    {
+        JSValue value = null;
+        try
+        {
+            using var realmScope = JSEngine.EnterContext(evalRealm);
+            var name = CreateString(exportName);
+            if (!@namespace.GetOwnPropertyDescriptor(name).IsUndefined)
+                value = @namespace[name];
+        }
+        catch (Exception)
+        {
+            // Reading a binding that is not initialized yet: the ReferenceError is the other realm's.
+        }
+
+        return value == null
+            ? throw JSEngine.NewTypeError($"The imported module has no export \"{exportName}\" that can be read")
+            : GetWrappedValue(callerRealm, evalRealm, value);
     }
 
     // ToString(argument) — the part of the spec that may abruptly complete: an Object operand

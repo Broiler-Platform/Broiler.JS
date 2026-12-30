@@ -20,10 +20,10 @@ partial class FastCompiler
         // import(specifier) → import(undefined-this, specifier). A second options argument, when
         // present, is evaluated (for its observable side effects) and forwarded; the loader
         // ignores any extra argument. The host import function returns a Promise. import.defer(…)
-        // tells the loader its phase in a third argument.
-        var args = phase == Lib.ImportPhase.Defer
+        // and import.source(…) tell the loader their phase in a third argument.
+        var args = phase != Lib.ImportPhase.Evaluation
             ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, options != null ? VisitExpression(options) : JSUndefinedBuilder.Value,
-                JSBooleanBuilder.True)
+                JSStringBuilder.New(BExpression.Constant(phase == Lib.ImportPhase.Defer ? "defer" : "source")))
             : options != null
             ? ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier, VisitExpression(options))
             : ArgumentsBuilder.New(JSUndefinedBuilder.Value, specifier);

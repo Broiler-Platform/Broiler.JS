@@ -1578,6 +1578,7 @@ def build_test_process_command(
     host_mode: str = SCRIPT_HOST_MODE,
     preload_path: str | None = None,
     shell_args: tuple[str, ...] | None = None,
+    import_base: str | None = None,
 ) -> list[str]:
     """Build a test command without using unsafe ``preexec_fn`` callbacks.
 
@@ -1591,12 +1592,17 @@ def build_test_process_command(
     globals before the module body runs.
 
     ``shell_args`` (``SHELL_ARGS`` when not given) follow the host option.
+
+    ``import_base`` is the directory a script's ``import()`` resolves against. It follows
+    the script, so a shell that does not know the option still runs that script.
     """
     host_option = "--module-host" if host_mode == MODULE_HOST_MODE else "--script-host"
     target = ["dotnet", broiler_dll, host_option, *(SHELL_ARGS if shell_args is None else shell_args)]
     if preload_path is not None:
         target.extend(["--preload", preload_path])
     target.append(script_path)
+    if import_base is not None:
+        target.extend(["--import-base", import_base])
     if os.name != "posix" or resource is None:
         return target
     return [
@@ -2196,6 +2202,11 @@ def run_test(
 
     temporary_paths: list[str] = []
     preload_path: str | None = None
+    # A script runs from a temporary copy, but the _FIXTURE.js files it imports are siblings
+    # of the test in the suite.
+    import_base: str | None = None
+    if host_mode != MODULE_HOST_MODE and "import" in source:
+        import_base = str((repo.ensure_local_suite_root() / path).parent)
     if host_mode == MODULE_HOST_MODE:
         # The module file is handed to the host AS IT SITS IN THE SUITE. A module test
         # imports its _FIXTURE.js siblings by relative specifier, so a copy anywhere else
@@ -2233,6 +2244,7 @@ def run_test(
                 memory_limit_mb,
                 host_mode,
                 preload_path,
+                import_base=import_base,
             ),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

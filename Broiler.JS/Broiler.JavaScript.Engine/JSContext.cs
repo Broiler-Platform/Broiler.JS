@@ -2611,13 +2611,24 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     private void InstallDynamicImport()
         => FastAddValue(
             KeyStrings.GetOrCreate("import"),
-            CreateFunction((in Arguments a) => DynamicImport(a.GetAt(0), a.GetAt(1))),
+            CreateFunction((in Arguments a) => DynamicImport(a.GetAt(0), a.GetAt(1), a.GetAt(2))),
             JSPropertyAttributes.ConfigurableValue);
+
+    /// <summary>
+    /// The realm of a <c>ShadowRealm</c> this realm's code constructs. This one has no module loader:
+    /// <see cref="HostImportModule"/> gives namespaces of this realm, which must not reach the other.
+    /// </summary>
+    internal virtual JSContext CreateShadowRealmContext() => new(synchronizationContext, ExperimentalFeatures);
+
+    /// <summary>Imports <paramref name="specifier"/> with this realm as the referrer: a promise of this realm for the module's
+    /// namespace.</summary>
+    internal virtual JSValue ImportForShadowRealm(string specifier)
+        => DynamicImport(CreateString(specifier), JSUndefined.Value, JSUndefined.Value);
 
     // HostImportModuleDynamically: always returns a promise. The specifier is ToString-coerced (an
     // abrupt completion rejecting the promise rather than throwing synchronously), then forwarded to
     // HostImportModule, or rejected with a TypeError when no loader is configured.
-    private JSValue DynamicImport(JSValue specifier, JSValue options)
+    private JSValue DynamicImport(JSValue specifier, JSValue options, JSValue phase)
     {
         string moduleSpecifier;
         try
@@ -2642,6 +2653,11 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
         if (loader == null)
             return RejectedPromise(JSEngine.NewTypeError(
                 $"Cannot import module \"{moduleSpecifier}\": dynamic import is not supported in this host").Error);
+
+        // import.source: the loader gives namespaces, whose modules have evaluated, and no module has a source object.
+        if (phase.IsString && phase.StringValue == "source")
+            return RejectedPromise(JSEngine.NewSyntaxError(
+                $"The requested module '{moduleSpecifier}' has no source phase object").Error);
 
         try
         {
