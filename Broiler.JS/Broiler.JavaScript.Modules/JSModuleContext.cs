@@ -102,7 +102,23 @@ public class JSModuleContext : JSContext
 
         this[KeyStrings.globalThis] = this;
         this[KeyStrings.global] = this;
+        InstallScriptImport();
+    }
 
+    /// <summary>
+    /// A realm for classic scripts that import modules: the global object is the one a <see cref="JSContext"/> has, without
+    /// the <c>assert</c> and <c>global</c> globals and the <c>module</c> and <c>clr</c> modules the other constructors add.
+    /// </summary>
+    protected JSModuleContext(SynchronizationContext ctx, JavaScriptFeatureFlags experimentalFeatures, JSContextOptions options)
+        : base(ctx ?? new SynchronizationContext(), experimentalFeatures, options)
+    {
+        Module = JSModule.CreateClass(this, false);
+        ModulePrototype = Module.prototype;
+        InstallScriptImport();
+    }
+
+    private void InstallScriptImport()
+    {
         // `import()` in script code — a classic script, or eval code — resolves against the
         // context's current path through the same Resolve, map and linker as a module's own.
         // The compiler reaches it through the realm's non-enumerable `import` loader.
@@ -316,6 +332,31 @@ public class JSModuleContext : JSContext
 
         return result;
     }
+
+    /// <summary>
+    /// Runs <paramref name="script"/> as a classic script on the calling thread, and returns its completion value once the
+    /// jobs it queued have run and the modules its <c>import()</c> calls asked for have loaded and evaluated.
+    /// </summary>
+    /// <param name="script">The script's source text.</param>
+    /// <param name="codeFilePath">The name its code has in stack traces.</param>
+    /// <param name="folder">The base the script's <c>import()</c> calls resolve against.</param>
+    /// <param name="allowTopLevelAwait">Whether <c>await</c> is allowed at the script's top level.</param>
+    /// <remarks>
+    /// Everything runs on one job pump on this thread, so a host that chose the thread's stack size has it for the modules and
+    /// the jobs too. Timers are not waited for.
+    /// </remarks>
+    public JSValue RunClassicScript(string script, string codeFilePath, string folder, bool allowTopLevelAwait = false)
+        => AsyncPump.Run(async () =>
+        {
+            CurrentPath = folder;
+            UpdatePaths();
+
+            var result = allowTopLevelAwait
+                ? await EvalWithTopLevelAwaitAsync(script, codeFilePath, this)
+                : Eval(script, codeFilePath, this);
+            await DrainAsync();
+            return result;
+        });
 
     public async static Task<JSValue> RunExportsAsync(string folder, string relativeFile, string exportedFunctionName, Arguments a, string[] paths = null)
     {

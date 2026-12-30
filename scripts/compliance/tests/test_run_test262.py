@@ -635,6 +635,19 @@ class RunTest262Tests(unittest.TestCase):
         )
         self.assertEqual(["dotnet", "BroilerJS.dll", "--script-host", "test.js"], default)
 
+    def test_the_import_base_follows_the_script(self) -> None:
+        fake_os = mock.Mock()
+        fake_os.name = "nt"
+        with mock.patch.object(run_test262, "os", fake_os):
+            command = run_test262.build_test_process_command(
+                "BroilerJS.dll", "test.js", 12.5, 256, import_base="suite/test"
+            )
+
+        self.assertEqual(
+            ["dotnet", "BroilerJS.dll", "--script-host", "test.js", "--import-base", "suite/test"],
+            command,
+        )
+
     def test_list_paths_uses_local_suite_root(self) -> None:
         file_path = self.write_test("test/language/example.js", "1 + 1;\n")
         repo = run_test262.Test262Repository(TEST_SUITE_REF, str(self.suite_root))

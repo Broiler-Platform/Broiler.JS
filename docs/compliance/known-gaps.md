@@ -26,11 +26,15 @@ The current failure manifest includes work in these areas:
   files 327 → 634 of 755; `module-code` 310 → 580 of 596), no test regressed. The stricter
   cover grammar (below) brings this to 1097 of 1667 (module-host 636, `module-code` 582).
   Still failing there:
-  - **`import()` from a script in the test262 `--script-host`** (about 450 files): that host is
-    a plain `JSContext`, which has no module loader, and the runner assembles a script test
-    into a temporary file, where its `_FIXTURE.js` siblings would not resolve anyway. A
-    `JSModuleContext` routes script-code `import()` through its loader; the shell's script
-    host does not use one.
+  - **`import()` from a script in the test262 `--script-host`** works since 2026-12-30: the
+    host's realm is a `JSModuleContext` whose global object is that of a plain `JSContext`, and
+    the runner names the test's own directory with `--import-base`, because the script it hands
+    over is a temporary copy.
+  - **`import.source(…)`** (30 `dynamic-import` files and
+    `staging/source-phase-imports/import-source-source-text-module.js`) is treated as `import(…)`:
+    the module loads and evaluates, where a source text module has no source object and the
+    promise must reject with a SyntaxError.
+  - **`ShadowRealm.prototype.importValue`** (4 files) is not implemented.
   - **`import defer`, `import bytes` and text imports** are implemented since 2026-12-29.
   - **Ten typed array tests wrong at the pinned ref:** `test/built-ins/TypedArrayConstructors/internals/`
     `GetOwnProperty/{,BigInt/}index-prop-desc.js`, `Set/{bigint-tonumber,tonumber-value-throws}.js` and

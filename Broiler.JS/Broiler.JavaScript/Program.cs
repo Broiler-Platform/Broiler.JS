@@ -11,6 +11,7 @@ using BroilerJS;
 using Broiler.JavaScript.ExpressionCompiler;
 using Broiler.JavaScript.ExpressionCompiler.Core;
 using Broiler.JavaScript.ExpressionCompiler.Generator;
+using Broiler.JavaScript.Modules;
 using Broiler.JavaScript.Runtime;
 using BroilerJS.Utils;
 using BroilerJS.REPL;
@@ -55,6 +56,10 @@ namespace BroilerJS
             // makes them that — leaving the module file itself unmodified, so its imports still
             // resolve against its own directory and its line numbers are the file's own.
             string preloadPath = null;
+            // `--import-base DIR` is the directory a script's import() resolves against, when that
+            // is not the script's own: the test262 runner hands the host a copy of the test, with
+            // its harness in front, and the fixtures the test imports stay in the suite.
+            string importBase = null;
             var positionalList = new List<string>();
             for (var i = 0; i < args.Length; i++)
             {
@@ -65,6 +70,15 @@ namespace BroilerJS
                         throw new ArgumentException("--preload requires a file path");
 
                     preloadPath = args[i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--import-base", StringComparison.Ordinal))
+                {
+                    if (++i >= args.Length)
+                        throw new ArgumentException("--import-base requires a directory path");
+
+                    importBase = Path.GetFullPath(args[i]);
                     continue;
                 }
 
@@ -96,7 +110,7 @@ namespace BroilerJS
             
             if (scriptHostMode)
             {
-                RunScriptHostOnOwnThread(file);
+                RunScriptHostOnOwnThread(file, importBase ?? file.DirectoryName);
                 return;
             }
 
@@ -128,8 +142,8 @@ namespace BroilerJS
         private const int ScriptHostStackBytes = 16 * 1024 * 1024;
         private const int ScriptHostStackReserveBytes = 4 * 1024 * 1024;
 
-        private static void RunScriptHostOnOwnThread(FileInfo file)
-            => RunHostOnOwnThread(() => RunScriptHost(file));
+        private static void RunScriptHostOnOwnThread(FileInfo file, string importBase)
+            => RunHostOnOwnThread(() => RunScriptHost(file, importBase));
 
         private static void RunHostOnOwnThread(Action body)
         {
@@ -232,17 +246,37 @@ namespace BroilerJS
                 .GetResult();
         }
 
-        private static void RunScriptHost(FileInfo file)
+        // A script host realm, whose scripts can import() modules from the file system. The global
+        // object is that of a plain JSContext: only the loader behind import() is added.
+        private sealed class ScriptHostContext : JSModuleContext
+        {
+            public ScriptHostContext(SynchronizationContext synchronizationContext, string importBase)
+                : base(
+                    synchronizationContext,
+                    JavaScriptFeatureFlags.AllExperimentalEs2026,
+                    new JSContextOptions
+                    {
+                        ScriptHostMode = true,
+                        MaxStackUsageBytes = ScriptHostStackBytes - ScriptHostStackReserveBytes,
+                    })
+            {
+                CurrentPath = importBase;
+            }
+
+            // Read synchronously, so that loading a module never leaves the job pump: a realm made
+            // by $262.createRealm imports on the pump of the realm that runs the script, which
+            // waits for its own imports only.
+            protected override Task<string> ReadModuleSourceAsync(JSModule module)
+                => Task.FromResult(File.ReadAllText(module.filePath));
+
+            protected override Task<byte[]> ReadModuleBytesAsync(JSModule module)
+                => Task.FromResult(File.ReadAllBytes(module.filePath));
+        }
+
+        private static void RunScriptHost(FileInfo file, string importBase)
         {
             using var sc = CreateSynchronizationContext();
-            using var context = new JSContext(
-                SynchronizationContext.Current,
-                experimentalFeatures: JavaScriptFeatureFlags.AllExperimentalEs2026,
-                options: new JSContextOptions
-                {
-                    ScriptHostMode = true,
-                    MaxStackUsageBytes = ScriptHostStackBytes - ScriptHostStackReserveBytes,
-                });
+            using var context = new ScriptHostContext(SynchronizationContext.Current, importBase);
             DefineScriptHostGlobals(context);
             // Read synchronously: an `await` here could resume the rest of this method on a
             // thread-pool thread, whose stack is neither this size nor under our control, and
@@ -255,14 +289,11 @@ namespace BroilerJS
             // using await at the top level.
             try
             {
-                context.Eval(code, file.FullName, context);
+                context.RunClassicScript(code, file.FullName, importBase);
             }
             catch (Exception ex) when (ex.Message.Contains("Unexpected await", StringComparison.Ordinal))
             {
-                // Blocking is safe here: CreateSynchronizationContext installs the default
-                // SynchronizationContext, whose Post goes to the thread pool rather than back
-                // to this thread, so the continuation never waits on the thread awaiting it.
-                context.EvalWithTopLevelAwaitAsync(code, file.FullName, context).GetAwaiter().GetResult();
+                context.RunClassicScript(code, file.FullName, importBase, allowTopLevelAwait: true);
             }
         }
 
@@ -364,14 +395,9 @@ namespace BroilerJS
                     var outer = Broiler.JavaScript.Engine.Core.JSEngine.CurrentContext;
                     try
                     {
-                        var realm = new JSContext(
+                        var realm = new ScriptHostContext(
                             SynchronizationContext.Current,
-                            experimentalFeatures: JavaScriptFeatureFlags.AllExperimentalEs2026,
-                            options: new JSContextOptions
-                            {
-                                ScriptHostMode = true,
-                                MaxStackUsageBytes = ScriptHostStackBytes - ScriptHostStackReserveBytes,
-                            });
+                            (context as JSModuleContext)?.CurrentPath);
                         // Kept alive for the life of the process: the realm's objects outlive
                         // this call — the test holds them — and disposing it here would tear
                         // down the globals under values the caller is still using.
