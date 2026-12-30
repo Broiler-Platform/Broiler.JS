@@ -16,8 +16,10 @@ public partial class JSPromise
         // PerformPromiseThen: a non-callable onFulfilled/onRejected is treated as
         // undefined (the reaction handler becomes an identity/thrower pass-through),
         // it must NOT throw.
-        JSFunctionDelegate successHandler = success is JSFunction successFx ? successFx.f : null;
-        JSFunctionDelegate failHandler = fail is JSFunction failFx ? failFx.f : null;
+        // The handler is [[Call]]ed, not its delegate: a sloppy function's undefined `this` is
+        // its global object, a class constructor refuses, and a callable proxy is callable.
+        JSFunctionDelegate successHandler = success.IsFunction ? success.InvokeFunction : null;
+        JSFunctionDelegate failHandler = fail.IsFunction ? fail.InvokeFunction : null;
 
         // SpeciesConstructor(this, %Promise%): the default %Promise% keeps the fast
         // native path. A custom species builds the result promise via

@@ -2502,6 +2502,14 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// </summary>
     internal long JobsRun => Interlocked.Read(ref jobsRun);
 
+    /// <summary>
+    /// Told of work the host does for this realm's code that settles a promise when <paramref name="work"/> completes. This
+    /// realm waits for none; one whose runs do waits for it.
+    /// </summary>
+    internal virtual void OnHostWorkStarted(Task work)
+    {
+    }
+
     private static long nextTimeout = 1;
     private static long nextInterval = 1;
 

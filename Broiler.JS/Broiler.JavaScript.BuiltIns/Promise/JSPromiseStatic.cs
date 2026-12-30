@@ -238,8 +238,8 @@ public partial class JSPromise
     {
         var iterable = a.Get1();
         var constructor = a.This;
-        var result = CreateArray();
-        uint index = 0;
+        // CreateArrayFromList makes the array when all have settled, so no setter of Array.prototype sees an element.
+        var values = new System.Collections.Generic.List<JSValue>();
 
         return CreatePromiseFromConstructor(constructor, (resolve, reject) =>
         {
@@ -254,7 +254,7 @@ public partial class JSPromise
             void Settle()
             {
                 if (--remaining == 0)
-                    resolve.InvokeFunction(new Arguments(JSUndefined.Value, result));
+                    resolve.InvokeFunction(new Arguments(JSUndefined.Value, new Array.JSArray(values)));
             }
 
             // Per §27.2.4.1, an abrupt completion while obtaining the constructor's
@@ -271,8 +271,8 @@ public partial class JSPromise
                     if (!hasValue)
                         continue;
 
-                    var currentIndex = index++;
-                    result[currentIndex] = JSUndefined.Value;
+                    var currentIndex = values.Count;
+                    values.Add(JSUndefined.Value);
                     remaining++;
 
                     var alreadyCalled = false;
@@ -281,7 +281,7 @@ public partial class JSPromise
                         if (alreadyCalled)
                             return JSUndefined.Value;
                         alreadyCalled = true;
-                        result[currentIndex] = args.Get1();
+                        values[currentIndex] = args.Get1();
                         Settle();
                         return JSUndefined.Value;
                     }, "", "function () { [native code] }", length: 1, createPrototype: false);
@@ -310,6 +310,16 @@ public partial class JSPromise
                 reject.InvokeFunction(new Arguments(JSUndefined.Value, ex.Error ?? JSException.JSErrorFrom(ex)));
             }
         });
+    }
+
+    // The { status, value } or { status, reason } object of allSettled, whose properties are created, not set.
+    private static JSObject SettledResult(bool fulfilled, JSValue value)
+    {
+        var entry = new JSObject();
+        entry.FastAddValue(KeyStrings.GetOrCreate("status"), CreateString(fulfilled ? "fulfilled" : "rejected"),
+            JSPropertyAttributes.EnumerableConfigurableValue);
+        entry.FastAddValue(KeyStrings.GetOrCreate(fulfilled ? "value" : "reason"), value, JSPropertyAttributes.EnumerableConfigurableValue);
+        return entry;
     }
 
     [JSExport("allKeyed", Length = 1)]
@@ -383,12 +393,7 @@ public partial class JSPromise
 
                         var x = args.Get1();
                         if (settled)
-                        {
-                            var entry = new JSObject();
-                            entry[KeyStrings.GetOrCreate("status")] = CreateString(fulfilled ? "fulfilled" : "rejected");
-                            entry[KeyStrings.GetOrCreate(fulfilled ? "value" : "reason")] = x;
-                            x = entry;
-                        }
+                            x = SettledResult(fulfilled, x);
 
                         values[index] = x;
                         Settle();
@@ -473,8 +478,8 @@ public partial class JSPromise
     {
         var iterable = a.Get1();
         var constructor = a.This;
-        var result = CreateArray();
-        uint index = 0;
+        // CreateArrayFromList makes the array when all have settled, so no setter of Array.prototype sees an element.
+        var values = new System.Collections.Generic.List<JSValue>();
 
         return CreatePromiseFromConstructor(constructor, (resolve, reject) =>
         {
@@ -487,7 +492,7 @@ public partial class JSPromise
             void Settle()
             {
                 if (--remaining == 0)
-                    resolve.InvokeFunction(new Arguments(JSUndefined.Value, result));
+                    resolve.InvokeFunction(new Arguments(JSUndefined.Value, new Array.JSArray(values)));
             }
 
             // Per §27.2.4.7, an abrupt completion while obtaining the constructor's
@@ -504,8 +509,8 @@ public partial class JSPromise
                     if (!hasValue)
                         continue;
 
-                    var currentIndex = index++;
-                    result[currentIndex] = JSUndefined.Value;
+                    var currentIndex = values.Count;
+                    values.Add(JSUndefined.Value);
                     remaining++;
 
                     var alreadyCalled = false;
@@ -514,10 +519,7 @@ public partial class JSPromise
                         if (alreadyCalled)
                             return JSUndefined.Value;
                         alreadyCalled = true;
-                        var entry = new JSObject();
-                        entry[KeyStrings.GetOrCreate("status")] = CreateString("fulfilled");
-                        entry[KeyStrings.GetOrCreate("value")] = args.Get1();
-                        result[currentIndex] = entry;
+                        values[currentIndex] = SettledResult(fulfilled: true, args.Get1());
                         Settle();
                         return JSUndefined.Value;
                     }, "", "function () { [native code] }", length: 1, createPrototype: false);
@@ -526,10 +528,7 @@ public partial class JSPromise
                         if (alreadyCalled)
                             return JSUndefined.Value;
                         alreadyCalled = true;
-                        var entry = new JSObject();
-                        entry[KeyStrings.GetOrCreate("status")] = CreateString("rejected");
-                        entry[KeyStrings.GetOrCreate("reason")] = args.Get1();
-                        result[currentIndex] = entry;
+                        values[currentIndex] = SettledResult(fulfilled: false, args.Get1());
                         Settle();
                         return JSUndefined.Value;
                     }, "", "function () { [native code] }", length: 1, createPrototype: false);
@@ -564,8 +563,7 @@ public partial class JSPromise
     {
         var iterable = a.Get1();
         var constructor = a.This;
-        var errors = CreateArray();
-        uint errorIndex = 0;
+        var errors = new System.Collections.Generic.List<JSValue>();
 
         return CreatePromiseFromConstructor(constructor, (resolve, reject) =>
         {
@@ -579,7 +577,7 @@ public partial class JSPromise
             void RejectIfDone()
             {
                 if (--remaining == 0)
-                    reject.InvokeFunction(new Arguments(JSUndefined.Value, NewAggregateError(errors)));
+                    reject.InvokeFunction(new Arguments(JSUndefined.Value, NewAggregateError(new Array.JSArray(errors))));
             }
 
             // Per §27.2.4.3, an abrupt completion while obtaining the constructor's
@@ -596,8 +594,8 @@ public partial class JSPromise
                     if (!hasValue)
                         continue;
 
-                    var currentIndex = errorIndex++;
-                    errors[currentIndex] = JSUndefined.Value;
+                    var currentIndex = errors.Count;
+                    errors.Add(JSUndefined.Value);
                     remaining++;
 
                     // PerformPromiseAny has no "resolve element": the fulfillment handler is the
