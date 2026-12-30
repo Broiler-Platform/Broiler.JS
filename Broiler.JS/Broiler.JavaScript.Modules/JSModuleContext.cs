@@ -1148,9 +1148,52 @@ public class JSModuleContext : JSContext
 
         var settling = SettleImportAsync(capability, referrer, specifier, type, phase);
         if (!settling.IsCompleted)
-            pendingImports.Add(settling);
+            OnImportStarted(settling);
 
         return capability.Promise;
+    }
+
+    private protected virtual void OnImportStarted(Task settling) => pendingImports.Add(settling);
+
+    internal override JSValue ImportForShadowRealm(string specifier)
+        => DynamicImport(null, new Arguments(JSUndefined.Value, CreateString(specifier)));
+
+    internal override JSContext CreateShadowRealmContext() => new ShadowRealmContext(this);
+
+    /// <summary>
+    /// The realm of a <c>ShadowRealm</c>. It has its own module map, and finds and reads modules as the realm that made it
+    /// does. The modules registered with that realm are its objects, so they do not exist here.
+    /// </summary>
+    private sealed class ShadowRealmContext : JSModuleContext
+    {
+        private readonly JSModuleContext creator;
+
+        public ShadowRealmContext(JSModuleContext creator) : base(creator.synchronizationContext, creator.ExperimentalFeatures, null)
+        {
+            this.creator = creator;
+            CurrentPath = creator.CurrentPath;
+        }
+
+        protected override string Resolve(string dirPath, string relativePath)
+            => creator.Resolve(dirPath, relativePath) is { } key && !creator.registeredModules.ContainsKey(key) ? key : null;
+
+        protected override bool IsCommonJsModule(string moduleKey) => creator.IsCommonJsModule(moduleKey);
+
+        protected override string GetModuleDirectory(string fullPath) => creator.GetModuleDirectory(fullPath);
+
+        protected internal override string GetModuleUrl(string moduleKey) => creator.GetModuleUrl(moduleKey);
+
+        protected override Task<string> ReadModuleSourceAsync(JSModule module) => creator.ReadModuleSourceAsync(module);
+
+        protected override Task<byte[]> ReadModuleBytesAsync(JSModule module) => creator.ReadModuleBytesAsync(module);
+
+        // A run of the creator's code waits for the imports here too, and for the jobs they queue.
+        private protected override void OnImportStarted(Task settling)
+        {
+            base.OnImportStarted(settling);
+            if (SynchronizationContext.Current is IJSJobPump)
+                creator.OnImportStarted(DrainAsync());
+        }
     }
 
     private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, ImportPhase phase)

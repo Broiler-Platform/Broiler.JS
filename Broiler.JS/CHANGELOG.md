@@ -10,6 +10,14 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `ShadowRealm.prototype.importValue` (2026-12-30)
+
+It threw a `TypeError`, "not implemented". Under a `JSModuleContext` it now imports the module in the ShadowRealm's own realm, with its
+own module map, and gives a promise for the export: a primitive, or a function wrapped as `evaluate` wraps one. A module that cannot be
+imported, a missing export and an object that is not callable reject with a `TypeError` of the caller's realm. `import()` inside
+`evaluate` works too. Modules registered with the outer realm cannot be imported there, since they are its objects. A plain `JSContext`
+has no loader for it, so the promise rejects. `ShadowRealmImportValueTests` covers it. test262: 4 tests of `ShadowRealm/prototype/importValue`.
+
 ### Source phase imports, and `import()` from a script (2026-12-30)
 
 `import.source(specifier)` was `import(specifier)`: it evaluated the module and gave its namespace. It now loads the module, without what

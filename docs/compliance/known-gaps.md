@@ -32,7 +32,9 @@ The current failure manifest includes work in these areas:
     over is a temporary copy.
   - **Source phase imports**, `import.source(…)` and `import source x from`, load the module and
     are a SyntaxError since 2026-12-30: no module kind of this host has a source object.
-  - **`ShadowRealm.prototype.importValue`** (4 files) is not implemented.
+  - **`ShadowRealm.prototype.importValue`** is implemented since 2026-12-30, where the realm that makes the
+    ShadowRealm is a `JSModuleContext`. Under a plain `JSContext` it rejects, whatever `HostImportModule` is:
+    that hook gives namespaces of the outer realm.
   - **`import defer`, `import bytes` and text imports** are implemented since 2026-12-29.
   - **Ten typed array tests wrong at the pinned ref:** `test/built-ins/TypedArrayConstructors/internals/`
     `GetOwnProperty/{,BigInt/}index-prop-desc.js`, `Set/{bigint-tonumber,tonumber-value-throws}.js` and
