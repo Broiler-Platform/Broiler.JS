@@ -631,7 +631,13 @@ public class JSModuleContext : JSContext
             foreach (var request in module.Analysis.RequestedModules)
             {
                 var requested = ResolveRequest(module, module.BaseDirectory, request);
-                await VisitAsync(requested);
+
+                // InnerModuleLoading: a module imported in the source phase is loaded, and what it requests is not.
+                if (request.IsSource)
+                    await EnsureLoadedAsync(requested);
+                else
+                    await VisitAsync(requested);
+
                 module.LoadedModules[request.CacheKey] = requested;
             }
         }
@@ -684,6 +690,9 @@ public class JSModuleContext : JSContext
 
         foreach (var request in module.Analysis.RequestedModules)
         {
+            if (request.IsSource)
+                continue;
+
             var required = module.GetImportedModule(request);
             index = InnerModuleLinking(required, stack, index);
             if (required.IsCyclic && required.Status == ModuleStatus.Linking)
@@ -721,6 +730,9 @@ public class JSModuleContext : JSContext
         var imports = new Dictionary<string, JSVariable>(StringComparer.Ordinal);
         foreach (var entry in analysis.ImportEntries)
         {
+            if (entry.Request.IsSource)
+                throw NoModuleSource(entry.Request.Specifier);
+
             var imported = module.GetImportedModule(entry.Request);
             if (entry.ImportName == null)
             {
@@ -747,6 +759,10 @@ public class JSModuleContext : JSContext
 
     private static JSVariable ImmutableBinding(string name, JSValue value)
         => new(value, name) { IsReadOnly = true, ThrowOnReadOnlyWrite = true };
+
+    /// <summary>GetModuleSource, which is a SyntaxError for every kind of module this host has: none has a source object.</summary>
+    private static JSException NoModuleSource(string specifier)
+        => JSEngine.NewSyntaxError($"The requested module '{specifier}' has no source phase object");
 
     private JSException LinkError(JSModule module, ModuleRequest request, string name, bool ambiguous)
         => JSEngine.NewSyntaxError(ambiguous
@@ -1116,7 +1132,9 @@ public class JSModuleContext : JSContext
         var capability = new ModuleCapability();
         string specifier;
         string type;
-        var isDeferred = a.GetAt(2).BooleanValue;
+        var phase = a.GetAt(2) is { IsString: true } name
+            ? name.StringValue == "defer" ? ImportPhase.Defer : ImportPhase.Source
+            : ImportPhase.Evaluation;
         try
         {
             specifier = a[0].StringValue;
@@ -1128,19 +1146,19 @@ public class JSModuleContext : JSContext
             return capability.Promise;
         }
 
-        var settling = SettleImportAsync(capability, referrer, specifier, type, isDeferred);
+        var settling = SettleImportAsync(capability, referrer, specifier, type, phase);
         if (!settling.IsCompleted)
             pendingImports.Add(settling);
 
         return capability.Promise;
     }
 
-    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, bool isDeferred)
+    private async Task SettleImportAsync(ModuleCapability capability, JSModule referrer, string specifier, string type, ImportPhase phase)
     {
         JSValue @namespace;
         try
         {
-            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type, isDeferred);
+            @namespace = await ImportAsync(referrer, referrer?.BaseDirectory ?? CurrentPath, specifier, type, phase);
         }
         catch (Exception ex)
         {
@@ -1200,20 +1218,27 @@ public class JSModuleContext : JSContext
     /// host, loads the graph, links it and evaluates it, and returns the module's namespace. Every
     /// failure is an exception: a TypeError for resolution and loading, a SyntaxError for a parse or
     /// link error, and the thrown value for an evaluation error — the same value on every import of
-    /// a module whose evaluation failed. A deferred import evaluates only the asynchronous modules under the module, and
+    /// a module whose evaluation failed. A source phase import loads the module alone and fails (<see cref="NoModuleSource"/>). A deferred import evaluates only the asynchronous modules under the module, and
     /// returns its deferred namespace.
     /// </summary>
-    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type, bool isDeferred = false)
+    private async Task<JSValue> ImportAsync(JSModule referrer, string referrerDirectory, string specifier, string type,
+        ImportPhase phase = ImportPhase.Evaluation)
     {
         var request = new ModuleRequest(specifier, type);
         var module = ResolveRequest(referrer, referrerDirectory, request);
+        if (phase == ImportPhase.Source)
+        {
+            await EnsureLoadedAsync(module);
+            throw NoModuleSource(specifier);
+        }
+
         await LoadGraphAsync(module);
         if (referrer != null)
             referrer.LoadedModules[request.CacheKey] = module;
 
         await NextJob();
         Link(module);
-        if (!isDeferred)
+        if (phase != ImportPhase.Defer)
         {
             await Evaluate(module).Task;
             return module.GetNamespace();

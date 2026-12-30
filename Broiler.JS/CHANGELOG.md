@@ -10,6 +10,17 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Source phase imports, and `import()` from a script (2026-12-30)
+
+`import.source(specifier)` was `import(specifier)`: it evaluated the module and gave its namespace. It now loads the module, without what
+the module requests, and rejects with a `SyntaxError`, since no kind of module here has a source object. `import source x from` was not
+parsed; it is now the same `SyntaxError` when the importer links, and a `TypeError` where the module cannot be found.
+`ImportSourceTests` covers both. test262: 31 tests of `dynamic-import/catch` and `staging/source-phase-imports`.
+
+`JSModuleContext.RunClassicScript` runs a classic script, the modules it imports and the jobs of both on the calling thread, and a new
+protected constructor makes a realm for it whose global object is a plain `JSContext`'s. The shell's `--script-host` uses them, and
+`--import-base` names the directory its script imports from. test262: 273 tests of `dynamic-import` and `module-code`.
+
 ### `for await` and async `yield*` step iterators as the specification does (2026-12-29)
 
 Over an iterable without `@@asyncIterator` both use an async-from-sync iterator (ECMA-262 27.1.6), which was approximated.

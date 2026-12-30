@@ -7,15 +7,21 @@ using Sem = Broiler.ECMAScript.Semantics;
 
 namespace Broiler.JavaScript.Modules;
 
-/// <summary>A ModuleRequest Record: a specifier, the module type its attributes assert, and whether its phase is ~defer~.</summary>
-internal sealed record ModuleRequest(string Specifier, string Type, bool IsDeferred = false)
+/// <summary>A ModuleRequest Record: a specifier, the module type its attributes assert, and its phase.</summary>
+internal sealed record ModuleRequest(string Specifier, string Type, ImportPhase Phase = ImportPhase.Evaluation)
 {
+    public bool IsDeferred => Phase == ImportPhase.Defer;
+
+    /// <summary>Whether the request is for the module's source object, so that neither its requests nor its body matter.</summary>
+    public bool IsSource => Phase == ImportPhase.Source;
+
     /// <summary>The key of [[LoadedModules]]: requests are equal when their specifiers and
     /// attributes are (ModuleRequestsEqual), whatever their phases.</summary>
     public string CacheKey => Type == null ? Specifier : Specifier + "\0" + Type;
 }
 
 /// <summary>An ImportEntry Record. A null <see cref="ImportName"/> is ~namespace-object~.</summary>
+/// <remarks>So it is for ~source~ too, which <see cref="ModuleRequest.IsSource"/> tells apart.</remarks>
 internal sealed record ImportEntry(ModuleRequest Request, string ImportName, string LocalName);
 
 /// <summary>An ExportEntry Record. For an indirect entry a null <see cref="ImportName"/> is ~all~
@@ -75,7 +81,7 @@ internal sealed class ModuleSourceAnalysis
                     type = attribute.Value;
             }
 
-            var request = new ModuleRequest(requested.Specifier, type, requested.Phase == ImportPhase.Defer);
+            var request = new ModuleRequest(requested.Specifier, type, requested.Phase);
             if (known.Add(request))
                 RequestedModules.Add(request);
 

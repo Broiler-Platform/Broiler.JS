@@ -30,10 +30,8 @@ The current failure manifest includes work in these areas:
     host's realm is a `JSModuleContext` whose global object is that of a plain `JSContext`, and
     the runner names the test's own directory with `--import-base`, because the script it hands
     over is a temporary copy.
-  - **`import.source(…)`** (30 `dynamic-import` files and
-    `staging/source-phase-imports/import-source-source-text-module.js`) is treated as `import(…)`:
-    the module loads and evaluates, where a source text module has no source object and the
-    promise must reject with a SyntaxError.
+  - **Source phase imports**, `import.source(…)` and `import source x from`, load the module and
+    are a SyntaxError since 2026-12-30: no module kind of this host has a source object.
   - **`ShadowRealm.prototype.importValue`** (4 files) is not implemented.
   - **`import defer`, `import bytes` and text imports** are implemented since 2026-12-29.
   - **Ten typed array tests wrong at the pinned ref:** `test/built-ins/TypedArrayConstructors/internals/`
