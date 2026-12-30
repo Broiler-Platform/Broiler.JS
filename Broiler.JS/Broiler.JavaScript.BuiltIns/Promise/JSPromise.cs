@@ -177,6 +177,39 @@ public partial class JSPromise : JSObject, IJSPromise
         }
     }
 
+    /// <summary>
+    /// CreateResolvingFunctions (27.2.1.3): the two share one [[AlreadyResolved]], so that only the first call of either
+    /// counts, also where it resolved the promise with a thenable that has not settled yet.
+    /// </summary>
+    private (JSFunction Resolve, JSFunction Reject) CreateResolvingFunctions()
+    {
+        var alreadyResolved = false;
+        var resolve = new JSFunction((in Arguments a) =>
+        {
+            if (!alreadyResolved)
+            {
+                alreadyResolved = true;
+                Resolve(a.Get1());
+            }
+
+            return JSUndefined.Value;
+        }, "resolve", "function resolve() { [native code] }", length: 1, createPrototype: false);
+        resolve.SetNameProperty(string.Empty);
+
+        var reject = new JSFunction((in Arguments a) =>
+        {
+            if (!alreadyResolved)
+            {
+                alreadyResolved = true;
+                Reject(a.Get1());
+            }
+
+            return JSUndefined.Value;
+        }, "reject", "function reject() { [native code] }", length: 1, createPrototype: false);
+        reject.SetNameProperty(string.Empty);
+        return (resolve, reject);
+    }
+
     private void InitPromise()
     {
         // to improve speed of promise, we will add then/catch here...
@@ -184,19 +217,7 @@ public partial class JSPromise : JSObject, IJSPromise
 
         RegisterPromise();
 
-        resolveFunction = new JSFunction((in Arguments a) =>
-        {
-            Resolve(a.Get1());
-            return JSUndefined.Value;
-        }, "resolve", "function resolve() { [native code] }", length: 1, createPrototype: false);
-        resolveFunction.SetNameProperty(string.Empty);
-
-        rejectFunction = new JSFunction((in Arguments a) =>
-        {
-            Reject(a.Get1());
-            return JSUndefined.Value;
-        }, "reject", "function reject() { [native code] }", length: 1, createPrototype: false);
-        rejectFunction.SetNameProperty(string.Empty);
+        (resolveFunction, rejectFunction) = CreateResolvingFunctions();
 
     }
 
@@ -238,13 +259,16 @@ public partial class JSPromise : JSObject, IJSPromise
                 // do what....
                 Post(() =>
                 {
+                    // NewPromiseResolveThenableJob makes a pair of its own: the pair that led here has done its work,
+                    // and this one ignores what `then` does after it has called either.
+                    var (resolveOnce, rejectOnce) = CreateResolvingFunctions();
                     try
                     {
-                        then.Call(value, resolveFunction, rejectFunction);
+                        then.Call(value, resolveOnce, rejectOnce);
                     }
                     catch (Exception ex)
                     {
-                        Reject(JSException.ErrorFrom(ex));
+                        rejectOnce.Call(JSUndefined.Value, JSException.JSErrorFrom(ex));
                     }
                 });
                 return;
@@ -485,12 +509,10 @@ public partial class JSPromise : JSObject, IJSPromise
         {
             try
             {
-                // The reaction is invoked through the function's raw delegate rather than
-                // InvokeFunction, so the proper-tail-call trampoline has to be run here: a
-                // handler whose body ENDS IN A CALL (`() => f()`, `function () { return f(); }`)
+                // A handler of the engine's own may be a function's raw delegate, so the
+                // proper-tail-call trampoline has to be run here: a body that ENDS IN A CALL
                 // compiles to a JSTailCall sentinel that its caller is required to force. Left
-                // unforced the sentinel was simply resolved into the derived promise — f never
-                // ran, and `p.then(v => assert(v))` silently asserted nothing.
+                // unforced the sentinel was simply resolved into the derived promise.
                 var handlerResult = JSTailCall.Resolve(
                     reaction.Handler(new Arguments(JSUndefined.Value, result)));
                 reaction.Promise?.Resolve(handlerResult);

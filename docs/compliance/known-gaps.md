@@ -123,7 +123,6 @@ The current failure manifest includes work in these areas:
     `break` out of a `using` / `await using` block skip the `finally` or the disposal.
   - `new Function('await using x = …')` is accepted (it should be a SyntaxError) and disposes
     synchronously.
-  - `Atomics.waitAsync` reports "timed-out" at once instead of after the timeout.
   - Host `Task`-backed promises (CLR interop, `fetch`) settle when the host task completes, as
     an external event, and only their reactions are jobs; dynamic `import()` settles its
     promise from the loader's `Task` continuation the same way.
@@ -240,9 +239,18 @@ the current specification and the major engines do, and the test does not.
   arguments object. V8 and SpiderMonkey both answer as Broiler does (`node` prints
   `function arguments() {}` after the block), and the `staging/sm` cases covering the same
   shape assert the current wording. The file is unchanged at test262 HEAD, so it is not a
-  `KNOWN_INCORRECT_TESTS` entry either: it is the one expected failure of an
+  `KNOWN_INCORRECT_TESTS` entry either: it is an expected failure of an
   original-variant full run, and the reasoning lives next to the code in
   `FastCompiler.AppendAnnexBOuterBindingAssignments`.
+
+- **`intl402/DateTimeFormat/prototype/format/numbering-system`.** The test expects U+0020 before
+  "AM". CLDR's patterns have U+202F there, which this engine writes (decision D25); V8 replaces it.
+
+A third file fails for the runtime's sake: `staging/sm/regress/regress-1507322-deep-weakmap.js` times out. It
+makes a chain of 100,000 `WeakMap` entries, each reachable only through the one before, and .NET's
+collector takes quadratic time over such a chain of dependent handles: 8,000 take 8 seconds in a
+program without this engine. A table that avoids the handles would keep the values of a dead
+`WeakMap` alive as long as their keys.
 
 ## Host-coverage gaps
 

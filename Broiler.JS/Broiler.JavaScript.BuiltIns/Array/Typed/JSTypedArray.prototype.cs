@@ -452,18 +452,12 @@ partial class JSTypedArray
         // argument made it ignored (P5).
         var from = a.Length >= 2 ? LongIntegerOf(fromIndex) : (long)n - 1;
 
-        // Coercing fromIndex (ToIntegerOrInfinity) may run user code that resizes the
-        // backing resizable buffer, leaving this fixed-length view out of bounds — every
-        // index is then absent (HasProperty is false), so the search yields -1 (test262
-        // TypedArray/prototype/lastIndexOf/coerced-position-shrink).
-        if (IsOutOfBounds)
-        {
-            return JSNumber.MinusOne;
-        }
-
         // +Infinity clamps to the last index; -Infinity (or an offset before -length) leaves
         // nothing to search (test262 lastIndexOf/fromIndex-infinity).
-        var startIndex = RelativeIndex.LastSearchStart(from, n);
+        // Coercing fromIndex (ToIntegerOrInfinity) may run user code that detaches or shrinks the
+        // buffer. HasProperty is false for every index past the elements that are left, so an
+        // undefined to search for is not found there; of a detached or out-of-bounds view none are.
+        var startIndex = Math.Min(RelativeIndex.LastSearchStart(from, n), (IsOutOfBounds ? 0 : length) - 1);
         if (startIndex < 0)
             return JSNumber.MinusOne;
 
@@ -580,16 +574,20 @@ partial class JSTypedArray
     [JSExport("set", Length = 1)]
     public JSValue Set(in Arguments a)
     {
-        ValidateTypedArray("set", write: true);
+        // The buffer is validated only after the offset is converted, which runs user code that can throw, detach or resize.
+        if (IsImmutable)
+            throw JSEngine.NewTypeError("TypedArray.prototype.set called on a TypedArray backed by an immutable ArrayBuffer");
+
         var (source, offset) = a.Get2();
         var relativeStart = IntegerOf(offset);
-        // The target length is captured before the source is measured: a source `length` getter (or a
-        // length-tracking source) may resize the target's backing buffer, but the bounds check below
-        // still uses the length the view had on entry.
-        int length = Length;
-
         if (relativeStart < 0)
             throw JSEngine.NewRangeError("Offset is out of bounds");
+
+        ValidateTypedArray("set");
+        // The target length is captured before the source is measured: a source `length` getter (or a
+        // length-tracking source) may resize the target's backing buffer, but the bounds check below
+        // still uses the length the view had here.
+        int length = Length;
 
         if (source is JSTypedArray typedArray)
         {
@@ -598,12 +596,13 @@ partial class JSTypedArray
             if (typedArray.buffer == null || typedArray.buffer.isDetached || typedArray.IsOutOfBounds)
                 throw JSEngine.NewTypeError("TypedArray.prototype.set: the source TypedArray is detached or out of bounds");
 
-            if ((long)typedArray.Length + relativeStart > length)
-                throw JSEngine.NewRangeError("Offset is out of bounds");
-
-            // SetTypedArrayFromTypedArray: mixing a BigInt typed array with a Number one is a TypeError.
+            // SetTypedArrayFromTypedArray: mixing a BigInt typed array with a Number one is a TypeError,
+            // whatever the offset.
             if (IsBigIntArray(this) != IsBigIntArray(typedArray))
                 throw JSEngine.NewTypeError("TypedArray.prototype.set: cannot set a BigInt typed array from a Number one (or vice versa)");
+
+            if ((long)typedArray.Length + relativeStart > length)
+                throw JSEngine.NewRangeError("Offset is out of bounds");
 
             int sourceLength = typedArray.Length;
 

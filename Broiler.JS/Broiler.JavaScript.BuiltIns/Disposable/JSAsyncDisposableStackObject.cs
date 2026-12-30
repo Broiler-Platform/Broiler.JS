@@ -27,14 +27,21 @@ public partial class JSAsyncDisposableStackObject : JSObject
     public bool DisposedState => _disposed;
 
     // AsyncDisposableStack.prototype.disposeAsync ( )  — also installed as [@@asyncDispose].
+    // Static, so that a receiver that is no AsyncDisposableStack rejects the promise instead of throwing.
+    [JSPrototypeMethod]
     [JSExport("disposeAsync", Length = 0)]
-    public JSValue DisposeAsync(in Arguments a)
+    public static JSValue DisposeAsync(in Arguments a)
     {
-        if (_disposed)
+        if (a.This is not JSAsyncDisposableStackObject stack)
+            return new JSPromise(
+                JSEngine.NewTypeError("AsyncDisposableStack.prototype.disposeAsync called on incompatible receiver").Error,
+                JSPromise.PromiseState.Rejected);
+
+        if (stack._disposed)
             return new JSPromise(JSUndefined.Value, JSPromise.PromiseState.Resolved);
 
-        _disposed = true;
-        return DisposableStackShared.DisposeResourcesAsync(_resources);
+        stack._disposed = true;
+        return DisposableStackShared.DisposeResourcesAsync(stack._resources);
     }
 
     // AsyncDisposableStack.prototype.use ( value )
