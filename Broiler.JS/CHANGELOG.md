@@ -10,6 +10,24 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Promise, `Atomics.waitAsync`, typed array and async disposal fixes (2026-12-30)
+
+| | Was | Is |
+|---|---|---|
+| a promise resolved with a pending thenable, then rejected, or its executor or `then` throws | rejected | the first call of a resolving function counts |
+| a sloppy function as a `then` handler | `this` was `undefined` | the global object |
+| a callable proxy as a `then` handler | ignored | called |
+| `Promise.all`, `allSettled`, `any` | set elements and properties, so called a prototype's setter | create them |
+| `Atomics.waitAsync` with a timeout | "timed-out" at once | "ok" when `Atomics.notify` wakes it, else "timed-out" after the timeout |
+| `Atomics.notify` | 0 | the number of waiters it woke |
+| `Atomics.load`, `lastIndexOf` and `set` of a typed array whose argument detaches the buffer | read a detached buffer, 0, or `RangeError` | `TypeError`, -1, `TypeError` |
+| `set` of a typed array that is detached already | `TypeError` before the offset is converted | after |
+| `AsyncDisposableStack.prototype.disposeAsync` of another object | throws | rejects |
+| `%AsyncIteratorPrototype%[Symbol.asyncDispose]` | did not wait for what `return()` gave | settles as it does |
+
+`JSModuleContext.RunClassicScript` and a module run wait for the timeouts of `Atomics.waitAsync`. `PromiseAndWaiterTests` covers all of
+it. test262: 21 tests.
+
 ### `ShadowRealm.prototype.importValue` (2026-12-30)
 
 It threw a `TypeError`, "not implemented". Under a `JSModuleContext` it now imports the module in the ShadowRealm's own realm, with its

@@ -1,5 +1,10 @@
 using Broiler.JavaScript.ExpressionCompiler;
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using Broiler.JavaScript.Engine;
+using Broiler.JavaScript.Storage;
 using System.Numerics;
 using Broiler.ECMAScript.Numbers;
 using System.Threading.Tasks;
@@ -18,7 +23,7 @@ namespace Broiler.JavaScript.BuiltIns.Objects;
 /// underlying integer TypedArray bytes — which is exactly the observable semantics of an
 /// atomic operation when there is only one agent. <c>wait</c> cannot truly block (there is
 /// no second agent to wake it), so it reports a value mismatch or a timeout without
-/// suspending; <c>notify</c> always wakes zero waiters.
+/// suspending; <c>waitAsync</c> adds a waiter, which <c>notify</c> wakes or its timeout ends.
 /// </summary>
 [JSClassGenerator("Atomics"), JSInternalObject]
 public partial class JSAtomics : JSObject
@@ -235,6 +240,7 @@ public partial class JSAtomics : JSObject
     {
         var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out _);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
+        RevalidateAtomicAccess(typedArray, index);
         return typedArray.GetValue((uint)index, typedArray);
     }
 
@@ -316,7 +322,8 @@ public partial class JSAtomics : JSObject
     // Atomics.waitAsync( typedArray, index, value, timeout ): like wait, but never blocks the
     // agent — it returns a result record { async, value }. A value mismatch or a zero timeout
     // settles synchronously (async: false); a matching value with a positive timeout yields a
-    // promise (async: true) which, with no other agent to wake it, resolves to "timed-out".
+    // promise (async: true) which resolves to "ok" when notify wakes it, or to "timed-out" once the
+    // timeout has passed.
     [JSExport("waitAsync", Length = 4)]
     public static JSValue WaitAsync(in Arguments a)
     {
@@ -351,20 +358,80 @@ public partial class JSAtomics : JSObject
         if (timeout == 0)
             return WaitAsyncResult(false, new JSString("timed-out"));
 
-        // Settled on this thread, so its reactions are ordinary jobs. It was wrapped from a Task,
-        // whose continuation settled it from the thread pool at no fixed point in the job queue.
-        // (No agent can notify this one, and the timeout is not waited for: it reports
-        // "timed-out" at once.)
-        var promise = new JSPromise(new JSString("timed-out"), JSPromise.PromiseState.Resolved);
-        return WaitAsyncResult(true, promise);
+        return WaitAsyncResult(true, AddWaiter(typedArray, index, timeout));
+    }
+
+    // The WaiterList of each block of shared memory, in the order the waiters were added. The lock is for realms that share
+    // a buffer on two threads; no promise is settled under it.
+    private static readonly ConditionalWeakTable<JSArrayBuffer, List<Waiter>> waiterLists = [];
+
+    private sealed record Waiter(long ByteIndex, Action<JSValue> Resolve, CancellationTokenSource Timeout);
+
+    // Longer than the longest delay a timer takes (49 days) is as good as no timeout.
+    private const double LongestTimeout = uint.MaxValue - 1;
+
+    private static long ByteIndexOf(JSTypedArray typedArray, int index)
+        => typedArray.ByteOffset + (long)index * typedArray.bytesPerElement;
+
+    private static JSPromise AddWaiter(JSTypedArray typedArray, int index, double timeout)
+    {
+        Action<JSValue> resolve = null;
+        var promise = new JSPromise((onResolve, _) => resolve = onResolve);
+        var waiters = waiterLists.GetOrCreateValue(typedArray.buffer);
+        var waiter = new Waiter(ByteIndexOf(typedArray, index), resolve, timeout <= LongestTimeout ? new CancellationTokenSource() : null);
+        lock (waiters)
+            waiters.Add(waiter);
+
+        if (waiter.Timeout != null)
+            EndWaitAfter(TimeSpan.FromMilliseconds(Math.Ceiling(timeout)), waiters, waiter);
+
+        return promise;
+    }
+
+    // The timeout is a job of the realm that waits, and a run of that realm's code that waits for its work waits for it.
+    private static void EndWaitAfter(TimeSpan timeout, List<Waiter> waiters, Waiter waiter)
+    {
+        var context = JSEngine.Current as JSContext;
+        var pump = SynchronizationContext.Current;
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        context?.OnHostWorkStarted(ended.Task);
+        Task.Delay(timeout, waiter.Timeout.Token).ContinueWith(delay =>
+        {
+            if (delay.IsCanceled)
+            {
+                ended.SetResult();
+                return;
+            }
+
+            using var realmScope = JSEngine.EnterContext(context);
+            try
+            {
+                JSContext.PostJob(() =>
+                {
+                    bool waiting;
+                    lock (waiters)
+                        waiting = waiters.Remove(waiter);
+
+                    if (waiting)
+                        waiter.Resolve(new JSString("timed-out"));
+
+                    ended.SetResult();
+                }, pump);
+            }
+            catch (InvalidOperationException)
+            {
+                // The run whose pump the wait belongs to is over, and nothing is left to see the promise.
+                ended.SetResult();
+            }
+        }, TaskScheduler.Default);
     }
 
     // The { async, value } result record returned by Atomics.waitAsync.
     private static JSObject WaitAsyncResult(bool async, JSValue value)
     {
         var result = new JSObject();
-        result[KeyStrings.GetOrCreate("async")] = async ? BooleanTrue : BooleanFalse;
-        result[KeyStrings.GetOrCreate("value")] = value;
+        result.FastAddValue(KeyStrings.GetOrCreate("async"), async ? BooleanTrue : BooleanFalse, JSPropertyAttributes.EnumerableConfigurableValue);
+        result.FastAddValue(KeyStrings.GetOrCreate("value"), value, JSPropertyAttributes.EnumerableConfigurableValue);
         return result;
     }
 
@@ -372,12 +439,39 @@ public partial class JSAtomics : JSObject
     public static JSValue Notify(in Arguments a)
     {
         var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: true, out _);
-        _ = ValidateAtomicAccess(typedArray, a.GetAt(1));
+        // The address is the one the view had before the count is converted, which can detach or resize.
+        var byteIndex = ByteIndexOf(typedArray, ValidateAtomicAccess(typedArray, a.GetAt(1)));
+        var countValue = a.GetAt(2) ?? JSUndefined.Value;
+        var count = countValue.IsUndefined
+            ? double.PositiveInfinity
+            : Math.Max(IntegerConversions.ToIntegerOrInfinity(countValue.DoubleValue), 0);
 
-        // Count is coerced for its side effects; no agent is ever waiting here.
-        _ = (a.GetAt(2) ?? JSUndefined.Value).DoubleValue;
+        if (!typedArray.buffer.isShared || !waiterLists.TryGetValue(typedArray.buffer, out var waiters))
+            return new JSNumber(0);
 
-        return new JSNumber(0);
+        var woken = new List<Waiter>();
+        lock (waiters)
+        {
+            for (var i = 0; i < waiters.Count && woken.Count < count;)
+            {
+                if (waiters[i].ByteIndex != byteIndex)
+                {
+                    i++;
+                    continue;
+                }
+
+                woken.Add(waiters[i]);
+                waiters.RemoveAt(i);
+            }
+        }
+
+        foreach (var waiter in woken)
+        {
+            waiter.Timeout?.Cancel();
+            waiter.Resolve(new JSString("ok"));
+        }
+
+        return new JSNumber(woken.Count);
     }
 
     /// <summary>

@@ -113,7 +113,8 @@ public class JSGeneratorFunctionV2 : JSFunction
             JSPropertyAttributes.ConfigurableValue);
 
         // %AsyncIteratorPrototype% [ @@asyncDispose ] (): closes the async iterator via its
-        // `return` method, returning a promise (the fulfillment value of return is ignored).
+        // `return` method, returning a promise that settles as what `return` gives does, with undefined
+        // for its value.
         asyncIteratorPrototype.FastAddValue(
             (IJSSymbol)JSSymbol.asyncDispose,
             CreateFunction(static (in Arguments a) =>
@@ -125,14 +126,13 @@ public class JSGeneratorFunctionV2 : JSFunction
                     {
                         var ret = iterator[KeyStrings.GetOrCreate("return")]; // GetMethod(O, "return")
                         if (ret.IsNullOrUndefined) { resolve(JSUndefined.Value); return; }
-                        if (ret is not JSFunction returnFn)
+                        if (!ret.IsFunction)
                             throw Engine.Core.JSEngine.NewTypeError("AsyncIterator.prototype[Symbol.asyncDispose]: return is not a function");
-                        var result = returnFn.InvokeFunction(new Arguments(iterator));
-                        if (!result.IsObject)
-                            throw Engine.Core.JSEngine.NewTypeError("AsyncIterator.prototype[Symbol.asyncDispose]: return must return an object");
-                        resolve(JSUndefined.Value);
+                        var result = ret.InvokeFunction(new Arguments(iterator, JSUndefined.Value));
+                        Broiler.JavaScript.BuiltIns.Promise.JSPromise.PromiseResolveIntrinsic(result).AwaitReaction(
+                            _ => resolve(JSUndefined.Value), reject, System.Threading.SynchronizationContext.Current);
                     }
-                    catch (JSException ex) { reject(ex.Error); }
+                    catch (System.Exception ex) { reject(JSException.JSErrorFrom(ex)); }
                 });
             }, "[Symbol.asyncDispose]", "function [Symbol.asyncDispose]() { [native code] }", 0, createPrototype: false),
             JSPropertyAttributes.ConfigurableValue);

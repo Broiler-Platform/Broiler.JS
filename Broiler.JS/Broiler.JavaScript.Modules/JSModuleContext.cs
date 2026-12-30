@@ -335,7 +335,8 @@ public class JSModuleContext : JSContext
 
     /// <summary>
     /// Runs <paramref name="script"/> as a classic script on the calling thread, and returns its completion value once the
-    /// jobs it queued have run and the modules its <c>import()</c> calls asked for have loaded and evaluated.
+    /// jobs it queued have run, the modules its <c>import()</c> calls asked for have loaded and evaluated, and its
+    /// <c>Atomics.waitAsync</c> calls with a timeout have ended.
     /// </summary>
     /// <param name="script">The script's source text.</param>
     /// <param name="codeFilePath">The name its code has in stack traces.</param>
@@ -1154,6 +1155,8 @@ public class JSModuleContext : JSContext
     }
 
     private protected virtual void OnImportStarted(Task settling) => pendingImports.Add(settling);
+
+    internal override void OnHostWorkStarted(Task work) => OnImportStarted(work);
 
     internal override JSValue ImportForShadowRealm(string specifier)
         => DynamicImport(null, new Arguments(JSUndefined.Value, CreateString(specifier)));
