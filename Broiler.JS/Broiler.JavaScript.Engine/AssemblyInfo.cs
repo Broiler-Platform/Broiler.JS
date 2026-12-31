@@ -11,6 +11,10 @@ using System.Runtime.CompilerServices;
 
 #if !WEB_ATOMS
 [assembly: InternalsVisibleTo("Broiler.JavaScript.Core.Tests")]
+[assembly: InternalsVisibleTo("Broiler.JavaScript.Modules.Tests")]
+
+// The script host, whose $262.agent runs agents that share memory.
+[assembly: InternalsVisibleTo("BroilerJS")]
 
 // used by Dynamic Assembly to access internals
 [assembly: InternalsVisibleTo("Broiler.JavaScript.Runtime")]

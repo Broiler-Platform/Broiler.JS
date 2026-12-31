@@ -10,6 +10,20 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `$262.agent`, atomic Atomics and timers of a script's run (2026-12-31)
+
+| | Was | Is |
+|---|---|---|
+| the shell's `$262.agent` | absent | agents on their own threads, which share the memory of a SharedArrayBuffer |
+| the shell's `Atomics.wait` | ended at once | blocks until `Atomics.notify` or the timeout |
+| the shell's `setTimeout` | the shell could exit before the callback ran | the run waits for it, and it runs on the thread of the script |
+| `Atomics` operations | a read and a write | one atomic operation on the element's bytes |
+| `Atomics.waitAsync` with a timeout | could end a fraction of a millisecond early | never ends early |
+
+`JSModuleContext.RunClassicScript` waits for the script's timers. In an embedder's realm `Atomics.wait` still ends at once, and
+nothing public shares memory between agents (`docs/roadmap/Concurrency.md`, MOD-M7B). `SharedMemoryTests` covers it. test262: 112
+tests, which the runner had left out.
+
 ### Promise, `Atomics.waitAsync`, typed array and async disposal fixes (2026-12-30)
 
 | | Was | Is |

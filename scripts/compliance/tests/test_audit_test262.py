@@ -55,11 +55,11 @@ class AuditTest262Tests(unittest.TestCase):
             "test/language/negative.js",
             "/*---\nnegative:\n  phase: runtime\n  type: ReferenceError\n---*/\nnotDeclared;\n",
         )
-        # $262.agent is the hook the host does not define; $262.createRealm and the rest
-        # are defined, so only an agent test is host-harness blocked.
+        # $262.AbstractModuleSource is the hook the host does not define; $262.createRealm and
+        # the rest are defined, so only a test of that one is host-harness blocked.
         self.write_test(
             "test/language/host-harness.js",
-            "$262.agent.start('while (true) {}');\n",
+            "$262.AbstractModuleSource;\n",
         )
         self.write_test(
             "test/language/instn-resolve-empty-export_FIXTURE.js",
@@ -92,7 +92,7 @@ class AuditTest262Tests(unittest.TestCase):
         )
         # By hook, so the exclusion can be read as the product decision it is.
         self.assertEqual(
-            {"$262.agent": 1}, summary["hostHarnessBlockerCounts"]
+            {"$262.AbstractModuleSource": 1}, summary["hostHarnessBlockerCounts"]
         )
         self.assertEqual({"script": 7, "module": 1}, summary["hostModeCounts"])
         self.assertEqual(6, summary["scriptHostVerifiableTests"])
@@ -140,7 +140,7 @@ class AuditTest262Tests(unittest.TestCase):
         )
         host_harness_path = self.write_test(
             "test/language/host-harness.js",
-            "$262.agent.broadcast(new SharedArrayBuffer(4));\n",
+            "$262.AbstractModuleSource;\n",
         )
 
         repo = Test262Repository("suite-ref", str(self.suite_root))

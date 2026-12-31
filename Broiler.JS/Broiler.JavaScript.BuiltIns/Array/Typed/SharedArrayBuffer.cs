@@ -8,9 +8,9 @@ using Broiler.ECMAScript.Text;
 
 namespace Broiler.JavaScript.BuiltIns.Array.Typed;
 
-// ES2025 SharedArrayBuffer. This engine is single-agent (no real threads), so a
-// SharedArrayBuffer behaves like an ArrayBuffer that can never be detached, transferred,
-// or made immutable, and that grows (never shrinks) when growable. It shares the C#
+// ES2025 SharedArrayBuffer: an ArrayBuffer that can never be detached, transferred, or
+// made immutable, and that grows (never shrinks) when growable. Two agents share its bytes
+// only where a host carries its SharedMemory from one to the other. It shares the C#
 // JSArrayBuffer base purely for storage/view reuse; the JS-level prototype chain is
 // independent (it does NOT inherit ArrayBuffer.prototype), and the ArrayBuffer.prototype
 // methods reject a SharedArrayBuffer receiver.
@@ -55,7 +55,38 @@ public partial class SharedArrayBuffer : JSArrayBuffer
         buffer = new byte[length];
         maxByteLength = requestedMaxByteLength < 0 ? -1 : (int)requestedMaxByteLength;
         isShared = true;
+        Waiters = new WaiterList();
     }
+
+    /// <summary>
+    /// A SharedArrayBuffer of the realm that is current over memory another agent shares. The host calls it on the thread
+    /// that runs that realm's code.
+    /// </summary>
+    internal SharedArrayBuffer(SharedMemory memory)
+        : base((Intrinsics.Constructor(KeyStrings.GetOrCreate("SharedArrayBuffer")) as Function.JSFunction)?.prototype)
+    {
+        ArgumentNullException.ThrowIfNull(memory);
+        buffer = memory.Bytes;
+        isShared = true;
+        Waiters = memory.Waiters;
+    }
+
+    /// <summary>
+    /// This buffer's memory, for the host to give to another agent, which reads and writes the same bytes from then on. The
+    /// host calls it on the thread that runs this realm's code.
+    /// </summary>
+    /// <exception cref="JSException">The buffer is growable. Growing one replaces its bytes, which another agent would not
+    /// see.</exception>
+    internal SharedMemory ShareMemory()
+    {
+        if (IsGrowable)
+            throw JSEngine.NewTypeError("A growable SharedArrayBuffer cannot be shared with another agent");
+
+        Waiters.CrossAgents();
+        return new SharedMemory(buffer, Waiters);
+    }
+
+    internal WaiterList Waiters { get; }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
     // Broiler-Falsified-If: SharedArrayBuffer.prototype.grow or slice called on a plain ArrayBuffer operates on it instead of throwing a TypeError
@@ -190,5 +221,6 @@ public partial class SharedArrayBuffer : JSArrayBuffer
     {
         buffer = new byte[length];
         isShared = true;
+        Waiters = new WaiterList();
     }
 }

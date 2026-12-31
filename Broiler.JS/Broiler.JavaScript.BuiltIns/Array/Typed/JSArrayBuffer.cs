@@ -142,7 +142,7 @@ public partial class JSArrayBuffer : JSObject, Function.IReadsNewTargetPrototype
     // A resizable buffer is reallocated in place on resize(); views read buffer.buffer
     // live, so they observe the new length automatically.
     internal int maxByteLength = -1;
-    // True for a SharedArrayBuffer (single-agent here), which the ArrayBuffer.prototype
+    // True for a SharedArrayBuffer, which the ArrayBuffer.prototype
     // methods reject.
     internal bool isShared;
 

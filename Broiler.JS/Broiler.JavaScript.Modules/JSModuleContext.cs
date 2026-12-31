@@ -335,8 +335,9 @@ public class JSModuleContext : JSContext
 
     /// <summary>
     /// Runs <paramref name="script"/> as a classic script on the calling thread, and returns its completion value once the
-    /// jobs it queued have run, the modules its <c>import()</c> calls asked for have loaded and evaluated, and its
-    /// <c>Atomics.waitAsync</c> calls with a timeout have ended.
+    /// jobs it queued have run, the modules its <c>import()</c> calls asked for have loaded and evaluated, its timers have
+    /// gone off or been cleared, and its <c>Atomics.waitAsync</c> calls that have a timeout, or that another agent may notify,
+    /// have ended.
     /// </summary>
     /// <param name="script">The script's source text.</param>
     /// <param name="codeFilePath">The name its code has in stack traces.</param>
@@ -344,7 +345,7 @@ public class JSModuleContext : JSContext
     /// <param name="allowTopLevelAwait">Whether <c>await</c> is allowed at the script's top level.</param>
     /// <remarks>
     /// Everything runs on one job pump on this thread, so a host that chose the thread's stack size has it for the modules and
-    /// the jobs too. Timers are not waited for.
+    /// the jobs and the timers' callbacks too.
     /// </remarks>
     public JSValue RunClassicScript(string script, string codeFilePath, string folder, bool allowTopLevelAwait = false)
         => AsyncPump.Run(async () =>
@@ -352,12 +353,24 @@ public class JSModuleContext : JSContext
             CurrentPath = folder;
             UpdatePaths();
 
-            var result = allowTopLevelAwait
-                ? await EvalWithTopLevelAwaitAsync(script, codeFilePath, this)
-                : Eval(script, codeFilePath, this);
-            await DrainAsync();
-            return result;
+            runsClassicScript = true;
+            try
+            {
+                var result = allowTopLevelAwait
+                    ? await EvalWithTopLevelAwaitAsync(script, codeFilePath, this)
+                    : Eval(script, codeFilePath, this);
+                await DrainAsync();
+                return result;
+            }
+            finally
+            {
+                runsClassicScript = false;
+            }
         });
+
+    private bool runsClassicScript;
+
+    internal override bool RunWaitsForTimers => runsClassicScript;
 
     public async static Task<JSValue> RunExportsAsync(string folder, string relativeFile, string exportedFunctionName, Arguments a, string[] paths = null)
     {
@@ -1171,7 +1184,7 @@ public class JSModuleContext : JSContext
     {
         private readonly JSModuleContext creator;
 
-        public ShadowRealmContext(JSModuleContext creator) : base(creator.synchronizationContext, creator.ExperimentalFeatures, null)
+        public ShadowRealmContext(JSModuleContext creator) : base(creator.synchronizationContext, creator.ExperimentalFeatures, creator.Options.ForShadowRealm())
         {
             this.creator = creator;
             CurrentPath = creator.CurrentPath;

@@ -9,6 +9,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The script host shares memory between the agents of $262.agent (SharedMemory). -->
+    <InternalsVisibleTo Include="BroilerJS" />
+    <InternalsVisibleTo Include="Broiler.JavaScript.Modules.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The time data home's tables (milestone SJL-8.6, decision SJL-D-6 (c)): the IANA time zone tables
          (tzdb 2026e, CLDR primaries) and the calendar tables, which Broiler.ECMAScript.Generation writes
          from the home's pins. They are linked from the home, never copied, so that they cannot drift;

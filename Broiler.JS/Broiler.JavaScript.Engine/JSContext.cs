@@ -2192,8 +2192,19 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     internal readonly ConcurrentDictionary<long, Timer> timeouts = new();
     internal readonly ConcurrentDictionary<long, Timer> timers = new();
 
+    // The timers a run of this realm's code waits for, by their keys.
+    private readonly ConcurrentDictionary<long, TaskCompletionSource> timersOfRun = new();
+
+    /// <summary>
+    /// Whether the run in progress waits for the timers its code sets, whose callbacks are then jobs of the run's pump.
+    /// </summary>
+    internal virtual bool RunWaitsForTimers => false;
+
     internal void ClearTimeout(long n)
     {
+        if (timersOfRun.TryRemove(n, out var ended))
+            ended.TrySetResult();
+
         if (timeouts.TryRemove(n, out var timer))
         {
             try
@@ -2533,22 +2544,51 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
                 args[i - 2] = a.GetAt(i);
         }
 
-        var timer = new Timer((_) =>
+        var pump = RunWaitsForTimers && SynchronizationContext.Current is IJSJobPump ? SynchronizationContext.Current : null;
+        if (pump != null)
         {
-            ctx.Post((x) =>
+            var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            timersOfRun[key] = ended;
+            OnHostWorkStarted(ended.Task);
+        }
+
+        void Call()
+        {
+            try
             {
-                var f = x as JSValue;
-                try
+                f.InvokeFunction(new Arguments(JSUndefined.Value, args));
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex);
+            }
+            ClearTimeout(key);
+        }
+
+        void PostToRun()
+        {
+            try
+            {
+                pump.Post(_ =>
                 {
-                    f.InvokeFunction(new Arguments(JSUndefined.Value, args));
-                }
-                catch (Exception ex)
-                {
-                    ReportError(ex);
-                }
-                ClearTimeout(key);
-            }, f);
-        }, f, delay, Timeout.Infinite);
+                    // Cleared after the timer went off.
+                    if (timersOfRun.ContainsKey(key))
+                        RunJob(Call, this);
+                }, null);
+            }
+            catch (InvalidOperationException)
+            {
+                // The run ended without waiting, because its script threw.
+            }
+        }
+
+        var timer = new Timer(_ =>
+        {
+            if (pump != null)
+                PostToRun();
+            else
+                ctx.Post(_ => Call(), null);
+        }, null, delay, Timeout.Infinite);
 
         timeouts.AddOrUpdate(key, timer, (a1, a2) => a2);
         lock (this)
@@ -2626,7 +2666,7 @@ public class JSContext : JSObject, IJSExecutionContext, IJSFeatureResolver, IDis
     /// The realm of a <c>ShadowRealm</c> this realm's code constructs. This one has no module loader:
     /// <see cref="HostImportModule"/> gives namespaces of this realm, which must not reach the other.
     /// </summary>
-    internal virtual JSContext CreateShadowRealmContext() => new(synchronizationContext, ExperimentalFeatures);
+    internal virtual JSContext CreateShadowRealmContext() => new(synchronizationContext, ExperimentalFeatures, Options.ForShadowRealm());
 
     /// <summary>Imports <paramref name="specifier"/> with this realm as the referrer: a promise of this realm for the module's
     /// namespace.</summary>

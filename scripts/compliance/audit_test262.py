@@ -129,9 +129,8 @@ def build_audit_summary(
             host_harness_dependent_tests += 1
             blocker_counts.update(["hostHarness"])
             # Also by name, because a host-harness exclusion is only a product-scope
-            # decision if it says WHICH hook is missing: `$262.agent` is Worker-agent work
-            # and `$262.AbstractModuleSource` is an engine capability, and one "hostHarness" total
-            # cannot be read as either.
+            # decision if it says WHICH hook is missing (`$262.AbstractModuleSource`), which one
+            # "hostHarness" total does not.
             host_harness_blocker_counts.update(host_harness_blockers)
 
         host_mode_counts.update([str(classification["hostMode"])])

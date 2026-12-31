@@ -454,16 +454,14 @@ class RunTest262Tests(unittest.TestCase):
     def test_only_an_undefined_262_hook_blocks_a_test(self) -> None:
         supported = run_test262.classify_test(
             "$262.createRealm(); $262.detachArrayBuffer(b); $262.evalScript('1'); $262.gc();\n"
-            "var x = $262.IsHTMLDDA;\n"
+            "var x = $262.IsHTMLDDA; $262.agent.start('');\n"
         )
-        agent = run_test262.classify_test("$262.agent.start('');\n")
         module_source = run_test262.classify_test("var x = $262.AbstractModuleSource;\n")
 
         self.assertEqual([], supported["hostHarnessBlockers"])
         self.assertTrue(supported["isScriptHostVerifiable"])
-        self.assertEqual(["$262.agent"], agent["hostHarnessBlockers"])
-        self.assertFalse(agent["isScriptHostVerifiable"])
         self.assertEqual(["$262.AbstractModuleSource"], module_source["hostHarnessBlockers"])
+        self.assertFalse(module_source["isScriptHostVerifiable"])
 
     def test_run_test_prepends_use_strict_for_only_strict_files(self) -> None:
         path = self.write_test(
@@ -689,8 +687,8 @@ class RunTest262Tests(unittest.TestCase):
             "test/language/host-harness.js", "$262.createRealm();\n"
         )
         self.write_test(
-            "test/language/host-agent.js",
-            "$262.agent.start('while (true) {}');\n",
+            "test/language/host-module-source.js",
+            "$262.AbstractModuleSource;\n",
         )
         async_path = self.write_test(
             "test/language/d-async.js",
@@ -710,7 +708,7 @@ class RunTest262Tests(unittest.TestCase):
             shard_index=1,
         )
 
-        # Verifiable: everything but the negative test, the $262.agent test, and the
+        # Verifiable: everything but the negative test, the $262.AbstractModuleSource test, and the
         # fixture — module tests included, because `module` names a host mode this runner
         # implements. Stable FNV-1a assignment selects shard 1.
         verifiable = sorted(

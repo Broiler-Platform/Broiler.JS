@@ -91,7 +91,7 @@ The `script`, `module` and `raw` modes are implemented and each reports its own 
 executed, passed, failed, skipped and timed-out totals (`hostModeSummary`, carried through
 the shard merge and both CI summaries). Module tests run in place under `--module-host`
 with their harness preloaded as a script; raw tests are handed the file's own bytes.
-`$262` defines `global`, `createRealm`, `detachArrayBuffer`, `evalScript` and `gc`, and a
+`$262` defines `global`, `createRealm`, `detachArrayBuffer`, `evalScript`, `gc`, `IsHTMLDDA` and `agent`, and a
 test is excluded for the hook it names rather than for mentioning the host object.
 
 `flags: [async]` results use test262's marker protocol, so an async test can fail; see
@@ -101,11 +101,11 @@ and `scripts/compliance/fixtures/async-protocol/` for the fixtures that hold it,
 
 What is left in this item:
 
-- `$262.agent` and `$262.AbstractModuleSource` are the remaining exclusions; the first is
-  Worker-agent work owned by [`Concurrency.md`](Concurrency.md), and the other needs an
-  engine capability that does not exist. Each needs a published product decision rather
-  than a host stub. `$262.IsHTMLDDA` was a third; on the owner's decision of 2026-12-28 the
-  engine has the object (`JSHtmlDdaFunction`).
+- `$262.AbstractModuleSource` is the remaining exclusion. It needs an engine capability that
+  does not exist, and so a published product decision rather than a host stub. On the owner's
+  decisions of 2026-12-28 and 2026-12-31 the engine has the object behind `$262.IsHTMLDDA`
+  (`JSHtmlDdaFunction`), and the script host runs the agents of `$262.agent`, over atomic
+  operations and waiter lists that stay internal to the engine ([`Concurrency.md`](Concurrency.md), MOD-M7B).
 - Negative-metadata execution is still opt-in (`--include-negative`). Release workflows
   must turn it on and publish the totals for the pinned suite revision.
 - The module mode's own failures — module early errors, binding initialisation, and the

@@ -39,8 +39,9 @@ lifecycle/conformance gates, and resource plateaus have not been demonstrated. S
    shared bytecode blob.
 6. One Worker is one agent with its own context, event loop, job queue, owner thread, error
    channel, and shutdown policy. No realm object crosses an agent boundary directly.
-7. Cross-agent `SharedArrayBuffer` and Atomics remain unavailable until the separate MOD-M7B
-   memory-model gate passes.
+7. Cross-agent `SharedArrayBuffer` and Atomics remain unavailable to embedders and Workers until
+   the separate MOD-M7B memory-model gate passes. The test262 script host's `$262.agent` shares
+   memory through internal members (`SharedMemory`, `JSContextOptions.AtomicsWaitBlocks`).
 
 ## MOD-M5 — bounded compile-ahead without concurrent context execution
 
