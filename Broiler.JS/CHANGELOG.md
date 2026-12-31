@@ -24,6 +24,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 nothing public shares memory between agents (`docs/roadmap/Concurrency.md`, MOD-M7B). `SharedMemoryTests` covers it. test262: 112
 tests, which the runner had left out.
 
+### Broiler.Regex `0.1.0-preview.7` (2026-12-30)
+
+The engine's packages depend on it; it was `0.1.0-preview.6`. No result changes: the library's compiler and matcher are the same, and the program a
+pattern compiles to can now be read from outside, which this engine does not do. Broiler.VM names the same version since the same day (its
+JSD-0093), so the two repositories name one version again, as its JSD-0090 asks.
+
 ### Promise, `Atomics.waitAsync`, typed array and async disposal fixes (2026-12-30)
 
 | | Was | Is |
@@ -1370,7 +1376,7 @@ shared changelog. The paragraph is left as written.)*
 ### Regular expressions move to Broiler.Regex (2026-11-17, milestone SJL-11.5, on branch `sjl-11-5`, not merged)
 
 *(Noted 2026-12-27.)* **Broiler.VM names the same Broiler.Regex, `0.1.0-preview.6`, since 2026-12-24, and the two repositories move to another version together**
-(Broiler.VM's JSD-0090). A process that holds both engines loads one copy of the library, and a `0.1` preview does not say when its surface breaks.
+(Broiler.VM's JSD-0090). *(Both name `0.1.0-preview.7` since 2026-12-30.)* A process that holds both engines loads one copy of the library, and a `0.1` preview does not say when its surface breaks.
 
 Every regular expression, with or without `u` or `v`, is compiled and matched by Broiler.Regex, `0.1.0-preview.6`,
 the version `Directory.Packages.props` pins since Broiler-Platform/Broiler.JS#1119. The `RegExp` constructor and
