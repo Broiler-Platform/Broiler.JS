@@ -1,13 +1,11 @@
 using Broiler.JavaScript.ExpressionCompiler;
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Broiler.JavaScript.Engine;
 using Broiler.JavaScript.Storage;
 using System.Numerics;
 using Broiler.ECMAScript.Numbers;
-using System.Threading.Tasks;
 using Broiler.JavaScript.BuiltIns.Array.Typed;
 using Broiler.JavaScript.BuiltIns.BigInt;
 using Broiler.JavaScript.BuiltIns.Number;
@@ -18,12 +16,10 @@ using Broiler.JavaScript.Engine.Core;
 namespace Broiler.JavaScript.BuiltIns.Objects;
 
 /// <summary>
-/// The <c>Atomics</c> namespace object. This engine is single-agent (no real OS threads),
-/// so every atomic read-modify-write is a plain, uninterrupted read/compute/write on the
-/// underlying integer TypedArray bytes — which is exactly the observable semantics of an
-/// atomic operation when there is only one agent. <c>wait</c> cannot truly block (there is
-/// no second agent to wake it), so it reports a value mismatch or a timeout without
-/// suspending; <c>waitAsync</c> adds a waiter, which <c>notify</c> wakes or its timeout ends.
+/// The <c>Atomics</c> namespace object. Every operation is atomic on the element's bytes in the underlying buffer and
+/// sequentially consistent, so agents that share the buffer's memory (<see cref="SharedMemory"/>) may run it at once.
+/// <c>wait</c> blocks the agent where the host lets it (<see cref="JSContextOptions.AtomicsWaitBlocks"/>), and
+/// <c>waitAsync</c> adds a waiter without blocking; <c>notify</c> wakes either, or its timeout ends it.
 /// </summary>
 [JSClassGenerator("Atomics"), JSInternalObject]
 public partial class JSAtomics : JSObject
@@ -146,39 +142,83 @@ public partial class JSAtomics : JSObject
         // AtomicReadModifyWrite works on the element's raw bytes: the operand's bits and the old
         // value's, combined modulo the element's width (SJL-4.5). Nothing passes through a double
         // wider than the element, so an operand of 2**53 or 2**63 wraps as ToInt32 wraps it.
-        if (IsBigIntKind(kind))
-        {
-            var v = BigElementBits(JSBigInt.Coerce(operand).value);
-            RevalidateAtomicAccess(typedArray, index);
+        var v = IsBigIntKind(kind)
+            ? BigElementBits(JSBigInt.Coerce(operand).value)
+            : ElementBits(IntegerConversions.ToIntegerOrInfinity(operand.DoubleValue));
+        RevalidateAtomicAccess(typedArray, index);
 
-            var oldValue = typedArray.GetValue((uint)index, typedArray);
-            var result = Apply(op, BigElementBits(((JSBigInt)oldValue).value), v);
-            typedArray.SetValue((uint)index, new JSBigInt(BigElementValue(kind, result)), typedArray);
-            return oldValue;
-        }
-        else
+        ref var element = ref ElementAt(typedArray, index);
+        return ValueOf(kind, typedArray.bytesPerElement switch
         {
-            var v = ElementBits(IntegerConversions.ToIntegerOrInfinity(operand.DoubleValue));
-            RevalidateAtomicAccess(typedArray, index);
+            1 => ReadModifyWrite(ref element, op, unchecked((byte)v)),
+            2 => ReadModifyWrite(ref Unsafe.As<byte, ushort>(ref element), op, unchecked((ushort)v)),
+            4 => ReadModifyWrite(ref Unsafe.As<byte, uint>(ref element), op, unchecked((uint)v)),
+            _ => ReadModifyWrite(ref Unsafe.As<byte, ulong>(ref element), op, v),
+        });
+    }
 
-            var oldValue = typedArray.GetValue((uint)index, typedArray);
-            var result = (uint)Apply(op, ElementBits(oldValue.DoubleValue), v);
-            typedArray.SetValue((uint)index, new JSNumber(ElementValue(kind, result)), typedArray);
-            return oldValue;
+    // ── The element in memory ───────────────────────────────────────────────────
+
+    // The first byte of an element that RevalidateAtomicAccess has found in bounds. A view's offset is a multiple of its
+    // element size, and an array's bytes start at a multiple of 8, so the element is aligned.
+    private static ref byte ElementAt(JSTypedArray typedArray, int index)
+        => ref typedArray.buffer.buffer.AsSpan(typedArray.byteOffset + index * typedArray.bytesPerElement, typedArray.bytesPerElement)[0];
+
+    // The element's bits, in the low bits of a ulong. The fence keeps the read after every earlier atomic write of this
+    // agent, which a volatile read alone does not on every processor.
+    private static ulong ReadElement(JSTypedArray typedArray, int index)
+    {
+        ref var element = ref ElementAt(typedArray, index);
+        Interlocked.MemoryBarrier();
+        return typedArray.bytesPerElement switch
+        {
+            1 => Volatile.Read(ref element),
+            2 => Volatile.Read(ref Unsafe.As<byte, ushort>(ref element)),
+            4 => Volatile.Read(ref Unsafe.As<byte, uint>(ref element)),
+            _ => Volatile.Read(ref Unsafe.As<byte, ulong>(ref element)),
+        };
+    }
+
+    private static void WriteElement(JSTypedArray typedArray, int index, ulong bits)
+    {
+        ref var element = ref ElementAt(typedArray, index);
+        switch (typedArray.bytesPerElement)
+        {
+            case 1: Interlocked.Exchange(ref element, unchecked((byte)bits)); break;
+            case 2: Interlocked.Exchange(ref Unsafe.As<byte, ushort>(ref element), unchecked((ushort)bits)); break;
+            case 4: Interlocked.Exchange(ref Unsafe.As<byte, uint>(ref element), unchecked((uint)bits)); break;
+            default: Interlocked.Exchange(ref Unsafe.As<byte, ulong>(ref element), bits); break;
         }
     }
 
-    // The operation on raw bits, modulo 2**64; the element keeps the low bits of its width.
-    private static ulong Apply(BinaryOp op, ulong old, ulong v) => unchecked(op switch
+    private static JSValue ValueOf(ElementKind kind, ulong bits)
+        => IsBigIntKind(kind) ? new JSBigInt(BigElementValue(kind, bits)) : new JSNumber(ElementValue(kind, unchecked((uint)bits)));
+
+    private static ulong ReadModifyWrite<T>(ref T element, BinaryOp op, T operand)
+        where T : unmanaged, IBinaryInteger<T>
     {
-        BinaryOp.Add => old + v,
-        BinaryOp.Sub => old - v,
-        BinaryOp.And => old & v,
-        BinaryOp.Or => old | v,
-        BinaryOp.Xor => old ^ v,
-        BinaryOp.Exchange => v,
-        _ => old,
-    });
+        if (op == BinaryOp.Exchange)
+            return ulong.CreateTruncating(Interlocked.Exchange(ref element, operand));
+
+        var old = element;
+        while (true)
+        {
+            // Modulo the element's width.
+            var result = unchecked(op switch
+            {
+                BinaryOp.Add => old + operand,
+                BinaryOp.Sub => old - operand,
+                BinaryOp.And => old & operand,
+                BinaryOp.Or => old | operand,
+                _ => old ^ operand,
+            });
+            var seen = Interlocked.CompareExchange(ref element, result, old);
+            if (seen == old)
+                return ulong.CreateTruncating(old);
+
+            old = seen;
+        }
+    }
 
     [JSExport("add", Length = 3)]
     public static JSValue Add(in Arguments a) => AtomicReadModifyWrite(in a, BinaryOp.Add);
@@ -206,31 +246,28 @@ public partial class JSAtomics : JSObject
         var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind, write: true);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
 
+        // The raw bytes of the expected value are compared with the element's (SJL-4.5).
+        ulong expected, replacement;
         if (IsBigIntKind(kind))
         {
-            var expected = JSBigInt.Coerce(a.GetAt(2) ?? JSUndefined.Value).value;
-            var replacement = JSBigInt.Coerce(a.GetAt(3) ?? JSUndefined.Value).value;
-            RevalidateAtomicAccess(typedArray, index);
-
-            var oldValue = typedArray.GetValue((uint)index, typedArray);
-            if (BigElementBits(((JSBigInt)oldValue).value) == BigElementBits(expected))
-                typedArray.SetValue((uint)index, new JSBigInt(replacement), typedArray);
-
-            return oldValue;
+            expected = BigElementBits(JSBigInt.Coerce(a.GetAt(2) ?? JSUndefined.Value).value);
+            replacement = BigElementBits(JSBigInt.Coerce(a.GetAt(3) ?? JSUndefined.Value).value);
         }
         else
         {
-            // The expected value's raw bytes are compared with the element's (SJL-4.5).
-            var expected = IntegerConversions.ToIntegerOrInfinity((a.GetAt(2) ?? JSUndefined.Value).DoubleValue);
-            var replacement = IntegerConversions.ToIntegerOrInfinity((a.GetAt(3) ?? JSUndefined.Value).DoubleValue);
-            RevalidateAtomicAccess(typedArray, index);
-
-            var oldValue = typedArray.GetValue((uint)index, typedArray);
-            if (ElementValue(kind, ElementBits(expected)) == oldValue.DoubleValue)
-                typedArray.SetValue((uint)index, new JSNumber(replacement), typedArray);
-
-            return oldValue;
+            expected = ElementBits(IntegerConversions.ToIntegerOrInfinity((a.GetAt(2) ?? JSUndefined.Value).DoubleValue));
+            replacement = ElementBits(IntegerConversions.ToIntegerOrInfinity((a.GetAt(3) ?? JSUndefined.Value).DoubleValue));
         }
+
+        RevalidateAtomicAccess(typedArray, index);
+        ref var element = ref ElementAt(typedArray, index);
+        return ValueOf(kind, unchecked(typedArray.bytesPerElement switch
+        {
+            1 => Interlocked.CompareExchange(ref element, (byte)replacement, (byte)expected),
+            2 => Interlocked.CompareExchange(ref Unsafe.As<byte, ushort>(ref element), (ushort)replacement, (ushort)expected),
+            4 => Interlocked.CompareExchange(ref Unsafe.As<byte, uint>(ref element), (uint)replacement, (uint)expected),
+            _ => Interlocked.CompareExchange(ref Unsafe.As<byte, ulong>(ref element), replacement, expected),
+        }));
     }
 
     // ── load / store ────────────────────────────────────────────────────────────
@@ -238,10 +275,10 @@ public partial class JSAtomics : JSObject
     [JSExport("load", Length = 2)]
     public static JSValue Load(in Arguments a)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out _);
+        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: false, out var kind);
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
         RevalidateAtomicAccess(typedArray, index);
-        return typedArray.GetValue((uint)index, typedArray);
+        return ValueOf(kind, ReadElement(typedArray, index));
     }
 
     [JSExport("store", Length = 3)]
@@ -256,7 +293,7 @@ public partial class JSAtomics : JSObject
             // store returns the (untruncated) ToBigInt value, not the stored bytes.
             var v = JSBigInt.Coerce(operand);
             RevalidateAtomicAccess(typedArray, index);
-            typedArray.SetValue((uint)index, v, typedArray);
+            WriteElement(typedArray, index, BigElementBits(v.value));
             return v;
         }
         else
@@ -268,9 +305,8 @@ public partial class JSAtomics : JSObject
             // (test262 Atomics/store/expected-return-value-negative-zero).
             var integer = IntegerConversions.ToIntegerOrInfinity(operand.DoubleValue);
             RevalidateAtomicAccess(typedArray, index);
-            var stored = new JSNumber(integer);
-            typedArray.SetValue((uint)index, stored, typedArray);
-            return stored;
+            WriteElement(typedArray, index, ElementBits(integer));
+            return new JSNumber(integer);
         }
     }
 
@@ -288,35 +324,21 @@ public partial class JSAtomics : JSObject
     [JSExport("wait", Length = 4)]
     public static JSValue Wait(in Arguments a)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: true, out var kind);
+        var (typedArray, index, expected, timeout) = WaitArguments(in a, "wait");
+        var buffer = (SharedArrayBuffer)typedArray.buffer;
 
-        // Atomics.wait is only valid on a SharedArrayBuffer-backed view.
-        if (!typedArray.buffer.isShared)
-            throw JSEngine.NewTypeError("Atomics.wait requires a SharedArrayBuffer");
+        // A host whose only agent this is says so: nothing could notify the wait, so it ends as if its timeout had passed.
+        if ((JSEngine.Current as JSContext)?.Options.AtomicsWaitBlocks != true)
+            return new JSString(ReadElement(typedArray, index) == expected ? "timed-out" : "not-equal");
 
-        var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
+        var waiter = (BlockedWaiter)buffer.Waiters.AddIf(
+            () => ReadElement(typedArray, index) == expected,
+            () => new BlockedWaiter(ByteIndexOf(typedArray, index)));
+        if (waiter == null)
+            return new JSString("not-equal");
 
-        BigInteger expectedBig = default;
-        long expected = 0;
-        if (kind == ElementKind.BigInt64)
-            expectedBig = JSBigInt.Coerce(a.GetAt(2) ?? JSUndefined.Value).value;
-        else
-            expected = IntegerConversions.ToInt32((a.GetAt(2) ?? JSUndefined.Value).DoubleValue);
-
-        // ToNumber(timeout) is coerced (for its side effects) even though a single agent
-        // cannot block: there is no other agent to notify it.
-        _ = (a.GetAt(3) ?? JSUndefined.Value).DoubleValue;
-
-        RevalidateAtomicAccess(typedArray, index);
-
-        var current = typedArray.GetValue((uint)index, typedArray);
-        bool matches = kind == ElementKind.BigInt64
-            ? BigElementBits(((JSBigInt)current).value) == BigElementBits(expectedBig)
-            : (long)current.DoubleValue == expected;
-
-        // A mismatch returns immediately; a match would block until notified, but with no
-        // other agent it can only time out.
-        return new JSString(matches ? "timed-out" : "not-equal");
+        // A waiter that is off the list by the time its timeout has passed was notified.
+        return new JSString(waiter.Wait(timeout) || !buffer.Waiters.Remove(waiter) ? "ok" : "timed-out");
     }
 
     // Atomics.waitAsync( typedArray, index, value, timeout ): like wait, but never blocks the
@@ -327,104 +349,50 @@ public partial class JSAtomics : JSObject
     [JSExport("waitAsync", Length = 4)]
     public static JSValue WaitAsync(in Arguments a)
     {
-        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: true, out var kind);
+        var (typedArray, index, expected, timeout) = WaitArguments(in a, "waitAsync");
+        var waiters = ((SharedArrayBuffer)typedArray.buffer).Waiters;
 
+        if (timeout == 0)
+            return WaitAsyncResult(false, new JSString(ReadElement(typedArray, index) == expected ? "timed-out" : "not-equal"));
+
+        Action<JSValue> resolve = null;
+        var promise = new JSPromise((onResolve, _) => resolve = onResolve);
+        var waiter = (AsyncWaiter)waiters.AddIf(
+            () => ReadElement(typedArray, index) == expected,
+            () => new AsyncWaiter(ByteIndexOf(typedArray, index), resolve));
+        if (waiter == null)
+            return WaitAsyncResult(false, new JSString("not-equal"));
+
+        if (!double.IsPositiveInfinity(timeout))
+            waiter.EndAfter(timeout, waiters);
+        else if (waiter.OtherAgentMayWake)
+            waiter.HoldRun();
+
+        return WaitAsyncResult(true, promise);
+    }
+
+    // The steps wait and waitAsync share, up to the critical section: the element's address, the bits it is expected to have,
+    // and the timeout in milliseconds, which is never negative.
+    private static (JSTypedArray TypedArray, int Index, ulong Expected, double Timeout) WaitArguments(in Arguments a, string method)
+    {
+        var typedArray = ValidateIntegerTypedArray(a.GetAt(0), waitable: true, out var kind);
         if (!typedArray.buffer.isShared)
-            throw JSEngine.NewTypeError("Atomics.waitAsync requires a SharedArrayBuffer");
+            throw JSEngine.NewTypeError($"Atomics.{method} requires a SharedArrayBuffer");
 
         var index = ValidateAtomicAccess(typedArray, a.GetAt(1));
-
-        BigInteger expectedBig = default;
-        long expected = 0;
-        if (kind == ElementKind.BigInt64)
-            expectedBig = JSBigInt.Coerce(a.GetAt(2) ?? JSUndefined.Value).value;
-        else
-            expected = IntegerConversions.ToInt32((a.GetAt(2) ?? JSUndefined.Value).DoubleValue);
+        var value = a.GetAt(2) ?? JSUndefined.Value;
+        var expected = kind == ElementKind.BigInt64
+            ? BigElementBits(JSBigInt.Coerce(value).value)
+            : ElementBits(value.DoubleValue);
 
         // q = ToNumber(timeout); a NaN timeout means +∞, otherwise it is clamped to ≥ 0.
         var q = (a.GetAt(3) ?? JSUndefined.Value).DoubleValue;
-        var timeout = double.IsNaN(q) ? double.PositiveInfinity : Math.Max(q, 0);
-
         RevalidateAtomicAccess(typedArray, index);
-
-        var current = typedArray.GetValue((uint)index, typedArray);
-        bool matches = kind == ElementKind.BigInt64
-            ? BigElementBits(((JSBigInt)current).value) == BigElementBits(expectedBig)
-            : (long)current.DoubleValue == expected;
-
-        if (!matches)
-            return WaitAsyncResult(false, new JSString("not-equal"));
-
-        if (timeout == 0)
-            return WaitAsyncResult(false, new JSString("timed-out"));
-
-        return WaitAsyncResult(true, AddWaiter(typedArray, index, timeout));
+        return (typedArray, index, expected, double.IsNaN(q) ? double.PositiveInfinity : Math.Max(q, 0));
     }
-
-    // The WaiterList of each block of shared memory, in the order the waiters were added. The lock is for realms that share
-    // a buffer on two threads; no promise is settled under it.
-    private static readonly ConditionalWeakTable<JSArrayBuffer, List<Waiter>> waiterLists = [];
-
-    private sealed record Waiter(long ByteIndex, Action<JSValue> Resolve, CancellationTokenSource Timeout);
-
-    // Longer than the longest delay a timer takes (49 days) is as good as no timeout.
-    private const double LongestTimeout = uint.MaxValue - 1;
 
     private static long ByteIndexOf(JSTypedArray typedArray, int index)
         => typedArray.ByteOffset + (long)index * typedArray.bytesPerElement;
-
-    private static JSPromise AddWaiter(JSTypedArray typedArray, int index, double timeout)
-    {
-        Action<JSValue> resolve = null;
-        var promise = new JSPromise((onResolve, _) => resolve = onResolve);
-        var waiters = waiterLists.GetOrCreateValue(typedArray.buffer);
-        var waiter = new Waiter(ByteIndexOf(typedArray, index), resolve, timeout <= LongestTimeout ? new CancellationTokenSource() : null);
-        lock (waiters)
-            waiters.Add(waiter);
-
-        if (waiter.Timeout != null)
-            EndWaitAfter(TimeSpan.FromMilliseconds(Math.Ceiling(timeout)), waiters, waiter);
-
-        return promise;
-    }
-
-    // The timeout is a job of the realm that waits, and a run of that realm's code that waits for its work waits for it.
-    private static void EndWaitAfter(TimeSpan timeout, List<Waiter> waiters, Waiter waiter)
-    {
-        var context = JSEngine.Current as JSContext;
-        var pump = SynchronizationContext.Current;
-        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        context?.OnHostWorkStarted(ended.Task);
-        Task.Delay(timeout, waiter.Timeout.Token).ContinueWith(delay =>
-        {
-            if (delay.IsCanceled)
-            {
-                ended.SetResult();
-                return;
-            }
-
-            using var realmScope = JSEngine.EnterContext(context);
-            try
-            {
-                JSContext.PostJob(() =>
-                {
-                    bool waiting;
-                    lock (waiters)
-                        waiting = waiters.Remove(waiter);
-
-                    if (waiting)
-                        waiter.Resolve(new JSString("timed-out"));
-
-                    ended.SetResult();
-                }, pump);
-            }
-            catch (InvalidOperationException)
-            {
-                // The run whose pump the wait belongs to is over, and nothing is left to see the promise.
-                ended.SetResult();
-            }
-        }, TaskScheduler.Default);
-    }
 
     // The { async, value } result record returned by Atomics.waitAsync.
     private static JSObject WaitAsyncResult(bool async, JSValue value)
@@ -446,30 +414,12 @@ public partial class JSAtomics : JSObject
             ? double.PositiveInfinity
             : Math.Max(IntegerConversions.ToIntegerOrInfinity(countValue.DoubleValue), 0);
 
-        if (!typedArray.buffer.isShared || !waiterLists.TryGetValue(typedArray.buffer, out var waiters))
+        if (typedArray.buffer is not SharedArrayBuffer { Waiters: var waiters })
             return new JSNumber(0);
 
-        var woken = new List<Waiter>();
-        lock (waiters)
-        {
-            for (var i = 0; i < waiters.Count && woken.Count < count;)
-            {
-                if (waiters[i].ByteIndex != byteIndex)
-                {
-                    i++;
-                    continue;
-                }
-
-                woken.Add(waiters[i]);
-                waiters.RemoveAt(i);
-            }
-        }
-
+        var woken = waiters.RemoveFirst(byteIndex, count);
         foreach (var waiter in woken)
-        {
-            waiter.Timeout?.Cancel();
-            waiter.Resolve(new JSString("ok"));
-        }
+            waiter.Wake();
 
         return new JSNumber(woken.Count);
     }

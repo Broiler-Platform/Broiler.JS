@@ -48,9 +48,8 @@ HOST_MODE_FLAGS = {"module", "raw"}
 # Flags whose tests this host cannot execute at all. Empty: every remaining flag is either
 # a host mode above or a property of the test the assembler already honours.
 UNSUPPORTED_FLAGS: set[str] = set()
-# Broiler's single agent can block: Atomics.wait reports a value mismatch or a timeout
-# instead of suspending (there is no second agent, and notify wakes no one), i.e. its
-# [[CanBlock]] is true. Tests guarded by the CanBlockIsFalse flag describe a host whose
+# The script host's agents can block: Atomics.wait suspends the thread until a notify or the
+# timeout, i.e. [[CanBlock]] is true. Tests guarded by the CanBlockIsFalse flag describe a host whose
 # agent cannot block — AgentCanSuspend() is false, so Atomics.wait must throw TypeError —
 # which is not this agent, so those tests do not apply and are skipped. The complementary
 # CanBlockIsTrue tests, which exercise the actual wait behaviour, do apply and run.
@@ -123,19 +122,15 @@ HOST_HARNESS_INCLUDE_BLOCKERS: set[str] = set()
 HOST_HARNESS_BLOCKER_NAME = "$262"
 # Which $262 hooks (INTERPRETING.md) the script host defines. A test is excluded for the
 # EXACT hook it asks for and cannot have, rather than for mentioning `$262` at all: the
-# blanket rule excluded 802 files, of which only the agent and AbstractModuleSource cases
-# are genuinely out of reach.
+# blanket rule excluded 802 files, of which only the AbstractModuleSource cases are
+# genuinely out of reach.
 HOST_262_SUPPORTED_CAPABILITIES = frozenset(
-    {"global", "createRealm", "detachArrayBuffer", "evalScript", "gc", "IsHTMLDDA"}
+    {"global", "createRealm", "detachArrayBuffer", "evalScript", "gc", "IsHTMLDDA", "agent"}
 )
-# The hooks that stay absent, with the reason each is a product-scope exclusion rather than
-# a defect. A shape-only stub for any of them would turn an excluded test into one that
+# The hook that stays absent, with the reason it is a product-scope exclusion rather than
+# a defect. A shape-only stub for it would turn an excluded test into one that
 # partially succeeds, which is the failure mode this whole track exists to remove.
 HOST_262_UNSUPPORTED_CAPABILITIES: dict[str, str] = {
-    "agent": (
-        "multi-agent Atomics: needs a second agent with its own event loop, which is "
-        "Worker-agent work (docs/roadmap/Concurrency.md), not a host-harness gap"
-    ),
     "AbstractModuleSource": (
         "%AbstractModuleSource%, which needs module source objects the engine does not "
         "implement"
@@ -1330,7 +1325,7 @@ def classify_test(
     isScriptHostVerifiable flag.
 
     A host-harness blocker names the exact `$262` hook the test needs and this host does
-    not define — `$262.agent`, `$262.AbstractModuleSource` — whether the
+    not define — `$262.AbstractModuleSource` — whether the
     test calls it itself or reaches it through a harness file it includes. Everything else
     `$262` offers is defined, so mentioning the host object is no longer an exclusion.
     """

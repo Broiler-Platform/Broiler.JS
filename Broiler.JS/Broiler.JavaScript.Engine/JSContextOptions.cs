@@ -46,6 +46,20 @@ public sealed class JSContextOptions
     /// </remarks>
     public long MaxStackUsageBytes { get; init; }
 
+    /// <summary>
+    /// Whether <c>Atomics.wait</c> blocks the thread that calls it until another agent notifies it or its timeout ends. False
+    /// (the default) is for a host with one agent, where nothing could notify it: a wait then ends at once, as if its timeout
+    /// had passed.
+    /// </summary>
+    /// <remarks>
+    /// Set it where the thread that runs this realm's code may block, and another agent shares memory with it. A wait without
+    /// a timeout that nothing notifies never returns. Internal, as sharing memory between agents is.
+    /// </remarks>
+    internal bool AtomicsWaitBlocks { get; init; }
+
+    /// <summary>The options of a <c>ShadowRealm</c>'s realm, which belongs to the agent that made it.</summary>
+    internal JSContextOptions ForShadowRealm() => AtomicsWaitBlocks ? new() { AtomicsWaitBlocks = true } : Default;
+
     public JSContextOptions WithBootstrapProfile(JavaScriptBootstrapProfile profile) => new()
     {
         ScriptHostMode = ScriptHostMode,
@@ -56,6 +70,7 @@ public sealed class JSContextOptions
         BootstrapProfile = profile ?? throw new System.ArgumentNullException(nameof(profile)),
         BuiltInRegistry = BuiltInRegistry,
         MaxStackUsageBytes = MaxStackUsageBytes,
+        AtomicsWaitBlocks = AtomicsWaitBlocks,
     };
 
     public JSContextOptions WithBuiltInRegistry(IBuiltInRegistry registry) => new()
@@ -68,6 +83,7 @@ public sealed class JSContextOptions
         BootstrapProfile = BootstrapProfile,
         BuiltInRegistry = registry ?? throw new System.ArgumentNullException(nameof(registry)),
         MaxStackUsageBytes = MaxStackUsageBytes,
+        AtomicsWaitBlocks = AtomicsWaitBlocks,
     };
 
     public JSContextOptions WithFunctionTiering(FunctionTieringOptions functionTiering) => new()
@@ -80,5 +96,6 @@ public sealed class JSContextOptions
         BootstrapProfile = BootstrapProfile,
         BuiltInRegistry = BuiltInRegistry,
         MaxStackUsageBytes = MaxStackUsageBytes,
+        AtomicsWaitBlocks = AtomicsWaitBlocks,
     };
 }

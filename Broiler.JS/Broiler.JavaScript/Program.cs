@@ -187,7 +187,7 @@ namespace BroilerJS
         // token". Reading the properties can run JavaScript (a getter, or a subclass whose
         // `name` is an accessor), so a failure to describe the error falls back to the text the
         // exception rendered when it was thrown rather than replacing one diagnostic with another.
-        private static string DescribeUncaughtError(JSException exception)
+        internal static string DescribeUncaughtError(JSException exception)
         {
             try
             {
@@ -257,6 +257,7 @@ namespace BroilerJS
                     new JSContextOptions
                     {
                         ScriptHostMode = true,
+                        AtomicsWaitBlocks = true,
                         MaxStackUsageBytes = ScriptHostStackBytes - ScriptHostStackReserveBytes,
                     })
             {
@@ -277,7 +278,15 @@ namespace BroilerJS
         {
             using var sc = CreateSynchronizationContext();
             using var context = new ScriptHostContext(SynchronizationContext.Current, importBase);
-            DefineScriptHostGlobals(context);
+            var agents = new Test262Agents(
+                (source, createAgentObject) =>
+                {
+                    using var agentContext = new ScriptHostContext(new SynchronizationContext(), importBase);
+                    DefineScriptHostGlobals(agentContext, createAgentObject);
+                    agentContext.RunClassicScript(source, "$262.agent.start", importBase);
+                },
+                ScriptHostStackBytes);
+            DefineScriptHostGlobals(context, agents.CreateMainObject);
             // Read synchronously: an `await` here could resume the rest of this method on a
             // thread-pool thread, whose stack is neither this size nor under our control, and
             // the budget would then be measured against the wrong stack.
@@ -301,7 +310,8 @@ namespace BroilerJS
         // that are not part of ECMAScript but are relied upon by many test262 staging
         // tests — most notably the imported SpiderMonkey `sm/` suite. Defined only in
         // script-host mode so they do not leak into the embeddable engine surface.
-        private static void DefineScriptHostGlobals(JSContext context)
+        // `createAgentObject` makes `$262.agent` for a realm; a module host, whose tests need none, has none.
+        private static void DefineScriptHostGlobals(JSContext context, Func<JSObject> createAgentObject = null)
         {
             // `print(...values)` writes the space-joined string form of its arguments,
             // followed by a newline, to standard output and returns undefined.
@@ -357,23 +367,26 @@ namespace BroilerJS
                 "read",
                 length: 1);
 
-            Define262HostObject(context);
+            Define262HostObject(context, createAgentObject);
         }
 
         // test262's host object (INTERPRETING.md §"Host-Defined Functions"). Only the hooks this
-        // host can answer honestly are defined. `agent` (multi-agent Atomics) and
-        // `AbstractModuleSource` are deliberately absent: a
+        // host can answer honestly are defined. `AbstractModuleSource` is deliberately absent: a
         // shape-only stub would turn tests the runner currently EXCLUDES by name into tests that
         // partially succeed, which is the opposite of what a conformance run is for. The runner
         // reads the absence back — see HOST_262_CAPABILITIES in run_test262.py — and excludes
-        // exactly the tests that ask for one of them.
-        private static void Define262HostObject(JSContext context)
+        // exactly the tests that ask for it.
+        private static void Define262HostObject(JSContext context, Func<JSObject> createAgentObject)
         {
             var host = new JSObject();
 
             // `global`: the global object of the realm this $262 belongs to. A JSContext IS its
             // own global object here, so the realm and its global are the same value.
             host[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("global")] = context;
+
+            // `agent`: other agents that run at the same time and share memory (Test262Agents).
+            if (createAgentObject != null)
+                host[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("agent")] = createAgentObject();
 
             // `IsHTMLDDA`: the engine's object with an [[IsHTMLDDA]] slot, which returns null when called
             // with no argument or with "" first; INTERPRETING.md leaves any other call open.
@@ -402,7 +415,7 @@ namespace BroilerJS
                         // this call — the test holds them — and disposing it here would tear
                         // down the globals under values the caller is still using.
                         CreatedRealms.Add(realm);
-                        DefineScriptHostGlobals(realm);
+                        DefineScriptHostGlobals(realm, createAgentObject);
                         return realm[Broiler.JavaScript.Storage.KeyStrings.GetOrCreate("$262")];
                     }
                     finally

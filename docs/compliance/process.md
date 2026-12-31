@@ -307,10 +307,9 @@ a failure; a file that neither settles nor returns is ended by the per-test time
 fixtures in `scripts/compliance/fixtures/async-protocol/` are the regression for exactly
 that, and `run_test262.py --self-check` runs them before every CI shard.
 
-The remaining host-harness exclusions are the `$262` hooks this host does not define:
-`$262.agent` (multi-agent Atomics, owned by [Concurrency.md](../roadmap/Concurrency.md))
-and `$262.AbstractModuleSource`. A test is excluded for the hook it names, so
-`$262.createRealm`, `detachArrayBuffer`, `evalScript`, `gc`, `global` and `IsHTMLDDA` tests
+The remaining host-harness exclusion is the `$262` hook this host does not define,
+`$262.AbstractModuleSource`. A test is excluded for the hook it names, so `$262.agent`,
+`createRealm`, `detachArrayBuffer`, `evalScript`, `gc`, `global` and `IsHTMLDDA` tests
 run. Do not count excluded files as passes.
 
 ## CI and failure lifecycle

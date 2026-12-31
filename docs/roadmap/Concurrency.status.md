@@ -11,7 +11,7 @@ retroactively treating narrower implementation gates as acceptance. The plan to 
 | **MOD-M5 · compile-ahead** | Aggregate item #16 compiles immutable document classic-script sources into the owning context's cache while preserving the ordered evaluation loop | **Implemented subset; MOD-M5 open** | Complete MOD-M5-3 shared-state/artifact census, then run representative paired critical-path and resource gates under one host-wide budget |
 | **MOD-M6 · independent contexts** | Four-thread isolation tests and a 1/2/4-context scaling probe exercise named globals, shapes, identical-source compilation, shared/per-context caches, and registry initialization | **Scoped evidence; MOD-M6 open** | Inventory and relocate/isolate mutable IC and type-feedback state, cover every host entry, then run optimizer-on/off soak and reclamation gates |
 | **MOD-M7A · Worker agents** | Aggregate Worker first slice has a dedicated thread/context, two-stage cross-realm clone, messages, errors, termination, timers, `importScripts`, and copy-then-detach transfers | **Implemented subset/experimental; MOD-M7A open** | Specify/map the agent lifecycle, enforce a host-wide cap, add failed-transfer atomicity and explicit shared-memory rejection, then run WPT/resource plateaus |
-| **MOD-M7B · shared memory** | Existing single-agent/simulated SharedArrayBuffer/Atomics behavior is not cross-agent memory-model evidence | **Not started** | Product cost/risk decision before any implementation |
+| **MOD-M7B · shared memory** | Atomic operations on the element's bytes, waiter lists, blocking `wait` and cross-agent `notify`, used across agents by the test262 script host alone; its 112 `$262.agent` files pass | **Implemented subset, internal to the engine; MOD-M7B open** | Product cost/risk decision before any public surface, then the MOD-M7B-4 stress on every claimed OS/RID |
 
 No phase above is accepted under the modernization gate. “Done”, “built”, or “gate passed”
 in aggregate `docs/architecture/multithreading.md` refers to that document's scoped host item
@@ -132,11 +132,21 @@ profile, not as MOD-M7-complete.
 
 ## MOD-M7B status
 
-Not started and deliberately independent. The current single-agent storage and simulated
-Atomics behavior does not establish shared backing-store lifetime, no-tear access, ECMAScript
-ordering, atomic RMW, waiter lists, `AgentCanSuspend`, growth/termination cleanup, or x64 and
-Arm64 stress. No cross-agent shared-memory claim is permitted until the separate product
-decision and complete MOD-M7B gate.
+Deliberately independent, and open. On the owner's decision of 2026-12-31 the test262 script
+host runs `$262.agent`, for which the engine has, internally:
+
+- `SharedMemory`, the bytes and waiters of a SharedArrayBuffer of fixed length, which a second
+  agent's SharedArrayBuffer is made over;
+- Atomics as interlocked operations of the element's own width, sequentially consistent;
+- one waiter list per block, whose lock covers the comparison and the adding of the waiter;
+  `wait` blocks where `JSContextOptions.AtomicsWaitBlocks` is set, and `notify` settles a
+  promise of `waitAsync` as a job of the agent that waits.
+
+`SharedMemoryTests` and test262's 112 `$262.agent` files are its evidence, on x64. Not
+established: growth of a buffer two agents share (refused), a waiting agent's termination, the
+no-tear rule for ordinary accesses as a specified guarantee, Arm64, and long stress. By default a
+`wait` still ends at once instead of blocking. No cross-agent shared-memory claim is permitted
+until the separate product decision and complete MOD-M7B gate.
 
 ## Evidence still required to change state
 

@@ -314,7 +314,11 @@ remains is listed at the end of this section.
 - **`$262` is defined for the hooks this host can answer honestly:** `global`,
   `createRealm` (a real second realm — the current-context restore is what keeps the caller
   in its own), `detachArrayBuffer` (via the witness `transfer()` performs), `evalScript`,
-  `gc` and `IsHTMLDDA` (an engine object with the [[IsHTMLDDA]] slot, `JSHtmlDdaFunction`). A test is excluded for the hook it names rather than for mentioning `$262`.
+  `gc`, `IsHTMLDDA` (an engine object with the [[IsHTMLDDA]] slot, `JSHtmlDdaFunction`) and
+  `agent` (each agent a thread with its own realm and job pump, which shares the bytes of a
+  SharedArrayBuffer of fixed length; `Test262Agents`). Only the script host has `agent`. Its 112
+  files pass, which is not acceptance of shared memory for embedders:
+  [Concurrency.md](../roadmap/Concurrency.md), MOD-M7B, owns that. A test is excluded for the hook it names rather than for mentioning `$262`.
 
 - **An uncaught JavaScript error is reported by name.** The host prints
   `Uncaught <name>: <message>` on stderr and exits 1, so a `negative: phase: parse,
@@ -324,8 +328,6 @@ remains is listed at the end of this section.
 
 What is still not covered:
 
-- `$262.agent` (112 files): multi-agent Atomics needs a second agent with its own event
-  loop. Owned by [Concurrency.md](../roadmap/Concurrency.md), not by host coverage.
 - `$262.AbstractModuleSource` (8 files): needs module source objects the engine does not
   implement.
 - Negative-metadata execution is implemented but still opt-in (`--include-negative`);
