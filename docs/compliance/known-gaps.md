@@ -246,11 +246,11 @@ the current specification and the major engines do, and the test does not.
 - **`intl402/DateTimeFormat/prototype/format/numbering-system`.** The test expects U+0020 before
   "AM". CLDR's patterns have U+202F there, which this engine writes (decision D25); V8 replaces it.
 
-A third file fails for the runtime's sake: `staging/sm/regress/regress-1507322-deep-weakmap.js` times out. It
-makes a chain of 100,000 `WeakMap` entries, each reachable only through the one before, and .NET's
-collector takes quadratic time over such a chain of dependent handles: 8,000 take 8 seconds in a
-program without this engine. A table that avoids the handles would keep the values of a dead
-`WeakMap` alive as long as their keys.
+`staging/sm/regress/regress-1507322-deep-weakmap.js` passes since 2027-01-01. It makes a chain of 100,000 `WeakMap`
+entries, each reachable only through the one before, and .NET's collector takes quadratic time over such a chain of
+dependent handles: 8,000 take 8 seconds in a program without this engine. A map with many values that are its own keys
+now links their entries (`WeakMapEntries`), which the collector follows in one pass. The limit remains for a chain
+through several maps, or through a property of the values.
 
 ## Host-coverage gaps
 

@@ -9,8 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The script host shares memory between the agents of $262.agent (SharedMemory). -->
+    <!-- The script host shares memory between the agents of $262.agent (SharedMemory); BuiltIns.Tests reads WeakMapEntries. -->
     <InternalsVisibleTo Include="BroilerJS" />
+    <InternalsVisibleTo Include="Broiler.JavaScript.BuiltIns.Tests" />
     <InternalsVisibleTo Include="Broiler.JavaScript.Modules.Tests" />
   </ItemGroup>
 

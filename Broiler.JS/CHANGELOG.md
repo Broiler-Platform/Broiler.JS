@@ -10,6 +10,14 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### A long chain in a WeakMap does not stall the collector (2027-01-01)
+
+A `WeakMap` in which each value is the key of the next entry made every garbage collection take quadratic time: 4,000 such entries took
+two seconds, and 100,000 did not finish. A map with many values that are its own keys now links their entries, so that the collector
+follows the chain in one pass. What the map keeps alive is the same, and other maps are not linked. A chain through several maps, or
+through a property of the values, still takes that long. `WeakMapEntriesTests` covers it. test262:
+`staging/sm/regress/regress-1507322-deep-weakmap.js`, which timed out.
+
 ### The shared libraries' `0.1.0-preview.17` (2027-01-01)
 
 The engine's packages depend on it; it was `0.1.0-preview.16`. No result changes. Source with very many statements and blocks compiles
