@@ -10,6 +10,21 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### Dates are written with plain spaces (2027-01-01)
+
+The shared libraries' `0.1.0-preview.18`, which the engine's packages depend on; it was `0.1.0-preview.17`.
+
+| | Was | Is |
+|---|---|---|
+| `new Date(0).toLocaleTimeString('en-US')` | `12:00:00` U+202F `AM` | `12:00:00` U+0020 `AM` |
+| `new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'}).formatRange(0, 2592e5)` | `Jan 1` U+2009 `–` U+2009 `4, 1970` | U+0020 on both sides |
+
+So it is in `format`, `formatToParts`, `formatRange` and `formatRangeToParts`, in `Date`'s and Temporal's `toLocaleString`, and in every
+locale. CLDR's patterns have the two characters, and browsers replace both, because pages split and match these strings at their spaces.
+U+00A0 in a date and every space of a number stay. This takes back row T12 below, and the ruling "Follow CLDR, dated ruling", for the two
+characters (Broiler.VM's JSD-0095). `IntlDateTimeFormatLibraryTests` covers it, and corpus revision 50. test262:
+`intl402/DateTimeFormat/prototype/format/numbering-system.js`, which that ruling had given up.
+
 ### A long chain in a WeakMap does not stall the collector (2027-01-01)
 
 A `WeakMap` in which each value is the key of the next entry made every garbage collection take quadratic time: 4,000 such entries took

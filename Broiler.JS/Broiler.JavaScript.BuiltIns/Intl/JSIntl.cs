@@ -1183,6 +1183,8 @@ public static class JSIntl
     // cycles are the library's, from CLDR's time data (row T10)" holds as written. U+202F before the day period stays CLDR's under
     // the owner's ruling "Follow CLDR, dated ruling"; numbering-system.js is lost under row T12, and bundle sjl-9-001's rule is
     // revised to admit that one path as class L (docs/evidence/sjl-9-001/decision-rule-revised-2026-11-09.md).
+    // (Revised 2027-01-01, on the owner's request of that day, Broiler.VM's JSD-0095: the library writes U+0020 for CLDR's U+202F
+    // and U+2009 in a date, as browsers do, so the ruling no longer holds for those two, and numbering-system.js passes again.)
     // Revised 2026-11-09, at SJL-9.5's stage 4 (review): the revision above checks only the task 8.5 note's hour cycles. Its
     // "JSIntl.ResolveLocale over DateTimeFormat.CalendarKeyValues" no longer holds as written: the ca key's values are now
     // DateTimeFormat.CalendarKeyValuesOf the data locale (JSIntlLocaleProviders.DataLocale of the matched locale), whose
