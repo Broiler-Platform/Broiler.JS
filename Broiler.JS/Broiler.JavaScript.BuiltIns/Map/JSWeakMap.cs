@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Broiler.JavaScript.BuiltIns.Boolean;
 using Broiler.JavaScript.BuiltIns.Iterator;
 using Broiler.JavaScript.BuiltIns.Symbol;
@@ -10,17 +9,11 @@ using Broiler.JavaScript.Runtime;
 
 namespace Broiler.JavaScript.BuiltIns.Map;
 
-internal sealed class WeakMapValueBox(JSValue value)
-{
-    internal JSValue Value = value;
-}
-
 [JSClassGenerator("WeakMap")]
 public partial class JSWeakMap : JSObject
 {
-    // ConditionalWeakTable is already a thread-safe, reference-identity ephemeron table.
-    // A value -> key cycle therefore does not keep an otherwise unreachable key alive.
-    private readonly ConditionalWeakTable<JSValue, WeakMapValueBox> entries = [];
+    // An ephemeron table by reference identity: a value -> key cycle does not keep an otherwise unreachable key alive.
+    private readonly WeakMapEntries entries = new();
 
     public JSWeakMap(in Arguments a) : base(JSEngine.NewTargetPrototype)
     {
@@ -58,7 +51,7 @@ public partial class JSWeakMap : JSObject
     {
         var (key, value) = a.Get2();
         EnsureWeakKey(key);
-        entries.AddOrUpdate(key, new WeakMapValueBox(value));
+        entries.Set(key, value);
         return this;
     }
 
@@ -75,7 +68,7 @@ public partial class JSWeakMap : JSObject
     public JSValue Has(in Arguments a)
     {
         var key = a.Get1();
-        return JSSymbol.CanBeHeldWeakly(key) && entries.TryGetValue(key, out _)
+        return JSSymbol.CanBeHeldWeakly(key) && entries.Get(key) != null
             ? JSBoolean.True
             : JSBoolean.False;
     }
@@ -87,7 +80,7 @@ public partial class JSWeakMap : JSObject
         if (!JSSymbol.CanBeHeldWeakly(key))
             return JSUndefined.Value;
 
-        return entries.TryGetValue(key, out var box) ? box.Value : JSUndefined.Value;
+        return entries.Get(key) ?? JSUndefined.Value;
     }
 
     [JSExport("getOrInsert", Length = 2, Feature = (int)JavaScriptFeatureFlags.MapUpsert)]
@@ -96,10 +89,10 @@ public partial class JSWeakMap : JSObject
         var (key, defaultValue) = a.Get2();
         EnsureWeakKey(key);
 
-        if (entries.TryGetValue(key, out var box))
-            return box.Value;
+        if (entries.Get(key) is { } existing)
+            return existing;
 
-        entries.AddOrUpdate(key, new WeakMapValueBox(defaultValue));
+        entries.Set(key, defaultValue);
         return defaultValue;
     }
 
@@ -111,11 +104,11 @@ public partial class JSWeakMap : JSObject
         if (!callbackfn.IsFunction)
             throw JSEngine.NewTypeError("getOrInsertComputed requires a callback function");
 
-        if (entries.TryGetValue(key, out var box))
-            return box.Value;
+        if (entries.Get(key) is { } existing)
+            return existing;
 
         var value = callbackfn.Call(JSUndefined.Value, key);
-        entries.AddOrUpdate(key, new WeakMapValueBox(value));
+        entries.Set(key, value);
         return value;
     }
 
