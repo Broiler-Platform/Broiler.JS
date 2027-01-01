@@ -27,9 +27,11 @@ class Phase2ArchitectureTests(unittest.TestCase):
 
     def test_weak_collections_are_direct_ephemeron_tables(self) -> None:
         weak_map = text(SOURCE_ROOT / "Broiler.JavaScript.BuiltIns" / "Map" / "JSWeakMap.cs")
+        weak_map_entries = text(SOURCE_ROOT / "Broiler.JavaScript.BuiltIns" / "Map" / "WeakMapEntries.cs")
         weak_set = text(SOURCE_ROOT / "Broiler.JavaScript.BuiltIns" / "Set" / "JSWeakSet.cs")
-        sources = weak_map + weak_set
-        self.assertIn("ConditionalWeakTable<JSValue, WeakMapValueBox>", weak_map)
+        sources = weak_map + weak_map_entries + weak_set
+        self.assertIn("private readonly WeakMapEntries entries", weak_map)
+        self.assertIn("ConditionalWeakTable<JSValue, Entry>", weak_map_entries)
         self.assertIn("ConditionalWeakTable<JSValue, object>", weak_set)
         self.assertNotIn("WeakReference", sources)
         self.assertNotIn("~WeakValue", sources)
