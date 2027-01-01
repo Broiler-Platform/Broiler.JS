@@ -243,9 +243,6 @@ the current specification and the major engines do, and the test does not.
   original-variant full run, and the reasoning lives next to the code in
   `FastCompiler.AppendAnnexBOuterBindingAssignments`.
 
-- **`intl402/DateTimeFormat/prototype/format/numbering-system`.** The test expects U+0020 before
-  "AM". CLDR's patterns have U+202F there, which this engine writes (decision D25); V8 replaces it.
-
 `staging/sm/regress/regress-1507322-deep-weakmap.js` passes since 2027-01-01. It makes a chain of 100,000 `WeakMap`
 entries, each reachable only through the one before, and .NET's collector takes quadratic time over such a chain of
 dependent handles: 8,000 take 8 seconds in a program without this engine. A map with many values that are its own keys

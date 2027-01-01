@@ -94,7 +94,7 @@ public class IntlDateTimeFormatRangeTests
     // "1/2/2020 – 1/5/2020" for this formatter's range and "01/02/2020" for its format.
     [Fact]
     public void FormatRangeRendersBothEndpoints()
-        => Assert.Equal("1/2/2020\u2009\u2013\u20091/5/2020", Eval(
+        => Assert.Equal("1/2/2020 \u2013 1/5/2020", Eval(
             Formatter + Jan2 + Jan5
             + "return f.formatRange(d1, d2);"));
 

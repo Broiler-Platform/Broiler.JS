@@ -52,10 +52,36 @@ public class IntlDateTimeFormatLibraryTests
             "var r = []; var o = { get year() { r.push('year'); return 'numeric'; }, get timeZone() { r.push('tz'); return 'UTC'; } };"
             + Instant + ".toLocaleString('en', o); r.join()"));
 
+    // A DATE HAS PLAIN SPACES (Broiler.VM's JSD-0095): U+0020 where CLDR has U+202F before a day period and U+2009 around a range's
+    // dash, in a string and in its parts, as Chromium 159 answers each of these. The expected spaces are escaped to be seen.
     [Theory]
-    [InlineData("en-US-u-nu-arab", "\u0663:\u0660\u0667:\u0660\u0669\u066B\u0667\u0668\u0669\u202FPM")]
+    [InlineData("new Date(0).toLocaleTimeString('en-US', { timeZone: 'UTC' })", "12:00:00\u0020AM")]
+    [InlineData("new Date(0).toLocaleString('en-US', { timeZone: 'UTC' })", "1/1/1970, 12:00:00\u0020AM")]
+    [InlineData("time.format(0)", "12:00\u0020AM")]
+    [InlineData("list(time.formatToParts(0))", "12|:|00|\u0020|AM")]
+    [InlineData("time.formatRange(0, 468e5)", "12:00\u0020AM\u0020\u2013\u00201:00\u0020PM")]
+    [InlineData("list(time.formatRangeToParts(0, 468e5))", "12|:|00|\u0020|AM|\u0020\u2013\u0020|1|:|00|\u0020|PM")]
+    [InlineData("date.formatRange(0, 2592e5)", "Jan 1\u0020\u2013\u00204, 1970")]
+    [InlineData("list(date.formatRangeToParts(0, 2592e5))", "Jan| |1|\u0020\u2013\u0020|4|, |1970")]
+    [InlineData("new Temporal.PlainTime(15, 7).toLocaleString('en-US')", "3:07:00\u0020PM")]
+    public void A_date_has_plain_spaces(string code, string expected)
+        => Assert.Equal(expected, Eval(
+            "var list = function (p) { return p.map(function (x) { return x.value; }).join('|'); };"
+            + "var time = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });"
+            + "var date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });" + code));
+
+    // What a browser keeps is kept: CLDR's U+00A0 in a date, and the spaces of a number.
+    [Theory]
+    [InlineData("new Intl.DateTimeFormat('nb', { hour: 'numeric', timeZone: 'UTC' }).formatRange(0, 36e5)", "00\u201301\u00A0t")]
+    [InlineData("new Intl.NumberFormat('fr').format(1234567.5)", "1\u202F234\u202F567,5")]
+    [InlineData("new Intl.NumberFormat('de', { style: 'currency', currency: 'EUR' }).format(1234.5)", "1.234,50\u00A0\u20AC")]
+    public void Other_spaces_stay(string code, string expected)
+        => Assert.Equal(expected, Eval(code));
+
+    [Theory]
+    [InlineData("en-US-u-nu-arab", "\u0663:\u0660\u0667:\u0660\u0669\u066B\u0667\u0668\u0669 PM")]
     [InlineData("de-u-nu-arab", "\u0661\u0665:\u0660\u0667:\u0660\u0669\u066B\u0667\u0668\u0669")]
-    [InlineData("en-US-u-nu-deva", "\u0969:\u0966\u096D:\u0966\u096F.\u096D\u096E\u096F\u202FPM")]
+    [InlineData("en-US-u-nu-deva", "\u0969:\u0966\u096D:\u0966\u096F.\u096D\u096E\u096F PM")]
     public void A_numbering_system_writes_its_own_decimal_symbol(string locale, string expected)
         => Assert.Equal(expected, Eval(
             $"new Intl.DateTimeFormat('{locale}', {{ timeZone: 'UTC', hour: 'numeric', minute: 'numeric', second: 'numeric', fractionalSecondDigits: 3 }}).format({Instant})"));
