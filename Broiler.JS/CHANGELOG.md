@@ -10,6 +10,12 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### The shared libraries' `0.1.0-preview.17` (2027-01-01)
+
+The engine's packages depend on it; it was `0.1.0-preview.16`. No result changes. Source with very many statements and blocks compiles
+sooner, as the library builds its semantic model faster: a script of two million empty blocks takes 1.7 s where it took 6.0 s. test262:
+`staging/sm/regress/regress-610026.js`, which passed or timed out with the load on the machine, takes a third of its time.
+
 ### `$262.agent`, atomic Atomics and timers of a script's run (2026-12-31)
 
 | | Was | Is |
