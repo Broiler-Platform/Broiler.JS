@@ -167,9 +167,8 @@ public class Issue840Tests
     public void RejectsOutOfRangeExtendedDates(string input)
         => Assert.Equal("NaN", Eval($"String(Date.parse({input}))"));
 
-    // A day past its month's length is outside the format. Since milestone SJL-6.5 Date.parse reads what
-    // the format and this engine's own grammar refuse in Broiler.VM's dialect, which carries the day into
-    // the next month (JSD-0072; the correspondence's row P5), where it answered NaN.
+    // A day past its month's length is outside the format. Since milestone SJL-6.5 Date.parse carries it into
+    // the next month (the correspondence's row P5), where it answered NaN; the shared library's web dialect reads it.
     [Theory]
     [InlineData("'2021-02-30'", "1614643200000")] // March 2
     [InlineData("'2021-02-29'", "1614556800000")] // March 1, 2021 not being a leap year

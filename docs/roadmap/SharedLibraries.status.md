@@ -33,7 +33,7 @@ bundles' raw run output was pruned the same day; [the evidence index](../evidenc
 | **SJL-17**, collation | 1 to 5 read met. [`sjl-17-001`](../evidence/sjl-17-001/README.md) | Nothing |
 | **SJL-16**, close-out | This repository's part is done (2026-12-27): the plan pair is in its final state, the maintenance guide is filed, and the reference arms are retired. Broiler.VM's bundle `sjl-16-001` holds the sweep | Nothing |
 
-The shared stream is at `0.1.0-preview.18`, and the conformance corpus at revision 50.
+The shared stream is at `0.1.0-preview.19`, and the conformance corpus at revision 52.
 
 ## Decision records
 

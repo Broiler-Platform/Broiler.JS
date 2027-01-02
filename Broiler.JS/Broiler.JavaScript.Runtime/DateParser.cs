@@ -6,9 +6,11 @@ using Broiler.ECMAScript.Time;
 namespace Broiler.JavaScript.Runtime;
 
 /// <summary>
-/// This engine's own reading of the strings outside the Date Time String Format (decision SJL-D-17), which
-/// <c>Date.parse</c> calls after the shared library's strict dialect and before Broiler.VM's (JSD-0072): the
-/// numeric slash dates, the format's leniencies this engine keeps, its format lists and the culture's parses.
+/// The order of grammars of <c>Date.parse</c> (ECMA-262 21.4.3.2). The shared library reads first: the Date Time
+/// String Format, then, for other strings, its web dialect, which answers as V8 does. What it refuses goes to
+/// this engine's own reading (decision SJL-D-17): the format's leniencies this engine keeps, its format lists
+/// and the culture's parses. The numeric slash dates, and a date of a year before 100 with a clock, are this
+/// engine's own before the web dialect.
 /// </summary>
 public static class DateParser
 {
@@ -134,10 +136,23 @@ public static class DateParser
         return true;
     }
 
+    // "YYYY-MM-DD HH:mm…" of a year before 100. The year is read as written, where the web dialect and V8 read its
+    // last two digits as one of this century or the last (the shared corpus's date/outside-format/0008).
+    private static readonly Regex YearBefore100WithClock = new(@"^00\d\d-\d{1,2}-\d{1,2} ", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // toString's shape with a negative year of fewer than four digits, which no engine writes. Broiler.VM's dialect
+    // reads it (the shared corpus's date/outside-format/0010). That dialect passes over every word and offset it does
+    // not know, a zone among them, so it is given this shape alone.
+    private static readonly Regex UnpaddedNegativeYear = new(
+        @"^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} -\d{1,3} \d{2}:\d{2}:\d{2} GMT[+-]\d{4}(?: \([^)]*\))?$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     internal static readonly string[] SecondaryFormatsUTC = [
         // The form of Date.prototype.toUTCString, read before the culture's parse, which reads it in
         // the culture's calendar (correspondence row P8)
         "ddd, dd MMM yyyy HH:mm:ss 'GMT'",
+        // Before "HH:mm:ss 'GMT'K", whose K matches no offset too and then leaves the time local
+        "HH:mm:ss 'GMT'",
         "d MMMM yyyy HH:mm \\U\\T\\CK",
         "MMMM dd, yyyy, HH:mm:ss \\U\\T\\CK",
         "MMMM dd, yyyy HH:mm:ss \\U\\T\\CK",
@@ -221,8 +236,9 @@ public static class DateParser
 
     internal static EcmaParsedDate Parse(string text)
     {
-        text = NormalizeToStringZone(text);
-        text = NormalizeExtendedYear(text);
+        var parsed = EcmaDateParser.Parse(text, DateParseDialect.Strict);
+        if (parsed.Kind != EcmaParsedKind.Invalid)
+            return parsed;
 
         // A bare numeric "N/N/N" date is resolved by the SpiderMonkey field-order / two-digit
         // year heuristic, and any such string is handled exclusively here (an out-of-range
@@ -233,6 +249,27 @@ public static class DateParser
                 ? new EcmaParsedDate(EcmaParsedKind.Local, new DateTimeOffset(slash.Ticks, TimeSpan.Zero).ToUnixTimeMilliseconds())
                 : Invalid;
         }
+
+        if (YearBefore100WithClock.IsMatch(text)
+            && TryParseExact(text, SecondaryFormats, DateTimeStyles.AssumeLocal, out parsed))
+        {
+            return parsed;
+        }
+
+        parsed = EcmaDateParser.Parse(text, DateParseDialect.Web);
+        if (parsed.Kind != EcmaParsedKind.Invalid)
+            return parsed;
+
+        return UnpaddedNegativeYear.IsMatch(text)
+            ? EcmaDateParser.Parse(text, DateParseDialect.BroilerVM)
+            : ParseOwn(text);
+    }
+
+    // This engine's own reading of what the shared library refuses.
+    private static EcmaParsedDate ParseOwn(string text)
+    {
+        text = NormalizeToStringZone(text);
+        text = NormalizeExtendedYear(text);
 
         // A 'T'-joined date/time is the ES Date Time String Format's: this engine reads it with the
         // format's leniencies it keeps, and an unrecognised 'T' string is NaN rather than being

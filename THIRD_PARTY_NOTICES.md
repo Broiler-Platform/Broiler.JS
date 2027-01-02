@@ -356,7 +356,7 @@ vectors reproduce none of ICU's code and no CLDR file, and no project builds, pa
   Copyright (c) Sebastien Ros) with its `DateTimeStyles` changed, and the dead `JSDate.ToDateTime` named
   a step "missing from Jurassic" (above). Both are deleted: `Date.parse` calls the shared library's
   `EcmaDateParser`, written from the specification and from Broiler.VM's implementation, and this
-  engine's own fallback between its two dialects. That fallback, `DateParser` (`Broiler.JavaScript.Runtime`),
+  engine's own fallback after it. That fallback, `DateParser` (`Broiler.JavaScript.Runtime`),
   keeps the format lists the deleted method read, other than its lists of the Date Time String Format;
   whether they derive from Jint was never recorded. The test-only copy of the
   deleted code retired on 2026-12-27.

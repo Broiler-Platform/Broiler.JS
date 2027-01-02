@@ -765,7 +765,7 @@ public member is removed. The observable corrections are in
 | `JSDate.epoch` | `BuiltIns` | kept, unchanged | The epoch's ticks; nothing in the engine reads it |
 | `JSValue.CreateDate(DateTimeOffset)` | `Runtime` | kept, unchanged | Makes a `JSDate` through the constructor above, so the date holds the instant and not the offset |
 | `ClrProxy.Marshal(DateTime)`, `ClrProxy.Marshal(DateTimeOffset)` | `Clr` | kept, unchanged | As `JSValue.CreateDate`; a `DateTime` of an unspecified kind is local time, as before |
-| `DateParser` | `Runtime` | kept, its type | Public, with no public member: its `Parse` is internal, and it is now this engine's own fallback, which `Date.parse` calls between the shared library's two dialects. Its internal format lists `DefaultFormats` and the `'T'` lists are deleted (JSD-0072) |
+| `DateParser` | `Runtime` | kept, its type | Public, with no public member: its `Parse` is internal, and it is now this engine's own fallback, which `Date.parse` calls between the shared library's two dialects *(revised 2027-01-02: `Parse` is `Date.parse`'s order of grammars, the shared library's web dialect before this engine's own fallback)*. Its internal format lists `DefaultFormats` and the `'T'` lists are deleted (JSD-0072) |
 
 **What the views answer outside the years 1 to 9999 is decided here**, as SJL-D-25 asks: the
 `DateTimeOffset.MinValue` sentinel from `Value` and `DateTime`, which can no longer be told from an
@@ -792,7 +792,8 @@ value from script (`getTime()`), which holds every date.
   Temporal types the changelog names, and Intl's private `DayOfWeek`.
 
 The new internal members are `JSDate.Zone`, the provider, of the new internal class
-`HostLocalTimeProvider`; `JSDate.ParseTimeValue`, `Date.parse`'s order of grammars; and
+`HostLocalTimeProvider`; `JSDate.ParseTimeValue`, `Date.parse`'s order of grammars *(since 2027-01-02 in
+`DateParser.Parse`)*; and
 `JSDate.CurrentTime`.
 
 **Compatibility.** Binary-compatible: every public member is kept with its signature. Source-compatible.
