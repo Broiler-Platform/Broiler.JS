@@ -62,9 +62,10 @@ public class SharedDateAlgorithmTests
         }
     }
 
-    // P4 and P6, decided at SJL-6.5: the format's leniencies this engine keeps in its own fallback, a
-    // fraction of none to nine digits and an offset without its colon, in every form of the format;
-    // lower-case t keeps the culture's reading. Outside them, a 'T'-joined string is not read leniently.
+    // P4 and P6, decided at SJL-6.5: the format's leniencies, a fraction of none to nine digits and an offset
+    // without its colon, in every form of the format, and a lower-case t. Since 2027-01-02 the web dialect reads
+    // all but the fraction of no digits, and one of more than nine digits too, as V8 does, which was NaN. Outside
+    // them, a 'T'-joined string is not read leniently.
     [Theory]
     [InlineData("Date.parse('2021-03-04T10:00:00.1Z')", "1614852000100")]
     [InlineData("Date.parse('2021-03-04T10:00:00.123456789Z')", "1614852000123")]
@@ -75,18 +76,21 @@ public class SharedDateAlgorithmTests
     [InlineData("Date.parse('0001-01-01t00:00-05:30')", "-62135577000000")]
     [InlineData("Date.parse('1997-3-8T11:19:20')", "NaN")]
     [InlineData("Date.parse('1997-03-08T11:19:10-07')", "NaN")]
-    [InlineData("Date.parse('2021-03-04T10:00:00.1234567890Z')", "NaN")]
+    [InlineData("Date.parse('2021-03-04T10:00:00.1234567890Z')", "1614852000123")]
     public void The_format_leniencies_are_kept(string expression, string expected)
         => Assert.Equal(expected, Eval(expression));
 
-    // The order of grammars (JSD-0072): what the format and this engine's fallback both refuse,
-    // Broiler.VM's dialect reads, among it this engine's renderings of the years outside 0001 to 9999
-    // (P9) and a day past its month's length, carried (P5).
+    // The order of grammars (DateParser): what the format refuses, the web dialect reads, among it this engine's
+    // renderings of the years outside 0001 to 9999 (P9) and a day past its month's length, carried (P5). A date of
+    // a year before 100 with a clock keeps its year, which V8 reads as 2001, and Broiler.VM's dialect reads one shape.
     [Theory]
     [InlineData("var d = new Date(Date.UTC(-1, 0, 1)); Date.parse(String(d)) === d.getTime() && Date.parse(d.toUTCString()) === d.getTime()", "true")]
     [InlineData("var d = new Date(Date.UTC(10000, 0, 1)); Date.parse(String(d)) === d.getTime() && Date.parse(d.toUTCString()) === d.getTime()", "true")]
     [InlineData("Date.parse('2021-02-30')", "1614643200000")]
     [InlineData("Date.parse('3/4/21')", "1614816000000")]
+    [InlineData("Date.parse('2021/2/29')", "NaN")]
+    [InlineData("Date.parse('0001-01-01 00:00-05:30')", "-62135577000000")]
+    [InlineData("Date.parse('Thu Jan 01 -5 00:00:00 GMT+0000 (Coordinated Universal Time)')", "-62324985600000")]
     public void Date_parse_reads_the_grammars_in_order(string expression, string expected)
         => Assert.Equal(expected, Eval(expression));
 

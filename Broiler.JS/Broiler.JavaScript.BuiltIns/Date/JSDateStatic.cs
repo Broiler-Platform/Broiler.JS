@@ -46,20 +46,13 @@ partial class JSDate
     internal static JSValue Parse(in Arguments a) => NumberOf(ParseTimeValue(a.Get1().ToString()));
 
     /// <summary>
-    /// The time value of a string, as <c>Date.parse</c> and the constructor read it (ECMA-262 21.4.3.2): the
-    /// Date Time String Format, through the shared library's strict dialect; then this engine's own fallback,
-    /// <see cref="DateParser"/> (decision SJL-D-17); then, for what both refuse, Broiler.VM's dialect
-    /// (JSD-0072), which reads among others this engine's renderings of the years outside 0001 to 9999. A
-    /// local time is read through UTC over the host's zone. NaN when no grammar reads the string.
+    /// The time value of a string, as <c>Date.parse</c> and the constructor read it (ECMA-262 21.4.3.2), by the
+    /// grammars of <see cref="DateParser"/> in their order. A local time is read through UTC over the host's
+    /// zone. NaN when no grammar reads the string.
     /// </summary>
     internal static double ParseTimeValue(string text)
     {
-        var parsed = EcmaDateParser.Parse(text, DateParseDialect.Strict);
-        if (parsed.Kind == EcmaParsedKind.Invalid)
-            parsed = DateParser.Parse(text);
-        if (parsed.Kind == EcmaParsedKind.Invalid)
-            parsed = EcmaDateParser.Parse(text, DateParseDialect.BroilerVM);
-
+        var parsed = DateParser.Parse(text);
         return parsed.Kind switch
         {
             EcmaParsedKind.Utc => parsed.Value,

@@ -10,6 +10,34 @@ vector or test262 path that names it. Earlier changes are recorded in the histor
 
 ## Unreleased
 
+### `Date.parse` reads what web pages write as V8 does (2027-01-02)
+
+The shared libraries' `0.1.0-preview.19`, which the engine's packages depend on; it was `0.1.0-preview.18`. Its web dialect reads the
+texts outside the Date Time String Format before this engine's own code does. In `Europe/Berlin`:
+
+| `Date.parse` of | Was | Is, as in Chromium |
+|---|---|---|
+| `'Wed Oct 10 20:19:24 +0000 2018'` | 1539195564000, local time | 1539202764000 |
+| `'Jan 1, 2027 12:00:00 EST'` | 1798801200000, local time | 1798822800000 |
+| `'Fri, 01 Jan 2027 12:00:00 GMT +0100'` | the offset passed over | read |
+| `'Jan 5'` | January 5 of this year | January 5 of 2001 |
+| `'1/2/2020 1:30 PM'` under a German culture | February 1 | January 2 |
+| `'20:19 Oct 10, 2018-0500'`, the clock first and the offset joined to the year | the offset read | local time: the offset counts as a part of the date |
+| `'2027-01-01 12:00:00 EST'` and many more | NaN | V8's |
+| `'Jan 1, 2027 12:00:00 CET'`, `'Jan 1, 2027 at 12:00'` | the word passed over, local time | NaN |
+| `'2021-03-04T10:00:00.1234567890Z'`, a fraction of more than nine digits | NaN | read |
+
+The last step was Broiler.VM's dialect, which passes over every word and offset it does not know. It now reads one shape alone, a
+rendering with an unpadded negative year, which the shared corpus holds.
+
+**Kept, as decision SJL-D-17 has them:** the numeric slash dates, in which a day past its month is NaN (`'2021/2/29'`, March 1 in V8);
+a date of a year before 100 with a clock, whose year is as written (`'0050-01-01 00:00'`, 1950 in V8); and, for what the web dialect
+refuses, this engine's format lists and the culture's parses, such as `'15.01.2027'` under a German culture and `'20:19'`, which V8 refuses.
+Of these, `'20:19:24 GMT'` was local time and is GMT. A rendering of a year from -1000 to -9999 reads back, where most lost their sign.
+
+`DateTextZoneTests` covers it, in four zones. In 347,000 texts, compared in three zones and two cultures, none that was read as V8 reads
+it is read otherwise now.
+
 ### Dates are written with plain spaces (2027-01-01)
 
 The shared libraries' `0.1.0-preview.18`, which the engine's packages depend on; it was `0.1.0-preview.17`.

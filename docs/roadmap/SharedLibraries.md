@@ -120,7 +120,7 @@ Each is a policy or an extension of this engine, and no shared operation:
 - **Text.** The JSON drivers, `split`, `replace`, string search, and the non-standard `contains`. `JSON.parse` reads 512
   levels and then throws a `RangeError`.
 - **Date.** Storage, argument conversion, the CLR converters, and **the slash-date heuristic with the culture-dependent
-  fallback of `Date.parse`** (SJL-D-17).
+  fallback of `Date.parse`** (SJL-D-17), which since 2027-01-02 reads what the shared web dialect refuses.
 - **Temporal.** The `JSTemporal*` objects, `relativeTo` resolution, and `Temporal.Now`'s clock and host zone.
 - **Regular expressions.** The `RegExp` objects, the `Symbol` protocols and the legacy statics. This engine passes no
   meter. A pattern past the library's nesting limit is refused.
